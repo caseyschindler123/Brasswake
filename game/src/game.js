@@ -490,6 +490,8 @@
     return result.ok;
   }
   function calendarTick() {
+    if(S?.path && (boatActive() || S.tomeLesson || S.walkAshore?.active || S.reidLessons?.active ||
+      (S.firstDay && S.firstDay.stage!=='done') || STY?.flow==='pilgrimage')) tutorialFocus.schedule();
     if (!calendarCanRun()) { calendarResetTick(); return; }
     const world = calendarWorld(), at = performance.now();
     if (world !== calendarTickWorld || S !== calendarTickActor) calendarStale = staleDevice();
@@ -6937,7 +6939,7 @@
     if (ctx()?.task) return openSqlReference('tables');
   }
   function pickPage(id, stance = 'strike', support = false) {
-    if(F?.live)return toast('Choose a ready action from your equipped techniques.');
+    if(F?.live)return toast('Choose a ready action from your equipped abilities.');
     if (!F || F.busy || F.over || F.act !== 'fight') return; stashFightDraft(); const p = pageById(id); if (!p || !owned(id)) return; if(!support&&p.book==='spell'&&Techniques.hand(S)!=='magery')return toast('Equip a staff or active spellbook.');
     const sk2 = pageSkill(p); const move=BattleRules.maneuver(stance,rv('tactics'));if(!support&&p.book!=='spell'&&S.stamina<move.stamina)return toast('Not enough stamina for that maneuver.');F.stance=p.book==='spell'?'strike':stance;
     F.backstab=false;F.utility=null;F.instant=false; F.page = p; S.page = id; F.verb = p.book==='spell'?'Cast':stance==='feint'?'Feint':stance==='cleave'?'Cleave':(WEAP[sk2]||WEAP.swords).verb; F.kc = F.tasks ? F.r : p.c; if(F.taskRound!==F.round){F.preparedTasks={};F.drafts={};F.taskRound=F.round;F.readinessHelp=false;}const taskKey=id+':'+stance;F.task = F.preparedTasks[taskKey]||(F.preparedTasks[taskKey]=taskFor(p)); F.tries=0;const sameRound=F.prepRound===F.round;F.fixed=sameRound?F.fixed:0;F.hint=sameRound?F.hint:0;F.shown=sameRound?F.shown:0;F.prepRound=F.round;F.hints=F.shown?[`<p class="fh">An answer was shown this exchange. It grants no practice. <code>${esc(F.task.sql)}</code></p>`]:F.hint?['<p class="fh">The hint penalty carries across changing actions.</p>']:[]; F.oddsLine = `${odds(rv(sk2), F.diff, 'correct').p}% a swing if correct · ${odds(rv(sk2), F.diff, 'wrong').p}% if wrong`; F.st = 'prompt'; drawF(); if(F.kind!=='monster'&&!(F.tutorialSafe&&gid()==='chest'))coach('fprompt');
@@ -14464,8 +14466,9 @@
       for (const choice of lesson.choices) add(choice.label,()=>submit(lesson.kind,choice.id));
     } else {
       const query=()=>storyScene.querySelector('textarea').value;
-      add('Run query',()=>submit('run',null,query()));
-      if(lesson.example)add('Show example',()=>{
+      add('Run Query',()=>submit('run',null,query()));
+      if (lesson.id==='L1') return;
+      if(lesson.example && !['L2-assigned','L2-assist'].includes(lesson.id))add('Show example',()=>{
         const example=storyScene.querySelector('.sql-workbench-example');
         if(example){example.open=true;example.scrollIntoView({block:'nearest'});}
       });
@@ -14486,7 +14489,8 @@
     const lesson=beat.kind==='lesson' && PilgrimageCampaign.lesson(S.pilgrimage.campaign,ctx,beat.lessonId);
     const ticket=journeyTicket('scene:'+beat.sceneId,{cursor:beat.cursor,revision:beat.revision});
     const advance=extra=>perform('advance',PilgrimagePlay.move(beat,{action:beat.action,...extra}));
-    const submit=(action,value,sql)=>perform('submitLesson',{id:beat.lessonId,revision:beat.revision,action,value,sql});
+    const submit=(action,value,sql)=>perform('submitLesson',{id:beat.lessonId,revision:beat.revision,action,value,sql,
+      assisted:lesson?.assisted || !!storyScene?.tutorialStudy?.session?.assisted});
     function perform(method,input) {
       let result;
       const saved=journeyCommit(ticket,draft=>{
@@ -14609,9 +14613,26 @@
         slot.className='menu-ui-surface-workbench pilgrimage-study';
         const context=[...text.childNodes];
         text.append(slot);
-        const workspace=PilgrimagePlay.studyWorkspace(lesson.id||lesson.title,lesson);
+        const session={kind:'intro',task:{sql:lesson.example}};
+        const help=lesson.id==='L2-assist'?sqlHelp(session,session.task,()=>slot.isConnected):undefined;
+        const workspace=PilgrimagePlay.studyWorkspace(lesson.id||lesson.title,lesson,help);
         storyScene.study=workspace;
         workspace.mount(slot);
+        if(['L1','L2-assigned','L2-assist'].includes(lesson.id)){
+          const editor=slot.querySelector('textarea');
+          const study=storyScene.tutorialStudy={lesson,slot,editor,session};
+          if(lesson.id==='L2-assigned'){
+            const selectColumn=()=>{
+              if(study.selected || editor.value!==FirstDay.deckTask.sql)return;
+              const start=editor.value.indexOf('order_id');
+              editor.setSelectionRange(start,start+'order_id'.length);
+              study.selected=true;
+              editor.dispatchEvent(new Event('select'));
+            };
+            editor.addEventListener('click',selectColumn);
+            editor.addEventListener('keyup',e=>{if(e.key==='Tab')selectColumn();});
+          }
+        }
         // Keep the existing explanatory text, tables and notes in the scrollable
         // question. Only the question scrolls, never the whole lesson and editor.
         const prompt=slot.querySelector('.combat-query-instructions');
@@ -14712,6 +14733,7 @@
     scene.studyObserver=null;
     scene.study?.dispose();
     scene.study=null;
+    scene.tutorialStudy=null;
     const c = story.cards[index], last = index === story.cards.length - 1, art = ART && ArtData;
     const bg = c.bg && art && (c.bg === 'Z01' ? art.z01 : (art.story_bg || []).indexOf(+c.bg.slice(1)) >= 0)
       ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '';
@@ -22672,7 +22694,7 @@
         const rank=skill==='theft'?scrollRank(Techniques.get(row.id)):'Rank '+row.rank;
         return {...row,group:undefined,note:rank+(row.known?'':' · Unlearned')};
       });
-      if (!model.rows.length) model.message=chosen==='known'?'No techniques inscribed yet. Drag a matching scroll onto this tome or choose Show all.':'No techniques match this filter.';
+      if (!model.rows.length) model.message=chosen==='known'?'No abilities learned yet. Drag a matching scroll onto this tome or choose Show all.':'No abilities match this filter.';
       return model;
     }
     const blocked = actionSlotReason(view);
@@ -22730,7 +22752,7 @@
         if (id === 'shadow') {
           const active = bestPage(id);
           return {id:'book-shadow', label:book.name, count:pages.filter(page=>owned(page.id)).length,
-            note:'Stealing techniques', summary:'Learn one page to unlock Steal and Backstab. Your highest circle applies automatically. A rare page wins a tie and adds 15 to the stealing roll.',
+            note:'Stealing abilities', summary:'Learn one page to unlock Steal and Backstab. Your highest circle applies automatically. A rare page wins a tie and adds 15 to the stealing roll.',
             pages:pages.map(page=>({
               name: owned(page.id) || !page.rare ? page.name : 'Unknown rare page',
               circle: CIRCLE[page.c], active: page.id === active?.id, learned: owned(page.id),
@@ -22783,7 +22805,7 @@
           moves.push({id:move.id,name:move.name,rank:move.skill===id?move.requirement:move.also,
             status:learned?(met?'Learned':'Learned · locked'):met?'Eligible':'Locked',
             description:[move.description,cost,move.also&&move.requirement+' '+Techniques.labels[move.skill]+' and '+move.also+' Stealth',
-              !learned&&'Learn the technique before using it.'].filter(Boolean).join(' · ')});
+              !learned&&'Learn the ability before using it.'].filter(Boolean).join(' · ')});
         }
         if(!theft)facts.push(['Equipped',itemById(S.eq.weapon)?.name||'Unarmed']);
         moves.sort((a,b)=>a.rank-b.rank);
@@ -25202,6 +25224,126 @@
   document.addEventListener('input', calendarRecordWorkEdit, true);
   document.addEventListener('focusout', event => {
     if (event.target === calendarWorkEdit?.editor) calendarWorkEdit = null;
+  });
+  function tomeTutorialStep(){
+    const lesson=S.tomeLesson, skill=lesson.skill;
+    if(!Techniques.ownsTome(S,skill))return null;
+    const entry=registeredMenus.current(), page=entry?.pageId;
+    const stop=()=>{if(S.tomeLesson===lesson){delete S.tomeLesson;save();}};
+    const cue=(id,target,text)=>({id:'tome-'+id,speaker:'Bookseller',text,target,pause:stop,pauseLabel:'End'});
+    if(page==='character.loadout' && entry.params?.binding){
+      return cue('slot','#combat-bar [data-slot]:not([data-id]),#combat-bar [data-slot][data-id=""]',
+        'Choose a slot. A filled slot replaces its shortcut.');
+    }
+    if(page==='character.detail' && entry.params?.tomeSkill===skill){
+      const id=entry.params.recordId;
+      if(S.quickbar?.slots?.some(slot=>slot?.kind==='action' && slot.id===id))
+        return cue('assigned','[data-menu-action="close"]','Your ability is on the quickbar. Close to return to play.');
+      if($('[data-menu-target="bind"]'))
+        return cue('bind','[data-menu-target="bind"]','Tap Add to quickbar to assign this ability.');
+      return cue('scroll','[data-menu-action="back"]','Drag a matching scroll onto the tome in your Bag. Open a learned ability to add it to the quickbar.');
+    }
+    if(page==='character' && entry.params?.tomeSkill===skill){
+      const all=$('[data-menu-target="filter-all"]');
+      if(all?.getAttribute('aria-pressed')!=='true')
+        return cue('index',all,'Learned lists abilities you know. Tap Show all to see the rest.');
+      const known=Techniques.tomeMoves(skill).find(move=>S.techniques?.learned?.[move.id]);
+      return cue('detail',known?'[data-menu-target="'+known.id+'"]':'[data-tome] [data-menu-action="character.inspect"]',
+        known?'Open a learned ability to add it to the quickbar.':'Open an unlearned ability to see where to learn it.');
+    }
+    if(page==='bag.items')return cue('book','[data-pack-id="'+skill+'"]','Open your '+Techniques.labels[skill]+' Tome.');
+    if(page?.startsWith('shop.'))return cue('close','[data-menu-action="close"]','Close the shop to try your new tome.');
+    return page?null:cue('bag','#nav [data-t="bag"]','Open your Bag to find your tome.');
+  }
+  function studyStep(study) {
+    const {slot,editor,lesson,session}=study;
+    const run=storyScene.querySelector('.conversation-replies [data-i="0"]');
+    const cue=(id,target,text,lock=true)=>({id,target,text,lock,speaker:lesson.id==='L1'?'Tamsin':'Odalys',
+      allow:'.sql-workbench,.combat-query-instructions,.story-secondary,.conversation-head button'});
+    if(lesson.id==='L1')return {...cue('rope',run,'Tap Run Query to pull the rope tight.'),allow:'.story-secondary'};
+    if(lesson.id==='L2-assist' && !lesson.assisted && !session.assisted){
+      const confirm=slot.querySelector('.sql-workbench-help:not([hidden]) .sql-workbench-help-actions button:not([hidden])');
+      return {...cue(confirm?'confirm-help':'assist',confirm||slot.querySelector('.sql-assist-key'),
+        confirm?'Choose Use Assist. Help is free in practice.':'If you get stuck, tap Assist for help.'),allow:'.story-secondary,.sql-workbench-help-actions'};
+    }
+    const sql=editor.value.trim();
+    if(lesson.id==='L2-assigned' && sql===FirstDay.deckTask.sql){
+      const selected=editor.value.slice(editor.selectionStart,editor.selectionEnd)==='order_id';
+      if(!selected)return cue('edit-column',editor,'Tap the SQL below to select order_id.');
+      const tables=slot.querySelector('[data-sql-reference="tables"]');
+      if(tables.getAttribute('aria-pressed')!=='true')return cue('tables',tables,'Tap Tables to see column names.');
+      const column=slot.querySelector('[aria-label="Insert column order_date"]');
+      if(column && !column.closest('details:not([open])'))return cue('insert-date',column,'Tap order_date to replace order_id.');
+    }
+    if(!sql || /[⟦⟧]/.test(sql) || !/\bfrom\b\s+\S+/i.test(sql))
+      return cue('write-dates',editor,'Fill in order_date after SELECT and orders after FROM.');
+    if($('#app').classList.contains('native-keyboard'))
+      return cue('hide-keyboard',slot.querySelector('.combat-query-keyboard-tools [aria-pressed="true"]')||editor,'Close the keyboard to run the query.');
+    return cue('run-dates',run,'Tap Run Query. Look for four dates, one per order.');
+  }
+  function guidedSqlStep() {
+    const editor=$('.sql-workbench textarea');
+    if(!editor?.getClientRects().length || editor.readOnly)return null;
+    const combat=!!F;
+    const speaker=combat?'Tamsin':'Reid';
+    const done=editor.value.trim() && !/[⟦⟧]/.test(editor.value);
+    const submit=$('[data-menu-action="combat.submit"],[data-fn="run"],[data-menu-action$=".submitSql"]');
+    const help=$('.sql-workbench-help:not([hidden]) .sql-workbench-help-actions button:not([hidden])');
+    if(help)return {id:'help',speaker,target:help,text:'Check the cost before confirming.'};
+    if(done && submit && !submit.disabled && submit.getClientRects().length)
+      return {id:'execute',speaker,target:submit,text:'Run your query to try it.'};
+    return {id:'write',speaker,target:editor,text:combat?'Assist can help, but writing the SQL yourself makes your attacks stronger and earns you more XP.':'Write the query here. Tap Assist if you need help.'};
+  }
+  function introductionStep(){
+    if(PracticeBoot.active)return null;
+    const create=$('[data-menu-action="session.appearance"]');
+    if(create){
+      const name=$('.menu-session-form input[type="text"]');
+      return {id:'create',target:name && !name.value.trim()?name:
+        !$('.menu-session-class [aria-pressed="true"]')?$('.menu-session-class-buttons'):create};
+    }
+    const begin=$('[data-menu-action="session.begin"]');
+    if(begin)return {id:'begin',target:begin};
+    if(!S?.path || !ready || !sceneUp || sceneOwner!==S)return null;
+    if(storyScene){
+      const beat=STY?.cards[STY.i]?.performance?.beat;
+      if(!beat || !['M-01','M-02','M-03','M-04','M-05','M-06','M-07','landing'].includes(beat.sceneId))return null;
+      if(storyScene.tutorialStudy)return studyStep(storyScene.tutorialStudy);
+      const replies=storyScene.querySelectorAll('.conversation-replies button:not([hidden]):not(:disabled)');
+      const step={id:beat.sceneId+'-'+beat.cursor,target:replies.length===1?replies[0]:null};
+      if(beat.lessonId==='L2-assigned' && replies.length>1)return {...step,speaker:'Odalys',
+        target:storyScene.querySelector('.study-reference'),text:replies[0].textContent==='101'?
+          'In orders, find the highest order_total. Tap its order_id.':'Column names are at the top. Tap the date column.'};
+      if(beat.sceneId==='M-06' && beat.cursor==='line:178')return {...step,speaker:'Odalys',text:'The result shows four dates. Now push the dummy.'};
+      return step.target?step:null;
+    }
+    if(boatActive()){
+      if(!$('#registered-menu').hidden)return {id:'close-tool',target:'[data-menu-action="close"]'};
+      if(Q?.kind==='cargo')return {id:'cargo',speaker:'Tamsin',target:'[data-fn="run"]',text:'Tap Run Query to pull the rope tight.'};
+      if(SB)return null;
+      const tool=$('[data-guide-control]');
+      if(tool && !$('#onboard').hidden)return {id:'ship-'+tool.dataset.guideControl,target:tool,lock:true,
+        allow:'.boat-menu,[data-a="charactersettings"]'};
+      const phase=S.prologue.phase;
+      if(phase==='walk')return {id:'walk',entity:Scene.find(e=>e.shipPerson==='tamsin')};
+      if(phase==='arrival')return {id:'land',entity:{x:Prologue.gangplank[0],y:Prologue.gangplank[1]}};
+      return {id:phase,target:'#onboard .boat-actions button:not(:disabled)'};
+    }
+    if(S.tomeLesson && !F && !Q && !SB)return tomeTutorialStep();
+    const profession=typeof professionTutorialStep==='function' && professionTutorialStep();
+    if(profession)return profession;
+    if((S.reidLessons?.active || S.firstDay?.stage==='hunt') && (F || Q || $('.sql-workbench'))){
+      const sql=guidedSqlStep();
+      if(sql)return sql;
+    }
+    if(typeof fieldTutorialStep==='function')return fieldTutorialStep();
+    return null;
+  }
+  const tutorialFocus=TutorialFocus.install(introductionStep,entity=>{
+    if(!sceneUp || tab!=='world' || entity.hidden || entity.dead)return null;
+    const [x,y]=Scene.projectGround((entity.fx??entity.x)+.5,(entity.fy??entity.y)+.5);
+    const stage=$('#stage').getBoundingClientRect();
+    return x>=0 && y>=0 && x<=stage.width && y<=stage.height?{x:stage.x+x,y:stage.y+y}:null;
   });
   setInterval(calendarTick, 250);
   try { startCrashLog(); } catch { /* Diagnostics are optional. */ }

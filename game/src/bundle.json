@@ -71,6 +71,7 @@
     "interface/menu_housing.js",
     "interface/menu_dialogue.js",
     "interface/menu_guidance.js",
+    "interface/tutorial_focus.js",
     "interface/menu_travel.js",
     "interface/menu_estate_storage.js",
     "interface/menu_places_host.js",
@@ -409,6 +410,7 @@
     "interface/menu_components.css",
     "interface/menu_inventory.css",
     "interface/menu_quickbar.css",
-    "interface/menu_roulette.css"
+    "interface/menu_roulette.css",
+    "interface/tutorial_focus.css"
   ]
 }
