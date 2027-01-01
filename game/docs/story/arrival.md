@@ -18,17 +18,17 @@ Tamsin stays on the Marigold’s deck while you talk about the sleeve and try to
 
 ### Walking ashore with Tamsin
 
-Tamsin checks each crossing against the player's walking rules. On the way to the infirmary, follow her around the foot of the bridge stairs.
+Tamsin checks each crossing against the player's walking rules. On the way to the infirmary, follow them around the foot of the bridge stairs.
 
 On the pier, choose the walk or go straight to Odalys. Skipping the crossing takes you straight to land. Visiting Odalys early ends the walk. Tamsin returns to the ship before the lesson.
 
-Follow Tamsin past the fish and tackle sellers, Carpenter and tools, Bookseller and bank to the Harbour Workshop. She waits if you fall behind. Talk to her to resume after pausing or to leave the walk. The remaining stops are the Provisioner, Infirmary, Stables, Jeweler and monastery.
+Follow Tamsin past the fish and tackle sellers, Carpenter and tools, Bookseller and bank to the Harbour Workshop. Tamsin waits if you fall behind. Talk to them to resume after pausing or to leave the walk. The remaining stops are the Provisioner, Infirmary, Stables, Jeweler and monastery.
 
 At the anvil, Tamsin passes on Edda’s kindness with a single gift covering the Armorer’s price. Visit the Armorer on the right. In **Buy**, inspect the leather gloves, confirm the purchase, close the shop and open **Bag**. Tap the purchased pair twice, then **Equip**. Tamsin shows the defense change. Existing suitable gloves avoid a duplicate gift. The Tallyport Armorer stays available during this stop. The first monastery exercise has its own reward.
 
 ### Opening conversations and lesson notes
 
-The ship preserves Sunspire, the rescue, the class background, Edda and the sleeve. Tamsin offers summer passage. The player has nobody left at home. She offers a meal after a pause. Visit Map, Bag, Character and Ledger in order. Only a successful visit and return advances each checkpoint. Reopen the same tool after a reload.
+The ship preserves Sunspire, the rescue, the class background, Edda and the sleeve. Tamsin offers summer passage. The player has nobody left at home. After a pause, Tamsin offers a meal. Visit Map, Bag, Character and Ledger in order. Only a successful visit and return advances each checkpoint. Reopen the same tool after a reload.
 
 After the rope slips, Tamsin explains that SQL is a magical language. Run the complete `SELECT order_id FROM orders` without typing. The player sees the rope tighten, asks about learning more and first hears Odalys’s name. Loading the crossing or declining the skip confirmation keeps this query intact.
 
@@ -50,7 +50,7 @@ For a new character, follow [Opening conversations and lesson notes](../story/ar
 
 ### Earlier first-day routes
 
-After Odalys’s lesson, Tamsin offers to lead you to the gulls from the monastery. You can also explore and find her at the pier later. The Pilgrimage progresses independently of these optional lessons. Earlier saves keep their recorded checkpoints.
+After Odalys’s lesson, Tamsin offers to lead you to the gulls from the monastery. You can also explore and find them at the pier later. The Pilgrimage progresses independently of these optional lessons. Earlier saves keep their recorded checkpoints.
 
 The existing prologue phase and first-day facts identify eligible conversations. A conversation stays pending across a save or interrupted presentation until its reply or completion is committed. Deliver after the prerequisite at the first controllable moment for the owning character. Reconcile after landing, scene restore, returning to the world, closing an activity and visibility recovery. Defer while a scene transition, lesson, menu, pursuit, battle, defeat or dialogue owns input. Closing an interrupted line, changing character or leaving the page does not acknowledge it. On skip or committed stage change, discard obsolete dialogue. Manual talk can repeat available guidance without paying a second reward.
 

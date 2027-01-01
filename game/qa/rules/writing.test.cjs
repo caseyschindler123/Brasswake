@@ -89,6 +89,50 @@ test('the rescue explains the crossing before asking about it on all four class 
   }
 });
 
+test('Tamsin keeps the same pronouns across the crossing, rescue accounts and both endings', () => {
+  const line = id => copy.main[id][0][1];
+  assert.match(prologue.beat({phase:'walk'}).text,/Tap Tamsin to talk\./);
+  assert.match(read('src/game.js'),/walk out of the dojo to meet Tamsin/);
+  assert.match(line(74),/Tamsin rolls up their sleeves/);
+  assert.match(line(77),/My aunt\. She bought/);
+  assert.match(line(143),/Odalys\. She can teach/);
+  assert.match(line(247),/Tamsin.*doorway/);
+  assert.match(line(481),/Tamsin.*their belt/);
+  assert.match(line(487),/what they should be looking for/);
+  assert.match(line(533),/Tamsin.*they saw you/);
+  assert.match(line(535),/^They were tying/);
+  assert.match(line(559),/what they said/);
+  assert.match(line(820),/Tamsin tied the knot, they asked.*for her to understand/);
+  assert.match(line(982),/check on her.*she was gone/); // The Marigold.
+  for (const id of [74,247,481,487,525,533,535,559]) {
+    assert.doesNotMatch(line(id),/\b(she|her|hers|he|him|his)\b/i,'line:'+id);
+  }
+  const ctx = {characterId:'reader',worldId:0,isMain:true};
+  const slips = {'M-10':{eventId:'pell'},'M-13':{eventId:'ness',visited:true}};
+  const journal = campaign.journal({v:1,slips},ctx);
+  assert.match(journal.entries[0].text,/their letter/);
+  assert.match(journal.entries[1].text,/their watch.*words they used/);
+  for (const [branch,visit,expected] of [
+    ['A','M-22-return',/visit them at the shelter/], ['B','M-23-return',/see them at the ship’s berth/]
+  ]) {
+    assert.match(campaign.journal({v:1,branch,completed:{[visit]:true}},ctx).outcome,expected);
+  }
+});
+
+test('the usher remembers whose name was chosen after resuming the first tournament', () => {
+  const competition = require('../../src/pilgrimage_competition');
+  const calendar = require('../../src/world_calendar');
+  const context = {region:1,entrantId:'reader',main:true,openingLesson:true,accepted:true,
+    calendar:{elapsedMs:calendar.phaseStart(1,'day')}};
+  for (const [choice,reply] of [['tamsin',/How do they spell it/],['odalys',/She taught me too/]]) {
+    const personal = competition.normalize();
+    assert.ok(competition.enter(personal,context));
+    assert.ok(competition.recordCustom(personal,context,choice));
+    const resumed = competition.normalize(JSON.parse(JSON.stringify(personal)));
+    assert.match(competition.board(resumed,context).dialogue.answer,reply);
+  }
+});
+
 test('the teacher uses the visible orders and gives a specific correction for each answer', () => {
   const lesson = lessons.view('L2-assigned',null,false);
   assert.match(lesson.narration.join(' '),/Each row represents one order/);

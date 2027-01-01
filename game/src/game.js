@@ -4294,7 +4294,7 @@
       delete S.seen['intro.dummyDraft'];delete S.seen['intro.dummyAssist'];delete S.seen['intro.dummyRound'];delete S.seen['intro.earnedGold'];
       if (gid() === 'odalys') { const day=FirstDay.begin(S); day.stage='hunt'; day.dojoReturn=true; S.gd=gix('fight'); gEnter(); }
       head = 'Your first ability';
-      note = '“Good! You can use '+starterAction()+' in a fight now.” Tamsin is waiting outside. Tap Continue, then walk out of the dojo to meet her.';
+      note = '“Good! You can use '+starterAction()+' in a fight now.” Tap Continue, then walk out of the dojo to meet Tamsin.';
       if(S.firstDay?.dojoReturn && S.dj?.[1]?.ranked){ const objective=FirstDay.trackedObjectives(S,{isMain:isMain()}).tasks.find(task=>task.taskId==='dojo-return'); note='Odalys catches the dummy. “Good! You can always come back here for free practice.”'+(objective?' '+esc(objective.action)+'.':'')+' Tamsin is waiting outside.'; }
       if (isMain()) note = IlvaText.firstPractice + ' ' + note;
       const dummy = Scene.find(e => e.kind === 'dummy' && e.i === 9);
@@ -10072,7 +10072,7 @@
     toast('Tamsin returns to the Marigold. You received a Hint Key.');
   }
   function showGuideFarewell(e, presentation) {
-    // The road lesson has ended. Retain Tamsin as the speaker after her scene actor leaves.
+    // The road lesson has ended. Retain Tamsin as the speaker after their scene actor leaves.
     Scene.guideOff();
     CE=e;
     dlg(e,['“That’s the stadium. Hesper can tell you when they’re taking names. You’ll find her at the monastery.”',
