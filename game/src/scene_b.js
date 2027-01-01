@@ -3823,11 +3823,17 @@
     const probe = (x, y) => { const c = { sea: 0, water: 0, rock: 0, forest: 0, road: 0 }; for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) { if (!inb(x + dx, y + dy)) continue; const i = ix(x + dx, y + dy), tt = m.t[i]; if (tt === 4) c[m.b[i] === 0 ? 'sea' : 'water']++; else if (tt === 9) c.rock++; else if (tt === 2) c.road++; if (m.fo[i]) c.forest++; } return c; };
     const fit = { coast: c => c.sea * 3, water: c => c.water * 3 + c.sea, rock: c => c.rock * 3, forest: c => c.forest * 2 - c.road, road: c => Math.min(c.road, 6) * 3 - c.rock, open: c => 20 - c.forest * 2 - c.rock * 3 - c.water * 3 - c.sea * 3 - c.road };
     const WORD = { coast: ['Strand', 'Rocks', 'Shallows'], water: ['Mere', 'Pools', 'Fen'], rock: ['Crags', 'Heights', 'Scree'], forest: ['Wood', 'Thicket', 'Grove'], road: ['Reach', 'Mile', 'Crossing'], open: ['Downs', 'Field', 'Flats'] };
-    const surveyedHomeCells=new Set();
+    // Protect each surveyed stadium just as we protect houses. Relocate a
+    // conflicting cache locally without rerolling its id or later encounters.
+    const cacheExclusions=new Set();
+    if(m.livingWaters)for(let r=1;r<=8;r++){
+      const {x,y,w,h}=PilgrimageCompetitionGrounds.surveyed(r).parcel;
+      for(let v=y-1;v<=y+h;v++)for(let u=x-1;u<=x+w;u++)cacheExclusions.add(ix(u,v));
+    }
     for(const [id,[x,y]] of WorldAtlas.ruralDestinations){
       if(!id.startsWith('h'))continue;
       for(let yy=y-4;yy<=y+5;yy++)for(let xx=x-3;xx<=x+9;xx++)
-        surveyedHomeCells.add(ix(xx,yy));
+        cacheExclusions.add(ix(xx,yy));
     }
     const free = (x, y) => !Geography.inTown(x, y, 4) && inb(x, y) && x > 12 && y > 12 && x < WW - 13 && y < WH - 13 && m.t[ix(x, y)] < 2 && !Geography.inlandWater(x,y) && !m.keep[ix(x, y)] && !m.solid[ix(x, y)] && m.seen[ix(x, y)];
     for (let r = 1; r <= 8; r++) {
@@ -3855,8 +3861,8 @@
       for (let k = 0; k < 5; k++) {
         const suggested=find(co=>8-co.road*3+co.forest,60,132,26);
         if(!suggested)continue;
-        const c=surveyedHomeCells.has(ix(...suggested))?shorelineRing(m,suggested,
-          (x,y)=>free(x,y)&&m.reg[ix(x,y)]===r&&!surveyedHomeCells.has(ix(x,y))&&!m.occ.has(ix(x,y)),14):suggested;
+        const c=cacheExclusions.has(ix(...suggested))?shorelineRing(m,suggested,
+          (x,y)=>free(x,y)&&m.reg[ix(x,y)]===r&&!cacheExclusions.has(ix(x,y))&&!m.occ.has(ix(x,y)),14):suggested;
         if(!c)continue;
         EE('cache', c[0], c[1], r, { name: 'An old chest', sub: 'Open', cid: r + '-' + k, ok: host.cacheOpen(r + '-' + k) ? 'chestopen' : 'chest' }); }
     }
