@@ -34,12 +34,12 @@ const MenuActivityBoats = (() => {
       states: ['ready', 'no-berth', 'unaffordable'], fixtures: ['boats.seller'],
       actions: [
         { id: 'boats.reviewHull', label: 'Boat details', role: 'secondary', command: 'boats.reviewHull', destination:'boats.offer' },
-        { id: 'boats.reviewCharter', label: 'View charter', role: 'secondary', command: 'boats.reviewCharter', destination: 'boats.charter' }
+        { id: 'boats.reviewCharter', label: 'Skiff rental', role: 'secondary', command: 'boats.reviewCharter', destination: 'boats.charter' }
       ] },
     { id:'boats.offer', title:'Boat details', family:'merchant', workspace:true, entryPoints:['boats.reviewHull'],
       states:['ready','no-berth','unaffordable'], fixtures:['boats.offer'],
       actions:[{id:'boats.buy',label:'Buy boat',role:'primary',command:'boats.buy'}] },
-    { id: 'boats.charter', title: 'Charter a skiff', family: 'merchant', entryPoints: ['boats.reviewCharter'],
+    { id: 'boats.charter', title: 'Rent a skiff', family: 'merchant', entryPoints: ['boats.reviewCharter'],
       states: ['ready', 'no-berth', 'unaffordable'], fixtures: ['boats.charter'],
       actions: [{ id: 'boats.startCharter', label: 'Charter', role: 'primary', command: 'boats.startCharter' }] }
   ];
@@ -54,11 +54,11 @@ const MenuActivityBoats = (() => {
       if (charterCompleted) return { contextId, balance };
       if (!charterOffered) return null;
       return { contextId, balance,
-        details: 'Use the skiff for ' + Charters.limit + ' casts. Keep the proceeds and return the empty skiff here.',
+        details: 'Use the skiff for ' + Charters.limit + ' casts. Keep the proceeds and return the empty skiff to this pier.',
         actions: [{ id: 'boats.startCharter', revision: Charters.fee, target: Boats.hull,
-          reason: reason(Boats.hull, Charters.fee, 'You need ' + Charters.fee + ' carried gold.'), label: 'Charter for ' + Charters.fee + ' gold' }] };
+          reason: reason(Boats.hull, Charters.fee, 'You need ' + Charters.fee + ' carried gold.'), label: 'Rent for ' + Charters.fee + ' gold' }] };
     }
-    const models = Boats.offers(dock);
+    const models = [...Boats.offers(dock)].sort((a,b)=>a.price-b.price);
     if(pageId==='boats.offer'){
       const model=models.find(item=>item.id===hull);
       if(!model)return null;
@@ -81,7 +81,7 @@ const MenuActivityBoats = (() => {
         accessibleLabel:model.name+' · '+model.price+' gold',
         action:{id:'boats.reviewHull',target:model.id,revision:model.id}})),
       actions: charterOffered ? [{ id: 'boats.reviewCharter', target: Boats.hull, revision: Charters.fee,
-        label: 'View charter · ' + Charters.fee + ' gold', reason: !countBerths(Boats.hull) ? 'No berth is free.' : undefined }] : []
+        label: 'Skiff rental · ' + Charters.fee + ' gold', reason: !countBerths(Boats.hull) ? 'No berth is free.' : undefined }] : []
     };
   }
 

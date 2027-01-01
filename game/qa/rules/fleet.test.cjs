@@ -35,7 +35,11 @@ test('dealer compares the vessel, paint and price before a separate load, water 
   const {readOffer}=require('../../src/menu_activity_boats');
   const base={dock:Boats.docks[0],gold:0,countBerths:()=>1,formatWeight:n=>(n/1000000)+' kg'};
   const list=readOffer('boats.seller',base);
-  assert.deepEqual(list.rows.map(r=>r.label),Boats.classes.map(m=>m.name));
+  assert.deepEqual(list.rows.map(r=>r.label),['Canoe','Skiff','Riverboat','Fishing lugger','Offshore boat']);
+  assert.deepEqual(list.rows.map(r=>r.price),[250,600,2400,6000,14000]);
+  const rental=readOffer('boats.seller',{...base,charterOffered:true}).actions[0];
+  assert.equal(rental.label,'Skiff rental · 15 gold');
+  assert.equal(rental.id,'boats.reviewCharter');
   for(const r of list.rows){
     assert.deepEqual(Object.keys(r).sort(),['accessibleLabel','action','icon','label','price']);
     assert.equal(r.price,Boats.classOf(r.action.target).price);
