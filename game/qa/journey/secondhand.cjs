@@ -41,11 +41,16 @@ async function run(ctx){
   const row='exchange:buy:'+posted.serial;
   await visit('weaponsmith','Weaponsmith');
   const filter=id=>stall.locator('[data-menu-action="stock-filter"][data-menu-target="'+id+'"]');
+  async function selectStock(id){
+    // WebKit can return from tap before the menu's deferred touch activation.
+    await use(filter(id));
+    await filter(id).and(page.locator('[aria-pressed="true"]')).waitFor();
+  }
   assert.equal(await filter('all').getAttribute('aria-pressed'),'true');
   assert.doesNotMatch(await inspect(row).innerText(),/Secondhand|Rare finds/i);
-  await use(filter('shop'));
+  await selectStock('shop');
   assert.equal(await inspect(row).count(),0);
-  await use(filter('traded'));
+  await selectStock('traded');
   assert.equal(await stall.locator('[data-menu-action="inspect"]').count(),1);
   await use(inspect(row));
   await review.waitFor();
@@ -92,16 +97,16 @@ async function run(ctx){
   assert.deepEqual(await live(),bought);
   await visit('bookseller','Bookseller');
   assert.equal(await filter('all').getAttribute('aria-pressed'),'true');
-  await use(filter('traded'));
+  await selectStock('traded');
   await stall.getByText('No traded goods available.').waitFor();
-  await use(filter('shop'));
+  await selectStock('shop');
   const tome=id=>inspect('tome:'+id);
   await checkpoint(ctx,'bookseller-tomes');
   if(ctx.profile.startsWith('phone')){
     const size=page.viewportSize();
     await page.setViewportSize({width:844,height:390});
     await checkpoint(ctx,'bookseller-landscape');
-    await use(filter('all'));
+    await selectStock('all');
     await page.setViewportSize(size);
   }
   await use(tome('axes'));
