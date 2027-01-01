@@ -26,7 +26,7 @@ Assigning a reference never consumes or equips anything. An activation rechecks 
 
 - In Bag, keep the paper doll and equipment available while browsing. Spare gear, kits, tomes and supplies share one fixed leather bag. Check weight beside the handle. Label both occupied and empty slots, including Head and Weapon. Show names on inspection and provide accessible names for icons. Equipment supports drag and drop, tap and keyboard input.
 - The Bag stays visible behind a smaller window when inspecting a carried or worn item. Tap the X in the upper right to close only the item window. The same items return in their saved positions. A finger can move inside the X target. Leaving the button cancels the press. Inventory dragging retains its own threshold.
-- Tool and lure positions follow the kit tier. Collections use weight alone. The meter turns red at the allowance and keeps counting above it. Only the Bag total can slow movement. Bait stays separate from lure slots.
+- Only gear such as tools, poles and lures uses tiered positions. Books and bait are controls. Catches, ingredients, offerings, loose pages and other collections share the open lining in each of the five kits. Collections use weight alone. Loose items can be dragged, stacked and organized in all five kits, including at the bank. Scroll at the edge of a large collection. **Organize** separates piles again. The Bag and bank remember manual placements separately in the character’s optional `kitLayouts` field. Coordinates and stacking order never move stock or change an assignment. The meter turns red at the allowance and keeps counting above it. Only the Bag total can slow movement. Bait stays separate from lure slots.
 
 **Profession kits.** Open the Bag. Tap the compact icons for the Tackle Box, Field Satchel, Tamer’s Kit, Alchemist’s Case or Artisan’s Toolbox. Choose tools, tackle and supplies there. Equipping a pole marks the selected rod and announces the change. Opening the household farm provides a starter Field Satchel and hoe to a farmer who needs one. Buy and sell in person. The same harvested ingredient can appear in several recipes and kits and is spent once. Each container has two upgrades.
 
@@ -130,7 +130,7 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 
 ## Decision log
 
-- 2027-01-01. Count physical stock once and charge excess collection weight separately per kit. Preserve unlimited collectible counts, equipment positions, individual deposits and the bank’s 60-slot reservation check.
+- 2027-01-01. Count physical stock once and charge excess collection weight separately per kit. Use the Bag’s loose placement and drag behavior for collections at the counter and in the field. Preserve unlimited collectible counts, equipment positions, individual deposits and the bank’s 60-slot reservation check.
 
 - 2027-01-01. Show the normal carrying limit under Bag with the same measured weight as the movement penalty.
 

@@ -24437,6 +24437,14 @@
 
   function registeredPlayerCommand(intent, { entry, onReturn }) {
     if (!currentMenuEntry(entry)) return menuRejected('This menu has changed.');
+    if(intent.operation==='kit.organize' && entry.pageId==='bag.kit'){
+      if(staleDevice()||!Object.hasOwn(ProfessionKitView.kits,entry.params.kitId))return menuRejected('Check your kit.');
+      const saved=farmCommit(()=>{
+        if(S.kitLayouts)delete S.kitLayouts[entry.params.kitId];
+        return true;
+      });
+      return saved===true?menuOk():menuRejected('Could not organize this kit.');
+    }
     if(intent.operation==='bag.organize' && entry.pageId==='bag.items'){
       const bag=registeredBag(entry);
       const rows=bag.items.filter(row=>!bag.pockets.includes(packKey(row)));
@@ -25227,13 +25235,18 @@
   }
   function startGearDrag(event) {
     const surface = event.currentTarget;
-    const item = event.target.closest('[data-field-leaf], [data-worn-drag], [data-bank-counter=true] [data-menu-row], ' + gearBagRegion + ' [data-menu-row]');
+    const item = event.target.closest('.kit-contents [data-menu-row], [data-field-leaf], [data-worn-drag], [data-bank-counter=true] [data-menu-row], ' + gearBagRegion + ' [data-menu-row]');
     if (!event.isPrimary) return cancelGearDrag();
     if (!item || event.button !== 0 || !surface.contains(item)) return;
     const entry = registeredMenus.current();
-    if (entry?.pageId==='bag.kit' && item.dataset.fieldLeaf && currentMenuEntry(entry)) {
+    const floor=item.closest('.kit-contents');
+    if (floor && ['bag.kit','services.bank'].includes(entry?.pageId) && currentMenuEntry(entry)) {
+      const key=item.dataset.menuRow, bounds=item.getBoundingClientRect(), bank=entry.pageId==='services.bank';
       item.setPointerCapture(event.pointerId);
-      equipmentDrag={item,surface,entry,actor:S,key:item.dataset.menuRow,leaf:item.dataset.fieldLeaf,source:{},
+      equipmentDrag={item,surface,entry,actor:S,key,floor,layoutId:floor.dataset.kitLayout,
+        dx:event.clientX-bounds.left,dy:event.clientY-bounds.top,
+        bankDrop:bank?shopFeatureHost.merchant.bankDrag(entry,key):null,
+        leaf:bank?null:item.dataset.fieldLeaf,source:{},
         id:event.pointerId,x:event.clientX,y:event.clientY};
       return;
     }
@@ -25264,7 +25277,7 @@
     };
   }
   function preventNativeGearDrag(event) {
-    if (event.target.closest('[data-equip-drag], ' + gearBagRegion + ' [data-menu-row], [data-skill-bind]')) event.preventDefault();
+    if (event.target.closest('.kit-contents, [data-equip-drag], ' + gearBagRegion + ' [data-menu-row], [data-skill-bind]')) event.preventDefault();
   }
   registeredHost.addEventListener('pointerdown', startGearDrag);
   registeredHost.addEventListener('dragstart', preventNativeGearDrag);
@@ -25340,8 +25353,8 @@
         '[data-gear-slot="'+slot+'"], .bag-paperdoll .dollsec')];
       drag.targets.push(...drag.surface.querySelectorAll('[data-bag-pocket]'));
       if (drag.bankDrop) drag.targets.push(...drag.surface.querySelectorAll('[data-bank-counter=true] [data-inventory-group]'));
-      if (drag.leaf) drag.targets.push(...drag.item.closest('[data-inventory-group]').querySelectorAll('[data-menu-action="bag.readGuide"]'));
-      else if (drag.key && !drag.bankDrop) {
+      if (drag.leaf) drag.targets.push(...drag.item.closest('[data-inventory-layout]').querySelectorAll('[data-menu-action="bag.readGuide"]'));
+      else if (drag.key && !drag.bankDrop && !drag.floor) {
         const source=liveBagRow(drag.entry,drag.key);
         for(const recipient of drag.surface.querySelectorAll('[data-pack-kind]')) {
           if (source?.container==='leaf' && FieldJournal.leaf(source.id)?.book===ProfessionKitView.kits[recipient.dataset.packId]?.book?.[0] ||
@@ -25377,6 +25390,27 @@
     cancelGearDrag();
     if (!drag.preview || event.type !== 'pointerup' || !gearDragIsCurrent(drag)) return;
     const target = gearTargetAt(event, drag.surface);
+    if (drag.floor) {
+      const {floor,layoutId,key}=drag;
+      if(staleDevice() || !floor.contains(drag.item) || floor.dataset.kitLayout!==layoutId)return;
+      if(floor.contains(document.elementFromPoint(event.clientX,event.clientY))){
+        const area=floor.getBoundingClientRect();
+        const live=new Set([...floor.children].map(node=>node.dataset.menuRow));
+        const saved=S.kitLayouts?.[layoutId];
+        const kept=Array.isArray(saved)?saved.filter(p=>Array.isArray(p)&&p[0]!==key&&live.delete(p[0])):[];
+        const moved=MenuInventory.place([...kept,[key,0,0]],key,
+          (event.clientX-area.left-drag.dx)/Math.max(1,area.width-44),
+          (event.clientY-area.top-drag.dy)/Math.max(1,area.height-44));
+        if(!moved)return;
+        const ok=farmCommit(()=>{
+          S.kitLayouts={...S.kitLayouts,[layoutId]:moved};
+          return true;
+        });
+        if(ok!==true)toast('Could not save the new position.');
+        return registeredMenus.refresh();
+      }
+      if(!drag.leaf && !(drag.bankDrop&&target?.kind==='counter'&&target.node.dataset.inventoryGroup==='bank'))return;
+    }
     if (drag.leaf) {
       if(target?.kind==='guide' && target.node.dataset.menuTarget===FieldJournal.leaf(drag.leaf)?.book &&
           drag.leaf===drag.item.dataset.fieldLeaf && bindFieldPage(drag.entry.params.kitId,drag.leaf))

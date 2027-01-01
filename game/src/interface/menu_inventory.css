@@ -204,7 +204,11 @@
 .kit-storage {inset:42% 7% 7%}
 [data-kit=fishing] .kit-shelf {top:9%}
 [data-kit=fishing] .kit-storage {top:34%}
-.kit-storage .menu-inventory-group {margin-bottom:6px}
+.kit-storage .menu-inventory-group {height:100%}
+.kit-storage .menu-inventory-heading {display:none}
+.kit-shelf [data-choose-bait=true]::after {
+  content:'Choose'; position:absolute; color:#ffedc0; text-shadow:0 1px 3px #301605; font:700 13px var(--body,sans-serif);
+}
 .kit-shelf .menu-inventory-group {flex:1 0 auto}
 .kit-shelf .menu-inventory-grid {grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(44px,1fr)}
 .kit-shelf .menu-inventory-heading {white-space:nowrap}
@@ -847,7 +851,36 @@
 .menu-inventory[data-bank-counter=true] [data-nested=true] .menu-inventory-slot {
   position:relative; touch-action:pan-y; cursor:pointer;
 }
-.menu-inventory-grid:empty[data-empty]::before {
+.menu-inventory[data-inventory-layout=kit] .kit-storage .menu-inventory-grid,
+.menu-inventory[data-bank-counter=true] [data-nested=true] .kit-well {
+  display:block; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
+.menu-inventory[data-inventory-layout=kit] .kit-storage .menu-inventory-grid {height:100%}
+.kit-contents {position:relative; isolation:isolate; min-height:44px}
+@media (pointer:coarse) {
+  /* A continuous strip lets a thumb scroll past a full haul without moving a fish. */
+  .kit-well.kit-crowded {padding-inline-end:22px; box-sizing:border-box}
+}
+.menu-inventory[data-inventory-layout=kit] .kit-contents .menu-inventory-slot,
+.menu-inventory[data-bank-counter=true] [data-nested=true] .kit-contents .menu-inventory-slot,
+.menu-inventory[data-inventory-layout=kit] .kit-shelf :is([data-inventory-group=bait],[data-inventory-group=guide]) .menu-inventory-slot {
+  border:0; background:none; box-shadow:none;
+}
+.menu-inventory[data-inventory-layout=kit] .kit-contents .menu-inventory-slot,
+.menu-inventory[data-bank-counter=true] [data-nested=true] .kit-contents .menu-inventory-slot {
+  position:absolute; width:44px; height:44px; touch-action:none; user-select:none;
+  -webkit-user-select:none; -webkit-touch-callout:none; cursor:grab;
+}
+.kit-contents .menu-inventory-art {filter:drop-shadow(1px 2px 1px #1c0c05a8)}
+.kit-contents .menu-inventory-slot:focus-visible {z-index:10000!important; outline-color:#ffd785}
+.kit-rack:not([hidden]) {display:flex; gap:4px; height:48px; overflow-x:auto}
+.menu-inventory[data-bank-counter=true] .kit-rack .menu-inventory-slot {
+  flex:none; background:#f8e3aa40; border:1px solid #cfac72; touch-action:pan-x;
+}
+.menu-inventory[data-bank-counter=true] [data-nested=true]:has(.kit-well) .menu-inventory-title {
+  white-space:nowrap; text-overflow:ellipsis; overflow:hidden; min-width:0;
+}
+.kit-contents:empty::before,.menu-inventory-grid:empty[data-empty]::before {
   content:attr(data-empty); grid-column:1/-1; align-self:center;
   color:#ffe8b4; text-align:center; text-shadow:0 1px 2px #321600;
 }

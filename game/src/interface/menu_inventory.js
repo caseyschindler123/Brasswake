@@ -70,6 +70,31 @@ const MenuInventory = (() => {
     return [...layout.filter(spot => spot[0] !== key), [key,clamp(x),clamp(y)]];
   }
 
+  // Match the Bag's fractional travel and stacking. Only manual moves need
+  // saving. New goods land apart, with extra scroll room for a long outing.
+  function kitLayout(ids, saved, width, height) {
+    const count=ids.length, w=Math.max(44,width), h=Math.max(44,height);
+    const fit=Math.max(1,Math.floor(w/54));
+    const columns=Math.min(fit,Math.max(1,Math.ceil(Math.sqrt(count*w/h))));
+    const lines=Math.ceil(count/columns), depth=Math.max(h,lines*56);
+    const positions=new Map();
+    for(let i=0;i<count;i++){
+      const x=i%columns, y=Math.floor(i/columns);
+      const across=Math.min(columns,count-y*columns);
+      const cell=w/columns, band=depth/Math.max(1,lines);
+      const shift=(n,span)=>((n*37%23)/22-.5)*Math.min(54,Math.max(0,span-44));
+      const fraction=(v,max)=>Math.max(0,Math.min(1,(v-22)/Math.max(1,max-44)));
+      positions.set(ids[i],[fraction((x+.5+(columns-across)/2)*cell+shift(i+3,cell),w),
+        fraction((y+.5)*band+shift(i+5,band),depth)]);
+    }
+    if(Array.isArray(saved))for(const point of saved){
+      if(!Array.isArray(point))continue;
+      const [id,x,y]=point;
+      if([x,y].every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&positions.delete(id))positions.set(id,[x,y]);
+    }
+    return {depth,points:[...positions].map(([id,[x,y]])=>[id,x,y])};
+  }
+
   const paintedBooks = new Map([
     'tome:swords','tome:axes','tome:maces','tome:fencing','tome:archery','tome:magery','tome:theft',
     'art/profession-books/fishing-waters.png','art/profession-books/herbalists-atlas.png',
@@ -235,7 +260,8 @@ const MenuInventory = (() => {
           record.worn.replaceChildren(image);
         }).catch(()=>{}); // Keep the labeled Worn control if the portrait is unavailable.
       }
-      record.worn.hidden=record.tidy.hidden=!!group.nested;
+      record.worn.hidden=!!group.nested;
+      record.tidy.hidden=!!group.nested&&!kit;
       record.back.hidden=!group.nested;
       record.whole.hidden=!kit;
       record.whole.setAttribute('aria-pressed',String(!!group.whole));
@@ -407,8 +433,31 @@ const MenuInventory = (() => {
           });
           record.node.insertBefore(strip,record.grid);
         }
-        let gridPosition = 0;
-        const positions = (loose || model.bank) && new Map((group.positions ?? model.positions ?? []).map(([id,x,y],z) => [id,{x,y,z}]));
+        let gridPosition=0, gearPosition=0, layout=group.positions ?? model.positions ?? [];
+        const gear=group.loose?new Set(group.gear):null;
+        if(group.loose||record.floor)record.grid.classList.toggle('kit-well',!!group.loose);
+        if(group.loose){
+          if(!record.floor){
+            record.rack=element('div','kit-rack');
+            record.floor=element('div','kit-contents');
+            record.grid.append(record.rack,record.floor);
+          }
+          record.rack.hidden=!gear.size;
+          record.floor.dataset.kitLayout=model.bank?'bank-'+group.kitId:model.kitId;
+          const ids=group.rowIds.filter(id=>!gear.has(id));
+          record.grid.classList.toggle('kit-crowded',ids.length>8);
+          const gutter=parseFloat(document.defaultView?.getComputedStyle(record.grid).paddingInlineEnd)||0;
+          const placed=kitLayout(ids,group.placement??model.placement,record.grid.clientWidth-gutter,
+            record.grid.clientHeight-(gear.size?48:0));
+          layout=placed.points;
+          record.floor.style.height=placed.depth+'px';
+          record.floor.dataset.empty=ids.length?'':record.grid.dataset.empty||'';
+        }else if(record.floor){
+          record.floor.remove();
+          record.rack.remove();
+          record.floor=record.rack=null;
+        }
+        const positions = (loose || group.loose || model.bank) && new Map(layout.map(([id,x,y],z) => [id,{x,y,z}]));
         const slots = new Set();
         const style = document.defaultView?.getComputedStyle(record.grid);
         const columnGap = parseFloat(style?.columnGap) || 0;
@@ -442,6 +491,7 @@ const MenuInventory = (() => {
             const quantity = typeof row.count === 'number' ? row.count : undefined;
             const selectedQuantity = model.layout === 'grid' && row.selected ? row.selectedQuantity ?? 1 : undefined;
             node.dataset.menuRow = row.id;
+            if(group.id==='bait')node.dataset.chooseBait=String(!row.selected);
             if(row.fieldLeaf)node.dataset.fieldLeaf=row.fieldLeaf;
             else delete node.dataset.fieldLeaf;
             const spot = positions && positions.get(row.id);
@@ -449,7 +499,7 @@ const MenuInventory = (() => {
               node.style.left = 'calc(' + (100 * spot.x) + '% - ' + (44 * spot.x) + 'px)';
               node.style.top = 'calc(' + (100 * spot.y) + '% - ' + (44 * spot.y) + 'px)';
               node.style.zIndex = spot.z + 1;
-            }
+            }else if(model.bank)node.style.left=node.style.top=node.style.zIndex='';
             if (model.layout === 'bag' && row.id === model.inspectedRowId) {
               node.dataset.bagInspected = '';
               inspectedCell = node;
@@ -499,8 +549,10 @@ const MenuInventory = (() => {
             node.style.left = node.style.top = node.style.zIndex = '';
             if (node.parentNode !== pocket) pocket.append(node);
           } else {
-            const next = record.grid.children[gridPosition++];
-            if (next !== node) record.grid.insertBefore(node, next ?? null);
+            const onRack=group.loose&&gear.has(row?.id);
+            const parent=onRack?record.rack:record.floor??record.grid;
+            const next=parent.children[onRack?gearPosition++:gridPosition++];
+            if(next!==node)parent.insertBefore(node,next??null);
           }
         }
         for (const [key, cell] of record.slots) if (!slots.has(key)) {
@@ -508,7 +560,7 @@ const MenuInventory = (() => {
           record.slots.delete(key);
         }
         if(shelf){
-          const upper=['tools','poles','lures','guide','active-tool'].includes(group.id);
+          const upper=!group.loose;
           const target=upper?shelf:storage;
           const next=target.children[upper?shelfIndex++:storageIndex++];
           if(next!==record.node)target.insertBefore(record.node,next??null);
@@ -543,7 +595,7 @@ const MenuInventory = (() => {
     } };
   }
 
-  return { mount, paintKitArt, wells, scatter, place, pockets, moveInBag };
+  return { mount, paintKitArt, wells, scatter, place, pockets, moveInBag, kitLayout };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuInventory;

@@ -1,6 +1,6 @@
 {
   "live": "110125742e7a01bb755486509bb48501b1e6c0b3",
-  "inputs": "30abee74bff000e8902a34e52f6e9b9960236e7da6178faf98debb275c827773",
+  "inputs": "e385eb32fb16261c04dab7e8e7299cb694cbefb84fff87b1fa1963206b26832b",
   "templates": [
     {
       "guide": "menus",
@@ -24,7 +24,7 @@
     }
   ],
   "dialogue": {
-    "revision": "fccedfb505f54c0f343919aed72bff730bdd106ecd5c959c478c168809c9c5ff",
+    "revision": "7e229e91243738824e1071f9de6bd3b0e9e87c7e4ead3f94c2de96a4ace244f3",
     "writers": [
       "fieldplay",
       "bank",
@@ -70,7 +70,7 @@
       ],
       "guide": "systems/inventory.md",
       "before": "A kit shows its tier, compartment counts and empty slots.",
-      "after": "Collections use weight alone.",
+      "after": "Collections use weight alone. Loose items can be dragged, stacked and organized in all five kits, including at the bank.",
       "why": "Checked physical references, overlapping selectors, packed hides, 250 fish, 550 crops and 1,200 bandages. Searched fishing, field and workshop views for residual limits."
     },
     {

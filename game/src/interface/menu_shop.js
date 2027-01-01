@@ -198,6 +198,9 @@ const MenuShop = (() => {
       Object.assign(groups[0],{nested,kitId:kit?.ref.id,portrait:live.bank.portrait,
         gauge:live.bank.weight?.kits?.[kit?.ref.id],whole:!!kit && focus===kit,
         empty:!contents.length && (worn?'Nothing equipped.':kit?'No items in this kit.':'')});
+      if(kit) Object.assign(groups[0],{loose:true,placement:live.actor?.kitLayouts?.['bank-'+kit.ref.id],
+        gear:contents.filter(row=>row.ref?.store==='tools'||kit.ref.id==='fishing'&&row.ref?.store==='supplies')
+          .map(row=>'bag:'+row.id)});
       const rows = groups.flatMap(group => visible[group.id].map(row => {
         const selectedQuantity = group.id === side && row === focus ? draft.line.count : undefined;
         const unit = row.id === 'gold' ? ' gold' : '';
@@ -296,7 +299,8 @@ const MenuShop = (() => {
         messages.delete(key);
         return updated();
       }
-      if (id === 'bank-sort') return consume(entry, () => host.arrangeBank(entry,target,{organize:true,aspect:1}));
+      if (id === 'bank-sort') return consume(entry, () => host.arrangeBank(entry,target,
+        {organize:true,aspect:1,kit:target==='bag'?panel.kit?.ref.id:undefined}));
       const side = id === 'bank-select' ? target?.split(':',1)[0] : draft?.side;
       const rowKey = id === 'bank-select' ? target?.slice(side.length+1) : target;
       const row = ['bank','bag'].includes(side) && live.bank.sides[side].find(item => item.id === rowKey);

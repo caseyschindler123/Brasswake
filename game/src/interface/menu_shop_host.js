@@ -234,6 +234,10 @@ const MenuShopHost = (() => {
 
     function arrangeBank(entry, side, point) {
       return transact(entry, live => {
+        if (point.kit && point.organize && side==='bag' && live.bank?.sides.bag.some(row=>row.ref?.store==='kits'&&row.ref.id===point.kit)) {
+          if(live.actor.kitLayouts)delete live.actor.kitLayouts['bank-'+point.kit];
+          return committed(['bank.layout'],{arranged:side});
+        }
         if (!live.bank || !['bag','bank'].includes(side) ||
             !bank.position(live.actor.bank,side,live.bank.sides[side],point)) return failed('Review the current items.');
         return committed(['bank.layout'],{arranged:side});

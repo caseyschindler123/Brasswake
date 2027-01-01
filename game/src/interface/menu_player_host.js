@@ -178,6 +178,7 @@ const MenuPlayerHost = (() => {
       if(extra.length)groups.push({id:'stowed',label:'Packed supplies',items:extra,tabId:model.tabs?.[0]?.id});
       const tab = frames.get(entry.params?.sourceInstanceId ?? entry.instanceId)?.kitTab;
       return { ...definition, ...model, tier, setup, groups, book, activeTab: tab, gauge:bag?.kitWeights?.[id],
+        placement:context.actor.kitLayouts?.[id],
         compartmentKit: ['fishing', 'field', 'taming'].includes(id) };
     }
 
