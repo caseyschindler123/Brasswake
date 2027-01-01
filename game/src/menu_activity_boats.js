@@ -77,7 +77,8 @@ const MenuActivityBoats = (() => {
     if (pageId !== 'boats.seller') return null;
     return {
       contextId, balance, listKind: 'catalogue',
-      rows: models.map(model => ({label:model.name,
+      rows: models.map(model => ({label:model.name,price:model.price,icon:'vessel-'+model.id,
+        accessibleLabel:model.name+' · '+model.price+' gold',
         action:{id:'boats.reviewHull',target:model.id,revision:model.id}})),
       actions: charterOffered ? [{ id: 'boats.reviewCharter', target: Boats.hull, revision: Charters.fee,
         label: 'View charter · ' + Charters.fee + ' gold', reason: !countBerths(Boats.hull) ? 'No berth is free.' : undefined }] : []

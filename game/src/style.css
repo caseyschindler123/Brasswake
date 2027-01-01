@@ -4652,6 +4652,9 @@ aside.wildlife-sketch {pointer-events:none}
 }
 .field-atlas .cmap-continuous .field-pin {z-index:8;margin:-12px 0 0 13px}
 .field-study[data-book="birds"] .study-left figure {display:grid;place-items:center}
+[data-menu-page="boats.seller"] [data-art-key^="vessel-"] {width:58px;height:44px;display:flex;align-items:center;justify-content:center;flex:0 0 58px}
+[data-menu-page="boats.seller"] [data-art-key^="vessel-"] img {width:100%;height:100%;object-fit:contain}
+[data-menu-page="boats.seller"] [data-art-key="vessel-canoe"] img {width:82%}
 .boat-offer {text-align:left;color:#432f1d;padding:.35rem .4rem .1rem;line-height:1.35}
 .boat-offer h3,.boat-offer dt {margin:0;font-size:.85em;letter-spacing:.06em;text-transform:uppercase;color:#705230}
 .boat-offer p {margin:.2rem 0 .1rem;font-weight:bold;font-size:1.15em}

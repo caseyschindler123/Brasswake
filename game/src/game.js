@@ -25024,6 +25024,15 @@
         return view;
       },
       renderArt(slot,key) {
+        if(typeof key==='string'&&key.startsWith('vessel-')){
+          const hull=key.slice(7);
+          if(!PersonalBoats.classOf(hull))return;
+          const paint=hull==='canoe'?'skiff/heading-1':hull===PersonalBoats.hull?'skiff/heading-2':'workboats/'+hull+'-2';
+          const image=document.createElement('img');
+          image.src='art/'+paint+'.png';image.alt='';image.draggable=false;
+          slot.append(image);
+          return;
+        }
         if (MenuQuickbar.paintAction(slot,key)) return;
         if (MenuInventory.paintKitArt(slot,key)) return;
         if(typeof key==='string' && key.startsWith('bounty-person:')){

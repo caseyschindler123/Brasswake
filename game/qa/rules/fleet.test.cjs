@@ -31,13 +31,15 @@ test('a narrowing warns before the bow reaches a closed channel and a plotted tu
   assert.equal(course(16,16,17,16,6),false);
 });
 
-test('boat dealer rows only identify the vessel and every price, load and water choice belongs to a second page',()=>{
+test('dealer compares the vessel, paint and price before a separate load, water and purchase page',()=>{
   const {readOffer}=require('../../src/menu_activity_boats');
   const base={dock:Boats.docks[0],gold:0,countBerths:()=>1,formatWeight:n=>(n/1000000)+' kg'};
   const list=readOffer('boats.seller',base);
   assert.deepEqual(list.rows.map(r=>r.label),Boats.classes.map(m=>m.name));
   for(const r of list.rows){
-    assert.deepEqual(Object.keys(r).sort(),['action','label']);
+    assert.deepEqual(Object.keys(r).sort(),['accessibleLabel','action','icon','label','price']);
+    assert.equal(r.price,Boats.classOf(r.action.target).price);
+    assert.equal(r.icon,'vessel-'+r.action.target);
     assert.equal(r.action.id,'boats.reviewHull');
     assert.ok(!r.action.reason);
     const hull=r.action.target,model=Boats.classOf(hull);
