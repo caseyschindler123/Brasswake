@@ -261,8 +261,8 @@
     if(e.tradeMarket||e.tradeFront||['farm','nursery','stallkeeper'].includes(role)){
       const type=({bookseller:'books',provisioner:'shop',stonemason:'mason',stallkeeper:'market',tackle:'fishmonger'})[role]||role;
       if(ServicePlaces.types[type]){
-        const sign=serviceSign(type,e.r),w=15*scale;
-        streetPlaque(list,gx+gy+.05,sign,sx+side*15*scale,sy-21*scale,w,side>0?-.5:.5);
+        const sign=serviceSign(type,e.r);
+        streetPlaque(list,gx+gy+.05,sign,sx+side*15*scale,sy-21*scale,side>0?-.5:.5);
       }
     }
   }

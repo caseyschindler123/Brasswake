@@ -581,10 +581,11 @@
         face(g,pr,cardCrest,mix(a,e,-.16),mix(a,e,1.16),high+.15,high+.56,null,shade);
       }
     }
-    function signPanel(b,d,anchor,normal,pr){
+    function signPanel(b,d,anchor,normal,pr,paired=false){
       const tangent=[normal[1],-normal[0]],wallTop=b.levels[0].height;
-      const rail=wallTop-.23,hi=rail-.145,lo=hi-1.08;
-      const a=shift(anchor,normal,.21),e=shift(anchor,normal,1.36);
+      const rail=wallTop-.23,hi=rail-.145,lo=hi-ServicePlaces.metres;
+      const reach=.16+(paired?2:1)*ServicePlaces.metres/TallyportPlan.tileMetres;
+      const a=shift(anchor,normal,.16),e=shift(anchor,normal,reach);
       const backA=shift(a,tangent,.108),backE=shift(e,tangent,.108);
       const front=pr(...a,hi)[0]>pr(...e,hi)[0]?[backE,backA]:[a,e];
       const polygon=[pr(...front[0],hi),pr(...front[1],hi),pr(...front[1],lo),pr(...front[0],lo)];
@@ -592,12 +593,12 @@
       return {a,e,backA,backE,front,polygon,key,lo,hi,rail,anchor,normal,tangent,side:d.side};
     }
     const signMounts=new WeakMap();
-    function signGeometry(b,pr,trade){
+    function signGeometry(b,pr,trade,paired){
       const d=b.doors[0],type=trade||business[b.id]||(b.id===18?'civic':null);
       if(!type||!d)return null;
       if(b.signWallOffset!=null){
         const normal=d.side==='S'?[0,1]:[1,0];
-        return {...signPanel(b,d,axis(b,d.side,b.signWallOffset),normal,pr),type};
+        return {...signPanel(b,d,axis(b,d.side,b.signWallOffset),normal,pr,paired),type};
       }
       let mount=signMounts.get(b);
       if(!mount){
@@ -620,7 +621,7 @@
           const window=windowOpening(b,wall,wall.a,wall.b,0,level.height,false);
           if(window&&k>Math.min(window.a[axisIndex],window.e[axisIndex])-.04&&
             k<Math.max(window.a[axisIndex],window.e[axisIndex])+.04)continue;
-          const [x,y,r,bot]=frame(signPanel(b,d,anchor,normal,project).polygon);
+          const [x,y,r,bot]=frame(signPanel(b,d,anchor,normal,project,paired).polygon);
           const overlap=openings.reduce((sum,[l,t,rr,bb])=>sum+
             Math.max(0,Math.min(r,rr)-Math.max(x,l))*Math.max(0,Math.min(bot,bb)-Math.max(y,t)),0);
           if(overlap<best){best=overlap;mount={anchor,normal};}
@@ -629,12 +630,12 @@
         mount ||= {anchor:axis(b,d.side,start-.16),normal:d.side==='S'?[0,1]:[1,0]};
         signMounts.set(b,mount);
       }
-      return {...signPanel(b,d,mount.anchor,mount.normal,pr),type};
+      return {...signPanel(b,d,mount.anchor,mount.normal,pr,paired),type};
     }
     function sign(g,pr,s){
       const {a,e,backA,backE,front,lo,hi,rail,anchor,normal,tangent,type}=s;
       const wood=architecturePiece(s.region||1,'post_inner'),iron='#41332a';
-      const mount=shift(anchor,normal,-.015),tip=shift(anchor,normal,1.47),strap=shift(anchor,normal,.032);
+      const mount=shift(anchor,normal,-.015),tip=shift(e,normal,.075),strap=shift(anchor,normal,.032);
       const left=shift(strap,tangent,-.035),right=shift(strap,tangent,.155);
       face(g,pr,null,left,right,rail-.45,rail+.058,null,0,'#36302a');
       face(g,pr,wood,mount,tip,rail-.091,rail,null,.17,'#61432e');
@@ -1768,7 +1769,7 @@
       }
       if(occupied)occupiedRoom(b,lev,facade,points,pr,add,player,false,focus,lessonCut);
       if(lessonCut)return hit;
-      const s=!occupied&&signGeometry(b,pr,facade?.tradeTypes?.[0]);
+      const s=!occupied&&signGeometry(b,pr,facade?.tradeTypes?.[0],!!facade?.tradeTypes?.[1]);
       if(s){
         if(facade?.tradeTypes){
           s.types=facade.tradeTypes;

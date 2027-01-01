@@ -112,6 +112,12 @@ async function run(ctx) {
   await detail.getByText('Max health',{exact:true}).waitFor();
   await detail.getByText('Physical power',{exact:true}).waitFor();
   await checkpoint(ctx,'strength-preview');
+  assert.equal(await detail.locator('input').count(),0);
+  await use(detail.getByRole('button',{name:'Increase Strength',exact:true}));
+  await detail.getByText('80 → 81',{exact:true}).waitFor();
+  assert.deepEqual(await state(),original,'The preview must leave saved attributes intact');
+  await use(detail.getByRole('button',{name:'Decrease Strength',exact:true}));
+  await detail.getByText('80',{exact:true}).waitFor();
   await use(button('Back'));
   await change(section('attributes'));
   await use(section('attributes').getByRole('button',{name:'Close',exact:true}));

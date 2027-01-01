@@ -50437,5 +50437,14 @@
       672,
       672
     ]
+  },
+  {
+    "path": "art/venues/shop-board.webp",
+    "size": 183418,
+    "sha256": "baa45703f82502d68f51a59b1804c7930314109a63bcf82cafa8382a1537c181",
+    "dimensions": [
+      768,
+      512
+    ]
   }
 ]

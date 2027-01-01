@@ -20866,7 +20866,7 @@
       title: place.name, regionName: region(place.r).name, signType:place.type,offerings: Array.isArray(place.services)?place.services:undefined,
       description: Array.isArray(place.services) ? place.services.join(', ') :
         place.services || ServicePlaces.types[place.type]?.name || 'Local premises',
-      note: 'Approach the counter for service.'
+      signTypes:place.types
     } });
   }
 
@@ -22792,7 +22792,7 @@
         moves.sort((a,b)=>a.rank-b.rank);
       }
     }
-    return {count,after,cap,description,facts,moves,next:next===after?null:reclaim?'−1':'+1',room};
+    return {count,after,cap,description,facts,moves,reclaim,next:next===after?null:reclaim?'−1':'+1',room};
   }
 
   function registeredCharacter(section, entry) {
@@ -22922,8 +22922,6 @@
           allocated >= (budget?.unspent ?? 0) ? 'No unspent points are available.' :
           count + staged >= cap ? 'This rank is at its current cap.' : undefined;
         const actions = [
-          { id: 'set-points', label: 'Stage points', operation: 'points.set', ref: { id },
-            reason: staged ? undefined : reason },
           { id: 'add-point', label: charge ? 'Reclaim point' : 'Add point', operation: 'points.stage',
             ref: { id, amount: 1 }, reason },
           { id: 'remove-point', label: 'Remove staged point', operation: 'points.stage',
@@ -23025,17 +23023,16 @@
       } else registeredPointDraft = null;
       return registeredMenus.back();
     }
-    if (operation === 'points.stage' || operation === 'points.set') {
-      const set = operation === 'points.set';
+    if (operation === 'points.stage') {
       const kind = characterPointKind(section, ref?.id);
       const retrain = characterRetrainSelection(entry);
-      const validAmount = set ? Number.isSafeInteger(ref?.amount) && ref.amount >= 0 : [-1, 1].includes(ref?.amount);
+      const validAmount = [-1, 1].includes(ref?.amount);
       if (!kind || !validAmount || (draft && draft.kind !== kind) ||
           (retrain && retrain.mode !== kind)) {
         return menuRejected('This point change is unavailable.');
       }
       const values = { ...draft?.values };
-      const count = set ? ref.amount : (values[ref.id] ?? 0) + ref.amount;
+      const count = (values[ref.id] ?? 0) + ref.amount;
       if (count < 0) return menuRejected('No staged points to remove.');
       if (count) values[ref.id] = count;
       else delete values[ref.id];

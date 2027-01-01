@@ -292,8 +292,8 @@
     }
     if(e.tradeRole)tradeDisplay(e,list,groundX,groundY,z,scale,now);
     if(e.tradeGuide){
-      const sign=serviceSign('carpenter',1,'tools'),w=host.walkSign?.()===e.tradeGuide?24:18;
-      streetPlaque(list,groundX+groundY+.04,sign,sx,sy-27,w,.5);
+      const sign=serviceSign('carpenter',1,'tools');
+      streetPlaque(list,groundX+groundY+.04,sign,sx,sy-27,.5);
     }
     householdWindowActor(e,list,start,estate);
     const r=e.rendered;

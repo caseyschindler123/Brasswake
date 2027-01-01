@@ -48,7 +48,7 @@ const ServicePlaces=(()=>{
     const {id,name,type,r}=place;
     const services=place.roles||place.building?.tradeNames||[];
     const items=name==='City Workshop'&&!services.length?['Local workshop premises']:offerings[type]||[];
-    return {id,name,type,r,services:[...new Set([...services,...items])]};
+    return {id,name,type,types:place.types,r,services:[...new Set([...services,...items])]};
   }
   // Row-major crops in the authored shop atlas. Keep order independent of the catalogue.
   const signs='smith jeweler books fishmonger carpenter market tools mason clothier stationer printer dye mapSeller ferry boat weaponsmith armorer fletcher farm nursery apothecary baker shop bank tavern work healer casino guild cartographer dojo civic architect stable'.split(' ');
@@ -65,6 +65,6 @@ const ServicePlaces=(()=>{
     icon.style.backgroundPosition=(x*20)+'% '+(y*20)+'%';
     return icon;
   }
-  return {types,typeFor,inspect,cell,image,sheet};
+  return {types,typeFor,inspect,cell,image,sheet,metres:.96};
 })();
 if(typeof module!=='undefined')module.exports=ServicePlaces;

@@ -1117,7 +1117,7 @@
   function regionalSignPanel(b,shape,sign,project){
     const height=regionalHeight(b),mount=regionalSignMount(b,shape,sign,height);
     return mount&&TallyportArchitecture.signPanel({x:0,y:0,levels:[{height:(b.regionalRise||0)+height}]},
-      {side:mount.side},mount.anchor,mount.normal,project);
+      {side:mount.side},mount.anchor,mount.normal,project,!!sign.types?.[1]);
   }
   // Local window spans for the floor survey. Match the same setback, sign
   // clearance, shutters and camera as the facade, independent of culling.

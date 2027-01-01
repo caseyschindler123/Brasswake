@@ -5,25 +5,28 @@
     const key=type+':'+(other||''),sheet=img(ServicePlaces.sheet);
     const prior=SERVICE_SIGNS.get(key);
     if(prior&&prior.source===sheet.im&&prior.ready===sheet.ok)return prior;
-    const c=mk(108,86),g=c.getContext('2d');
+    const pair=other&&ServicePlaces.cell(other);
+    const c=mk(pair?224:112,112),g=c.getContext('2d');
     c.hr=1;c.source=sheet.im;c.ready=sheet.ok;
     if(sheet.ok){
-      const pair=other&&ServicePlaces.cell(other);
-      const draw=(kind,x,w)=>{
+      // Bake the daylight lift into the small cache once. Shared doors have
+      // two complete face paintings, each the same physical size.
+      g.filter='brightness(1.24) contrast(1.13) saturate(1.28)';
+      const draw=(kind,x)=>{
         const [u,v]=ServicePlaces.cell(kind)||ServicePlaces.cell('shop');
-        g.drawImage(sheet.im,u*112,v*112,112,112,x,pair?17:0,w,pair?52:86);
+        g.drawImage(sheet.im,u*112,v*112,112,112,x,0,112,112);
       };
-      g.drawImage(sheet.im,560,560,112,112,0,0,108,86);
-      draw(type,pair?0:11,pair?54:86);
-      if(pair)draw(other,54,54);
+      draw(type,0);
+      if(pair)draw(other,112);
     }
     SERVICE_SIGNS.set(key,c);
     return c;
   }
 
   // Market boards follow the long side of the counter on the isometric plane.
-  function streetPlaque(list,key,sign,cx,cy,width,slope){
-    const h=width*sign.height/sign.width;
+  function streetPlaque(list,key,sign,cx,cy,slope){
+    const width=T*ServicePlaces.metres/TallyportPlan.tileMetres*sign.width/sign.height;
+    const h=TALLY_METRE*ServicePlaces.metres;
     list.push([key,null,g=>{
       g.save();
       g.translate(cx,cy);g.transform(1,slope,0,1,0,0);
@@ -44,7 +47,7 @@
       const x=(b.x+d.x)*T+(d.side==='west'?0:d.side==='east'?T-7:d.offset===b.w-2?-20:20);
       const top=y+(d.side==='south'?T:6)-32;
       if(x+18<cam.x||x>cam.x+vw||top+17<cam.y||top>cam.y+vh)continue;
-      const layer=[Math.max(y+1,b.by+1.8),serviceSign(p.type,p.r,p.types?.[1]),x,top];
+      const layer=[Math.max(y+1,b.by+1.8),serviceSign(p.type,p.r,p.types?.[1]),x,top,false,TALLY_METRE*ServicePlaces.metres/112];
       layer.service=p;
       list.push(layer);
     }
@@ -116,6 +119,7 @@
       if(p.kind!=='service'||!saved[p.id]||p.x<sx||p.y<sy||p.x>=sx+mw||p.y>=sy+mh)continue;
       const [x,y]=point(p.x+.5,p.y+.5),size=ms*4.6;
       const sign=serviceSign(p.type,p.r,p.types?.[1]);
-      if(sign.ready)o.drawImage(sign,x-size/2,y-size/2,size,size);
+      const w=size*sign.width/sign.height;
+      if(sign.ready)o.drawImage(sign,x-w/2,y-size/2,w,size);
     }
   }
