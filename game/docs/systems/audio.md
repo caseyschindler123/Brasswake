@@ -18,9 +18,11 @@ After world construction, the loading screen stays up while the scene and enable
 
 With Web Audio available, keep the cover over the first draw until the restored location’s music and required loops start on a running audio context. Recheck the destination after waiting. A recording that decodes but fails to start still blocks entry. Release partial loops and retry without repeating a character transition or landing. An intentionally finished theme needs no restart. This check cannot detect the device’s speaker or silent switch.
 
-There is no deadline for the complete set. The first two attempts give each recording eight seconds to download and decode. Further attempts allow 30 seconds per recording. Keep the completed buffers, including the applicable loops outside the rolling cache. While visible, retry automatically with delays from one to ten seconds. **Retry now** and reconnection can wake a waiting retry. Returning to the character picker cancels the request. No recovery action changes the saved volume or mute settings.
+There is no deadline for the complete set. The first two attempts give each recording eight seconds to download and decode. Further attempts allow 30 seconds per recording. Keep the completed buffers, including the applicable loops outside the rolling cache. While visible, retry automatically with delays from one to ten seconds. **Retry** and reconnection can wake a waiting retry. Returning to the character picker cancels the request. No recovery action changes the saved volume or mute settings.
 
-Use the original tap to start audio. If the browser still blocks playback after a resume attempt, offer **Start sound**. A stalled resume leaves the button available after 1.5 seconds. A later activation or a return from the background rechecks the gate automatically. Direct Practice links work before any gesture. Browsers with neither Web Audio constructor can still play with a warning in Sound settings. A browser that exposes Web Audio but fails to create its context keeps retrying.
+Selecting a character or pressing **Begin** activates the existing mixer immediately. A suspended context gets one silent frame during that gesture. Only actual destination playback and ready effects can release the loading cover. Story cards over the Marigold keep the ship’s coastal music.
+
+If the browser blocks resume or it stalls for 1.5 seconds, offer **Tap to enter** on the same cover. The button also works with the keyboard. A later activation or a return from the background rechecks playback automatically. If the browser lacks Web Audio, explain the limitation and keep entry blocked whenever the destination needs sound. A device that fails to create its context keeps retrying. Deliberately muted and zero-volume channels need no playback. Direct Practice links work before any gesture.
 
 Visibility, page return, focus and trusted input can resume audio. A device interruption triggers a resume attempt. A closed context can be rebuilt on the next activation. Failed ambience starts release their voices so fresh location updates can try again without interrupting movement.
 
@@ -91,6 +93,8 @@ The [controller](../../src/combat/combat_controller.js) owns the timing. The [mi
 Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
 
 ## Decision log
+
+- 2027-01-01. Activate the mixer on the original character gesture. Keep recovery on the loading cover and require enabled destination sound even when the browser lacks Web Audio.
 
 - 2026-12-31. Give each fold one quiet brush of cards through Effects. Reuse the bounded noise mixer and keep the existing bank size.
 

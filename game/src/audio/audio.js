@@ -955,8 +955,36 @@ const Sound = (() => {
     if (c.state === 'running') activated();
     else return c.resume().then(activated, () => { unlockFailures++; });
   });
+  // Some browsers need a source started in the same gesture as resume().
+  // One silent frame on this mixer unlocks it, never satisfying entry by itself.
+  let activationSource = null;
+  function clearActivation() {
+    if (!activationSource) return;
+    const node = activationSource;
+    activationSource = node.onended = null;
+    try { node.stop(); } catch {}
+    node.disconnect();
+  }
+  const activateEntry = protect(() => {
+    if (document.hidden || (!level('mu') && !level('fx')) || ctx?.state === 'running') return;
+    clearActivation();
+    unlock();
+    if (!ctx || ctx.state === 'running') return;
+    const node = activationSource = ctx.createBufferSource();
+    try {
+      node.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      node.connect(master);
+      node.onended = clearActivation;
+      node.start();
+    } catch { clearActivation(); }
+  });
   document.addEventListener('pointerdown', unlock, true);
-  document.addEventListener('touchend', unlock, true);
+  document.addEventListener('touchend', event => {
+    // A menu can replay a missing touch click on a later turn.
+    if (event.target?.closest?.('[data-menu-action="session.play"],[data-menu-action="session.begin"],#startup-sound'))
+      activateEntry();
+    else unlock(event);
+  }, true);
   document.addEventListener('keydown', unlock, true);
   document.addEventListener('visibilitychange', protect(() => {
     if (!ctx) return;
@@ -1294,6 +1322,7 @@ const Sound = (() => {
   const ENTRY_EFFECTS = [...FIRST_ACTIONS, 's_thrust', 's_hurt', 's_bow', 's_miss',
     's_fish_cast', 's_fish_catch', 's_fish_empty'];
   function cancelEntryAudio() {
+    clearActivation();
     firstActionUntil = 0;
     if (!entryAudio) return;
     const { track, effects } = entryAudio;
@@ -1311,8 +1340,9 @@ const Sound = (() => {
   // Loop buffers may already have left the rolling cache.
   function entryIssue() {
     const request = entryAudio;
-    if (!available() || (!level('mu') && !level('fx'))) return null;
+    if (!level('mu') && !level('fx')) return null;
     if (request && !request.track && !level('fx')) return null;
+    if (!available()) return 'unsupported';
     if (!request || !ctx) return 'missing';
     if (level('mu') && request.track && !buf[request.track]) return 'missing';
     if (level('fx') && request.effects.some(id => !fxBuffers.has(id) && !request.beds.get(id))) return 'missing';
@@ -1332,6 +1362,7 @@ const Sound = (() => {
     return 'missing';
   }
   function finishEntry(ambience) {
+    clearActivation();
     const beds = entryAudio?.beds;
     entryAudio = null;
     if (ctx?.state !== 'running') fxQueue.length = 0;
@@ -2059,7 +2090,7 @@ const Sound = (() => {
     if (onActivated) activatedEntry = onActivated;
     if (!timer) timer = setInterval(tick, 400);
   }
-  return { init, unlock, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio,
+  return { init, unlock, activateEntry, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio,
     preparePoker:protect(() => {
       prepareFoley('pokerChips',true);
     }),

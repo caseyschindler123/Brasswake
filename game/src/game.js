@@ -8494,6 +8494,7 @@
   }
   function playSlot(i) {
     if(!A.slots[i]||entry?.working||loadError||staleDevice())return;
+    Sound.activateEntry();
     const switching=i!==A.cur;
     if(switching){
       const outgoing=saveBeforeSessionSwitch();
@@ -8916,7 +8917,9 @@
       const p=PATHS.find(path=>path.id===CR.path), nm=CR.name, rev=S.rev;
       const look=LOOK0[p.id]+CR.app.body;
       const weapon=p.id==='warrior'&&['swords','archery','axes','maces'].includes(CR.weapon)?CR.weapon:WSTART[p.id];
-      const slot=CR.slot; if (A.slots[slot]) return menuRejected('That character slot is occupied.'); syncA();
+      const slot=CR.slot; if (A.slots[slot]) return menuRejected('That character slot is occupied.');
+      Sound.activateEntry();
+      syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
       resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id,weapon)); Progression.normalize(S); S.hp = maxHp(); S.eq.weapon = StarterWeapon.bind(S,give(starterItem(weapon)),'creation').id; for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
       if (!calendarWorld().pilgrimage) PilgrimageState.initialize(calendarWorld(),A.world,pilgrimageRules(),false);
@@ -17932,7 +17935,8 @@
     return c;
   }
   function soundUp() {
-    Sound.init(() => openingPresentation() ? {
+    // A story card over the restored scene still belongs to that location.
+    Sound.init(() => registeredStartup ? {
       title: true, entering: !!entry, picker: !entry && !loadError && registeredMenus?.current()?.pageId === 'start.world'
     } : sceneSoundContext(), recordFault, () => entry?.activated?.());
     const g = Engine.grade; Engine.grade = (t, q) => { const r = g(t, q); if (r && !r.err && r.grade) Sound.sfx(r.grade); return r; };
@@ -25202,8 +25206,11 @@
     request.waitingSound=true;
     const activation=issue==='activation';
     const button=$('#startup-sound');
-    button.textContent=activation?'Start sound':'Retry now';
-    request.soundMessage=activation?'Tap to start sound.':'Waiting for sound. Retrying automatically…';
+    const unsupported=issue==='unsupported';
+    button.textContent=activation?'Tap to enter':'Retry';
+    request.soundMessage=activation?'Your browser needs permission to play sound.':
+      unsupported?'This browser cannot play sound. Use a browser with Web Audio support.':
+      'Sound could not start. Retrying automatically…';
     let timer;
     const wake=()=>request.choice?.();
     try {
@@ -25214,9 +25221,9 @@
         // Visibility and connectivity can also change while we wait.
         document.addEventListener('visibilitychange',wake);
         window.addEventListener('online',wake);
-        if(!document.hidden&&!activation)timer=setTimeout(wake,delay);
+        if(!document.hidden&&!activation&&!unsupported)timer=setTimeout(wake,delay);
         paintEntry(false);
-        if(activation&&!document.hidden)button.focus({preventScroll:true});
+        if((activation||unsupported)&&!document.hidden)button.focus({preventScroll:true});
       });
     } finally {
       clearTimeout(timer);
@@ -25257,7 +25264,7 @@
       await waitForSound(request,issue,delay);
       if(!entryStillCurrent(request))return;
       if(!activation)delay=Math.min(delay*2,10000);
-      if(!document.hidden&&issue==='missing')await prepareSound(request);
+      if(!document.hidden&&(issue==='missing'||issue==='unsupported'))await prepareSound(request);
     }
   }
   async function runEntry(request){
@@ -25346,7 +25353,7 @@
 
   $('#startup-sound').addEventListener('click',()=>{
     if(!entry?.choice)return;
-    Sound.unlock();
+    Sound.activateEntry();
     entry?.choice?.();
   });
   $('#startup-back').addEventListener('click',()=>{

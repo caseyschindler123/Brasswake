@@ -244,13 +244,42 @@ test('a slower follow-up request can finish after the original stall interval',a
   assert.equal(requests.length,3);
 });
 
-test('no Web Audio API keeps the compatibility warning, but an unavailable device stays gated',async()=>{
-  for(const [api,issue] of [['absent',null],['denied','missing']]){
+test('missing Web Audio or an unavailable device blocks enabled sound only',async()=>{
+  for(const [api,issue] of [['absent','unsupported'],['denied','missing']]){
     const {Sound,state}=mixer(null,null,{},api);
     assert.equal(await Sound.prepareArrival(state),issue);
     assert.equal(Sound.startArrival(state),issue);
     if(api==='absent')assert.match(Sound.warning(),/does not support sound/);
+    for(const settings of [{mu:0},{fx:0},{mu:0,fx:0},{muVolume:0,fxVolume:0}]){
+      const other=mixer(null,null,settings,api);
+      const required=settings.mu===0&&settings.fx!==0 || settings.fx===0&&settings.mu!==0;
+      assert.equal(await other.Sound.prepareArrival(state),required?issue:null);
+      assert.equal(other.Sound.startArrival(state),required?issue:null);
+      assert.deepEqual(other.requests,[]);
+    }
   }
+});
+
+test('the entry gesture starts the same suspended mixer synchronously and releases its temporary source',async()=>{
+  const {Sound,state,ctx,nodes}=mixer(null,null,{fx:0});
+  ctx.state='suspended';
+  let attempts=0;
+  ctx.resume=async()=>{attempts++;};
+  Sound.activateEntry();
+  assert.equal(attempts,1);
+  assert.equal(nodes.length,1);
+  assert.equal(nodes[0].initial,1);
+  assert.equal(await Sound.prepareArrival(state),'activation');
+  Sound.activateEntry();
+  assert.ok(nodes[0].stopped&&!nodes[0].out);
+  assert.equal(nodes.filter(n=>n.out).length,1);
+  Sound.cancelEntryAudio();
+  assert.ok(nodes.every(n=>n.stopped&&!n.out));
+  const muted=mixer(null,null,{muVolume:0,fx:0});
+  muted.ctx.state='suspended';
+  muted.ctx.resume=()=>assert.fail('Muted entry should not resume sound');
+  muted.Sound.activateEntry();
+  assert.deepEqual(muted.nodes,[]);
 });
 
 test('a late activation or returning from the background releases the cover without another tap',async()=>{
@@ -269,7 +298,7 @@ test('a late activation or returning from the background releases the cover with
       Sound,{paintArrival(){draws++;}},()=>state,r=>r===entry,()=>button,document,new EventTarget(),()=>entry);
     const pending=resolve(request);
     await loaded();
-    assert.equal(button.textContent,'Start sound');
+    assert.equal(button.textContent,'Tap to enter');
     assert.equal(draws,0);
     if(kind==='cancel'){
       entry=null;

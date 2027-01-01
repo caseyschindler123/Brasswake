@@ -122,12 +122,12 @@ async function run(ctx) {
   const arrival=await page.evaluate(()=>window.arrivalAudio);
   log('When the cover closed '+JSON.stringify(arrival));
   assert.ok(arrival);
-  if (arrival.state==='running') {
-    assert.ok(arrival.wanted && arrival.cached.includes(arrival.wanted));
-    assert.equal(arrival.playing,arrival.wanted);
-    for (const id of ['s_door_open','s_door_close','s_step_sand_1','s_step_snow_1','s_hit','s_swing','s_bow','s_fish_empty'])
-      assert.ok(arrival.actions.includes(id),id+' missing at entry');
-  }
+  assert.equal(arrival.state,'running');
+  assert.ok(arrival.wanted && arrival.cached.includes(arrival.wanted));
+  assert.notEqual(arrival.playing,'m_title');
+  assert.equal(arrival.playing,arrival.wanted);
+  for (const id of ['s_door_open','s_door_close','s_step_sand_1','s_step_snow_1','s_hit','s_swing','s_bow','s_fish_empty'])
+    assert.ok(arrival.actions.includes(id),id+' missing at entry');
   await satchel(ctx);
   const {near,far} = await page.evaluate(placeAtShore);
   const audio = await page.evaluate(() => Sound.state());
