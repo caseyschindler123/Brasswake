@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Town signs, Booksellers and shorelines
+
+On 2027-01-01 UTC [PR #153](https://github.com/caseyschindler123/Brasswake/pull/153) shipped `6e3e74ceb7139be521ac81c679dd0cf0aca53a46`. [Town entrances](world/settlements.md) have clearer approaches, painted shop signs and solid dock cargo. The [Bookseller](systems/economy.md) sells blessed tomes for 1,000 gold at skill rank 50. Shops can filter traded goods. [Character details](systems/menus.md) preview point changes. The field keeps creature names and the reveal aligned, recovers interrupted joystick gestures and matches chart materials to the terrain. [Inland shores](artwork/field.md#painted-water-edges) use low banks on quiet water.
+
+All 943 local checks, 6,907 art comparisons and 214 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53070047317) passed. After two public receipt timeouts before promotion, [delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/53074559128) published the tested archive once. All 27 hosted journeys passed. Public HTML SHA-256 was `5a253391a5029383ac4f17f1ae4e4391d3aa2342fc6f36cfe70fcfe1fdbb9e72`.
+
+Tests used desktop Chromium and phone-sized Chromium and WebKit. Physical phones remain untested. An optional desktop capture run exceeded its screenshot allowance after play. The standard trade walkthrough passed and the bank was captured separately. Game check budgets and deadlines stayed unchanged.
+
 ## Living Waters, fishing and terrain
 
 On 2027-01-01 UTC [PR #151](https://github.com/caseyschindler123/Brasswake/pull/151) shipped `0c0df742ab18801d6d3a1c0f6ca456e0e339e3c7`. New households have [revised channels](world/living-channels.md), [24 island landings](world/living-islands.md), town fishing banks, seasonal clues and [ten site discoveries](systems/living-fisheries.md). Existing households retain their geography across character slots. Both maps use fitted shore depths, scaled ground textures and [full-size Highwatch arches](MOUNTAINS_AND_CAVES.md).
