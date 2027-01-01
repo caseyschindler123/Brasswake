@@ -50,7 +50,7 @@
       if(!at)continue;
       const [x,y]=at;
       const seller=addEnt(m,{kind:'boatseller',role:'fisher',name:dock.bodyId?'Lake boat seller':'Boat seller',
-        job:dock.bodyId?'Lake skiffs':'Coastal skiffs',sub:'Buy a skiff',dockId:dock.id,
+        job:dock.bodyId?'Lake boats':'Coastal boats',sub:'Boats and fishing',dockId:dock.id,
         x,y,r:dock.region,solid:0,ak:art,spr:folkSprite(art,'boat-seller-'+(dock.bodyId?dock.id:dock.region))});
       m.boatSellers.push(seller);
     }
@@ -639,7 +639,7 @@
             buttons.push(['Hold · '+PersonalBoats.label(boat),()=>host.openBoatHold(boat.id)]);
         }
         const seller=nearbyBoatSeller();
-        if(seller)buttons.push(['Buy a skiff',()=>interactNear(seller)]);
+        if(seller)buttons.push(['Boat seller',()=>interactNear(seller)]);
       }
     }
     const notice=piloting()?seaNotice:'';
