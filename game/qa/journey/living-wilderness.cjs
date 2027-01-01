@@ -620,9 +620,32 @@ async function habitats(ctx){
   await use(button('Birdwatching'));
   await use('[data-menu-action="guide.open"][data-menu-target="curlew"]:visible');
   await checkpoint(ctx,'heard-curlew');
-  await use(button('Listen'));
+  // Like coast-sound, observe the start itself. A later tap or water effect can
+  // replace lastSample before WebKit returns from the gesture.
+  const listen=button('Listen');
+  await listen.evaluate(control=>control.addEventListener('click',()=>{
+    if(Sound.state()!=='running')return;
+    const proto=AudioBufferSourceNode.prototype,start=proto.start;
+    const id='field_curlew_flight_2';
+    proto.start=function(...args){
+      const before=Sound.status().effects.serial;
+      const result=start.apply(this,args);
+      if(!args.length&&!this.loop&&Math.abs(this.buffer.duration-FieldClips[id])<.12){
+        // playSample records its id and serial immediately after start returns.
+        queueMicrotask(()=>{
+          const {lastSample,serial}=Sound.status().effects;
+          if(serial===before+1&&lastSample===id){
+            window.curlewPreview=lastSample;
+            proto.start=start;
+          }
+        });
+      }
+      return result;
+    };
+  },{once:true,capture:true}));
+  await use(listen);
   if(await page.evaluate(()=>Sound.state()==='running'))
-    await page.waitForFunction(()=>Sound.status().effects.lastSample==='field_curlew_flight_2');
+    await page.waitForFunction(()=>window.curlewPreview==='field_curlew_flight_2');
   await use(mapButton);
   await use(button('Pin to map · Curlew'));
   await use(button('Close'));
