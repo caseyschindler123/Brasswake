@@ -29,12 +29,19 @@ test('each fitted crest runs fast, its own pool runs slow, and a stream stays wa
   assert.equal(sites.length,31);
   assert.equal(sites.filter(p=>p.boat).length,5);
   assert.equal(sites.filter(p=>p.reach==='highwatch-trunk'&&p.boat).length,3);
+  for(const gate of require('../../src/world/living_channels').gorges){
+    for(const bank of [gate.upperBerth,gate.lowerBerth])assert.equal(Hydro.insideGorge(m,...bank),false);
+  }
   for(const p of sites){
     const {x,y,px,py}=p;
     const crest=Hydro.sample(m,x+.5,y+.5);
     assert.equal(crest.hazard,'rapids',p.name);
     assert.equal(Hydro.poolAt(m,px,py)?.name,p.name,p.name);
     assert.equal(Hydro.poolAt(m,x,y),null,p.name);
+    if(p.boat){
+      assert.ok(Hydro.insideGorge(m,px,py),p.name+' pool');
+      assert.ok(Hydro.insideGorge(m,x,y),p.name+' crest');
+    }
     const flow=Hydro.currentAt(m,px+.5,py+.5);
     assert.ok(Math.hypot(flow.x,flow.y)<.26,p.name);
     if(crest.kind==='stream')assert.equal(crest.footing,'wade',p.name);

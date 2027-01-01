@@ -146,6 +146,15 @@ const Hydrology = (() => {
     const at=nearest(reach,x+.5,y+.5)?.station;
     return reach.pools.find(p=>Math.abs(p.center-at)<=p.radius)||null;
   }
+  // The launch restriction follows the fitted river, including the moving
+  // water between crest and pool. Adjacent folds have their own stations.
+  function insideGorge(map,x,y){
+    if(!map.hydrology?.lines||!map.freshwater?.has(cell(map,x,y)))return false;
+    const reach=map.hydrology.lines.get(facts(map,x,y)?.reachId);
+    if(!reach?.gates)return false;
+    const at=nearest(reach,Math.floor(x)+.5,Math.floor(y)+.5)?.station;
+    return reach.gates.some(([a,b])=>at>a&&at<b);
+  }
   function exposure(map,x,y){
     const i=cell(map,x,y);
     if(i<0||map.b[i]!==0||map.t[i]!==4||map.freshwater?.has(i)||!map.hydrology)return 0;
@@ -247,6 +256,15 @@ const Hydrology = (() => {
       rapids.set(id,[nearest(lines.get(id),...peak).station]);
     }
     if(map.livingWaters){
+      const channels=typeof LivingChannels==='undefined'?require('./world/living_channels'):LivingChannels;
+      for(const {reach,upperBerth,lowerBerth} of channels.gorges){
+        const line=lines.get(reach);
+        if(!line?.segments.length)continue;
+        const station=([x,y])=>nearest(line,x+.5,y+.5).station;
+        const a=station(upperBerth),b=station(lowerBerth);
+        // Preserve a short turning and landing notch at each end.
+        (line.gates??=[]).push([Math.min(a,b)+4,Math.max(a,b)-4]);
+      }
       for(const site of passages.sites){
         const line=lines.get(site.reach);
         if(!line?.segments.length)continue;
@@ -322,6 +340,6 @@ const Hydrology = (() => {
     if(changed){state.ice=next;state.iceRevision++;}
     return changed;
   }
-  return {prepare,bankSite,sample,soundMix,currentAt,navigationAt,iceAt,applyIce,successor,poolAt,exposure,danger};
+  return {prepare,bankSite,sample,soundMix,currentAt,navigationAt,iceAt,applyIce,successor,poolAt,insideGorge,exposure,danger};
 })();
 if (typeof module !== 'undefined') module.exports=Hydrology;

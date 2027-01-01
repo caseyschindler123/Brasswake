@@ -80,7 +80,7 @@
   }
 
   function boatFace(x,y,boat=ownedHull()) {
-    if(boat?.trip&&world.hydrology&&(Hydrology.poolAt(world,x,y)?.boat||Hydrology.sample(world,x+.5,y+.5).hazard==='rapids'))return null;
+    if(boat?.trip&&world.hydrology&&(Hydrology.insideGorge(world,x,y)||Hydrology.poolAt(world,x,y)?.boat||Hydrology.sample(world,x+.5,y+.5).hazard==='rapids'))return null;
     return BoatRoutes.landings(world,x,y).find(([a,b])=>!playerBlocked(a,b)&&
       playerMovementClear(a,b,a,b)&&landmarkStepClear(world,a,b,a,b)&&
       (!boat||BoatRoutes.suitableLanding(world,boat,mooringFleet(),[a,b])));

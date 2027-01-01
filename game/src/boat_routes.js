@@ -345,7 +345,7 @@ const BoatRoutes = (() => {
     return hydrology.danger?.(m,x,y,boat.hull)||0;
   }
   function movingWater(m,x,y,boat,switching){
-    if(bridgeAt(m,x,y)||hydrology.poolAt?.(m,x,y)?.boat||danger(m,x,y,boat)>0)return true;
+    if(bridgeAt(m,x,y)||hydrology.insideGorge?.(m,x,y)||hydrology.poolAt?.(m,x,y)?.boat||danger(m,x,y,boat)>0)return true;
     if(!m.hydrology)return false;
     const flow=hydrology.currentAt(m,x+.5,y+.5);
     return Math.hypot(flow.x,flow.y)>(switching ? .15 : 1.1);
@@ -384,7 +384,7 @@ const BoatRoutes = (() => {
       if(!inside(m,x,y)||m.t[cell(m,x,y)]!==4)continue;
       if(!iceFree(m,x,y)){reason='The water is frozen.';continue;}
       if(!passable(m,x,y,boat.hull)){reason='This hull cannot use this stretch.';continue;}
-      if(movingWater(m,x,y,boat,false)){reason='Find a calmer bank away from bridges and rapids.';continue;}
+      if(movingWater(m,x,y,boat,false)){reason='Find a calm bank outside bridges, rapids and gorges.';continue;}
       if(!draftFits(m,x,y,boat.hull)){reason='This hull needs a deeper berth.';continue;}
       const candidate={...boat,x,y,land,heading:dx?dx>0?6:2:dy>0?0:4};
       if(!suitableLanding(m,candidate,fleet,land)){reason='The berth is too tight or occupied.';continue;}
