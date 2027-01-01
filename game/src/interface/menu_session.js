@@ -2,14 +2,14 @@
 const MenuSession = (() => {
   const routes = {
     'start.world': ['Brasswake', 'start.title settings.characters', 'roster.empty roster.populated',
-      'world play new retry deletePicker deleteWorld saves offline practiceMode crashTesting'],
+      'world play new retry soundSettings deletePicker deleteWorld saves offline practiceMode crashTesting'],
     'start.character': ['New character', 'start.new', 'creation.details', 'appearance', true],
     'start.appearance': ['Your appearance', 'start.appearance', 'creation.appearance', 'turn walk begin', true],
     'start.delete': ['Delete a character', 'start.deleteCharacter', 'delete.roster', 'deleteCharacter'],
     'start.delete.warning': ['Review deletion', 'start.deleteWarning', 'delete.character delete.world', 'backup verify cancelDelete'],
     'start.delete.verify': ['Final verification', 'start.deleteVerify', 'delete.confirmation', 'delete cancelDelete', true],
     'session.champion': ['Tallyport’s champion', 'trials.finalVictory', 'session.champion.complete', 'carryOn'],
-    settings: ['Settings', 'hud.settings onboard.characterMenu', 'settings.player settings.practice',
+    settings: ['Settings', 'hud.settings onboard.characterMenu start.soundSettings', 'settings.player settings.practice',
       'characters preference saves offline equipment frameReport crashReport', true],
     'settings.offline': ['Offline play', 'start.offline settings.offline', 'offline.status offline.retry', 'download offlineHelp crashReport', true],
     'settings.offline.help': ['Play offline', 'settings.offlineHelp', 'offline.instructions', ''],
@@ -24,6 +24,7 @@ const MenuSession = (() => {
     'dev.practice.options': ['Practice options', 'dev.options', 'practice.options', 'practiceStart', true]
   };
   const direct = {
+    soundSettings: 'settings',
     new: 'start.character', deletePicker: 'start.delete', saves: 'settings.saves', offline: 'settings.offline',
     offlineHelp: 'settings.offline.help', backup: 'settings.saves.backup', import: 'settings.saves.import',
     conflict: 'settings.saves.conflict', scenario: 'dev.practice.options'

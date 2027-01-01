@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {open, controls, checkpoint, scene, frames, reloadField} = require('./player.cjs');
+const {open, controls, checkpoint, scene, frames, reloadField, muteUnsupported} = require('./player.cjs');
 
 async function character(page) {
   return page.evaluate(() => {
@@ -19,6 +19,7 @@ async function choose(ctx) {
   const {page} = ctx;
   const {button, use} = controls(ctx);
   await open(ctx);
+  await muteUnsupported(ctx);
   await use(page.locator('[data-menu-action="session.new"]').first());
   await page.getByLabel('Name', {exact:true}).fill('Mira');
   const next = button('Next');
@@ -59,13 +60,18 @@ module.exports = async function arrival(ctx) {
         if(!cover.hidden)return;
         watch.disconnect();
         const {playing,wanted,effects}=Sound.status();
-        window.deckAudio={state:Sound.state(),playing,wanted,ready:effects.cached.includes('s_hit')};
+        window.deckAudio={state:Sound.state(),playing,wanted,ready:effects.cached.includes('s_hit'),
+          supported:!!(window.AudioContext||window.webkitAudioContext),pref:Sound.pref()};
       });
       watch.observe(cover,{attributes:true,attributeFilter:['hidden']});
     });
     await use(control);
     await page.waitForFunction(()=>window.deckAudio,null,{timeout:60000});
     const audio=await page.evaluate(()=>window.deckAudio);
+    if(!audio.supported){
+      assert.deepEqual([audio.pref.mu,audio.pref.fx,audio.state,audio.playing],[0,0,'none',null]);
+      return;
+    }
     assert.equal(audio.state,'running');
     assert.match(audio.playing,/^m_wild_coast(?:_spring|_autumn|_winter)?$/);
     assert.equal(audio.wanted,audio.playing);

@@ -132,6 +132,25 @@ async function frames({page, log, hosted}, fault = false) {
   assert.ok(result.repeats < 8, 'Repeated animation callbacks in the same frame');
 }
 
+// Some Windows WebKit builds have no Web Audio API. Choose mute through
+// Settings on those engines only. Keep the enabled path on capable browsers.
+async function muteUnsupported(ctx) {
+  const {page,log}=ctx;
+  if(await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext)))return false;
+  const {use,button}=controls(ctx);
+  log('No Web Audio API. Choosing mute in the roster settings.');
+  await use(button('Sound settings'));
+  for(const key of ['mu','fx']){
+    const field=page.locator('[data-session-field="'+key+'"]:visible');
+    if(await field.isChecked())await use(field);
+    await page.waitForFunction(key=>!Sound.pref()[key],key);
+  }
+  await use(button('Back'));
+  const pref=await page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.sound')));
+  assert.deepEqual([pref.mu,pref.fx],[0,0]);
+  return true;
+}
+
 async function enter(ctx, tag, supplies) {
   const {account, key} = require('../continuity/data.cjs');
   const {page,url} = ctx;
@@ -149,6 +168,7 @@ async function enter(ctx, tag, supplies) {
 
   const play = async () => {
     await page.locator('#artload').waitFor({state:'hidden', timeout:60000});
+    if(ctx.soundSettings)await muteUnsupported(ctx);
     await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
     await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
     await page.waitForFunction(() => Scene.debug().viewSettled);
@@ -198,4 +218,4 @@ async function reloadField(page,log) {
   await page.reload({waitUntil:'domcontentloaded'});
 }
 
-module.exports = {enter, open, controls, checkpoint, scene, frames, settleFieldArt, reloadField};
+module.exports = {enter, open, controls, checkpoint, scene, frames, settleFieldArt, reloadField, muteUnsupported};

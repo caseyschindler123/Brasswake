@@ -118,16 +118,18 @@ async function satchel(ctx) {
 async function run(ctx) {
   const {page,log} = ctx;
   await page.addInitScript(recordLoops);
-  await enter(ctx,'Nell',{});
+  await enter({...ctx,soundSettings:true},'Nell',{});
   const arrival=await page.evaluate(()=>window.arrivalAudio);
   log('When the cover closed '+JSON.stringify(arrival));
   assert.ok(arrival);
-  assert.equal(arrival.state,'running');
-  assert.ok(arrival.wanted && arrival.cached.includes(arrival.wanted));
-  assert.notEqual(arrival.playing,'m_title');
-  assert.equal(arrival.playing,arrival.wanted);
-  for (const id of ['s_door_open','s_door_close','s_step_sand_1','s_step_snow_1','s_hit','s_swing','s_bow','s_fish_empty'])
-    assert.ok(arrival.actions.includes(id),id+' missing at entry');
+  if(await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext))){
+    assert.equal(arrival.state,'running');
+    assert.ok(arrival.wanted && arrival.cached.includes(arrival.wanted));
+    assert.notEqual(arrival.playing,'m_title');
+    assert.equal(arrival.playing,arrival.wanted);
+    for (const id of ['s_door_open','s_door_close','s_step_sand_1','s_step_snow_1','s_hit','s_swing','s_bow','s_fish_empty'])
+      assert.ok(arrival.actions.includes(id),id+' missing at entry');
+  }else assert.deepEqual([arrival.state,arrival.playing],['none',null]);
   await satchel(ctx);
   const {near,far} = await page.evaluate(placeAtShore);
   const audio = await page.evaluate(() => Sound.state());
@@ -257,6 +259,7 @@ async function fieldRecordings(ctx,near,audio) {
       return saved.passageGuides===enabled&&saved.zoom===115&&__bw.HOST.visibilitySettings().passageGuides===enabled;
     },enabled);
   }
+  if(audio==='none'&&!await page.locator(control).isChecked())await use(control);
   await use(control);
   await page.waitForFunction(()=>!Sound.pref().fx && Sound.status().effects.voices===0);
   await use(control);

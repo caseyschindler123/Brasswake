@@ -8533,7 +8533,9 @@
     const ticketIs=id=>DeletionRules.valid(DELETE,A) && id===String(sessionDeletionId);
     function available(page,params){
       if(!A)return false;
-      if(page==='settings')return !registeredStartup&&!!S?.path;
+      if(page==='settings')return registeredStartup
+        ? !PracticeBoot.active&&!loadError&&!staleDevice()&&!entry?.working&&!Sound.supported()
+        : !!S?.path;
       if(page.startsWith('dev.'))return registeredStartup&&PracticeBoot.active&&
         (page==='dev.practice'||!!scenario(params.targetId));
       if(PracticeBoot.active)return false;
@@ -8581,7 +8583,7 @@
             'world-'+(index+1),{used:world.slots.filter(Boolean).length,limit:NSLOT}
           ]));
           return {worldId:worldId(),sectionCounts,slots:slots(),busy:entry?.working,retry:!!entry?.error,
-            versionBadge:Offline.status().badge,
+            soundSettings:!Sound.supported(),versionBadge:Offline.status().badge,
             entryStatus:entry?.error||(worldWarmup&&!worldWarmup.done?'Preparing world…':'')};
         }
         case 'settings.saves.recovery': {
@@ -8614,6 +8616,7 @@
           return {kind,label,phrase,consequences,ticketId:String(sessionDeletionId)};
         }
         case 'settings':
+          if(registeredStartup)return {soundOnly:true,sound:Sound.pref(),soundWarning:Sound.warning()};
           return {context:'World '+(A.world+1)+' · '+(isMain()?'Main character':'Supporting character')+' · '+rankName(),
             practice:PracticeBoot.active, units:weightPrefs.current(), sound:Sound.pref(), soundWarning:Sound.warning(),
             versionBadge:PracticeBoot.active?undefined:Offline.status().badge,
@@ -25209,7 +25212,7 @@
     const unsupported=issue==='unsupported';
     button.textContent=activation?'Tap to enter':'Retry';
     request.soundMessage=activation?'Your browser needs permission to play sound.':
-      unsupported?'This browser cannot play sound. Use a browser with Web Audio support.':
+      unsupported?'This browser cannot play sound. Return to characters to turn off Music and Effects in Sound settings.':
       'Sound could not start. Retrying automatically…';
     let timer;
     const wake=()=>request.choice?.();

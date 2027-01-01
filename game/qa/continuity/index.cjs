@@ -767,7 +767,7 @@ async function arrivalRecovery(env) {
   else await use(first);
   await retry.waitFor({timeout:65000});
   assert.equal(await retry.innerText(),'Retry');
-  assert.match(await page.locator('#startup-status').innerText(),/Web Audio/);
+  assert.match(await page.locator('#startup-status').innerText(),/Sound settings/);
   assert.match(await page.evaluate(()=>Sound.warning()),/does not support sound/);
   assert.ok(await page.locator('#app').evaluate(el=>el.inert));
   await capture('sound-unsupported');
@@ -775,6 +775,8 @@ async function arrivalRecovery(env) {
   await selected(page,'c90005');
   assert.equal(await read(page,'brasswake.sound'),before);
   await page.evaluate(()=>restoreAudio());
+  const muted=await require('../journey/player.cjs').muteUnsupported(env);
+  const expected=muted?await read(page,'brasswake.sound'):before;
   const supported=await page.evaluate(()=>{
     if(!window.AudioContext&&!window.webkitAudioContext)return false;
     const get=window.fetch;
@@ -844,13 +846,7 @@ async function arrivalRecovery(env) {
     assert.equal(await read(page,'brasswake.sound'),before);
     const world=(await saved(page)).worlds[0];
     assert.equal(world.slots[world.cur].uid,'c90000');
-  }else{
-    await retry.waitFor();
-    assert.match(await page.evaluate(()=>Sound.warning()),/does not support sound/);
-    await use(page.locator('#startup-back'));
-    await selected(page,'c90000');
-    return;
-  }
+  }else assert.ok(muted);
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   const canvas=page.locator('#stage canvas.game');
   await canvas.dispatchEvent('contextlost');
@@ -892,7 +888,7 @@ async function arrivalRecovery(env) {
   await selected(page,'c90000');
   const records=JSON.parse(await read(page,'brasswake.diagnostics'));
   assert.ok(records.length<=12 && records.some(e=>e.kind==='paused'));
-  assert.equal(await read(page,'brasswake.sound'),before);
+  assert.equal(await read(page,'brasswake.sound'),expected);
   await effectsSettled(page);
 
   // The picker must offer the preceding failed display even without entering the world.

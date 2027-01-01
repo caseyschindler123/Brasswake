@@ -2094,7 +2094,7 @@ const Sound = (() => {
     preparePoker:protect(() => {
       prepareFoley('pokerChips',true);
     }),
-    entryIssue, prepareArrival, startArrival,
+    entryIssue, prepareArrival, startArrival, supported: () => !!available(),
     finishEntry:protect(finishEntry), sfx:protect(sfx), buttonClick:protect(buttonClick), setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor, primeVoice,
