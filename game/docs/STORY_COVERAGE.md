@@ -4,6 +4,12 @@ Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-sce
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with current checks selected from the inventory. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Pier and monastery, January 1, 2027
+
+The [dialogue journey](../qa/journey/dialogue.cjs) prepared a landing, opened Tamsin’s offer and checked that reading left the choice undecided. In desktop Chromium the player chose the walk. In emulated phone WebKit they went alone. Both replies remained visible at 844 × 390. Returning to the pier restored the chosen response on each profile.
+
+A second prepared visit opened M-07 at Hesper’s answer. Keyboard and touch advanced the fixed question about control. Leaving and returning restored Odalys’s answer. Starting with the order-date query already passed, the player tipped and stopped the block, read through the stadium directions and reached Tamsin’s next offer while still in the monastery. The Pilgrimage started on the last passage. These checkpoints isolate dialogue, without testing the journey between locations, typing the query or a physical phone.
+
 ## Circle questions and retries, December 31, 2026
 
 All eight monastery questions matched the playable exercises and accepted their worked answers in desktop Chromium and emulated phone WebKit. A synthetic character entered each hall directly, chose **Talk to the master** and opened **Study the local exercise**. After an incorrect answer in Circle II, leaving and returning restored the draft. In Circle III the correct totals with a different filter produced a hint about the required technique. The question itself kept the syntax hidden. After success, **Try again** cleared the previous answer. This check skipped travel and unlocks and used no physical phone.

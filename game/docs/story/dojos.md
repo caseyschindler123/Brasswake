@@ -16,7 +16,7 @@ Follow [Opening conversations and lesson notes](../story/arrival.md#opening-conv
 
 ## Entry and marks
 
-**Official competition.** Take the opening lesson and discuss the invitation with Odalys at the Tallyport monastery. Accept it to start the official route. Entry is free. The main character registers at the outdoor grounds on days 2, 5 and 8 of each season from sunrise until dusk begins. The board shows the next eligible venue and window. A reminder does not reserve a place. Approach on foot and choose **Enter the tournament**. Choose **Take the field** for each of the three bouts. Your place is saved between bouts. Resume an unfinished draw at its venue. After a loss, yield or withdrawal, wait for a later tournament before entering there again.
+**Official competition.** Finish the opening lesson with Odalys at the Tallyport monastery to start [The Pilgrimage](pilgrimage.md#first-strike-and-staging). Enter tournaments at your own pace. Entry is free. The main character registers at the outdoor grounds on days 2, 5 and 8 of each season from sunrise until dusk begins. The board shows the next eligible venue and window. A reminder does not reserve a place. Approach on foot and choose **Enter the tournament**. Choose **Take the field** for each of the three bouts. Your place is saved between bouts. Resume an unfinished draw at its venue. After a loss, yield or withdrawal, wait for a later tournament before entering there again.
 
 Choose **Collect the report** after a win. Earn a mark at each of the first seven venues to qualify for the Grand Tournament in Aldermoot. The tournament determines the title. Practice, watching from the rail, optional town jobs and regional expeditions remain available separately. See the [competition rules](dojos.md) and [entry checks](../../src/pilgrimage_competition.js).
 
@@ -70,6 +70,8 @@ The local masters have ranks 54, 61, 69, 76, 83, 89 and 96. Other entrants in th
 **Tournament flooring.** The [stadium renderer](../../src/scene_pilgrimage_stadium.js) fits its repeating pitch and rim to the [outdoor material scales](../artwork/field.md#painted-water-edges) when baking the ground. Keep the entrance apron fitted to the gate. Existing sightlines and fight boundaries remain unchanged.
 
 ## Decision log
+
+- 2027-01-01. Use the completed first lesson for competition eligibility. Only registration at the board starts a draw.
 
 - 2027-01-01. Move skill tome acquisition to the Bookseller. Keep prior grants, learned techniques and advancement orders.
 
