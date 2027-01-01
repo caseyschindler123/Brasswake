@@ -114,15 +114,16 @@ const MenuShopHost = (() => {
         title:'Stablekeeper', note:report+(current.owned && !rideHere ? '. Outdoors, open Character → Statistics to mount.' : ''),
         offers: rows.map(horse => {
           const saved = owned(horse), active = mounts.same(horse,current);
+          const payment=saved?null:game.townTrade?.payment(actor,horse.price);
           const status = active ? 'Active' : saved ? 'Boarded' : horse.endsAt ? 'Visiting' : 'Local';
           return {
             id:horse.grade+'-'+horse.breed, label:horse.label, icon:'horse-'+horse.breed,
             horse, region, operation:saved?'select':'buy', price:saved?null:horse.price,
-            terms:[region,saved?null:horse.endsAt], note:status+' · '+speed(horse),
+            payment,terms:[region,saved?null:horse.endsAt,payment], note:status+' · '+speed(horse),
             intent:saved?'Make active':'Buy', destination:saved?'Free boarding':'Your stable',
             details:[speed(horse)+' at a gallop.','1.70× off road. Walks at running speed.',
-              !saved && horse.endsAt && left+'.',saved?'Switch horses here for free.':'Boarding and switching are free.'].filter(Boolean).join(' '),
-            reason:active?'Already active.':!saved && actor.gold < horse.price?'You need '+horse.price+' gold.':null
+              !saved && horse.endsAt && left+'.',saved?'Switch horses here for free.':'Boarding and switching are free.',payment?.summary].filter(Boolean).join(' '),
+            reason:active?'Already active.':!saved && (payment?!payment.affordable:actor.gold < horse.price)?'You need '+horse.price+' gold.':null
           };
         }),
         services: current.owned && rideHere ? [{id:'mount', label:mounted?'Dismount':'Mount horse'}] : []
@@ -199,25 +200,33 @@ const MenuShopHost = (() => {
         failed(typeof saved === 'string' ? saved : 'The save could not be written.');
     }
 
-    async function confirmOffer(entry, quoteTerms) {
+    async function confirmOffer(entry, quoteTerms,toBank=false) {
       const result = await transact(entry, live => {
         if (consumed.has(entry.instanceId)) return failed('This offer was already purchased.');
         const offer = live.offers.find(item => item.id === entry.offerId);
         if (!offer || quoteTerms(offer) !== entry.quote) return failed('The offer changed. Review the current terms.');
         if (offer.reason) return failed(offer.reason);
+        if(toBank && (!offer.salePreview || offer.sign!=='+' || offer.destination!=='Purse'))
+          return failed('Review the sale destination.');
         if (live.root === 'services.stable') {
           const choosing = offer.operation === 'select';
           const mount = choosing ? game.mounts.select(live.actor.horse, offer.horse) :
-            game.mounts.buy(live.actor.horse, live.actor.gold, stableRegion(live.vendor), offer.horse, stableTime());
+            game.mounts.buy(live.actor.horse, offer.payment?offer.price:live.actor.gold, stableRegion(live.vendor), offer.horse, stableTime());
           if (!mount.ok) return failed('The horse is unavailable.');
           live.actor.horse = mount.state;
           if (choosing) return committed(['horse'], {item:offer.id, switched:true});
-          live.actor.gold = mount.gold;
-          return committed(['horse', 'gold'], { item: offer.id, amount: offer.price });
+          if(offer.payment){
+            if(!game.townTrade.pay(live.actor,offer.payment))return failed('Review your funds.');
+          } else live.actor.gold = mount.gold;
+          return committed(['horse', 'gold','bank.gold'], { item: offer.id, amount: offer.price });
         }
         if (live.root === 'services.bank' && live.section === 'protect') return protect(live.actor, offer);
-        return catalogueSource ? commerce.applyCatalogue(catalogueSource, live, offer) :
-          game.applyOffer(live, offer);
+        const before=live.actor.gold;
+        const applied=catalogueSource ? commerce.applyCatalogue(catalogueSource,live,offer) : game.applyOffer(live,offer);
+        if(!toBank || applied?.status!=='committed')return applied;
+        if(!game.townTrade.bankProceeds(live.actor,before,offer.price))return failed('Review the sale amount.');
+        return committed([...applied.changes,'bank.gold'],{...applied.receipt,sold:true,
+          message:'Banked '+offer.price+' gold for '+offer.label+'.'});
       });
       if (result.status === 'committed') consumed.add(entry.instanceId);
       return result;

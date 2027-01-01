@@ -113,17 +113,18 @@ const MarketCounter = (() => {
       const receives=action==='buy'||action==='withdraw'||action==='return';
       const paid=action==='collect'||action==='sell';
       const amount=action==='buy'?row.ask:paid?row.bid:0;
+      const payment=action==='buy'&&amount>=100?c.trade?.payment(actor,amount):null;
       if(receives){
         if(!room(actor,lot))reason='This item is already in your possession.';
-        else if(!c.fits(lot,action))reason='Make room in your bag first.';
+        else if(!c.fits(lot,action,amount))reason='Make room in your bag first.';
         else if(!lot.item&&!Number.isSafeInteger(count(actor,lot)+1))reason='That stack is full.';
         else if(action==='buy'&&lot.level>c.level)reason='Requires level '+lot.level+'.';
       }
-      if(action==='buy'&&actor.gold<amount)reason='You need more gold.';
+      if(action==='buy'&&(payment?!payment.affordable:actor.gold<amount))reason='You need more gold.';
       if(!Number.isSafeInteger(actor.gold)||!Number.isSafeInteger(actor.gold+amount))reason='Check your purse.';
-      const terms=[c.worldId,actor.uid,town,role,state.revision,action,amount,row,
+      const terms=[c.worldId,actor.uid,town,role,state.revision,action,amount,row,payment,
         lot?.item?actor.eq?.[lot.item.slot]:lot?count(actor,lot):null];
-      offers.push({id,action,row,amount,reason,terms,details,receives,paid});
+      offers.push({id,action,row,amount,reason,terms,details,receives,paid,payment});
     }
     for(const row of Object.values(state.claims)){
       // Recover at any corresponding specialist, even in another town.
@@ -192,7 +193,9 @@ const MarketCounter = (() => {
         if(!seller||seller.seed!==row.seller.seed||!Number.isSafeInteger(seller.bank+row.bid)||
           seller.bank+row.bid>1e8)return {reason:'The seller is unavailable.'};
       }
-      actor.gold-=amount;
+      if(offer.payment){
+        if(!c.trade.pay(actor,offer.payment))return {reason:reasonText};
+      }else actor.gold-=amount;
       transfer(actor,row,true);
       market.finish(world,state,row,market.hero(actor));
     }else{
@@ -214,6 +217,11 @@ const MarketCounter = (() => {
     }[action];
     return {serial:row.serial,item:row.item,amount,action,message};
   }
-  return {tradesGoods,choices,ticket,apply,assess,useBasis};
+  function afterSale(actor,lot) {
+    const draft={...actor,inv:actor.inv.slice(),scr:{...actor.scr},pscr:actor.pscr?.slice(),marketCosts:{}};
+    if(lot)take(draft,lot);
+    return draft;
+  }
+  return {tradesGoods,choices,ticket,apply,afterSale,assess,useBasis};
 })();
 if(typeof module!=='undefined')module.exports=MarketCounter;

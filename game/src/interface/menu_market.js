@@ -124,10 +124,10 @@ const MenuMarket = (() => {
           const order = prepare();
           if (order.status !== 'quoted') return order;
           const live = readContext();
-          const applied = market ? host.applyFarm(entry, order, live) : host.applyCharacter(entry, order, live);
+          const applied = market ? host.applyFarm(entry, order, live) : host.applyCharacter(entry, order, live, active?.saleToBank===true);
           if (applied?.status !== 'committed') return applied ?? Trade.reject('The trade could not be applied.');
           const vendor = live.vendorName;
-          const wallet = market ? 'Household wallet' : 'Carried gold';
+          const wallet = market ? 'Household wallet' : active?.saleToBank ? 'Bank' : 'Carried gold';
           return { ...applied, payer: direction === 'buy' ? wallet : vendor,
             recipient: direction === 'buy' ? vendor : wallet,
             destination: direction === 'buy' ? (market ? 'Farm bag' : 'Bag') : vendor };
@@ -195,7 +195,7 @@ const MenuMarket = (() => {
           action('details', 'Details'), ...standControls.map(id => action(id, id))
         ] },
       { id: REVIEW, title: 'Review sale', sections: [], entryPoints: ['market-sale-review'],
-        fixtures: ['itemized-sale'], actions: [action('confirm-sale', 'Sell', 'primary')] },
+        fixtures: ['itemized-sale'], actions: [action('confirm-sale', 'Sell', 'primary'),action('bank-sale','Sell to bank')] },
       { id: 'market.details', title: 'Details', entryPoints: ['market-details'], sections: [],
         fixtures: ['market-item-details'], actions: [] }
     ].map(page => ({
@@ -377,10 +377,11 @@ const MenuMarket = (() => {
             return { id: line.id, label: line.label, count: line.quantity,
               price: line.total ?? line.quantity * line.price, icon: offer?.icon };
           }) : [],
-          message: model?.message || (valid ? null : quote?.reason ?? 'Go back and review your selection.'),
+          message: model?.message || (valid ? buying ? 'Purse after purchase · '+quote.balance+' gold' :
+            host.salePreview?.(context.actor,quote) : quote?.reason ?? 'Go back and review your selection.'),
           dock: { amount: valid ? { amount: quote.total, sign: buying ? '−' : '+' } : undefined,
-            actions: [{ id: buying ? 'confirm-purchase' : 'confirm-sale', label: buying ? 'Buy' : 'Sell',
-              enabled: !reason, reason }] }
+            actions: [{ id: buying ? 'confirm-purchase' : 'confirm-sale', label: buying ? 'Buy' : host.salePreview?'Sell · Purse':'Sell',
+              enabled: !reason, reason },...(!buying&&host.salePreview?[{id:'bank-sale',label:'Sell · Bank',enabled:!reason,reason}]:[])] }
         };
       }
       if (page.id === STAND) return { ...base, ...standView(entry, context) };
@@ -456,6 +457,7 @@ const MenuMarket = (() => {
         actions: [...shortcuts.map(serviceAction),
           ...(canSelect ? [{ id: 'select-all', label: review ? 'Select common' : 'Select eligible' }] : [])],
         message: model.receipt ? receiptMessage(model.receipt) : model.message || current?.reason ||
+          (valid&&page.id===SHOP&&section==='buy'?'Purse after purchase · '+current.balance+' gold':null) ||
           (!model.offers.length && !individual.length && !sellers.length ? 'No goods available.' : null),
         dock: current && {
           summary: model.selected.length === 1 && model.selected[0].quantity > 1 ?
@@ -490,11 +492,12 @@ const MenuMarket = (() => {
       if (context.reason) return Trade.reject(context.reason);
       if (isReview(current)) {
         const trade = reviewTrade(entry);
-        if (id !== (current === SUPPLIES ? 'confirm-purchase' : 'confirm-sale') || !trade ||
+        const bank=id==='bank-sale' && current===REVIEW && !!host.salePreview;
+        if ((!bank && id !== (current === SUPPLIES ? 'confirm-purchase' : 'confirm-sale')) || !trade ||
             host.current()?.instanceId !== entry.instanceId) {
           return Trade.reject('This trade review is no longer active.');
         }
-        return trade.submit(entry).then(result => {
+        return trade.submit(bank?{...entry,saleToBank:true}:entry).then(result => {
           if (result.status === 'committed') (host.finishReview ?? host.finishSale)?.(entry, result);
           return result;
         });

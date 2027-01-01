@@ -237,5 +237,37 @@ async function run(ctx){
   if(ctx.profile.startsWith('phone'))await page.touchscreen.tap(...textPoint);
   else await page.mouse.click(...textPoint);
   await sign.waitFor({state:'hidden'});
+  // Sell from the reviewed basket to the personal bank, then spend both
+  // balances at the Provisioner. The pack upgrade keeps the same inventory.
+  await page.evaluate(()=>{
+    const e=Scene.find(row=>row.tradeRole==='provisioner'&&row.tradeTown===1);
+    Scene.hop(...e.tradeCustomer);
+  });
+  await use('#world-contact[aria-label^="Provisioner"]:visible');
+  const balances=()=>page.evaluate(()=>{
+    const s=JSON.parse(localStorage.getItem('brasswake.acct.v10')).worlds[0].slots[0];
+    return {purse:s.gold,bank:s.bank.gold,tier:s.backpackTier||0,items:s.inv.map(item=>item.id)};
+  });
+  const beforeSale=await balances();
+  await use(stall.locator('[data-menu-section="sell"]'));
+  await use(stall.locator('[data-menu-action="toggle"][data-menu-target="'+gloveId+'"]'));
+  await use(stall.locator('[data-menu-action="review-sale"]'));
+  await sale.waitFor();
+  assert.match(await sale.innerText(),/Bag after sale/);
+  await use(sale.locator('[data-menu-action="bank-sale"]'));
+  await sale.waitFor({state:'hidden'});
+  const proceeds=await balances();
+  assert.equal(proceeds.purse,beforeSale.purse);
+  assert.ok(proceeds.bank>beforeSale.bank);
+  assert.deepEqual(proceeds.items,beforeSale.items.filter(id=>id!==gloveId));
+  await use(stall.locator('[data-menu-section="buy"]'));
+  await use(stall.locator('[data-menu-action="inspect"][data-menu-target="backpack-1"]'));
+  await review.waitFor();
+  assert.match(await review.innerText(),/Strength.*Purse.*Bank/s);
+  assert.equal(await review.locator('img[src="art/ui/pack.webp"]').count(),1);
+  await checkpoint(ctx,'pack-review');
+  await use(review.locator('[data-menu-action="confirm"]'));
+  await review.getByText('Bought Trail Backpack for 150 gold.').waitFor();
+  assert.deepEqual(await balances(),{purse:0,bank:proceeds.bank+proceeds.purse-150,tier:1,items:proceeds.items});
 }
 module.exports={name:'town-trade',localOnly:true,run,timeout:120000};

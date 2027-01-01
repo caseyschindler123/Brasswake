@@ -22,7 +22,8 @@ const MenuActivityBoats = (() => {
       actions: cargoActions },
     { id: 'boats.cargo.item', title: 'Cargo item', family: 'inventory', workspace: true,
       entryPoints: ['boats.cargoInspect'], states: ['ready', 'unavailable'], fixtures: ['boats.cargo.quantity'],
-      actions: [{ id: 'boats.cargoCommit', label: 'Move cargo', role: 'primary', command: 'boats.cargoCommit' }] },
+      actions: [{ id: 'boats.cargoCommit', label: 'Move cargo', role: 'primary', command: 'boats.cargoCommit' },
+        {id:'boats.cargoBank',label:'Sell to bank',role:'secondary',command:'boats.cargoBank'}] },
     { id: 'boats.seller', title: 'Boat seller', family: 'merchant', entryPoints: ['boatseller'],
       states: ['ready', 'no-berth', 'unaffordable'], fixtures: ['boats.seller'],
       actions: [
@@ -34,11 +35,11 @@ const MenuActivityBoats = (() => {
       actions: [{ id: 'boats.startCharter', label: 'Charter', role: 'primary', command: 'boats.startCharter' }] }
   ];
 
-  function readOffer(pageId, { dock, gold, charterOffered, charterCompleted, countBerths, formatWeight }) {
+  function readOffer(pageId, { dock, gold, payment, charterOffered, charterCompleted, countBerths, formatWeight }) {
     if (!dock) return null;
     const contextId = String(dock.id);
-    const reason = (hull, price, fundsReason) => !countBerths(hull) ? 'No berth is free for this boat.'
-      : gold < price ? fundsReason : undefined;
+    const reason = (hull, price, fundsReason, funds=gold) => !countBerths(hull) ? 'No berth is free for this boat.'
+      : funds < price ? fundsReason : undefined;
     const balance = { amount: gold, label: 'Purse' };
     if (pageId === 'boats.charter') {
       if (charterCompleted) return { contextId, balance };
@@ -53,11 +54,12 @@ const MenuActivityBoats = (() => {
     return {
       contextId, balance, listKind: 'catalogue',
       rows: models.map(model => {
+        const split=payment?.(model.price);
         const type = model === Boats.riverboat ? ' · Shallow draft' : '';
         return {
           label: model.name + type, accessibleLabel: 'Buy ' + model.name.toLowerCase() + type,
-          price: model.price, note: formatWeight(model.capacityGrams * 1000) + ' cargo',
-          action: { id: 'boats.buy', target: model.id, revision: model.price, reason: reason(model.id, model.price, 'Not enough gold.') }
+          price: model.price, note: formatWeight(model.capacityGrams * 1000) + ' cargo'+(split?' · '+split.summary:''),
+          action: { id: 'boats.buy', target: model.id, revision: split?JSON.stringify(split):model.price, reason: reason(model.id, model.price, 'Not enough gold.',split?.affordable?model.price:gold) }
         };
       }),
       actions: charterOffered ? [{ id: 'boats.reviewCharter', target: Boats.hull, revision: Charters.fee,
