@@ -25,7 +25,8 @@ test('load from the one physical copy of worn gear, selected supplies and measur
     .map((flags,i)=>['catch-'+(i+1),{catchId:'catch-'+(i+1), ...fish,...flags}]));
   actor.fishingRecords={v:1,owner:actor.uid,worlds:{0:{stock}}};
   const before=structuredClone(actor);
-  assert.equal(Load.stats(actor).mg,(1370+120+900+4200+18+36000+520+10+14+6)*1000);
+  assert.equal(Load.stats(actor).kits.fishing.eligibleMg,6000);
+  assert.equal(Load.stats(actor).mg,(1370+120+900+4200+18+36000+520+10+14+800000)*1000);
   assert.deepEqual(actor,before);
   assert.equal(Load.drop(actor,'inv:axe',1,where,0),false);
   assert.equal(Load.drop(actor,'farmGoods:seed:oats',3,where,0),true);

@@ -92,7 +92,7 @@ test('the rescue explains the crossing before asking about it on all four class 
 test('Tamsin keeps the same pronouns across the crossing, rescue accounts and both endings', () => {
   const line = id => copy.main[id][0][1];
   assert.match(prologue.beat({phase:'walk'}).text,/Tap Tamsin to talk\./);
-  assert.match(read('src/game.js'),/walk out of the dojo to meet Tamsin/);
+  assert.match(read('src/game.js'),/walk out of the monastery to meet Tamsin/);
   assert.match(line(74),/Tamsin rolls up their sleeves/);
   assert.match(line(77),/My aunt\. She bought/);
   assert.match(line(143),/Odalys\. She can teach/);

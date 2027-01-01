@@ -168,6 +168,8 @@ For all eight bearings, split the same registered pixels between rear and near-r
 
 ## Catch art approvals
 
+Keep one authored image per rig, including all 45 named IDs and grades. The transparent Channel Herring, backpack and crook icons are separate crops. The five open kits have empty equipment and collection areas. Use the [source and packing register](../ARTWORK.md#open-kits-and-tackle) and keep the actual controls in the menu.
+
 Casey approved the Sand Goby, Sun Carp and Ghost Eel transparent 128 × 128 PNGs after viewing the native phone catch panel on 2026-12-08. Casey subsequently approved the exact Bellwater Tench and Reed Perch PNGs for catch results after viewing them at game size over dark blue, parchment and blue-gray. The catch result uses the listed ID and image. Guide paintings retain their separate approval.
 
 | Catch ID | Image | SHA-256 |
@@ -201,6 +203,8 @@ The scene image cache holds two 627 × 627 sheets and a 627 × 240 [inland paint
 **Ground scale.** Use [the field pattern table](../../src/scene_a.js) for the world and the tournament raster. Linear scales are 36% for beach, 48% for shingle, 66% for lush grass, 68% for marsh, 70% for meadow, 77% for trail and 52% for marble. Along the wet margin fit shell clusters to 4–6 field pixels. Retain the fitted cobbles and boards. A fallback swatch keeps its native scale. Test the large and small details against a standing player and watch for shimmer while moving. See the [second dungeon crop](../world/dungeons.md#decision-log).
 
 ## Decision log
+
+- 2027-01-01. Use the authored kit interiors, Channel Herring and tackle crops on pale parchment and dark leather.
 
 - 2027-01-01. Reuse catch cutouts and the mature farm atlas to prevent square backgrounds across inventory views. Cache each displayed plant crop once per source frame.
 

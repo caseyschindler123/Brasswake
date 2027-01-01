@@ -2,7 +2,7 @@
 
 const assert=require('node:assert/strict');
 const {account,key}=require('../continuity/data.cjs');
-const {controls,checkpoint}=require('./player.cjs');
+const {controls,checkpoint,muteUnsupported}=require('./player.cjs');
 const Cast=require('../../src/fishing_cast');
 const Catalog=require('../../src/fishing_catalog');
 const Learning=require('../../src/learning');
@@ -61,6 +61,7 @@ async function run(ctx){
     const correct=index===4, grade=correct?'correct':'wrong', actor=owner.worlds[0].slots[index];
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+    await muteUnsupported(ctx);
     await use('[data-menu-action="session.play"][data-menu-target="'+actor.uid+'"]:visible');
     await editor.waitFor({timeout:65000});
     assert.equal(await invitation.isVisible(),false);

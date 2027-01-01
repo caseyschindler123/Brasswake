@@ -75,6 +75,33 @@ test('opening a kit and viewing its tools still take one activation each',()=>{
   assert.equal(detail.params.kitId,'fishing');
 });
 
+test('All five kits keep equipment slots and a single loose area for goods',()=>{
+  const {kitLayout}=require('../../src/interface/menu_inventory');
+  for(const id of ['fishing','field','taming','crafting','alchemy']){
+    const fishing=id==='fishing';
+    const kit={id,name:id,tier:1,groups:[
+      {id:fishing?'poles':'tools',label:'Gear',capacity:{used:0,max:2},items:[]},
+      ...(fishing?[{id:'lures',label:'Lures',capacity:{used:1,max:2},items:[{id:'spinner',name:'Spinner'}]},
+        {id:'bait',label:'Bait',items:[]}]:[]),
+      {id:fishing?'catch':'supplies',label:'Goods',items:Array.from({length:250},(_,n)=>({id:String(n),name:'Item '+n}))},
+      {id:'stowed',label:'Packed',items:[{id:'oats',name:'Oats',count:550}]}
+    ]};
+    const bag=MenuBag.create({readKit:()=>kit,available:()=>true});
+    const inv=bag.view({pageId:'bag.kit',params:{kitId:id}}).inventory;
+    const [loose]=inv.groups.filter(group=>group.loose);
+    assert.deepEqual(inv.groups.filter(group=>group.capacity).map(group=>group.id),fishing?['poles','lures']:['tools']);
+    assert.equal(loose.rowIds.length,251);
+    assert.equal(loose.capacity,undefined);
+    const key=loose.rowIds[0];
+    const {points,depth}=kitLayout(loose.rowIds,[[key,.173,.29],['gone',0,1],null],280,180);
+    assert.equal(points.length,251);
+    assert(depth>180);
+    assert.deepEqual(points.at(-1),[key,.173,.29]);
+    assert(points.every(([,x,y])=>x>=0&&x<=1&&y>=0&&y<=1));
+    assert.notDeepEqual(kitLayout([key],[],280,180).points[0],[key,.173,.29]);
+  }
+});
+
 test('Eight Bag pockets preserve item identity, release missing entries and allow any stack',()=>{
   const {pockets,moveInBag}=require('../../src/interface/menu_inventory');
   const ids=['bait','kit','tome','sword','gold','tonic'];

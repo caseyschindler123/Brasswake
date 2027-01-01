@@ -965,7 +965,7 @@ test('Phone lab variants change independent world passes and leave the hero, occ
       const drawEstateGround=noop,householdYardLayers=noop,livingDraw=noop,drawPilgrimageGrounds=()=>events.push('stadium');
       ${scene('    const simpleBuildings=','    const fishingTargets=localFishingTargets')}
       const list=[],measuredVisible=[],woodedParcels=[],regionalVisible=[],vFloor=null;
-      const tallySceneryLayers=noop,regionalDesignLayers=noop,pilgrimageTerraceRail=noop,tallyPierEdges=noop,regionalCityWall=noop;
+      const tallySceneryLayers=noop,regionalDesignLayers=noop,pilgrimageTerraceRail=noop,tallyPierEdges=noop,lakeMooringLayers=noop,regionalCityWall=noop;
       let tallyLayers;
       const tallyBuildings=(_,lots)=>{
         for(const b of lots)WORLD_BUILDING_CACHE.get(b,0,()=>({floor:mk(2,2),roof:mk(2,2),furniture:[],walls:[]}));

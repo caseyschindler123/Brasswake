@@ -533,7 +533,7 @@ const MenuActivityGames = (() => {
       if (seat === 0 && inventory.total(chips.center)) breakdown('Collected', chips.center);
       if (profile.refill) {
         const info=profile.refill;
-        add(profileBox,'p','',info.note||('Carried gold · '+info.gold+' · Top-ups apply between hands.'));
+        add(profileBox,'p','',(info.source==='bank'?'Bank':'Purse')+' · '+info.gold+' gold · '+(info.note||'Top-ups apply between hands.'));
         if(info.ready&&info.due>info.gold)add(profileBox,'p','','You need '+info.due+' gold. You can cash out instead.');
         if (!info.auto && (!info.ready || info.due)) {
           const label=info.ready?'Top up to 100 BB · '+info.due+' gold':info.requested?'Cancel top-up':'Top up to 100 BB after hand';

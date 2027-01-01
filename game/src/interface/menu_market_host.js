@@ -140,7 +140,7 @@ const MenuMarketHost = (() => {
       return result === true ? committed(order.lines) : trade.reject(result);
     }
 
-    function applyCharacter(_entry, order, live) {
+    function applyCharacter(_entry, order, live, toBank=false) {
       const actor = live.actor;
       if (live.direction === 'buy' && (live.supplies || live.healer?.supplies)) {
         return game.buySupplies(live.entity,order) ? committed(order.lines) : trade.reject('Review your order and bag space.');
@@ -155,6 +155,8 @@ const MenuMarketHost = (() => {
         return committed(order.lines);
       }
       if (live.direction === 'buy') return trade.reject('Stock changed.');
+      if(toBank && (!Number.isSafeInteger(actor.bank?.gold) || !Number.isSafeInteger(actor.bank.gold+order.total)))
+        return trade.reject('Review your bank balance.');
       const ids = new Set(order.lines.filter(line => line.id !== 'hides').map(line => line.id));
       const hides = order.lines.find(line => line.id === 'hides')?.quantity ?? 0;
       if(hides && live.hideBuyer && !RegionalMarkets.charge(game.buyerState(),
@@ -167,7 +169,8 @@ const MenuMarketHost = (() => {
       const firstSale = ids.has(actor.firstDay?.oldWeapon);
       actor.inv = actor.inv.filter(item => !ids.has(item.id));
       if (hides) actor.mats.hide = live.hides - hides;
-      actor.gold = order.balance;
+      if(toBank)actor.bank.gold+=order.total;
+      else actor.gold = order.balance;
       // Keep the historical sale witness for starter-weapon identity only.
       if (firstSale) actor.firstDay.sold=true;
       return committed(order.lines);
@@ -211,7 +214,7 @@ const MenuMarketHost = (() => {
     }
 
     return {
-      shop, farm, profession, providers, context, applyFarm, applyCharacter, stand, performStand, openPage,
+      shop, farm, profession, providers, context, salePreview:game.salePreview, applyFarm, applyCharacter, stand, performStand, openPage,
       form: shop?.form,
       current: () => game.navigation().current(),
       finishReview(entry, result) {

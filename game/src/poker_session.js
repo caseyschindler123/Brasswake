@@ -196,16 +196,40 @@ const PokerSession = (() => {
   function shortfall(session) {
     return session.open ? 0 : Math.max(0,100*session.bb-session.stacks[0]);
   }
+  const wallet = (actor,source) => source==='bank'?actor.bank:source==='purse'?actor:null;
+  const validGold = n => Number.isSafeInteger(n) && n>=0;
+  function buyIn(actor,r,amount,source,save) {
+    const funds=wallet(actor,source);
+    if(actor.casino || !validGold(amount) || !amount || !validGold(funds?.gold) || funds.gold<amount)return false;
+    const previous=actor.casino;
+    funds.gold-=amount;
+    actor.casino={r,stack:amount};
+    if(save())return true;
+    funds.gold+=amount;
+    actor.casino=previous;
+    return false;
+  }
+  // The saved stack excludes all committed chips. Recovery and exit consume it once.
+  function payOut(actor,save=()=>true) {
+    const cash=actor.casino;
+    if(!validGold(cash?.stack)||!validGold(actor.bank?.gold)||!validGold(actor.bank.gold+cash.stack))return false;
+    actor.bank.gold+=cash.stack;
+    actor.casino=null;
+    if(save())return true;
+    actor.bank.gold-=cash.stack;
+    actor.casino=cash;
+    return false;
+  }
   // The hand record and chip playback remain a receipt for the settled pot.
   // Newly purchased chips enter the next deal through session.stacks.
   function topUp(session,actor,save) {
-    const due=shortfall(session),cash=actor.casino;
+    const due=shortfall(session),cash=actor.casino,funds=wallet(actor,session.source??'purse');
     if(!due||!session.settled||!session.h?.over||!cash||cash.stack!==session.stacks[0]||
-       cash.r!==session.r||actor.gold<due)return false;
-    actor.gold-=due;
+       cash.r!==session.r||!validGold(due)||!validGold(funds?.gold)||funds.gold<due)return false;
+    funds.gold-=due;
     cash.stack+=due;
     if(!save()){
-      actor.gold+=due;
+      funds.gold+=due;
       cash.stack-=due;
       return false;
     }
@@ -213,7 +237,7 @@ const PokerSession = (() => {
     session.buy+=due;
     return true;
   }
-  return {wager,shortfall,topUp,visit,breakLeft,signature,lineUp,storeCash,observe,note,lines,spent,eligible,target,startStreet,choose,resolve,
+  return {wager,shortfall,buyIn,payOut,topUp,visit,breakLeft,signature,lineUp,storeCash,observe,note,lines,spent,eligible,target,startStreet,choose,resolve,
     reaction,numeral:i=>units[i],savedNote:(actor,id)=>actor.pokerBook?.[key(id)]?.note || ''};
 })();
 if(typeof module!=='undefined')module.exports=PokerSession;

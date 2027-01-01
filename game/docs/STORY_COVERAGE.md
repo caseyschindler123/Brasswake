@@ -1,5 +1,9 @@
 # Story coverage register
 
+## Monastery directions, January 1, 2027
+
+At the Tallyport Monastery entrance the lesson button stayed visible and the directions sent tournament entrants to the outdoor stadium board. Checked a returning synthetic character at desktop width and 390 × 720 in Chromium. The outdoor world supplied the Monastery label on all eight doors. The saved conversation journey checked the pier invitation, refusal and return. Read the skipped-crossing dummy result and alternate ranks in play order. Current practice leads to free lessons and the stadium. The former Trials invitation, regional rank replies and alternate council checks were reviewed in source, without reactivating those routes. No physical phone test.
+
 ## Minstrel and saved pages, January 1, 2027
 
 In desktop Chromium, Silas the Minstrel offered A song. Selecting it charged three gold once, restored twelve health and gave the advice about three seals and the deep boss. Finish conversation was the only reply. A synthetic Pilgrimage character with no entries saw no old pages. With pages 2 and 6, Unusual Findings listed Brackwater before Kell and opened Pell’s boat entry. The champion view kept Carry on without directing players to roadside pages. Checked that view with synthetic result data, without replaying the eight Trials.

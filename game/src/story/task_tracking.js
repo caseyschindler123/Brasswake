@@ -80,8 +80,8 @@ const TaskTracking = (() => {
     if (!pilgrimage && !context.hasRankTask && (offers || ranks>0)) {
       const r=next || 8, known=actor.region===r || actor.been?.[r];
       const master=known?masters[r-1].name:'the master';
-      add('dojo-return','Ranked bouts',next?'Challenge '+master+' at the '+regions[r-1].name+' dojo':'Earned all eight dojo ranks',
-        next?target('npc',r,{role:'master'}):null,next?'available':'complete',{label:'Dojo ranks',current:ranks,total:8});
+      add('dojo-return','Ranked bouts',next?'Challenge '+master+' at the '+regions[r-1].name+' Monastery':'Earned all eight monastery ranks',
+        next?target('npc',r,{role:'master'}):null,next?'available':'complete',{label:'Monastery ranks',current:ranks,total:8});
     }
     for (const quest of towns.towns) {
       const r = quest.r, name = regions[r-1].name, hall = target('master', r);
@@ -107,7 +107,7 @@ const TaskTracking = (() => {
         target('tavern',r),actor.rum?.[rumors[r-1].id]?'complete':'available');
       if (!pilgrimage && (rank.champ || actor.djb?.r===r && !actor.djb.out)) {
         const round = rank.champ ? 4 : actor.djb.round;
-        add('tournament.'+r,'Dojo tournaments',(rank.champ?'Spar with the master':'Continue the tournament')+' at '+name,
+        add('tournament.'+r,'Monastery tournaments',(rank.champ?'Spar with the master':'Continue the tournament')+' at '+name,
           rank.champ?hall:target('bracket',r),rank.master?'complete':'active',
           {label:'Bracket wins',current:round,total:4,complete:round===4});
       }

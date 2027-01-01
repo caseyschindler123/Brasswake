@@ -72,7 +72,7 @@ const TallyportPlan = ((geography, townPlan) => {
             ["Meeting table", 4, 1, 2, 2]
           ]),
       ]),
-    parcel(3, "Harbour Training Hall", 329, 922, 13, 7, [329,922],
+    parcel(3, "Harbour Monastery", 329, 922, 13, 7, [329,922],
       [["S",6,2,"Pupils"],["E",4,1,"Court exit"]], [
         level("Ground", 3,
           [
@@ -470,9 +470,9 @@ const TallyportPlan = ((geography, townPlan) => {
     ["Harbour Counting House / Customers", [[304,928],[304,929]]],
     ["Harbour Counting House / Staff", [[310,923]]],
     ["Harbour Guildhall / Guild entrance", [[316,928],[316,929]]],
-    ["Harbour Training Hall / Pupils", [[341,930]]],
-    ["Harbour Training Hall / Pupils (second leaf)", [[342,930]]],
-    ["Harbour Training Hall / Court exit", [[349,927]]],
+    ["Harbour Monastery / Pupils", [[341,930]]],
+    ["Harbour Monastery / Pupils (second leaf)", [[342,930]]],
+    ["Harbour Monastery / Court exit", [[349,927]]],
     ["Harbour Exchange / Public counter", [[312,939]]],
     ["Harbour Exchange / Cargo entry", [[301,944]]],
     ["Harbour Exchange / Cargo entry (second leaf)", [[302,944]]],
