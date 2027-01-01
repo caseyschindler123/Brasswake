@@ -9754,9 +9754,10 @@
       if(walk.paused || F)return null;
       if(tour.role==='armorer' && walk.gift){
         const stock=HarbourWalk.gloves();
+        const purchased=walk.purchase && itemById(walk.purchase.id);
         if(page==='shop.offer' || page==='shop.stallkeeper'){
           if(!HarbourWalk.counter(S,CE))return null;
-          if(walk.purchase)return cue('gloves-paid',page==='shop.offer'?'[data-menu-action="back"]':close,
+          if(purchased)return cue('gloves-paid',page==='shop.offer'?'[data-menu-action="back"]':close,
             page==='shop.offer'?'Bought! Go back to the counter.':'Close the shop to try them on.',{lock:true});
           if(S.gold<stock.price)return cue('gloves-funds',close,'You need '+stock.price+' gold. Pause to get more.');
           if(page==='shop.offer'){
@@ -9770,10 +9771,9 @@
           return cue('gloves-offer','[data-menu-action="inspect"][data-menu-target="'+stock.id+'"]',
             'Under Buy, tap '+stock.name+' to see the price.',{lock:true});
         }
-        if(walk.purchase){
+        if(purchased){
           if(walk.equipped && S.eq.hands===walk.purchase.id)
             return page?.startsWith('bag.')?cue('gloves-worn',close,'Close your Bag to keep walking.'):null;
-          if(!itemById(walk.purchase.id))return page?null:cue('gloves-missing',null,'Pause to retrieve your gloves, or talk to me to leave the walk.');
           return dress(walk.purchase.id,'gloves');
         }
         if(page)return null;
@@ -9781,14 +9781,14 @@
         const vendor=Scene.find(e=>e.tradeRole==='armorer' && e.tradeTown===1 && !e.hidden);
         if(!vendor)return cue('gloves-unavailable',null,'The Armorer’s away. Pause or talk to me to leave the walk.');
         if(worldContactEntity===vendor)return cue('armorer-contact','#world-contact','Tap Armorer to open the shop.',{lock:true,allow:'#minimap'});
-        return cue('armorer',null,'Walk to the Armorer on the right.',{entity:vendor});
+        return cue('armorer',null,walk.purchase?'Retrieve your gloves or buy another pair.':'Walk to the Armorer on the right.',{entity:vendor});
       }
       if(page || $('#toast .harbour-remark'))return null;
       return cue('walk-'+tour.role,null,'Follow me. I’ll wait if you stop.',{entity:Scene.guideEnt()});
     }
     if(!day || day.paused)return null;
     if(stage==='equip')return dress(S.gk,'weapon');
-    if(stage==='introduction' && page?.startsWith('bag.'))
+    if(['introduction','farewell'].includes(stage) && page?.startsWith('bag.'))
       return cue('weapon-worn',close,'Close your Bag to continue.',{pause:null});
     if(stage==='meet' && !page){
       const reid=Scene.find(e=>e.lessonRole==='reid' && !e.hidden);
@@ -9950,7 +9950,7 @@
         line=S.gk?'“That’s all three! How’s that weapon I gave you?”':
           '“I’m trained in fencing, but I found this '+weapon+' on an island the other day. Here, try it out.”';
       }
-      if(stage==='introduction' && S.starterWeapon)
+      if((stage==='introduction'||stage==='farewell'&&day.stage==='introduction') && S.starterWeapon)
         line=['“Keep your first weapon. It’s blessed, so even if you fall in a fight you’ll still have it.”',line];
       options=firstDayOptions(stage);
       if(stage==='reward' && S.gk) options[0].t='Check my gear';
@@ -10089,6 +10089,7 @@
   let GW = 0; function gMoved(x, y, dun, run) { if (S.region !== 1) return; const id = gid(); if (id === 'walk' && ++GW >= 2) { GW = 0; gDone('walk'); } else if (id === 'run' && run && ++GW >= 3) { GW = 0; gDone('run'); } else if (id === 'road' && !dun) { const b = SP('boss1'); if (b && Math.hypot(b[0] - x, b[1] - y) < 6) gDone('road'); } }
   function gSkip() { if(S.gd>=GD.length || staleDevice())return;
     if (HarbourWalk.current(S)) S.walkAshore.skipped=true;
+    if (S.trackedTask==='first-day') delete S.trackedTask;
     if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo','world'); }
 
   /* ---------- the dojos: practice dummies, students sparring, a tournament in every town ---------- */
@@ -10912,12 +10913,13 @@
     if (tour && !boatPhase && !Scene.inHall()) {
       const state=S.walkAshore;
       const shop=tour.role==='armorer' && state.gift;
-      const gloves=shop && state.purchase && !state.equipped && itemById(state.purchase.id);
+      const pair=shop && state.purchase && itemById(state.purchase.id);
+      const gloves=pair && S.eq.hands!==pair.id;
       const target=state.paused?{kind:'npc',role:'tamsin',region:1}:
-        gloves?{kind:'menu',tab:'bag',itemId:gloves.id}:
-        {kind:'npc',role:shop&&!state.purchase?'armorer':'tamsin',region:1};
+        gloves?{kind:'menu',tab:'bag',itemId:pair.id}:
+        {kind:'npc',role:shop&&!pair?'armorer':'tamsin',region:1};
       const task=state.paused?'Talk to Tamsin to resume your walk':gloves?'Equip the gloves in your Bag':
-        shop?state.purchase?'Talk to Tamsin to keep walking':'Buy gloves from the Armorer':
+        shop?pair?'Talk to Tamsin to keep walking':state.purchase?'Retrieve or replace your gloves':'Buy gloves from the Armorer':
         'Follow Tamsin to '+({carpenter:'the Carpenter and tools sign',jeweler:'the Jeweler',
           armorer:'the Blacksmith',bookseller:'the Bookseller',fishmonger:'the Fishmonger'}[tour.role]||
           TallyportPlan.buildings.find(b=>b.id===tour.lot).name);
@@ -12052,7 +12054,7 @@
           return MenuShopHost.failed('This item is unavailable.');
         S.gold-=price;
         give(bought);
-        if (town===1 && tradeRole(vendor)==='armorer' && id==='basic-gloves' && typeof recordTourPurchase==='function')
+        if (town===1 && tradeRole(vendor)==='armorer' && id===TownTrade.starterGloves.id && typeof recordTourPurchase==='function')
           recordTourPurchase(vendor,bought,price,id);
         return MenuShopHost.committed(['gold','inv','tradeDays'],{item:bought.id,amount:price});
       }};
@@ -17056,6 +17058,9 @@
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
     guide() {
       if(HarbourWalk.current(S) && S.region===1 && Scene.guideEnt() && !Scene.inHall()) {
+        const walk=S.walkAshore;
+        if(HarbourWalk.current(S).role==='armorer' && walk.gift && !walk.paused && !walk.acknowledged && (!walk.purchase || !itemById(walk.purchase.id)))
+          return trackedDirection();
         const e=Scene.guideEnt();
         return [e.fx,e.fy];
       }
@@ -22553,7 +22558,7 @@
     const atlasHome = CMap.atlasCustody()?.home?.name;
     const target = entry?.pageId === 'bag.items' && sceneUp ? trackedTasks().selected?.target : null;
     const walk=HarbourWalk.current(S)?.role==='armorer' && HarbourWalk.state(S);
-    const trackedItemId = walk?.purchase && !walk.equipped ? walk.purchase.id :
+    const trackedItemId = walk?.purchase && !walk.paused && S.eq.hands!==walk.purchase.id ? walk.purchase.id :
       target?.kind === 'menu' && target.tab === 'bag' ? target.itemId : undefined;
     const review = entry?.pageId === 'bag.item' ? entry.params?.review : null;
     const quick = bindingContext();

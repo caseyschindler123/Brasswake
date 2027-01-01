@@ -52,12 +52,16 @@ const HarbourWalk = (() => {
     else s.stop++;
     return true;
   }
-  const counter=(actor,e)=>current(actor)?.role==='armorer' && !!state(actor).gift && !state(actor).paused &&
+  const atCounter=(actor,e)=>current(actor)?.role==='armorer' && !!state(actor).gift &&
     e?.tradeRole==='armorer' && e.tradeTown===1;
+  const counter=(actor,e)=>atCounter(actor,e) && !state(actor).paused;
   function purchase(actor,e,item,cost,stockId) {
     const s=state(actor);
-    if (!counter(actor,e) || s.purchase || stockId!==gloves().id || cost!==gloves().price || !item?.id || item.slot!=='hands' ||
-        !actor.inv.some(it=>it.id===item.id)) return false;
+    // A normal purchase made while guidance is paused still counts. If the
+    // first pair left the Bag, a fresh paid replacement can take its place.
+    if (!atCounter(actor,e) || stockId!==gloves().id || cost!==gloves().price || !item?.id || item.slot!=='hands' ||
+        !actor.inv.some(it=>it.id===item.id) || s.purchase && actor.inv.some(it=>it.id===s.purchase.id)) return false;
+    delete s.equipped;
     s.purchase={id:item.id,price:cost,stockId};
     return true;
   }

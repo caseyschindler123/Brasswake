@@ -73,13 +73,14 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
     return true;
   }
   function reidActivity(actor) {
-    return Object.keys(ReidLessons.titles).some(id=>ReidLessons.completed(actor,id));
+    const lessons=typeof ReidLessons==='undefined'?require('../learning/reid_lessons'):ReidLessons;
+    return Object.keys(lessons.titles).some(id=>lessons.completed(actor,id));
   }
   function step(actor) {
     const stage = actor.firstDay?.stage;
     // An interrupted old resale step resumes at the introduction. Never sell to progress.
-    if (stage==='sell') return 'introduction';
-    return (stage==='activity' || stage==='meet') && reidActivity(actor) ? 'farewell' : stage;
+    const current=stage==='sell'?'introduction':stage;
+    return ['introduction','activity','meet'].includes(current) && reidActivity(actor) ? 'farewell' : current;
   }
   function pauseGuide(actor,end) {
     const day=actor.firstDay;

@@ -58,7 +58,7 @@ Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss we
 
 Vendor receipts contribute to spendable gold when the sale occurs. Equipped and unsold items stay in inventory.
 
-- At retail counters, show Buy, Sell and Services in that order where available. With only one section, open it directly. Buy uses a basket for supplies and an individual offer for gear and other purchases that require inspection. For multiple units of one supply, show the quantity in the basket summary and receipt. The Armorer, Weaponsmith and travelling Wayfarer use the shared Sell basket and sale review. The Wayfarer keeps a separate buyer account and can accept stolen gear. Rural buyers retain their whole-lot hide quotes and the Fishmonger opens the catch picker from Sell. The harbour lesson opens the glove comparison over the Armorer’s stall. See the [retail template](../guides/menus.md).
+- At retail counters, show Buy, Sell and Services in that order where available. With only one section, open it directly. Buy uses a basket for supplies and an individual offer for gear and other purchases that require inspection. For multiple units of one supply, show the quantity in the basket summary and receipt. The Armorer, Weaponsmith and travelling Wayfarer use the shared Sell basket and sale review. The Wayfarer keeps a separate buyer account and can accept stolen gear. Rural buyers retain their whole-lot hide quotes and the Fishmonger opens the catch picker from Sell. The harbour lesson highlights the actual glove stock in Buy, then the individual offer and the matching Bag item. The single gift covers at least the current price, with a ten-gold minimum. See the [retail template](../guides/menus.md).
 - At the household market a single eligible crop uses the same row as a longer list. Change quantities or select several eligible rows, review the total and settle once. Show the relevant purse or household balance and keep daily limits visible. A sale of five eligible oat bundles at two gold each credits ten household gold.
 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
@@ -164,6 +164,8 @@ The same first-home basket including skiff and tome was affordable in 194 runs w
 | Workshop and wages | With practiced SQL at rank 90, bought inputs left 1,914 on Circle I swords and a 10,731 loss on Circle VIII. Supplied orders at 170 gold and 203 XP, three per 12 movement minutes, modeled 1,894 gold and 2,262 XP. Master contracts returned 1,123 and 1,908 after failures | Test supplied orders without an item to resell. Preserve earned stages, contract limits and a single elapsed clock |
 
 ## Decision log
+
+- 2027-01-01. Planned for integration. Source the harbour gift and receipt checks from the Armorer’s permanent stock.
 
 - 2027-01-01. Sell blessed skill tomes at Booksellers. Filter [traded goods](../../qa/journey/secondhand.cjs) by the origin of the listing independently of item quality.
 
