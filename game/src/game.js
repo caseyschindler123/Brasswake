@@ -22997,6 +22997,13 @@
     }
     return true;
   }
+  function savedJournalPages(){
+    return Object.keys(S.jr||{}).map(Number).filter(id=>Number.isInteger(id)&&S.jr[id]&&JOURNAL[id-1])
+      .sort((a,b)=>a-b).map(id=>({
+        id:'ilva-page-'+id,label:'Page '+id+' · '+tName(id),
+        details:JOURNAL[id-1],icon:'scroll'
+      }));
+  }
   function registeredJournalRecords(section) {
     if (section === 'story' && S.pilgrimage) {
       const records=PilgrimagePlay.reading(S,calendarWorld(),campaignContext(S.region,'road-book'));
@@ -23011,14 +23018,10 @@
           closed:marked,settlement:marked}[board.status];
         if (label) records.unshift({id:'road-meeting',label,note:summary.title,details:summary.details});
       }
-      return records;
+      return records.concat(savedJournalPages());
     }
     if (section === 'story') {
-      const pages = Object.keys(S.jr).map(Number).filter(id => JOURNAL[id - 1]);
-      const records = pages.sort((a, b) => a - b).map(id => ({
-        id: 'ilva-page-' + id, label: 'Page ' + id + ' · ' + tName(id),
-        note: tName(id), details: JOURNAL[id - 1], icon: 'scroll'
-      }));
+      const records = savedJournalPages();
       const memories = isMain() && S.letter ? IlvaStory.memories(S) : [];
       records.push(...memories.map(id => ({
         id: 'ilva-memory-' + id, label: Dojo.MASTERS[id - 1].name + ' · ' + tName(id),
