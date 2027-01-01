@@ -812,7 +812,9 @@ const LivingChannels = (() => {
   // water changes shift the regional tree and loose stone placements.
   const woodlandPaths=[
     [[1023,2040],[1027,2040],[1027,2034],[1026,2034],[1026,2029]],
-    [[1023,2043],[1027,2043]]
+    [[1023,2043],[1027,2043]],
+    // The southeast entrance needs its outside corner for two-way travel.
+    [[1027,2043],[1027,2044],[1025,2044],[1025,2043]]
   ];
   return {survey,fitGorges,gorgeStamps,gorges,fitBed,profile,woodlandPaths};
 })();

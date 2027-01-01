@@ -22,6 +22,8 @@ The second survey moves 42 stream courses, three main rivers, the Highwatch trun
 
 The Highwatch relief follows the trunk for roughly 296 tiles at Slate Narrows and 620 more around Split Tooth and White Stair. The two shorter Kell reaches follow roughly 161 and 84 tiles. These lengths include the open approaches. Check both banks, the full keel sweep and the channel between each pool and its downstream exit. A centerline clear of land alone cannot establish passage.
 
+At the Tallyport woodland fork, walk both directions through the southeast entrance. Keep the outside corner of the short east path clear of shifted trees and loose stone. Retain cliff, building and property priority.
+
 The ten dry ledges in `LivingChannels.gorges` pair with adjacent launch water. Check reachable footing after mountain placement and both skiff headings after hydrology. Keep the launches outside the restricted fishing lanes. Deeper cuts extend at most three cells through the adjacent gravel bank. Preserve protected water, deeper runs and wadeable streams. For each upper and lower berth, use the dry ledge as the landing face in `BoatRoutes.suitableLanding`. Sweep five cells toward midstream and back with `BoatRoutes.skiffRouteStep`. Repeat after fitting final current and hull rules.
 
 ## Read the bed
