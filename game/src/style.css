@@ -2968,8 +2968,30 @@ body.ui .taming-actions .btn { border-image:none; }
 .boat-controls:empty,
 #app:has(#enc:not([hidden]),#fight:not([hidden]),#view:not([hidden]),#title:not([hidden]),#sheet:not([hidden]),#coach:not([hidden])) .boat-controls { display:none; }
 .boat-controls button { min-height:44px; }
-.boat-controls .stability { order:-1;flex-basis:100%;text-align:right;color:#ffe6a2;
-  font-size:13px;font-weight:700;text-shadow:0 1px 3px #111,0 0 4px #14100a;pointer-events:none; }
+.boat-controls:has(.helm-panel) {align-items:flex-end;pointer-events:none}
+.boat-controls:has(.helm-panel) button {pointer-events:auto}
+.helm-panel {width:180px;max-width:100%;text-shadow:0 1px 2px #080a0c,0 0 3px #080a0c}
+.helm-panel .stability {display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 6px;
+  font:700 13px/16px var(--body);text-align:center;color:#b6f3a3;background:#101712d9;border-radius:6px 6px 0 0;padding:2px}
+.helm-panel .stability span {font-size:11px;color:#ffe8b4}
+.helm-panel .hpbar {display:block;width:100%;height:15px}
+.helm-panel .hpbar b {font-size:11px;line-height:13px}
+.helm-panel .hpbar i {background:var(--verd);transition:none}
+.helm-panel [data-danger="2"]+.hpbar i {background:#ab7513}
+.helm-panel [data-danger="3"]+.hpbar i {background:#b52e20}
+.helm-deck {display:grid;grid-template-columns:48% 52%;margin-top:3px}
+.helm-deck button {display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:1px;
+  border:none;padding:0;background:none;color:#fff4d3;font:700 12px/15px var(--body);cursor:pointer;touch-action:manipulation;text-shadow:inherit}
+.helm-deck button img {display:block;width:100%;pointer-events:none;filter:drop-shadow(0 3px 1px #160e08cc)}
+.helm-deck button span {background:#23180dda;border-radius:4px;padding:0 4px}
+.helm-deck button:active img,.helm-deck [aria-pressed=true] img {transform:translateY(4px) scale(.92);filter:brightness(.67) saturate(.72)}
+.helm-deck [aria-pressed=true] span {background:#654113;color:#ffe889}
+.helm-deck button:disabled {opacity:.65;cursor:default}
+@media (max-width:559px),(max-height:500px){
+  .helm-panel{width:150px}
+  .helm-deck button {font-size:11px}
+  .helm-panel .stability {font-size:12px}
+}
 @media (orientation:portrait), (max-width:559px) {
   .boat-controls { bottom:calc(var(--action-gap,6px) + var(--combat-bar-height,130px) + 64px); }
 }

@@ -333,7 +333,7 @@
       const trail=last?.boat===boat?last.trail:[];
       const back=WaterPassages.retreat(trail,x,y,level,projectHeading);
       const narrow=level<2&&next<2&&BoatRoutes.narrowing(world,boat,x,y,dx,dy,D8(dx,dy));
-      lastSounding={boat,x,y,dx,dy,level,next,trail,back,narrow};
+      lastSounding={boat,x,y,dx,dy,level,next,trail,back,narrow,water:waterAtHelm(x,y)};
     }
     const {level,next,back}=lastSounding;
     if(running&&!locked&&!host.inputBlocked?.()){
@@ -345,10 +345,9 @@
       }
       if(previous!==(boat.instability||0)||grace!==(boat.chopTime||0))host.boatMoved?.();
     }
-    const lost=Math.min(3,Math.floor((boat.instability||0)*3));
-    const message=level>=3?'✕ Turn now':level===2?'! Turn back':next>=2?'Rough water ahead':
+    const message=level>=3?'Turn now':level===2?'Turn back':next>=2?'Rough water ahead':
       lastSounding.narrow?'Narrow water ahead':level===1||next===1?'Chop ahead':boat.instability?'Steadying':'';
-    seaNotice=message?'▰'.repeat(3-lost)+'▱'.repeat(lost)+' '+message+(back?' '+back:''):'';
+    seaNotice=message+(back?' '+back:'');
     return false;
   }
 
@@ -620,18 +619,20 @@
       if(piloting()){
         const boat=ownedHull();
         const casts=host.charterCasts?.(boat?.id);
-        const rapid=world.hydrology&&Hydrology.sample(world,P.x+.5,P.y+.5).hazard==='rapids';
-        if((boat?.hull===PersonalBoats.riverboat.id||boat?.hull==='canoe')&&(!rapid||boat.anchored))buttons.push([boat.anchored?'Raise anchor':'Drop anchor',()=>{
-          if(!boat.anchored&&Hydrology.sample(world,P.x+.5,P.y+.5).hazard==='rapids')return;
+        const rapid=lastSounding?.boat===boat?lastSounding.water==='Rapids':
+          world.hydrology&&Hydrology.sample(world,P.x+.5,P.y+.5).hazard==='rapids';
+        if(boat)buttons.push([boat.anchored?'Raise anchor':rapid?'No anchor':'Drop anchor',()=>{
+          if(ownedHull()!==boat)return;
+          if(!boat.anchored&&world.hydrology&&Hydrology.sample(world,P.x+.5,P.y+.5).hazard==='rapids')return;
           boat.anchored=!boat.anchored;
           clearSceneControls();
           host.boatSave();
           updateBoatControls();
-        }]);
+        },'anchor',rapid&&!boat.anchored]);
         if(boatFace(P.x,P.y))buttons.push(['Land',()=>{if(landBoat())host.boatSave();}]);
         if(host.openBoatHold){
           const label=casts==null?'Hold':casts===0?'Hold · Return to Tallyport':'Hold · '+casts+(casts===1?' cast left':' casts left');
-          buttons.push([label,()=>host.openBoatHold(piloting())]);
+          buttons.push([label,()=>host.openBoatHold(piloting()),'hold']);
         }
       }else{
         let shownLanding=false;
@@ -655,26 +656,101 @@
         if(seller)buttons.push(['Boat seller',()=>interactNear(seller)]);
       }
     }
-    const notice=piloting()?seaNotice:'';
-    const key=buttons.map(([name])=>name).join('|')+notice;
-    if(boatControls.dataset.options===key&&boatControls.dataset.tile===(P?.x+':'+P?.y))return;
-    boatControls.dataset.tile=P?.x+':'+P?.y;
+    const helm=buttons.some(([, ,part])=>part==='hold')?ownedHull():null;
+    const live=helm&&lastSounding?.boat===helm?lastSounding:null;
+    const notice=live?seaNotice:'';
+    const key=buttons.map(([name,,part,disabled])=>[name,part,!!disabled].join(':')).join('|')+
+      '|'+(helm?.id||0)+'|'+(live?.water||'')+'|'+(live?.level??0)+'|'+notice;
+    const tile=P?.x+':'+P?.y;
+    if(boatControls.dataset.options===key&&(helm||boatControls.dataset.tile===tile)){
+      if(helm)refreshBuoyancy(helm);
+      return;
+    }
+    boatControls.dataset.tile=tile;
     boatControls.dataset.options=key;
-    boatControls.replaceChildren(...buttons.map(([name,act])=>{
+    boatControls.replaceChildren();
+    helmGauge=null;
+    let panel,deck;
+    if(helm){
+      panel=document.createElement('div');
+      panel.className='helm-panel';
+      const status=document.createElement('div');
+      status.className='stability';
+      status.dataset.danger=live?.level??0;
+      const symbol=live?.level>=3?'✕':live?.level===2?'!':'✓';
+      const caption=document.createElement('strong');
+      caption.textContent=symbol+' '+(live?.water||waterAtHelm(P.x,P.y));
+      status.append(caption);
+      if(notice){
+        const warning=document.createElement('span');
+        warning.textContent=notice;
+        status.append(warning);
+      }
+      const meter=document.createElement('span');
+      meter.className='hpbar';
+      meter.setAttribute('role','meter');
+      meter.setAttribute('aria-label','Boat stability');
+      meter.setAttribute('aria-valuemin','0');
+      meter.setAttribute('aria-valuemax','100');
+      const fill=document.createElement('i'),label=document.createElement('b');
+      meter.append(fill,label);
+      helmGauge={meter,fill,label};
+      refreshBuoyancy(helm);
+      deck=document.createElement('div');
+      deck.className='helm-deck';
+      panel.append(status,meter,deck);
+    }
+    for(const [name,act,part,disabled] of buttons){
       const button=document.createElement('button');
       button.type='button';
-      button.className='btn sm';
-      button.textContent=name;
+      if(part&&deck){
+        button.className='helm-'+part;
+        const paint=document.createElement('img');
+        paint.draggable=false;
+        paint.alt='';
+        paint.src='art/ui/boat-'+part+'.webp';
+        const caption=document.createElement('span');
+        caption.textContent=name;
+        button.append(paint,caption);
+        button.disabled=!!disabled;
+        if(part==='anchor'){
+          button.setAttribute('aria-pressed',String(!!helm.anchored));
+          if(disabled)button.title='Cannot anchor in rapids';
+        }
+        deck.append(button);
+      }else{
+        button.className='btn sm';
+        button.textContent=name;
+        boatControls.append(button);
+      }
       button.addEventListener('click',act);
-      return button;
-    }));
-    if(notice){
-      const status=document.createElement('span');
-      status.className='stability';
-      status.dataset.danger=lastSounding?.level??0;
-      status.textContent=notice;
-      boatControls.append(status);
     }
+    if(panel)boatControls.append(panel);
+  }
+
+  let helmGauge=null;
+  function refreshBuoyancy(boat){
+    if(!helmGauge)return;
+    const percent=Math.round(100*(1-(boat.instability||0)));
+    if(helmGauge.percent===percent)return;
+    const {fill,label,meter}=helmGauge;
+    helmGauge.percent=percent;
+    meter.setAttribute('aria-valuenow',percent);
+    fill.style.width=percent+'%';
+    label.textContent='Stability '+percent+'%';
+  }
+
+  function waterAtHelm(x,y){
+    if(!world.hydrology)return 'Calm water';
+    const sample=Hydrology.sample(world,x+.5,y+.5);
+    if(sample.kind==='sea'){
+      const band=Hydrology.exposure(world,x,y);
+      return WaterPassages.bands[band]+(band<4?' sea':'');
+    }
+    if(sample.hazard==='rapids')return 'Rapids';
+    if(Hydrology.poolAt(world,x,y))return 'Quiet pool';
+    if(sample.kind==='mouth')return 'River mouth';
+    return ({pond:'Pond',pool:'Pool',lake:'Lake',river:'River',stream:'Stream'})[sample.kind]||'Inland water';
   }
 
   function boatPaintLayer(list,depth,draw) {
@@ -796,6 +872,73 @@
       Math.abs(-px*dy+py*dx)<hull.beam/2+.12;
   }
 
+  // This is a painted wake, projected onto the same water plane as the hull.
+  // Leave two faint impressions at actual past positions as the boat turns.
+  let sternTrail;
+  const stillWater=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  function sternLayer(list,depth,boat,cx,cy,dx,dy){
+    if(stillWater?.matches||!running){sternTrail=null;return;}
+    const now=performance.now();
+    let trail=sternTrail;
+    if(!trail||trail.boat!==boat||now-trail.time>400||Math.hypot(cx-trail.x,cy-trail.y)>1){
+      sternTrail={boat,x:cx,y:cy,time:now,travel:0,foam:[]};
+      return;
+    }
+    const distance=Math.hypot(cx-trail.x,cy-trail.y);
+    const elapsed=now-trail.time;
+    trail.x=cx;trail.y=cy;trail.time=now;
+    const moving=P.moving&&!boat.anchored&&!boat.land&&distance>.0001;
+    const hull=PersonalBoats.classOf(boat.hull);
+    if(moving){
+      trail.travel+=distance;
+      const speed=Math.min(1,1000*distance/Math.max(1,elapsed)/3);
+      if(!trail.tip||trail.travel>.68){
+        if(trail.tip)trail.foam.unshift(trail.tip);
+        if(trail.foam.length>2)trail.foam.pop();
+        trail.travel=0;
+        trail.tip={};
+      }
+      const tip=trail.tip;
+      tip.x=cx-dx*hull.length*.23;tip.y=cy-dy*hull.length*.23;
+      tip.dx=dx;tip.dy=dy;tip.time=now;
+      tip.alpha=(tip.alpha??speed)*.75+speed*.25;
+    }
+    if(!trail.tip||now-trail.tip.time>800)return;
+    const source=img('g/boat-wake.webp',false,false);
+    if(!source.ok)return;
+    const length=Math.min(hull.length*1.05,5.5),span=hull.beam*2.4;
+    boatPaintLayer(list,depth-.02,g=>{
+      const [x,y]=sceneGroundPoint(cx,cy);
+      g.save();
+      g.transform(T*(tallyView?.a??1),T*(tallyView?.b??0),T*(tallyView?.c??0),T*(tallyView?.d??1),x,y);
+      const paint=(stamp,strength)=>{
+        const alpha=strength*stamp.alpha*(1-(now-stamp.time)/800);
+        if(alpha<.025)return;
+        const {dx,dy}=stamp;
+        const x=stamp.x-cx,y=stamp.y-cy;
+        g.save();
+        // Crop to wet tiles so a stern beside a bank cannot foam over grass or a deck.
+        const midX=stamp.x-dx*length/2,midY=stamp.y-dy*length/2;
+        const w=(Math.abs(dx)*length+Math.abs(dy)*span)/2,h=(Math.abs(dy)*length+Math.abs(dx)*span)/2;
+        let clip=false;
+        for(let j=Math.floor(midY-h);j<=midY+h;j++)for(let i=Math.floor(midX-w);i<=midX+w;i++){
+          const k=j*world.w+i;
+          if(world.t[k]===4&&!world.hydrology?.ice?.has(k)&&!world.bridgeWater?.has(k))continue;
+          if(!clip){g.beginPath();g.rect(midX-w-cx-1,midY-h-cy-1,2*w+2,2*h+2);clip=true;}
+          g.rect(i-cx,j-cy,1,1);
+        }
+        if(clip){g.clip('evenodd');g.beginPath();}
+        g.globalAlpha*=alpha;
+        g.transform(-dy,dx,-dx,-dy,x,y);
+        g.drawImage(source.im,-span/2,0,span,length);
+        g.restore();
+      };
+      for(const stamp of trail.foam)paint(stamp,.22);
+      paint(trail.tip,.78);
+      g.restore();
+    });
+  }
+
   function boatLayers(list,left,top,heroDepth) {
     if(map!==world)return;
     for(const site of PersonalBoats.waters){
@@ -830,6 +973,7 @@
       const atX=layerPixel(px)+ox*scale,atY=layerPixel(py)+oy*scale;
       const draw=image=>g=>g.drawImage(image,atX,atY,width*scale,height*scale);
       const depth=tallyView?x+y+1:aboard?heroDepth:y*T+15;
+      if(aboard)sternLayer(list,depth,boat,cx,cy,dx,dy);
       boatPaintLayer(list,aboard?depth-.01:depth,draw(aboard?back:full));
       if(aboard)boatPaintLayer(list,depth+.01,draw(front));
     }
