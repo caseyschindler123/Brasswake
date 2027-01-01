@@ -20863,10 +20863,7 @@
 
   function inspectServiceLocation(place) {
     return registeredPlacesOpen('map.location', { report: {
-      title: place.name, regionName: region(place.r).name, signType:place.type,offerings: Array.isArray(place.services)?place.services:undefined,
-      description: Array.isArray(place.services) ? place.services.join(', ') :
-        place.services || ServicePlaces.types[place.type]?.name || 'Local premises',
-      signTypes:place.types
+      title:place.name, signType:place.type, signTypes:place.types, offerings:place.services
     } });
   }
 

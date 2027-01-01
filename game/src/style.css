@@ -4506,24 +4506,31 @@ aside.wildlife-sketch {pointer-events:none}
 #crash-lab progress { width:100%; height:6px; accent-color:#d7b15a; }
 
 
-/* Every inspected shop is the same oak board. Keep the registered close target. */
+/* The entire painted board is the registered Close target. */
 #app > .menu-ui-host > [data-menu-page="map.location"]:has(.shop-placard) {
-  position:relative;place-self:center;inline-size:min(94%,460px);block-size:auto;max-block-size:96%;
-  border:none;padding:24px 28px;background:transparent url("art/venues/shop-board.webp") center/100% 100% no-repeat;
-  filter:drop-shadow(0 6px 8px #170e08bb);box-shadow:none;
+  position:relative;place-self:center;inline-size:min(96%, 132dvh, 480px);block-size:auto;
+  border:none;padding:0;background:none;filter:drop-shadow(0 6px 8px #170e08bb);box-shadow:none;
 }
 [data-menu-page="map.location"]:has(.shop-placard) .menu-ui-header {
-  position:absolute;inset:5px 5px auto auto;z-index:1;box-shadow:none;border:none;padding:0;background:none;
+  position:absolute;inset:0;z-index:1;box-shadow:none;border:none;padding:0;background:none;
 }
 [data-menu-page="map.location"]:has(.shop-placard) .menu-ui-heading {position:absolute;clip-path:inset(50%);width:1px;height:1px}
-[data-menu-page="map.location"]:has(.shop-placard) :is(.menu-ui-introduction,.menu-ui-summary) {padding:0;margin:0}
-.shop-placard {display:grid;text-align:center;place-items:center;gap:8px;font:600 17px/1.18 var(--body);color:#edce98;text-shadow:0 -1px 1px #120600,0 1px #100400,0 2px 0 #bb854e99}
-.shop-placard>span {display:grid;gap:4px}
-.shop-placard .shop-marks {display:flex;justify-content:center;gap:8px}
-.shop-placard strong {font:700 clamp(18px,6cqi,24px)/1.15 Georgia,serif;color:#ffe4ac;font-variant:small-caps;padding-bottom:5px}
-.service-emblem {filter:brightness(1.24) contrast(1.13) saturate(1.28)}
-.shop-placard .service-emblem {width:68px;height:68px;box-shadow:0 -1px 2px #200c02,0 1px 1px #a06a37}
-@media(max-height:460px) {
-  .shop-placard {grid-template-columns:auto 1fr;text-align:left;padding:10px 12px;gap:16px}
-  .shop-placard .shop-marks {flex-direction:column}
+[data-menu-page="map.location"]:has(.shop-placard) [data-menu-action="close"] {
+  position:absolute;inset:0;margin:0;inline-size:100%;block-size:100%;border-radius:0;background:none;box-shadow:none;
 }
+[data-menu-page="map.location"]:has(.shop-placard) [data-menu-action="close"]::before {display:none}
+[data-menu-page="map.location"]:has(.shop-placard) :is(.menu-ui-content,.menu-ui-introduction,.menu-ui-summary) {
+  padding:0;margin:0;inline-size:100%;max-inline-size:none;
+}
+.shop-placard {display:grid;inline-size:100%;aspect-ratio:3/2;container-type:inline-size}
+.shop-placard>img {display:block;width:100%;height:auto}
+.shop-placard:has(.shop-marks) {
+  box-sizing:border-box;align-content:center;justify-items:center;padding:0 7%;gap:1.2cqi;
+  text-align:center;background:url("art/venues/shop-board.webp") center/contain no-repeat;
+  color:#ffe5b9;font:700 4.6cqi/1.06 Georgia,serif;text-shadow:0 -1px 1px #150700,0 1px #211001,0 2px #c18953;
+}
+.shop-placard .shop-marks {display:flex;justify-content:center;gap:3cqi}
+.shop-placard strong {font:700 7cqi/1 Georgia,serif;color:#ffc56a;font-variant:small-caps}
+.shop-placard strong+span {font-size:5.4cqi;color:#ffce84}
+.service-emblem {filter:brightness(1.24) contrast(1.13) saturate(1.28)}
+.shop-placard .service-emblem {width:25cqi;height:25cqi;mix-blend-mode:lighten}

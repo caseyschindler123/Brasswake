@@ -169,7 +169,13 @@ async function run(ctx){
   else await page.mouse.click(...point);
   const sign=page.locator('[data-menu-page="map.location"] .shop-placard');
   await sign.waitFor();
-  assert.match(await sign.innerText(),/Store belongings/);
+  const board=sign.locator('img');
+  assert.equal(await board.getAttribute('alt'),'Bank. Harbor Counting House. Deposit and withdraw gold. Store belongings');
+  await board.evaluate(img=>img.decode());
+  assert.equal(await board.evaluate(img=>img.naturalWidth),768);
+  assert.equal(await sign.innerText(),'');
   await checkpoint(ctx,'bank-sign');
+  await use(page.locator('[data-menu-page="map.location"] [data-menu-action="close"]'));
+  await sign.waitFor({state:'hidden'});
 }
 module.exports={name:'town-trade',localOnly:true,run,timeout:120000};

@@ -36,19 +36,26 @@ const ServicePlaces=(()=>{
     architect:{name:'Architect'},
     stable:{name:'Stable'},
   };
+  // Keep the actual trade here. Staff names belong to the counter.
   const offerings = {
-    shop:['Buy and sell goods'], bank:['Deposit and withdraw gold', 'Store belongings'], tavern:['Talk to the keeper', 'Guest rooms'],
-    work:['Craft and enchant equipment'], healer:['Treatment and draughts', 'Recovery ward'], casino:["Brasswake Hold'em", 'Blackjack', 'Wheel', 'MB-800 and MB-820 Mastery at the poker dealer'],
-    guild:['Circle teaching', 'Trial marks'], cartographer:['Consult local charts', 'Buy regional maps'], dojo:['Lessons and sparring'],
-    architect:['Buy local building blueprints'],
-    civic:['Speak to the keeper', 'Visit the upper rooms'], stable:['Buy a horse'],
+    bank:'Deposit and withdraw gold|Store belongings', books:'Buy tomes and field guides|Trade technique pages',
+    smith:'Buy weapons and armor', jeweler:'Trade jewelry and collectibles',
+    fishmonger:'Buy fish and fishing tackle', carpenter:'Carpentry supplies', tools:'Tools and materials',
+    mason:'Stonework', market:'Browse the market stalls', clothier:'Clothing', stationer:'Crafting materials',
+    printer:'Printing', dye:'Cloth dyes', mapSeller:'Buy regional maps',
+    shop:'Buy provisions and supplies', tavern:'Food and lodging',
+    work:'Craft and enchant equipment', healer:'Get treatment|Buy medicines',
+    casino:'Play poker, blackjack or the wheel', guild:'Circle lessons and trials',
+    cartographer:'Consult charts and buy maps', dojo:'Train and spar',
+    architect:'Buy building plans', stable:'Buy a horse'
   };
   function typeFor(b){if(b.homesteadId)return null;return b.tradeTypes?.[0]||(b.cartographer?'cartographer':b.hall?'dojo':b.civic?'civic':b.slot==='stable'&&!b.stalls?null:types[b.slot]?b.slot:null);}
   function inspect(place){
     const {id,name,type,r}=place;
-    const services=place.roles||place.building?.tradeNames||[];
-    const items=name==='City Workshop'&&!services.length?['Local workshop premises']:offerings[type]||[];
-    return {id,name,type,types:place.types,r,services:[...new Set([...services,...items])]};
+    const kinds=place.types?.length?place.types:[type];
+    const services=kinds.flatMap(kind=>offerings[kind]?.split('|')||[]);
+    return {id,name:name.replace(/^Bank · /,'').replace(/^Harbour Counting House$/,'Harbor Counting House'),
+      type,types:kinds,r,services:[...new Set(services)]};
   }
   // Row-major crops in the authored shop atlas. Keep order independent of the catalogue.
   const signs='smith jeweler books fishmonger carpenter market tools mason clothier stationer printer dye mapSeller ferry boat weaponsmith armorer fletcher farm nursery apothecary baker shop bank tavern work healer casino guild cartographer dojo civic architect stable'.split(' ');

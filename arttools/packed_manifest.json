@@ -50446,5 +50446,14 @@
       768,
       512
     ]
+  },
+  {
+    "path": "art/venues/harbor-bank.webp",
+    "size": 245108,
+    "sha256": "eb8aa9d0f3ab4073a2f3c40da27ebdf667637150f21fb839970f3e2dd57c688e",
+    "dimensions": [
+      768,
+      512
+    ]
   }
 ]
