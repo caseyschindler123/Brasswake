@@ -1,6 +1,6 @@
 {
   "live": "0c0df742ab18801d6d3a1c0f6ca456e0e339e3c7",
-  "inputs": "a446f2a8e483223e2d435ef0179d4999319ad1a43c20815d543c336072fc4dea",
+  "inputs": "5e58e9e6520f52abfc10e39437a95e654f60e489717657256c149ac58ab1b7d6",
   "templates": [
     {
       "guide": "menus",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "51d06a1b08dc4834d80cd7b7fc6d881dcbad2a07fd83bd8c1d3988af9fd47609",
+    "revision": "37677e219eac29ebf517803121d1208355754e6ce5a96929678874aaf1814a61",
     "unaffected": "All text changes concern sign lettering, commerce and character controls. Existing teacher and merchant conversations and scripted events are unchanged."
   },
   "changes": [
