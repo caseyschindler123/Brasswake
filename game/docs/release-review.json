@@ -1,6 +1,6 @@
 {
   "live": "1b03c00a4158e70619abe1876a5e8ff8a97f0db3",
-  "inputs": "4316043eed1518ad6499877160df5ccc78c169d37ee855bd75ee5a256289bfff",
+  "inputs": "b6e3597704eb71ac5c6475b814b63ae277fecd5d11a69ea7cd1cd0b72260b245",
   "templates": [
     {
       "guide": "menus",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "bd7027c1c11753589d8d054d4d4ce650a836798a5cf5dcebab0ad1da14ae5fe8",
+    "revision": "694714e2647286d133024fcce8730e125c6d4a8c700cad7b3150b997acfb4fd2",
     "writers": [
       "quay-editor"
     ],

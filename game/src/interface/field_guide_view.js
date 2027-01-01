@@ -142,6 +142,10 @@ const FieldGuideView = (() => {
     root.className='field-study';
     root.dataset.book=book;
     const sheet=add(root,'section',null,'study-book');
+    const paper=add(sheet,'img',null,'study-paper');
+    paper.alt='';
+    paper.draggable=false;
+    paper.src='art/ui/open-tome.webp';
     const left=add(sheet,'div',null,'study-left');
     add(left,'h3',name);
     const figure=add(left,'figure',null,book==='creatures'?'creature-paper':'');
