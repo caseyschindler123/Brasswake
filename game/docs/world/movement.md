@@ -37,7 +37,7 @@ On foot, armor scales running travel once. Cloth and robes retain full pace, lea
 
 Confirm a horse to buy it. Your first horse becomes active. Further purchases stay boarded until you choose **Make active** at any accessible stable. Boarding and switching are free. A character can own each breed and grade once. `S.horse.collection` stores these pairs. The selected breed, grade, ownership and mounted flag stay on `S.horse`. Existing owners keep the horse and riding state where legal. A horse with no breed becomes a Bay. Existing Redbank and Lantern owners receive the new speed without paying again. Preserve unknown saved records for recovery and exclude them from the list of rideable horses.
 
-Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A walk matches running speed. A gallop uses the table on roads, paving and bridge tiles and runs at 1.70× elsewhere. Mounted gait and hoof contacts follow actual distance. Keep load limits, existing collision checks, crossing rules and movement restrictions. Entering a building, dungeon, dojo, upper room, ship or combat dismounts the rider. Pursuit and skill questions prevent mounting. Mounting reveals concealment and hiding requires dismounting. A farm rider uses the animal’s speed alone.
+Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A walk matches running speed. A gallop uses the table on roads, paving and bridge tiles and runs at 1.70× elsewhere. Mounted gait and hoof contacts follow actual distance. Keep load limits, existing collision checks, crossing rules and movement restrictions. Entering a building, dungeon, monastery, upper room, ship or combat dismounts the rider. Pursuit and skill questions prevent mounting. Mounting reveals concealment and hiding requires dismounting. A farm rider uses the animal’s speed alone.
 
 ## Water and boats
 
@@ -63,6 +63,8 @@ The riverboat drifts downstream when you pause in a river. Drop anchor to hold a
 The [field controls](../../src/scene_personal_boats.js) use the fixed seller locations to skip a distant search. Within two tiles on both axes, check the current roster in order and apply the original reach and region rules. Boarding needs a cardinal neighbour of the hull. Keep hold access eligible for a player one step beyond the landing face. The [boat checks](../../qa/rules/traveler-boats.test.cjs) cover these different ranges.
 
 ## Maps and waypoints
+
+Both the packed overview and nearby chart mix mainland ground colors continuously near the closest regional boundaries. The mix uses world positions, so a band boundary, pinch or pan cannot move it. Islands remain separate. Central Lake shading follows bank distance. Keep fresh channels, roads, buildings, discovery and habitat ownership independent of this color calculation.
 
 **Map Seller.** The Aldermoot seller shares the Cartographer’s regional surveys and Grand Atlas. Validate the current counter before purchase. A failed device write restores gold and the previous ownership record.
 
@@ -119,6 +121,10 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 Enter the opening beneath the high fixed stairs from a dry bank. Continue straight to the other side or turn back. The stairs still lead onto the deck. The moving Market Bridge and river channels keep their existing rules. The movement check uses a separate ground route only between two open mouths. Restore a saved `waterFooting` of `underpass` only on the surveyed passage cells and clear it on departure. An older save on the same tile stays on the stairs.
 
 ## Decision log
+
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
+
+- 2027-01-01. Blend the mainland chart across adjoining regions and preserve surveyed navigation and private replacements.
 
 - 2027-01-01. Check the full swept foot area between movement samples. Finish a water tap on land in short steps. For an automatic attack or pursuit starting beside a diagonal corner, step back to the current tile centre when the direct step clips a wall. Keep a clear route through the painted [dungeon sills](../DUNGEON_DESIGN.md#measured-surface-entrances).
 - 2027-01-01. Use the personal camera for guide ranges and render nearby pinned habitats on the walking minimap. Keep the character's selections separate from exploration, sighting records and navigation.

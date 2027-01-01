@@ -69,12 +69,12 @@ const ProfessionMerchantView = (() => {
       return {
         id: product.id, label: product.name, icon: product.icon, count: product.stock,
         price, quantity: quote.count, destination: quote.destination, operation: product.operation,
-        intent: product.intent, sign: product.sign, note: product.note, details: [product.details ?? product.note, comparison].filter(Boolean).join(' · '),
-        weight: product.weight, equipmentComparison: product.equipmentComparison, preview: product.preview,
+        intent: product.intent, sign: product.sign, note: product.note, details: [product.details ?? product.note, comparison, quote.payment?.summary].filter(Boolean).join(' · '),
+        weight: product.weight, equipmentComparison: product.equipmentComparison, preview: product.preview, salePreview: product.salePreview,
         reason: quote.reason || (!quote.available ? 'This offer is unavailable.' :
           !Number.isSafeInteger(price) || price < 0 ? 'Price unavailable.' :
-            product.sign !== '+' && price > collection.balance.amount ? 'You need more gold.' : null),
-        terms: [quote.terms ?? null, comparison ?? null]
+            product.sign !== '+' && (quote.payment ? !quote.payment.affordable : price > collection.balance.amount) ? 'You need more gold.' : null),
+        terms: [quote.terms ?? null, comparison ?? null, quote.payment ?? null]
       };
     }) };
   }
@@ -84,7 +84,7 @@ const ProfessionMerchantView = (() => {
     return product?.apply ? product.apply(product.quote()) :
       { status: 'rejected', reason: 'This offer is no longer available.' };
   }
-  function countryProducts({ actor, vendor, role, stock, foods, material, price, give, addFood, gearReview, pages = [] }) {
+  function countryProducts({ actor, vendor, role, saleLoad, stock, foods, material, price, give, addFood, gearReview, pages = [] }) {
     const region = vendor.r;
     const products = [];
     const fail = reason => ({ status: 'rejected', reason });
@@ -132,7 +132,7 @@ const ProfessionMerchantView = (() => {
       const amount = hides * role.hides * region;
       products.push({
         id: 'hide-lot', name: 'Hides', icon: 'hide', stock: hides, intent: 'Sell', sign: '+',
-        operation: 'sell-hides',
+        operation: 'sell-hides', salePreview:saleLoad?()=>saleLoad({...actor,mats:{...actor.mats,hide:0}},amount):null,
         quote: () => ({ amount, count: hides, available: Number.isSafeInteger(actor.gold + amount), destination: 'Purse' }),
         apply() {
           if (actor.mats.hide !== hides || !Number.isSafeInteger(actor.gold + amount)) return fail('The offer changed.');
@@ -146,7 +146,7 @@ const ProfessionMerchantView = (() => {
     return products;
   }
 
-  function skillTomeProducts(actor, techniques) {
+  function skillTomeProducts(actor, techniques,trade) {
     const {tomePrice:amount,tomeRequirement:minimum} = techniques;
     return techniques.tomeIds.map(id => {
       const rank = techniques.tomeRank(actor,id);
@@ -158,16 +158,16 @@ const ProfessionMerchantView = (() => {
         id:'tome:'+id, name, icon:'tome:'+id, stock:has?0:1, operation:'skill-tome',
         note:has?'In your Bag':rank<minimum?(id==='theft'?'Best rank ':'Rank ')+rank+' / '+minimum:'Blessed',
         details:'Requires rank '+minimum+' in '+requirement+'. Open the book in your Bag to review your abilities or drag a matching scroll onto it. You keep it when you fall.',
-        quote:()=>({amount,available:!reason,reason,destination:'Bag',terms:[rank,has]}),
-        apply() {
+        quote:()=>({amount,payment:trade?.payment(actor,amount),available:!reason,reason,destination:'Bag',terms:[rank,has]}),
+        apply(offer) {
           const blocker=techniques.tomeEligibility(actor,id);
-          if(blocker || !Number.isSafeInteger(actor.gold) || actor.gold<amount)
+          if(blocker || (trade&&!trade.fundPurchase(actor,amount,offer?.payment)) || !Number.isSafeInteger(actor.gold) || actor.gold<amount)
             return {status:'rejected',reason:blocker || 'You need more gold.'};
           actor.gold-=amount;
           const first=!techniques.tomeIds.some(skill=>techniques.ownsTome(actor,skill));
           if(first)actor.tomeLesson={skill:id};
           actor.tomeSkills={...actor.tomeSkills,[id]:true};
-          return {status:'committed',changes:['gold','tomeSkills',...(first?['tomeLesson']:[])],receipt:{item:'tome:'+id,amount}};
+          return {status:'committed',changes:['gold','bank.gold','tomeSkills',...(first?['tomeLesson']:[])],receipt:{item:'tome:'+id,amount}};
         }
       };
     });
@@ -202,29 +202,35 @@ const ProfessionMerchantView = (() => {
       };
     });
   }
-  function kitProduct({ inventory, context, kit, id, name, icon, amount, intent, comparison, tool }) {
+  function allowanceComparison(inventory,formatWeight,kit,tier) {
+    const weight=t=>formatWeight(Math.round(inventory.allowance(kit,t)*453592.37));
+    return {label:'Weight allowance',current:weight(tier-1),candidate:weight(tier)};
+  }
+  function kitProduct({ inventory, context, trade, kit, id, name, icon, amount, intent, comparison, tool }) {
     const quote = () => inventory.quote(context(kit), intent);
     return {
       id, name, icon, stock: 1, operation: intent.kind,
       quote() {
         const live = quote();
-        return { amount, count: 1, destination: kit, terms: [intent.kind, intent.tier, intent.ref],
+        return { amount, count: 1, payment:trade?.payment(context(kit).actor,amount), destination: kit, terms: [intent.kind, intent.tier, intent.ref],
           available: live.ok || live.reason === 'funds', comparison: comparison?.(),
           reason: live.ok || live.reason === 'funds' ? null :
             live.reason === 'capacity' ? 'Already carried or storage is full.' : 'Requires the starter kit and previous tier.' };
       },
-      apply() {
+      apply(offer) {
+        if(trade&&!trade.fundPurchase(context(kit).actor,amount,offer?.payment))
+          return {status:'rejected',reason:'Review your funds.'};
         const live = quote();
-        if (!live.ok || !inventory.apply(context(kit), live).ok) {
+        if (!live.ok || live.cost!==amount || !inventory.apply(context(kit), live).ok) {
           return { status: 'rejected', reason: 'The kit offer changed.' };
         }
-        return { status: 'committed', changes: ['professionInventory', 'gold'], receipt: { item: id, amount,
+        return { status: 'committed', changes: ['professionInventory', 'gold','bank.gold'], receipt: { item: id, amount,
           ...(tool ? { equip: { kit, id: tool.id } } : {}) } };
       }
     };
   }
 
-  function workshopProducts({ actor, worldId, inventory, workshop, context, grant, brewingOnly }) {
+  function workshopProducts({ actor, worldId, inventory, workshop, context, grant, brewingOnly,trade,formatWeight }) {
     const products = [];
     for (const [kit, definition] of Object.entries(workshop.kits)) {
       if (brewingOnly && kit !== 'alchemy') continue;
@@ -240,13 +246,12 @@ const ProfessionMerchantView = (() => {
         continue;
       }
       if (tier <= 3) {
-        const limits = tier === 2 ? [2, 8] : [4, 12];
-        products.push(kitProduct({ inventory, context, kit, id: kit + '-tier-' + tier,
+        products.push(kitProduct({ inventory, context, trade,kit, id: kit + '-tier-' + tier,
           name: (tier === 2 ? 'Journeyman’s ' : 'Master’s ') + definition.name, icon: 'workshop-' + kit + '-' + tier,
           amount: tier === 2 ? 150 : 750, intent: { kind: 'upgrade', kitId: kit, tier },
           comparison: () => [
-            { label: 'Tool slots', current: read().limits.tools, candidate: limits[0] },
-            { label: 'Supply stacks', current: read().limits.supplies, candidate: limits[1] }
+            { label: 'Tool slots', current: read().limits.tools, candidate: tier===2?2:4 },
+            allowanceComparison(inventory,formatWeight,kit,tier)
           ]
         }));
       }
@@ -260,7 +265,7 @@ const ProfessionMerchantView = (() => {
     return products;
   }
 
-  function fieldSupplyProducts({ actor, worldId, inventory, context, kits, field, grant }) {
+  function fieldSupplyProducts({ actor, worldId, inventory, context, kits, field, grant,trade,formatWeight }) {
     const products = [];
     for (const [kit, key] of [['field', 'hoe'], ['taming', 'crook']]) {
       const { tier, rows } = inventory.view(actor, worldId, kit);
@@ -271,8 +276,9 @@ const ProfessionMerchantView = (() => {
         apply: () => grant(kit, tool) === true ? { status: 'committed', changes: ['professionInventory'],
           receipt: { item: kit + '-starter', amount: 0 } } : { status: 'rejected', reason: 'The starter kit is unavailable.' }
       });
-      if (tier && tier < 3) products.push(kitProduct({ inventory, context, kit, id: kit + '-tier-' + (tier + 1),
+      if (tier && tier < 3) products.push(kitProduct({ inventory, context, trade,kit, id: kit + '-tier-' + (tier + 1),
         name: label + ' · Tier ' + (tier + 1), icon: key, amount: tier === 1 ? 150 : 750,
+        comparison:()=>[{label:'Tool slots',current:tier,candidate:tier+1},allowanceComparison(inventory,formatWeight,kit,tier+1)],
         intent: { kind: 'upgrade', kitId: kit, tier: tier + 1 } }));
       if (tier && !rows.some(row => row.ref.id === tool.id)) products.push(kitProduct({
         inventory, context, kit, id: tool.id, name: tool.name, icon: key, amount: 12,

@@ -220,18 +220,62 @@ const TownTrade = (() => {
     if (role==='armorer') return ['armor','head','hands','feet','shield','cloak'].includes(item.slot);
     return ['provisioner','stallkeeper','wayfarer'].includes(role);
   }
-  function supplyRows(actor,town,ordinal,goods,space,mass) {
+  // The signed offer includes both balances. A stale offer cannot silently
+  // change how much comes out of the personal account.
+  function payment(actor,price) {
+    const purse=actor.gold,saved=actor.bank?.gold??0;
+    if (![price,purse,saved].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
+    const cash=Math.min(purse,price),bank=price-cash;
+    return {price,purse,saved,cash,bank,affordable:saved>=bank,
+      summary:'Purse '+purse+' − '+cash+' · Bank '+saved+' − '+bank+' gold'};
+  }
+  function pay(actor,quote) {
+    if (!quote?.affordable || JSON.stringify(payment(actor,quote.price))!==JSON.stringify(quote))return false;
+    actor.gold-=quote.cash;
+    if(quote.bank)actor.bank.gold-=quote.bank;
+    return true;
+  }
+  // Kit and tome handlers debit the purse themselves. Move only the reviewed
+  // shortfall inside their existing rollback boundary.
+  function fundPurchase(actor,price,quote) {
+    if(!quote?.affordable || JSON.stringify(payment(actor,price))!==JSON.stringify(quote))return false;
+    if(quote.bank){
+      actor.bank.gold-=quote.bank;
+      actor.gold+=quote.bank;
+    }
+    return true;
+  }
+  function bankProceeds(actor,before,net) {
+    if(![before,net,actor.gold,actor.bank?.gold].every(n=>Number.isSafeInteger(n)&&n>=0) ||
+      actor.gold!==before+net || !Number.isSafeInteger(actor.bank.gold+net))return false;
+    actor.gold=before;
+    actor.bank.gold+=net;
+    return true;
+  }
+  function backpack(actor) {
+    const tier=(actor.backpackTier??0)+1;
+    if(![1,2,3].includes(tier))return null;
+    const price=[0,150,750,3000][tier],name=['','Trail','Expedition','Wayfarer'][tier]+' Backpack';
+    return {uid:actor.uid,tier,price,name,strength:actor.attr.str,payment:payment(actor,price)};
+  }
+  function upgradePack(actor,offer) {
+    if(!offer || JSON.stringify(backpack(actor))!==JSON.stringify(offer) || !pay(actor,offer.payment))return false;
+    actor.backpackTier=offer.tier;
+    return true;
+  }
+  function supplyRows(actor,town,ordinal,goods,space,mass,coinMg=0) {
     return goods.map(good=>{
       const used = sold(actor,town,ordinal,good.pool);
       const weight = good.parts.reduce((mg,part)=>mg + (mass.measureMg(part,part.n) ?? Infinity),0);
       const bandage = good.parts[0].store === 'bandages';
-      const room = bandage ? Math.floor((999-(actor.bandages || 0))/5) : Number.MAX_SAFE_INTEGER;
-      const max = used ? 0 : Math.max(0,Math.min(good.pool?1:room,Math.floor(space/weight)));
+      const room = bandage ? Math.floor((Number.MAX_SAFE_INTEGER-(actor.bandages || 0))/5) : Number.MAX_SAFE_INTEGER;
+      const added=Math.max(0,weight-good.price*coinMg);
+      const max = used ? 0 : Math.max(0,Math.min(good.pool?1:room,added?Math.floor(space/added):room));
       const reason = used ? 'Sold today. Returns at local midnight.' :
         !max ? 'Make room in your bag.' : null;
       const note = [good.note,good.pool && !used && 'One per town each day'].filter(Boolean).join(' · ');
       return {...good,label:good.name,note,max,count:good.pool?Number(!used):undefined,
-        costs:{bagSpace:weight},singleUnit:!!good.pool,enabled:max>0,reason};
+        weight,costs:{bagSpace:added},singleUnit:!!good.pool,enabled:max>0,reason};
     });
   }
   function supply(actor,town,ordinal,rows,order,space) {
@@ -251,7 +295,7 @@ const TownTrade = (() => {
     for (const line of lines) for (const {store,key,n} of line.parts) {
       const k = store+'/'+key;
       const count = (updates.get(k)?.count ?? (key?actor[store]?.[key]:actor[store]) ?? 0) + n*line.quantity;
-      if (!Number.isSafeInteger(count) || count<1 || store==='bandages' && count>999) return false;
+      if (!Number.isSafeInteger(count) || count<1) return false;
       updates.set(k,{store,key,count});
     }
     if (!record(actor,town,ordinal,lines)) return false;
@@ -262,6 +306,6 @@ const TownTrade = (() => {
     actor.gold = order.balance;
     return true;
   }
-  return Object.freeze({day,cycle,starterGloves,forge,jewelry,goods,sold,record,scale,accepts,supplyRows,supply});
+  return Object.freeze({day,cycle,starterGloves,forge,jewelry,goods,sold,record,scale,accepts,payment,pay,fundPurchase,bankProceeds,backpack,upgradePack,supplyRows,supply});
 })();
 if (typeof module !== 'undefined') module.exports = TownTrade;

@@ -431,7 +431,7 @@
       const entity = (kind, i) => m.ents.find(e => e.r === r && e.kind === kind && (i === undefined || e.i === i));
       const titles = { guild: nick + ' Guildhall', bank: r === 3 ? 'Wool Bank' : nick + ' Counting House', casino: nick + ' Card Room',
         shop: nick + ' Provisioners', work: nick + ' Workshop', healer: nick + ' Infirmary',
-        tavern: host.tavern(r), dojo: nick + ' Training Hall' };
+        tavern: host.tavern(r), dojo: nick + ' Monastery' };
       for (const b of core) {
         if ((b.slot === 'house' || b.slot === 'cottage') && b.modular && b.plan.shape === 'rect' && (b.x + b.y + r) % 3 !== 0) {
           const diagram = Interiors.frontage(b.slot, b.w, b.h, r + b.x);
@@ -808,7 +808,7 @@
           : 'I keep the records for ' + mother.building.name + ' here. The stairs lead back to the public hall.';
     m.reserved=protectedCells;
     const staff = venueRoomSpot(m,type==='dojo'?[8,2]:[w-2,2]);
-    if (staff) addEnt(m,{ kind:'folk', x:staff[0],y:staff[1],r,name:attendant,sub:mother.name,job:type==='dojo'?'Dojo scribe':undefined,dojoStudy:type==='dojo',venueLine,
+    if (staff) addEnt(m,{ kind:'folk', x:staff[0],y:staff[1],r,name:attendant,sub:mother.name,job:type==='dojo'?'Monastery scribe':undefined,dojoStudy:type==='dojo',venueLine,
       spr:folkSprite(AD && AD.chars.extra.tavern,attendant + r) });
     // The regional room plan supplies its own solids after placing the
     // attendant. Never reserve the old generic furniture underneath it.

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {account,key}=require('../continuity/data.cjs');
-const {controls,scene,checkpoint,reloadField}=require('./player.cjs');
+const {controls,scene,checkpoint,reloadField,muteUnsupported}=require('./player.cjs');
 const Adventurers=require('../../src/adventurers');
 const Law=require('../../src/criminal_law');
 const Levels=require('../../src/character_levels');
@@ -566,6 +566,7 @@ async function protectedService(ctx) {
   },{owner,key,origin:new URL(url).origin});
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await muteUnsupported(ctx);
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.getByText(/Let’s stop at the bank/).waitFor({timeout:60000});
   await use(button('Finish conversation'));
@@ -596,6 +597,17 @@ async function protectedService(ctx) {
   await checkpoint(ctx,'criminal-standing');
   const contact=page.locator('.npc-nameplate').filter({hasText:banker});
   await use(contact);
+  await page.evaluate(()=>{
+    const s=__bw.S;
+    s.inv.push({id:'probe-ring',name:'Garnet Ring',ic:'ring_1',slot:'ring',stats:{},rarity:'common',tier:1});
+    s.eq.ring='probe-ring';
+    const lure={store:'supplies',id:'spinner-basic',owner:s.uid,worldId:0};
+    s.professionInventory={v:1,owner:s.uid,worldId:0,revision:1,deathSerial:0,
+      kits:{fishing:{tier:1,selection:{lure}}},tools:{},
+      supplies:{[lure.id]:{count:2,item:{kitId:'fishing',id:lure.id,group:'supplies',name:'Spinner'}}}};
+    const fish={id:'fish-channel-herring',massMg:150000,catchId:'catch-3',quote:2};
+    s.fishingRecords={v:1,owner:s.uid,worlds:{0:{stock:{[fish.catchId]:fish},tallies:{},sequence:3}}};
+  });
   await use(contact);
   await use(button('Open the bank'));
   await page.locator('#registered-menu').filter({hasText:/Bank|Deposit/}).waitFor();
@@ -621,6 +633,36 @@ async function protectedService(ctx) {
   }
   await checkBankLayout();
   await checkpoint(ctx,'bank-counter');
+  const stock=(area,label)=>area.locator('[data-menu-row][aria-label*="'+label+'"]');
+  assert.equal(await stock(bag,'Spinner').count(),0);
+  assert.equal(await stock(bag,'Herring').count(),0);
+  assert.equal(await stock(bag,'Garnet Ring').count(),0);
+  await use(button('Equipped items'));
+  await use(stock(bag,'Garnet Ring'));
+  await use(button('Cancel'));
+  assert.equal(await page.evaluate(()=>__bw.S.eq.ring),'probe-ring');
+  await use(stock(bag,'Garnet Ring'));
+  await use(button('Unequip and deposit'));
+  await stock(bank,'Garnet Ring').waitFor();
+  assert.ok(!await page.evaluate(()=>__bw.S.eq.ring));
+  await use(button('Back to Bag'));
+  await use(stock(bag,'Tackle Box'));
+  await bag.locator('img[src$="open-fishing.webp"]').evaluate(image=>image.decode());
+  assert.equal(await bag.locator('[data-menu-row]').count(),2);
+  assert.match(await stock(bag,'Spinner').locator('img').getAttribute('src'),/gear\/spinner\.png$/);
+  assert.match(await stock(bag,'Herring').locator('img').getAttribute('src'),/channel-herring\.png$/);
+  await use(stock(bag,'Spinner'));
+  await use(button('Unassign and deposit'));
+  await stock(bank,'Spinner').waitFor();
+  assert.equal(await page.evaluate(()=>__bw.S.professionInventory.supplies['spinner-basic'].count),1);
+  await use(stock(bag,'Herring'));
+  await use(button('Deposit'));
+  await stock(bank,'Herring').waitFor();
+  assert.equal(await stock(bag,'Herring').count(),0);
+  await use(stock(bank,'Herring'));
+  await use(button('Withdraw'));
+  await stock(bag,'Herring').waitFor();
+  await use(button('Back to Bag'));
   const money=()=>page.evaluate(()=>[__bw.S.gold,__bw.S.bank.gold]);
   const initial=await money();
   await use(bag.locator('[data-menu-row="bag:gold"]'));

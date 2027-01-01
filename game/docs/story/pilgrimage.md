@@ -4,7 +4,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#pilgrimage-and-dialogue) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
-Keep personal progress with the main character and discoveries with the household. The [story bible](../STORY_BIBLE.md) owns continuity. See [arrival](arrival.md) for the crossing and [dojos](dojos.md) for official entry.
+Keep personal progress with the main character and discoveries with the household. The [story bible](../STORY_BIBLE.md) owns continuity. See [arrival](arrival.md) for the crossing and [monasteries](dojos.md) for official entry.
 
 **Code**  [pilgrimage_state.js](../../src/pilgrimage_state.js) · [pilgrimage_campaign.js](../../src/pilgrimage_campaign.js) · [pilgrimage_performance.js](../../src/story/pilgrimage_performance.js) · [pilgrimage_stage.js](../../src/story/pilgrimage_stage.js) · [pilgrimage_cinema.js](../../src/story/pilgrimage_cinema.js)
 
@@ -61,6 +61,8 @@ When retiring a line, test an interrupted save on both sides of the change. `Pil
 Use the [Northline question](../systems/sql-mastery.md) for each Circle assignment. Keep the task ID, **Try** text and example in the [lesson script](../pilgrimage/LESSONS.md) and [campaign text](../../src/pilgrimage_campaign_text.js) in sync with the [playable lesson](../../src/pilgrimage_campaign_lessons.js). The [campaign checks](../../qa/rules/pilgrimage.test.cjs) compare all eight prompts and examples. Preserve the teachers’ explanations and the player’s saved draft when editing the request. If the rows match but the assignment requires a different technique, identify that technique after submission. Keep the worked example optional.
 
 ## Decision log
+
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 
 - 2027-01-01. Start The Pilgrimage on M-07 completion after the controlled push. Keep later tournaments optional and restore old saves without repeating the first strike or paying twice.
 

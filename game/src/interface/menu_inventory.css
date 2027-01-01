@@ -189,10 +189,48 @@
   overscroll-behavior: contain;
 }
 .menu-inventory[data-inventory-layout="kit"] {
-  display: block;
-  height: auto;
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:3px;
+  height:auto; width:min(100%,620px); margin:auto;
 }
-.menu-inventory[data-inventory-layout="kit"] .menu-inventory-group { margin-block-end: 9px; }
+.open-kit-art {
+  pointer-events:none; width:100%; height:100%;
+  position:absolute; inset:0;
+}
+.menu-inventory[data-inventory-layout="kit"] .menu-inventory-compartments {
+  position:relative; width:100%; flex:none; height:clamp(310px,52dvh,475px);
+}
+.kit-shelf,.kit-storage {position:absolute; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin}
+.kit-shelf {inset:15% 7% auto; display:flex; gap:8px; align-items:start}
+.kit-storage {inset:42% 7% 7%}
+[data-kit=fishing] .kit-shelf {top:9%}
+[data-kit=fishing] .kit-storage {top:34%}
+.kit-storage .menu-inventory-group {height:100%}
+.kit-storage .menu-inventory-heading {display:none}
+.kit-shelf [data-choose-bait=true]::after {
+  content:'Choose'; position:absolute; color:#ffedc0; text-shadow:0 1px 3px #301605; font:700 13px var(--body,sans-serif);
+}
+.kit-shelf .menu-inventory-group {flex:1 0 auto}
+.kit-shelf .menu-inventory-grid {grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(44px,1fr)}
+.kit-shelf .menu-inventory-heading {white-space:nowrap}
+.kit-shelf .menu-inventory-title {overflow:hidden;text-overflow:ellipsis}
+.kit-shelf .menu-inventory-group[data-inventory-group=guide] .menu-inventory-title {max-width:140px}
+.menu-inventory-slot[data-pack-kind=profession] .menu-inventory-count {white-space:nowrap; font-size:10px; padding-inline:2px}
+.menu-inventory[data-inventory-layout="kit"] .menu-inventory-heading {
+  color:#ffeac2; text-shadow:0 1px 2px #281b0d; font-weight:bold; background:#301605c9; padding:3px 5px; border-radius:4px;
+}
+.menu-inventory[data-inventory-layout="kit"] .menu-inventory-slot { background:#2d130860; }
+.menu-inventory[data-inventory-layout="kit"] .menu-inventory-slot:not([data-inventory-empty=true]) { background:#ffe6b37d; }
+.menu-inventory[data-inventory-layout="kit"] .menu-inventory-slot[aria-pressed=true] { border:2px solid #ffd685; background:#ffe6b3af; }
+.kit-meter {
+  display:grid; text-align:center; width:min(100%,480px); gap:1px;
+  font:600 14px/1.12 var(--body,sans-serif);
+}
+.kit-meter-detail { font-size:12px; font-weight:400; }
+.kit-meter-bar { width:100%; height:12px }
+.kit-meter-bar::-webkit-meter-bar {background:#432b19; border:1px solid #936532}
+.kit-meter-bar::-webkit-meter-optimum-value {background:#74ae63}
+.kit-meter-bar::-webkit-meter-suboptimum-value {background:#efc253}
+.kit-meter-bar::-webkit-meter-even-less-good-value {background:#d2503a}
 .menu-inventory-heading {
   display: flex;
   align-items: baseline;
@@ -260,15 +298,6 @@
   }
   .menu-inventory-bag-divider .menu-ui-heading { font-size: 22px; }
   .menu-inventory[data-inventory-layout="bag"][data-inventory-doll="false"] { grid-template-columns: minmax(0, 1fr); }
-  .menu-inventory[data-inventory-layout="kit"] .menu-inventory-compartments {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 12px;
-  }
-  .menu-inventory[data-inventory-layout="kit"] [data-inventory-group="catch"] {
-    grid-column: 2;
-    grid-row: 1 / span 4;
-  }
 }
 
 .menu-inventory[data-inventory-layout="bag"] .menu-inventory-group > :first-child { display:none; }
@@ -811,6 +840,58 @@
 .menu-inventory[data-bank-counter=true] .menu-inventory-slot[aria-pressed=true]::before {display:none}
 .menu-inventory[data-bank-counter=true] .menu-inventory-slot:focus-visible {z-index:10000!important;outline-color:#ffd785}
 .menu-inventory[data-bank-counter=true] .menu-inventory-group.gear-drop-hover {filter:brightness(1.14)}
+.menu-inventory[data-bank-counter=true] [data-nested=true] .menu-inventory-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,44px); overflow-y:auto; overscroll-behavior:contain;
+}
+.menu-inventory[data-bank-counter=true] [data-nested=true]:has(.kit-meter:not([hidden])) .menu-inventory-grid {
+  top:max(39%,5% + 44px); bottom:max(16%,38px);
+}
+.menu-inventory[data-bank-counter=true] [data-nested=true] .menu-inventory-heading {top:9%}
+.menu-inventory[data-bank-counter=true] [data-nested=true]:has([src$="open-fishing.webp"]) .menu-inventory-grid {top:max(32%,5% + 44px)}
+.menu-inventory[data-bank-counter=true] [data-nested=true] .menu-inventory-slot {
+  position:relative; touch-action:pan-y; cursor:pointer;
+}
+.menu-inventory[data-inventory-layout=kit] .kit-storage .menu-inventory-grid,
+.menu-inventory[data-bank-counter=true] [data-nested=true] .kit-well {
+  display:block; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
+.menu-inventory[data-inventory-layout=kit] .kit-storage .menu-inventory-grid {height:100%}
+.kit-contents {position:relative; isolation:isolate; min-height:44px}
+@media (pointer:coarse) {
+  /* A continuous strip lets a thumb scroll past a full haul without moving a fish. */
+  .kit-well.kit-crowded {padding-inline-end:22px; box-sizing:border-box}
+}
+.menu-inventory[data-inventory-layout=kit] .kit-contents .menu-inventory-slot,
+.menu-inventory[data-bank-counter=true] [data-nested=true] .kit-contents .menu-inventory-slot,
+.menu-inventory[data-inventory-layout=kit] .kit-shelf :is([data-inventory-group=bait],[data-inventory-group=guide]) .menu-inventory-slot {
+  border:0; background:none; box-shadow:none;
+}
+.menu-inventory[data-inventory-layout=kit] .kit-contents .menu-inventory-slot,
+.menu-inventory[data-bank-counter=true] [data-nested=true] .kit-contents .menu-inventory-slot {
+  position:absolute; width:44px; height:44px; touch-action:none; user-select:none;
+  -webkit-user-select:none; -webkit-touch-callout:none; cursor:grab;
+}
+.kit-contents .menu-inventory-art {filter:drop-shadow(1px 2px 1px #1c0c05a8)}
+.kit-contents .menu-inventory-slot:focus-visible {z-index:10000!important; outline-color:#ffd785}
+.kit-rack:not([hidden]) {display:flex; gap:4px; height:48px; overflow-x:auto}
+.menu-inventory[data-bank-counter=true] .kit-rack .menu-inventory-slot {
+  flex:none; background:#f8e3aa40; border:1px solid #cfac72; touch-action:pan-x;
+}
+.menu-inventory[data-bank-counter=true] [data-nested=true]:has(.kit-well) .menu-inventory-title {
+  white-space:nowrap; text-overflow:ellipsis; overflow:hidden; min-width:0;
+}
+.kit-contents:empty::before,.menu-inventory-grid:empty[data-empty]::before {
+  content:attr(data-empty); grid-column:1/-1; align-self:center;
+  color:#ffe8b4; text-align:center; text-shadow:0 1px 2px #321600;
+}
+.menu-inventory[data-bank-counter=true] .kit-meter {
+  position:absolute; bottom:4%; left:50%; transform:translateX(-50%); width:min(90%,380px);
+  border-radius:5px; padding:3px 8px; font-size:13px; color:#ffe8b4; background:#301605e8;
+}
+.menu-inventory[data-bank-counter=true] .kit-meter-detail {display:none}
+.bank-organize:is(.bank-worn,.bank-back,.bank-whole) {margin:0; min-width:44px; white-space:nowrap}
+.bank-worn img {height:38px; width:38px; object-fit:cover; border:1px solid #ebc978; border-radius:50%}
+.bank-whole[aria-pressed=true] {text-decoration:underline}
 [data-menu-page="services.bank"] .menu-ui-message {
   position:absolute; bottom:0; left:50%; transform:translateX(-50%); pointer-events:none;
   margin:0; color:#ffefce; background:#392312; border-radius:5px; padding:3px 8px;
@@ -825,7 +906,7 @@
 }
 [data-menu-page="services.bank"] .menu-ui-steppers::before {
   content:attr(data-bank-item); grid-column:1/-1; text-align:center; font-weight:700;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  white-space:pre-line; font-size:13px; line-height:15px;
 }
 [data-menu-page="services.bank"] .menu-ui-steppers .menu-ui-stepper { grid-column:span 2; }
 [data-menu-page="services.bank"] .menu-ui-steppers .menu-ui-stepper-label {display:none}
@@ -838,6 +919,10 @@
   font:700 15px var(--body,sans-serif); min-block-size:44px; border-width:6px;
 }
 [data-menu-page="services.bank"] .menu-ui-steppers .menu-ui-action:last-child {grid-column-end:-1}
+[data-menu-page="services.bank"] .menu-ui-steppers[data-combined=true] .menu-ui-action:last-child {
+  grid-column:1/-1;
+}
+[data-menu-page="services.bank"] .menu-ui-steppers[data-combined=true] [data-menu-action=inspect-bank-gear] {grid-column:span 2}
 [data-menu-page="services.bank"] .menu-ui-steppers:not(:has([data-menu-action=inspect-bank-gear])) .menu-ui-action:last-child {
   grid-column:span 2;
 }

@@ -358,7 +358,11 @@ const FarmField = (() => {
       const range=wild&&page.entity.farmKey!==lessonOatsKey?forage.range(page.entity.farmKey,plant,c):null;
       const action=wild?'foraging attempt':'harvest';
       const seasonBonus=plant.tile?seasons.conditions(plant.id,plant.tile,environment).bonus:0;
-      return {op,page,life:plant.life,circle:c.circle,variant:plant.life,skill,range,seasonBonus, label:(wild?'Forage ':'Harvest ')+c.name,
+      const crop=crops[plant.id],result=crop&&Farm.harvest(plant.id,1,0);
+      const samples=range?range[1]:(result?.samples||1)+Number(seasonBonus===1);
+      const maximum=crop?[[Farm.seed(plant.id),result.seeds],[Farm.sample(plant.id),samples]]:
+        [[ecology.specimen(plant.id),samples]];
+      return {op,page,life:plant.life,circle:c.circle,variant:plant.life,skill,range,seasonBonus,maximum, label:(wild?'Forage ':'Harvest ')+c.name,
         risk:c.poison?`A failed ${action} can deal ${c.poison[1]} poison damage (${c.poison[0]*100}% chance). The plant is lost on failure.`:`Your submission resolves this ${action}.`};
     }
     if(op==='offer')return tameRequest(f,s,page,key,context);
@@ -390,6 +394,7 @@ const FarmField = (() => {
         risk:'This answer applies to each plot in the group. Failed attempts lose the crop and may cause poison damage.',plots:[],
         label:'Harvest ready crops'});
       groups.get(req.circle).plots.push({key,life:req.life,seasonBonus:req.seasonBonus});
+      (groups.get(req.circle).maximum ||= []).push(...req.maximum);
     }
     return {groups:[...groups.values()].sort((a,b)=>a.circle-b.circle),excluded};
   }
@@ -456,7 +461,7 @@ const FarmField = (() => {
       const {seeds,hit}=result;
       const wild=!plant.tile&&req.page.entity.farmKey!==lessonOatsKey;
       const samples=wild&&seeds?forage.quantity(req.page.entity.farmKey,plant,c,s.sk.harvesting||0,quality):
-        seeds&&boost&&workComponent(f,req)?boost(result.samples,Math.max(result.samples,100-Farm.size(bag)-seeds)):result.samples;
+        seeds&&boost&&workComponent(f,req)?boost(result.samples,context?.addHarvest?Infinity:Math.max(result.samples,100-Farm.size(bag)-seeds)):result.samples;
       if(seeds&&(context?.addHarvest?!context.addHarvest([[Farm.seed(plant.id),seeds],[Farm.sample(plant.id),samples]]):
         Farm.size(bag)+seeds+samples>100))return null;
       const cultivated=plant.tile?.crop;

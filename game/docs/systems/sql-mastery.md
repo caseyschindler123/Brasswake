@@ -2,7 +2,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#sql-and-practice) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
-Each world learns together. A character’s RPG level stays separate. Check [dojos](../story/dojos.md) for readiness and [combat](combat.md) for how a graded answer refills offensive actions.
+Each world learns together. A character’s RPG level stays separate. Check [monasteries](../story/dojos.md) for readiness and [combat](combat.md) for how a graded answer refills offensive actions.
 
 **Code**  [sql_mastery.js](../../src/sql_mastery.js) · [learning_history.js](../../src/learning_history.js) · [profession_curriculum.js](../../src/profession_curriculum.js) · [engine.js](../../src/engine.js) · [menu_ledger.js](../../src/interface/menu_ledger.js)
 
@@ -59,7 +59,7 @@ A [poker read](card-room.md#reading-confidence) uses the chosen opponent’s vis
 
 - **Learned commands** (`CMDS` in quests.js, `A.cmds`, shared within each world):
   - Lessons add commands to the shared Commands list. The activity may offer additional shortcuts. The device keyboard accepts any command.
-  - When an activity trains SQL commands, the first successful use of a lesson’s tokens marks it learned and gives the active character one Hint Key, once per world. An unassisted dojo solution can train commands, including after a repair. Ledger practice and assessments record study progress separately and award no command keys. The [game adapter](../../src/game.js) checks tokens outside comments. It restores prior taught and learned entries from the household’s lesson records.
+  - When an activity trains SQL commands, the first successful use of a lesson’s tokens marks it learned and gives the active character one Hint Key, once per world. An unassisted monastery solution can train commands, including after a repair. Ledger practice and assessments record study progress separately and award no command keys. The [game adapter](../../src/game.js) checks tokens outside comments. It restores prior taught and learned entries from the household’s lesson records.
   - Under Character SQL skills, **SQL commands learned** shows a count from the command catalog. Open it to see learned, taught and unknown entries.
 
 - **Practice selection.** Keep the most recent 48 offered SQL statements in memory per world. Prefer a topic’s specialist, rotate eligible offers and avoid recently credited questions when alternatives exist. The household and each learner have separate two-question exclusions. Prefer a problem fresh for both, then one fresh for the selected learner. A learner and the household can receive different credit for the same submission. The practice result names the record it reports. Only submission handling can award evidence. Reloading clears the offer list while the saved attempt history remains.
@@ -72,7 +72,7 @@ A [poker read](card-room.md#reading-confidence) uses the chosen opponent’s vis
 
 **Writing space.** Open editable SQL in the full safe area left by the device keyboard and any Practice controls. Use the registered workbench surface, the full lesson surface or the full story dialog. The outer menu yields its tabs and world shortcuts until the player leaves the editor. Keep the prompt and supporting material separately scrollable. Run opens free practice results. Results can be folded and reopened, and editing folds the previous result. Hide editor restores SQL navigation. Write SQL restores the draft and selection. Use the [shared journey checkpoint](../../qa/journey/player.cjs) for every new caller. Check phone rotation, the first line, keyboard dismissal and the actual writing height as well as the outside panel. The [Sandbox journey](../../qa/journey/index.cjs) checks at least 120 pixels of writing height at 844 × 390 even after reopening.
 
-Use the same controls for lessons, Pilgrimage, combat, dojo practice, the sandbox, professions and crafting, fishing, dungeon records and card room queries. Prompts can only offer values already visible. In crafting practice, Open workbench closes the directory before mounting the selected recipe. An empty sandbox has no prompt. Demonstrations remain read-only. Entry through the shared editor never grants access to hints, changes a catch deadline, submits a craft, or advances a lesson on its own.
+Use the same controls for lessons, Pilgrimage, combat, monastery practice, the sandbox, professions and crafting, fishing, dungeon records and card room queries. Prompts can only offer values already visible. In crafting practice, Open workbench closes the directory before mounting the selected recipe. An empty sandbox has no prompt. Demonstrations remain read-only. Entry through the shared editor never grants access to hints, changes a catch deadline, submits a craft, or advances a lesson on its own.
 
 **Assist.** Check the cost before applying a tier. Cancel keeps both the SQL and the tier. Switching between drafts preserves the highest cost used for the attempt. Free practice stays free. Eligible XP shares are 85%, 70% and 55% of the normal award. Assisted answers earn no mastery or SQL bonus. [Ordinary attacks](combat.md#choosing-an-action) use the assisted damage rules and never gain a combat SQL bonus. Optional work retains its own baseline effects.
 
@@ -148,6 +148,8 @@ When a selected practice question combines topics, offer a review of the extra s
 For every example, run both versions against a fresh setup. When an exercise changes data, read the inspection result too. [Course checks](../../qa/rules/northline.test.cjs) verify the explanations against concrete values. The [reader journey](../../qa/journey/learner.cjs) checks a real lesson, reads the changed result and enters independent practice.
 
 ## Decision log
+
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 
 - 2027-01-01. Give credit for finishing the demonstrated introduction once. Preserve the existing checker and independent evidence rules.
 

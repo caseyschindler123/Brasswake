@@ -104,7 +104,44 @@ const NorthernBiomes = (() => {
       const block=cells[(y>>3)*stride+(x>>3)];
       return block?patches[block-1][(y&7)*8+(x&7)]:0;
     }
-    return {at,border,cacheBytes:cache.byteLength+cells.byteLength+patches.length*64};
+    // A chart pixel can cover many ground patches. Blend their pigments
+    // continuously, including all three neighbours at a watershed. Compute
+    // only near a bisector and share scratch across the chart scan.
+    const ids=[1,3,4,6,7,8],dist=new Float64Array(9),ink=[0,0,0];
+    const limits=ids.every(id=>anchors[id])?ids.map(id=>{
+      const [a,b]=anchors[id];
+      return ids.filter(j=>j!==id).map(j=>{
+        const [u,v]=anchors[j],d=Math.hypot(u-a,v-b);
+        return [(a+u)/2,(b+v)/2,(u-a)/d,(v-b)/d];
+      });
+    }):null;
+    function chart(x,y,r,base,colours,k){
+      const sides=limits&&limits[ids.indexOf(r)];
+      if(!sides)return base;
+      let edge=Infinity;
+      for(const p of sides)edge=Math.min(edge,(p[0]-x)*p[2]+(p[1]-y)*p[3]);
+      if(edge>=112)return base;
+      const u=x+58*(field(x/49,y/49,836)-.5)+14*(field(x/12,y/12,838)-.5);
+      const v=y+56*(field(x/53,y/53,837)-.5)+16*(field(x/14,y/14,839)-.5);
+      let closest=Infinity,total=0;
+      for(const id of ids){
+        const a=u-anchors[id][0],b=v-anchors[id][1];
+        dist[id]=Math.sqrt(a*a+b*b);
+        closest=Math.min(closest,dist[id]);
+      }
+      ink.fill(0);
+      for(const id of ids){
+        const weight=smooth(1-(dist[id]-closest)/164);
+        if(!weight)continue;
+        total+=weight;
+        const c=colours[id][k];
+        for(let j=0;j<3;j++)ink[j]+=weight*c[j];
+      }
+      const strength=smooth((112-edge)/68);
+      for(let j=0;j<3;j++)ink[j]=mix(base[j],ink[j]/total,strength);
+      return ink;
+    }
+    return {at,border,chart,cacheBytes:cache.byteLength+cells.byteLength+patches.length*64};
   }
 
   function natural(m,i) {
