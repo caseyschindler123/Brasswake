@@ -40,7 +40,7 @@ async function run({page, profile, url, log}) {
   assert.doesNotMatch(await geography.innerText(),/The Sunken Reed/);
   await page.evaluate(()=>{Scene.enterHall(1);});
   await geography.filter({hasText:/^Tallyport$/}).waitFor();
-  assert.doesNotMatch(await geography.innerText(),/Harbour Training Hall/);
+  assert.doesNotMatch(await geography.innerText(),/Harbour (?:Training Hall|Monastery)/);
   await page.evaluate(checkBearing);
   const metrics=await page.evaluate(checkMotion);
   assert.equal(metrics.count,12);

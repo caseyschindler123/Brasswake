@@ -61,6 +61,10 @@ The [catalog](../../src/economy/town_trade.js) uses fixed rolls and the ordinary
 
 ## Decision log
 
+- 2027-01-01. Keep profession tools in dedicated positions above the collection. The Bag counts worn gear at full weight.
+
+- 2027-01-01. The Bank portrait opens equipped slots. A confirmed **Unequip and deposit** removes that physical piece and its equipped effect together. See [bank transfers](inventory.md#bank).
+
 - 2027-01-01. Use the same Healing Potion name as the Bag for the five-material recipe.
 
 - 2026-12-30. Let a player fit and remove gear in the paused Bag while safe. Verify both directions of the drag and retain the field delay.

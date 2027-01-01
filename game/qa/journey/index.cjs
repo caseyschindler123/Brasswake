@@ -277,6 +277,20 @@ async function harvest(ctx) {
   assert.ok(reward && +reward[1] > 0 && +reward[2] > 0, 'Harvest paid no seeds or oats');
   await use(button('Continue'));
   await use(button('Bag'));
+  // Harvests arrive inside the Field Satchel. Check both physical stacks
+  // there, then unpack them through their details and follow the Bag path.
+  await use(page.getByRole('button',{name:/^Field Satchel · Bag \+/}));
+  const satchel=page.locator('[data-menu-page="bag.kit"]:visible .kit-contents');
+  const seeds=satchel.getByRole('button',{name:'Oats seed · Quantity '+reward[1],exact:true});
+  const bundles=satchel.getByRole('button',{name:'Oat bundle · Quantity '+reward[2],exact:true});
+  await bundles.waitFor();
+  for(const stack of [seeds,bundles]){
+    await use(stack);
+    await use(button('Return to backpack'));
+    await satchel.waitFor();
+    await stack.waitFor({state:'detached'});
+  }
+  await use(button('Back'));
   await button('Oat Seeds · Quantity ' + reward[1]).waitFor();
   const oats=button('Oat bundle · Quantity ' + reward[2]);
   await use(oats);

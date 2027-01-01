@@ -122,7 +122,7 @@ const MenuPlayerHost = (() => {
           const fallback = String(item.id).startsWith('seed:') ? 'seed' :
             toolGroup && kitId === 'field' ? 'hammer' :
             toolGroup && kitId === 'taming' ? 'rod' : undefined;
-          return { ...item, icon: item.icon ?? game.kitItemIcon?.(kitId, item, group.id) ?? fallback };
+          return { ...item, icon: game.kitItemIcon?.(kitId, item, group.id) ?? item.icon ?? fallback };
         })
       };
     }
@@ -156,14 +156,29 @@ const MenuPlayerHost = (() => {
       const book = bookId ? {
         id:bookId, title, owned:true, icon:'art/profession-books/' + cover + '.png'
       } : undefined;
-      const stashed=(game.bag?.(entry)?.packed||[]).filter(row=>row.kitId===id);
-      if(stashed.length)groups.unshift({id:'stowed',label:'Packed supplies',items:stashed.map(row=>{
+      const bag=game.bag?.(entry);
+      const stashed=(bag?.packed||[]).filter(row=>row.kitId===id);
+      const stock=groups.filter(group=>['shared','supplies'].includes(group.id)).flatMap(group=>group.items);
+      const slots=new Map(stock.map(item=>[item.id,item]));
+      const extra=[];
+      for(const row of stashed){
         const ref=JSON.stringify(['items',row.container,row.id]);
-        return {id:ref,name:row.name,count:row.count,icon:row.icon,
-          actions:[{id:'unpack-stack',label:'Return to backpack',ref}]};
-      })});
+        const key=row.container==='farm'?'farmGoods/'+row.id:row.id==='tonic'?'tonics/tonics':
+          'mats/'+({sigils:'sigil',hides:'hide'}[row.id]??row.id);
+        const existing=id==='field'?slots.get(row.id):id==='taming'?
+          stock.find(item=>item.id.startsWith('food:'+row.id+':')):slots.get(key);
+        const item=existing??{id:ref,name:row.name,count:row.count,icon:row.icon};
+        if(!existing)extra.push(item);
+        const commands=item.actions||[];
+        item.description=[item.description,row.description].filter(Boolean).join('\n');
+        item.actions=[...commands,...(row.actions||[]).filter(a=>a.id!=='supply.consume'||!commands.some(c=>c.id==='workshop-drink'))
+          .map(action=>({...action,packed:true})),{id:'unpack-stack',label:'Return to backpack',ref}];
+        item.packed=row;
+      }
+      if(extra.length)groups.push({id:'stowed',label:'Packed supplies',items:extra,tabId:model.tabs?.[0]?.id});
       const tab = frames.get(entry.params?.sourceInstanceId ?? entry.instanceId)?.kitTab;
-      return { ...definition, ...model, tier, setup, groups, book, activeTab: tab,
+      return { ...definition, ...model, tier, setup, groups, book, activeTab: tab, gauge:bag?.kitWeights?.[id],
+        placement:context.actor.kitLayouts?.[id],
         compartmentKit: ['fishing', 'field', 'taming'].includes(id) };
     }
 
@@ -353,7 +368,7 @@ const MenuPlayerHost = (() => {
         return shell().push({ pageId, params: { source: 'sandbox' } });
       },
       openDojoLessons(regionId, specialistId) {
-        if (!Number.isInteger(regionId) || regionId < 1 || regionId > 8) return rejected('Unknown dojo.');
+        if (!Number.isInteger(regionId) || regionId < 1 || regionId > 8) return rejected('Unknown monastery.');
         const pageId = specialistId ? 'ledger.lessons.specialist' : 'ledger.lessons.dojo';
         return enter({ pageId, params: { regionId, recordId: specialistId } }, true);
       },

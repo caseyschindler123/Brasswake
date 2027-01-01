@@ -51,7 +51,7 @@ Start with [Gameplay](02_GAMEPLAY.md) by player action or [Architecture](01_ARCH
 | What happens when entering or leaving a floor? | [Dungeon play and recovery](world/dungeons.md) | [Dungeon Design](DUNGEON_DESIGN.md) · [Modules](MODULES.md#dungeons-and-entrances) |
 | What advances an opening conversation or an older save? | [Arrival](story/arrival.md) | [Marigold](../qa/journey/arrival.cjs) · [Modules](MODULES.md#arrival-and-first-lessons) |
 | What belongs to the main story or household? | [Pilgrimage](story/pilgrimage.md) | [Story Bible](STORY_BIBLE.md) and [campaign checks](../qa/rules/pilgrimage.test.cjs) · [Modules](MODULES.md#pilgrimage-and-dialogue) |
-| How does a lesson differ from a tournament? | [Dojos and entry](story/dojos.md) | [Grounds](../qa/journey/grounds.cjs) · [Modules](MODULES.md#dojos-and-tournaments) |
+| How does a lesson differ from a tournament? | [Monasteries and entry](story/dojos.md) | [Grounds](../qa/journey/grounds.cjs) · [Modules](MODULES.md#dojos-and-tournaments) |
 | What determines a visible pose? | [Character rendering](artwork/characters.md) | [Character register](character-assets/README.md) · [Field movement](character-assets/field-movement.md) · [Modules](MODULES.md#character-art-and-fitting) |
 | How do terrain, moving objects and labels stay aligned? | [Field rendering](artwork/field.md) | [Shared camera](artwork/field.md#shared-camera-and-world-placement) · [Walking checks](BROWSER_DEVELOPMENT.md#field-motion) · [Frame timing](BROWSER_DEVELOPMENT.md#field-timing) · [Motion tests](../qa/rules/daylight.test.cjs) · [Art direction](03_ART_STYLE.md) · [Modules](MODULES.md#scenery-and-rendering) |
 
@@ -62,7 +62,7 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - For the look, curation and asset families see [Art Style](03_ART_STYLE.md). Start sprite work in the [production handbook](character-assets/SPRITE_PRODUCTION.md). Use the [character art register](character-assets/README.md) for current fits and [Art Review Protocol](ART_REVIEW_PROTOCOL.md) for approval scope and evidence. Follow the [art rebuild guide](../../REBUILD_ART.md) for the raw-to-packed workflow.
 - See [mount production](PAINTED_HORSES.md) for riding controls and the [dark male hair projection](character-assets/measurements/2026-12-06-dark-male-hair-fit.md) for the December 6 measurements and review scope.
 - [Creature Animation](CREATURE_ANIMATION.md) covers native render and illustrated motion, contact registration, packing and runtime verification.
-- [Human motion records](character-assets/motion.md) cover the illustrated weapon, casting, defense and dojo actions.
+- [Human motion records](character-assets/motion.md) cover the illustrated weapon, casting, defense and monastery actions.
 - [Dialogue](story/pilgrimage.md) and [field sounds](systems/audio.md) cover reading, decisions, quiet loot, passing mounts and water. Browser checks include `dialogue-consent`, `coast-sound` and offline restart.
 - [Audio preparation](../../arttools/music/README.md) covers the soundtrack and effects catalog.
 - Use [Writing Style](04_WRITING_STYLE.md) for prose and menus, [examples](WRITING_EXAMPLES.md) for tone, [character personalities](CHARACTER_PERSONALITIES.md) for speakers and the [Story Bible](STORY_BIBLE.md) for continuity. [Story Coverage](STORY_COVERAGE.md) records dated editorial review scope. [The game writing guide](../STYLE.md) mirrors the writing master.
@@ -81,6 +81,8 @@ For a release review, cite the guide containing the actual rule. If a rule moved
 - [Art delivery passes](../../arttools/WHEN_ART_ARRIVES.md) preserve earlier tooling, experiments and visual provenance.
 
 ## Decision log
+
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 
 - 2026-12-31. Use a single reference for traveler abilities, remote encounters and checks.
 

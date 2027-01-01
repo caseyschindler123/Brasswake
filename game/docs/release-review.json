@@ -1,116 +1,265 @@
 {
   "live": "110125742e7a01bb755486509bb48501b1e6c0b3",
-  "inputs": "ce28a867f6c2134155075b7f026d982f162f1ac58315faa7460ad2dba359836d",
+  "inputs": "90c6dcc884bdb1cadc92e2c0abf96279200190e977bef999445a326f35b0dcc3",
   "templates": [
     {
       "guide": "menus",
       "example": "game/src/interface/menu_bag.js",
-      "reason": "Reuse the Bag entry and inventory page family for choosing owned hulls. Preserve the merchant purchase and hold actions."
+      "reason": "Reuse the regular illustrated Bag and transfer picker for single items, worn gear and complete kits. Keep the existing Buy, Sell and review routes for provisions, sales and upgrades."
+    },
+    {
+      "guide": "quests",
+      "example": "game/src/quests.js",
+      "reason": "Keep the existing task keys, eight regional descriptions and lesson tracking through the venue rename."
+    },
+    {
+      "guide": "buildings",
+      "example": "game/src/tallyport_plan.js",
+      "reason": "Use the existing Harbour Monastery parcel and pier rendering with flat lane grades. The working waterfront keeps pier heads and launch access."
+    },
+    {
+      "guide": "dialogue",
+      "example": "game/src/town_dialogue.js",
+      "reason": "Use the existing town contacts, teacher and stadium directions in play order. Legacy Trials dialogue remains conditional."
     }
   ],
   "dialogue": {
-    "revision": "02a77b011b62fd5eec965b91f2e8066caa72dd8d6d9a1c12929da10e2773d4e3",
-    "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
+    "revision": "ac458151c07f9cc45f9b3b916974c9aad3a6720c878d2ce39947bf9d9c5fef2e",
+    "writers": [
+      "fieldplay",
+      "bank",
+      "economy"
+    ],
+    "reviewer": "reader",
+    "verdict": "approved",
+    "authority": "confirmed",
+    "coverage": "At the Tallyport Monastery entrance the lesson button stayed visible and the directions sent tournament entrants to the outdoor stadium board.",
+    "reading": "An independent reading followed Tallyport, sponsorship and refusal, regional teachers and rematches through the council. It found indoor entry directions and a skipped-crossing ranked invitation that contradicted current registration. The second reading cleared both. Masters retain their individual voices, Petra checks the legacy prerequisites and Varrick allows deferral.",
+    "play": "Chromium loaded all eight Monastery entrances and showed the stadium instruction and lessons control at Tallyport on desktop and 390 × 720. The conversation journey covered the pier guide, decline, return and classroom. Legacy ranks, the alternate dummy result and the former council route were reviewed in source. Physical phone behavior remains unmeasured."
   },
   "changes": [
     {
+      "paths": ["game/src/game.js"],
+      "guide": "systems/audio.md",
+      "before": "Remaining regional artwork may load during destination audio preparation.",
+      "after": "Finish regional artwork and nearby character preparation before starting timed destination sound requests.",
+      "why": "WebKit canceled the first three destination requests. A held scene and a canceled character now exercise the entry boundary. Keep gesture activation, cover, playback checks and stall limits."
+    },
+    {
+      "paths": ["game/src/game.js"],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "After restoring the character, warm the scene and decode sound together.",
+      "after": "After restoring the character, warm the scene before starting timed destination audio loads.",
+      "why": "Verify the order across visual preparation, destination sound and the final entry transaction."
+    },
+    {
+      "paths": [
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/interface/fishing_panels.js",
+        "game/src/interface/menu_bag.js",
+        "game/src/interface/menu_inventory.css",
+        "game/src/interface/menu_inventory.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/inventory/field_kits.js",
+        "game/src/inventory/workshop_kit_panel.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "Keep one authored image per rig, including all 45 named IDs and grades.",
+      "why": "Checked transparent herring, crook and Spinner, the five empty shelf illustrations and packed manifest against the field art register and counter screens."
+    },
+    {
       "paths": [
         "game/src/boat_cargo.js",
-        "game/src/personal_boats.js",
-        "game/src/interface/menu_character.js",
-        "game/src/menu_activity_boats.js",
-        "game/src/style.css",
+        "game/src/carry_load.js",
+        "game/src/farm_field.js",
+        "game/src/fishing_records.js",
         "game/src/game.js",
-        "game/src/menu_activity_host.js"
+        "game/src/inventory/field_kits.js",
+        "game/src/inventory/workshop_kit_panel.js",
+        "game/src/learning/reid_lessons.js",
+        "game/src/profession_inventory.js",
+        "game/src/progression.js"
       ],
-      "guide": "systems/menus.md",
+      "guide": "systems/inventory.md",
+      "before": "A kit shows its tier, compartment counts and empty slots.",
+      "after": "Collections use weight alone. Loose items can be dragged, stacked and organized in all five kits, including at the bank.",
+      "why": "Checked physical references, overlapping selectors, packed hides, 250 fish, 550 crops and 1,200 bandages. Searched fishing, field and workshop views for residual limits."
+    },
+    {
+      "paths": [
+        "game/src/carry_load.js",
+        "game/src/game.js",
+        "game/src/interface/menu_bag.js",
+        "game/src/interface/menu_inventory.js",
+        "game/src/profession_inventory.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "The slim gauge under Bag fills to 80 lb.",
+      "after": "The slim gauge under Bag fills to the current full-speed limit.",
+      "why": "Verified Strength and tier boundaries, starter movement and a bank round trip in carry and counter rules. Checked travel and recovery guidance."
+    },
+    {
+      "paths": [
+        "game/src/carry_load.js",
+        "game/src/game.js",
+        "game/src/interface/menu_bank.js",
+        "game/src/profession_inventory.js",
+        "game/src/progression.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "Purse gold, knowledge, quest documents",
+      "after": "purse coins at 8 g each",
+      "why": "Compared purse and hold coin mass. Older purses can use relief once. Checked the HUD, legacy transfer and restoration controls."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_bag.js",
+        "game/src/interface/menu_bank.js",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_inventory.css",
+        "game/src/interface/menu_inventory.js",
+        "game/src/interface/menu_player_host.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/profession_inventory.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "Unequip or unassign active items first.",
+      "after": "A failed deposit leaves the item and its assignment intact.",
+      "why": "Bank and menu tests cover portrait, worn slots, stacked items, restricted or stale choices, whole-kit space and individual deposits. Reviewed the separate field layout."
+    },
+    {
+      "paths": [
+        "game/src/farm_field.js",
+        "game/src/game.js",
+        "game/src/interface/menu_profession.js",
+        "game/src/inventory/field_kits.js",
+        "game/src/learning/reid_lessons.js",
+        "game/src/profession_inventory.js"
+      ],
+      "guide": "systems/professions.md",
       "before": "",
-      "after": "Bag and Boats sit together when the player has no staged changes.",
-      "why": "Check painted seller comparisons, individual offers, live balance, free hold placement and safe transfers on both viewport sizes."
+      "after": "A Field Satchel can hold a mixed harvest beyond 100 units.",
+      "why": "Checked the Field Satchel, farm batch, sample and seed custody and older household stock. Repeated activation confirms the load warning."
     },
     {
       "paths": [
-        "game/src/character_worlds.js",
-        "game/src/progression_reset.js",
-        "game/src/world/seasonal_surface.js",
-        "game/src/scene_seasonal_surface.js",
-        "game/src/scene_water_locomotion.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "Before saving revision 1, fit the homes",
-      "after": "Before saving revision 2, fit the homes",
-      "why": "Recheck all five character positions against the fitted map before stamping. Restore exports and displace unsafe positions without disturbing paid casts or identities."
-    },
-    {
-      "paths": [
-        "game/src/fishing_cast.js",
-        "game/src/fishing_catalog.js",
-        "game/src/boat_routes.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/game.js"
+        "game/src/boat_cargo.js",
+        "game/src/fishing_records.js",
+        "game/src/game.js",
+        "game/src/interface/fishing_panels.js",
+        "game/src/menu_activity_boats.js",
+        "game/src/menu_activity_fishing.js",
+        "game/src/profession_inventory.js"
       ],
       "guide": "systems/fishing.md",
       "before": "",
-      "after": "applies one relative weight of 1.5 to the eligible favored species.",
-      "why": "Check a real fishing patch from the skiff, reject a shore cast into a restricted pool, preserve bait and season rules, and inspect nearby town approaches. Verify that a stowed catch sells once at market while cargo stays in its hold."
+      "after": "Only poles and lure stacks have equipment slots.",
+      "why": "Retained physical hold and consignment checks. Inspect the pending landing in fishing feedback, plus kit weights and 250 distinct catch identities."
     },
     {
       "paths": [
-        "game/src/geography.js",
-        "game/src/world/living_channels.js",
-        "game/src/hydrology.js"
+        "game/src/economy/market_counter.js",
+        "game/src/economy/town_trade.js",
+        "game/src/game.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/interface/profession_merchant_view.js",
+        "game/src/menu_activity_boats.js",
+        "game/src/menu_activity_fishing.js"
       ],
-      "guide": "world/living-channels.md",
-      "before": "Hand-authored controls run downstream.",
-      "after": "The second survey moves 42 stream courses",
-      "why": "Rebuild banks around the revised bends and preserve approach routes, river mouths, fords and terminals."
+      "guide": "systems/inventory.md",
+      "before": "",
+      "after": "The Provisioner sells Trail, Expedition and Wayfarer upgrades in order",
+      "why": "The town journey covers a bank sale and provisioner upgrade. Checked Buy, Sell, quantity and confirmation, split funding, stale balances, fees and purse movement against the economy guide."
+    },
+    {
+      "paths": [
+        "game/src/economy/market_counter.js",
+        "game/src/economy/town_trade.js",
+        "game/src/game.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/interface/profession_merchant_view.js",
+        "game/src/menu_activity_boats.js",
+        "game/src/menu_activity_fishing.js",
+        "game/src/menu_activity_games.js",
+        "game/src/poker_session.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "",
+      "after": "Buy-ins and refills use only that account.",
+      "why": "Counter settlement tests cover sales and payouts, including an interrupted purchase and chip conservation. Cross-checked the cash table, boat and charter paths."
+    },
+    {
+      "paths": [
+        "game/src/carry_load.js",
+        "game/src/fishing_records.js",
+        "game/src/game.js",
+        "game/src/poker_session.js",
+        "game/src/profession_inventory.js",
+        "game/src/progression.js"
+      ],
+      "guide": "systems/saves.md",
+      "before": "",
+      "after": "Carry revision 2 keeps existing piles",
+      "why": "Reopened older synthetic purses with one-time relief and recovered a remaining stack. Compared saves and cash-visit guidance."
+    },
+    {
+      "paths": [
+        "game/src/character_profiles.js",
+        "game/src/dojo.js",
+        "game/src/game.js",
+        "game/src/hunt_charts.js",
+        "game/src/interface/menu_player_host.js",
+        "game/src/interface/menu_profession.js",
+        "game/src/learning/practice_scenarios.js",
+        "game/src/menu_activity_dojo.js",
+        "game/src/quests.js",
+        "game/src/scene_b.js",
+        "game/src/scene_tallyport_layout.js",
+        "game/src/scene_venues.js",
+        "game/src/story/first_day.js",
+        "game/src/story/task_tracking.js",
+        "game/src/tallyport_plan.js",
+        "game/src/town_dialogue.js",
+        "game/src/world/service_places.js"
+      ],
+      "guide": "story/dojos.md",
+      "before": "All eight dojos follow the foundations",
+      "after": "Enter a tournament at the outdoor stadium board.",
+      "why": "Reviewed outdoor doors, practice, tasks, specialists, ranks, Ledger, town dialogue, earlier Trials and council routes. Checked all eight generated doors and the phone lesson entry."
+    },
+    {
+      "paths": [
+        "game/src/rendering/northern_biomes.js",
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_regional_towns.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "Both the packed overview and nearby chart mix mainland ground colors continuously",
+      "why": "Compared the same overview with a northern control and the central lake. Checked band crossings, islands, private replacements and habitat filters. No region or discovery change."
     },
     {
       "paths": [
         "game/src/scene_b.js",
-        "game/src/world/living_channels.js"
+        "game/src/scene_tallyport_harbour.js",
+        "game/src/scene_world.js",
+        "game/src/world_atlas.js"
       ],
-      "guide": "MOUNTAINS_AND_CAVES.md",
+      "guide": "TOWN_DESIGN.md",
       "before": "",
-      "after": "The physical footprint in `m.gorgeCliffs` also supplies the relief stamps.",
-      "why": "Use the same mountain cells for cliff collision, relief and the chart. Check the Highwatch walls against roads and launches."
-    },
-    {
-      "paths": [
-        "game/src/world/world_route_atlas.js"
-      ],
-      "guide": "WORLD_ROUTES.md",
-      "before": "",
-      "after": "route 19 reaches the restored h6-1 household",
-      "why": "Verify the household connection and every route after rerouting the channel."
-    },
-    {
-      "paths": [
-        "game/src/rendering/river_surface.js",
-        "game/src/world/water_passages.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "In exposed seas, mix in more of the same authored riffle and foam sheet",
-      "why": "Signal exposed seas with the current artwork and cache. Check field motion alongside the revised water chart."
-    },
-    {
-      "paths": [
-        "game/src/bundle.json",
-        "game/src/hydrology.js",
-        "game/src/boat_routes.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_cartography.js",
-        "game/src/interface/cartography_screen.js",
-        "game/src/world/water_passages.js",
-        "game/src/game.js",
-        "game/src/style.css",
-        "game/src/world/navigation.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "The riverboat drifts downstream when you pause in a river.",
-      "after": "The current moves an unanchored hull.",
-      "why": "Follow both approaches to each gorge and compare the explored chart with still water, rapids and offshore exposure. Verify that capsizing preserves cargo and returns the player to the launch."
+      "after": "At Four Fords the two lake walks follow straight timber runs",
+      "why": "Walked both directions with the movement solver and routed to each end in the generated world. All seven pier heads have reachable fishing water. Checked active boat priority and the launch against the survey."
     }
   ]
 }

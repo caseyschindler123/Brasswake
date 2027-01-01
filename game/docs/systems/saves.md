@@ -30,6 +30,8 @@ The selection screen offers Delete a character and Delete this world. Both requi
 
 ## Write protection
 
+Carry revision 2 keeps existing piles and enables one-time bank relief for a returning character above the new movement threshold. The backpack tier belongs to the character. Loose overrides remain on the same bag key. Preserve the measured catch ID, bank manifest, bindings and kit assignments across restore. Reconcile a pending cash visit to the bank once, excluding committed bets. Test a denied write before accepting the new balance.
+
 On a failed growth checkpoint, restore the farm, slot, save revisions and timestamps. Undo any legacy skill gain on the same character. Replacing the character’s nested objects can detach shared homes and the codex and lose pending chart reveals. Verify those changes survive the next successful save.
 
 ### Secondhand custody
@@ -115,6 +117,7 @@ The active worker first checks for a verified offline shell. Otherwise a control
 ## Decision log
 
 - 2027-01-01. Revalidate earlier households on the revised river and mountain survey. Save the new stamp with the recovered slots in one transaction.
+- 2027-01-01. Preserve older inventory and recover uncommitted chips once when opening a character.
 
 - 2027-01-01. Reconcile inherited positions on the completed Living Waters surface through the calendar restore transaction. Preserve the pre-update copy and keep an unfinished upgrade eligible for recovery.
 

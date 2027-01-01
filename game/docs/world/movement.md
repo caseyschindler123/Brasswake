@@ -37,7 +37,7 @@ On foot, armor scales running travel once. Cloth and robes retain full pace, lea
 
 Confirm a horse to buy it. Your first horse becomes active. Further purchases stay boarded until you choose **Make active** at any accessible stable. Boarding and switching are free. A character can own each breed and grade once. `S.horse.collection` stores these pairs. The selected breed, grade, ownership and mounted flag stay on `S.horse`. Existing owners keep the horse and riding state where legal. A horse with no breed becomes a Bay. Existing Redbank and Lantern owners receive the new speed without paying again. Preserve unknown saved records for recovery and exclude them from the list of rideable horses.
 
-Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A walk matches running speed. A gallop uses the table on roads, paving and bridge tiles and runs at 1.70× elsewhere. Mounted gait and hoof contacts follow actual distance. Keep load limits, existing collision checks, crossing rules and movement restrictions. Entering a building, dungeon, dojo, upper room, ship or combat dismounts the rider. Pursuit and skill questions prevent mounting. Mounting reveals concealment and hiding requires dismounting. A farm rider uses the animal’s speed alone.
+Outdoors, use **Character → Statistics → Mount horse** or **Dismount**. A walk matches running speed. A gallop uses the table on roads, paving and bridge tiles and runs at 1.70× elsewhere. Mounted gait and hoof contacts follow actual distance. Keep load limits, existing collision checks, crossing rules and movement restrictions. Entering a building, dungeon, monastery, upper room, ship or combat dismounts the rider. Pursuit and skill questions prevent mounting. Mounting reveals concealment and hiding requires dismounting. A farm rider uses the animal’s speed alone.
 
 ## Water and boats
 
@@ -61,7 +61,7 @@ A canoe is safest in sheltered water. It loses stability in fast currents or exp
 
 - **Getting around:**
   - Nothing is locked by region. Roads connect the six mainland towns. Four free, on-demand, two-way ferry routes join Tallyport–Brackwater, Brackwater–Haverly, Four Fords–Cinderwick, and Cinderwick–Aldermoot. Approach a ferryman and choose the destination; a safe quay landing and return service are available with zero gold. World-map lines follow actual open sea around headlands. Regional maps permit travel within their own region; cross-region journeys use roads/ferries unless the household Grand Atlas is used from home.
-  - All eight regions have a marked boat seller. The [boat register](../../src/personal_boats.js) lists the price in carried gold and the hold capacity for each hull. A skiff costs 600 gold and carries 50 kg, a riverboat 2,400 gold and 100 kg, a fishing lugger 6,000 gold and 150 kg, and an offshore boat 14,000 gold and 800 kg. A canoe costs 250 gold and carries 25 kg. Open Boats beside Bag to choose a boat at a suitable launch. Use the marked landings at either end of a gorge. Approach straight for the last three tiles. The plotted route checks the turn as well as each straight leg. A narrow water warning means the channel ahead may not fit your hull. You cannot launch, change boats or land mid-passage. A stowed hull stays with its owner and does not occupy a berth. Steer with the usual movement controls, land on a reachable permanent shore, and use an equipped rod to fish the local water.
+  - All eight regions have a marked boat seller. The [boat register](../../src/personal_boats.js) lists the price and hold capacity for each hull. The seller shows how much comes from your purse and how much comes from your bank. Review the split before buying. A skiff costs 600 gold and carries 50 kg, a riverboat 2,400 gold and 100 kg, a fishing lugger 6,000 gold and 150 kg, and an offshore boat 14,000 gold and 800 kg. A canoe costs 250 gold and carries 25 kg. Open Boats beside Bag to choose a boat at a suitable launch. Use the marked landings at either end of a gorge. Approach straight for the last three tiles. The plotted route checks the turn as well as each straight leg. A narrow water warning means the channel ahead may not fit your hull. You cannot launch, change boats or land mid-passage. A stowed hull stays with its owner and does not occupy a berth. Steer with the usual movement controls, land on a reachable permanent shore, and use an equipped rod to fish the local water.
   - A [Tallyport skiff charter](../systems/fishing.md#timing-and-outcomes) costs 15 gold for up to four casts. Each reserved cast uses one of the four, even if you miss the fish. Finish the active cast, empty the hold, disembark and return the skiff at the issuing pier before booking another trip. Shore fishing and the starter rod are free.
 
 At a marked fishing bank with a pole equipped, a quiet spot can show a short hint to move along the bank. The hint does not create fish or refresh spent water.
@@ -69,6 +69,8 @@ At a marked fishing bank with a pole equipped, a quiet spot can show a short hin
 The [field controls](../../src/scene_personal_boats.js) use the fixed seller locations to skip a distant search. Within two tiles on both axes, check the current roster in order and apply the original reach and region rules. Boarding needs a cardinal neighbour of the hull. Keep hold access eligible for a player one step beyond the landing face. The [boat checks](../../qa/rules/traveler-boats.test.cjs) cover these different ranges.
 
 ## Maps and waypoints
+
+Both the packed overview and nearby chart mix mainland ground colors continuously near the closest regional boundaries. The mix uses world positions, so a band boundary, pinch or pan cannot move it. Islands remain separate. Central Lake shading follows bank distance. Keep fresh channels, roads, buildings, discovery and habitat ownership independent of this color calculation.
 
 **Map Seller.** The Aldermoot seller shares the Cartographer’s regional surveys and Grand Atlas. Validate the current counter before purchase. A failed device write restores gold and the previous ownership record.
 
@@ -127,6 +129,9 @@ Enter the opening beneath the high fixed stairs from a dry bank. Continue straig
 ## Decision log
 
 - 2027-01-01. Match the river current and static ocean risk to the chart. Use elapsed exposure and a recoverable launch to give players time to retreat. Keep boats available between bodies of water.
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
+
+- 2027-01-01. Blend the mainland chart across adjoining regions and preserve surveyed navigation and private replacements.
 
 - 2027-01-01. Check the full swept foot area between movement samples. Finish a water tap on land in short steps. For an automatic attack or pursuit starting beside a diagonal corner, step back to the current tile centre when the direct step clips a wall. Keep a clear route through the painted [dungeon sills](../DUNGEON_DESIGN.md#measured-surface-entrances).
 - 2027-01-01. Use the personal camera for guide ranges and render nearby pinned habitats on the walking minimap. Keep the character's selections separate from exploration, sighting records and navigation.

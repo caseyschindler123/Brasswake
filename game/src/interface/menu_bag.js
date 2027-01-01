@@ -93,7 +93,7 @@ const MenuBag = (() => {
         ...item, rowId: key(group.id, item.id), group: group.label, groupId: group.id,
         selected: item.selected ?? (activeIds.has(item.id) || undefined)
       })));
-      const compartments = groups.filter(group => group.mode !== 'list' && (group.capacity || group.items?.length || group.id === 'bait'))
+      const compartments = groups.filter(group => group.mode !== 'list' && (group.capacity || group.items?.length || ['bait','supplies','catch'].includes(group.id)))
         .map(group => ({
           id: group.id, label: group.id === 'catch' ? 'Catches' : group.label,
           rowIds: rows.filter(item => item.groupId === group.id).map(item => item.rowId),
@@ -128,7 +128,7 @@ const MenuBag = (() => {
         id: item.rowId, label: item.name, group: item.group, icon: item.packIcon || itemIcon(item),
         count: item.count, selected: item.selected, note: item.note,
         fieldLeaf: item.groupId==='pages' ? item.actions?.find(op=>op.id==='bind-page')?.ref : undefined,
-        gearSlot: item.gearSlot, instanceId: item.instanceId, packKind: ['profession','tome'].includes(item.container) ? item.container : undefined, packId:item.id,
+        gearSlot: item.gearSlot, instanceId: item.instanceId, packKind: ['profession','tome'].includes(item.container) ? item.container : undefined, packId:item.id, kitWeight:item.kitWeight,
         enabled: !item.reason, reason: item.reason, actionId: 'bag.inspect',
         detailsActionId: itemIcon(item) && !item.reason ? 'bag.inspect' : undefined
       };
@@ -177,19 +177,26 @@ const MenuBag = (() => {
             icon: selectedBait && itemIcon(selectedBait), count: selectedBait?.count,
             selected: selectedBait ? true : undefined, actionId: 'bag.chooseBait'
           });
-          const groups = model.compartments.map(group => group === bait
-            ? { ...group, rowIds: ['shared-bait'] } : group);
+          const groups = [];
+          const loose = { id: fishing ? 'catch' : 'supplies', label: 'Loose contents', loose:true, rowIds:[] };
+          for (const group of model.compartments) {
+            if (group === bait) groups.push({id:'bait',label:'Bait',rowIds:['shared-bait']});
+            else if (['tools','poles','lures','active-tool','active-pole','active-lure'].includes(group.id)) groups.push(group);
+            else loose.rowIds.push(...group.rowIds);
+          }
           if (book) {
             rows.push({id:book.id, label:book.title, icon:book.icon, actionId:'bag.readGuide'});
-            const pages=groups.findIndex(group=>group.id==='pages');
-            const leaves=pages<0?[]:groups.splice(pages,1)[0].rowIds;
-            groups.unshift({id:'guide',label:book.title,rowIds:[book.id,...leaves]});
+            groups.unshift({id:'guide',label:book.title,rowIds:[book.id]});
+          }
+          if (model.tier && model.activeTab !== 'recipes') {
+            groups.push(loose);
+            actions.push({id:'bag.organize',label:'Organize'});
           }
           const commandsForKit = commands(model.actions, 'bag.kitAction');
           return {
             title: model.name, subtitle: model.tier ? 'Blessed · Tier ' + model.tier : 'Unowned',
             listKind: 'inventory', itemLabel: 'Item', countLabel: 'In kit',
-            inventory: model.tier ? { layout: 'kit', groups } : undefined,
+            inventory: model.tier ? { layout: 'kit', groups,kitId:entry.params.kitId,gauge:model.gauge,placement:model.placement } : undefined,
             rows, actions, actionLayout: 'list',
             dock: commandsForKit.length ? { actions: commandsForKit } : undefined,
             message: model.tier ? (rows.length ? undefined : 'This kit is empty.') : model.hint
@@ -277,6 +284,8 @@ const MenuBag = (() => {
         if (!item?.dropId || entry.params?.review || targetId != null) return rejected('This item cannot be dropped.');
         return host.route({ type: 'push', pageId: 'bag.capacity', params: { dropId: item.dropId } }, entry);
       }
+      if (actionId==='bag.organize' && entry.pageId==='bag.kit' && kit(entry)?.tier)
+        return host.execute({type:'bag.action',operation:'kit.organize'},entry);
       if (actionId==='bag.organize' && entry.pageId==='bag.items')
         return host.execute({type:'bag.action',operation:'bag.organize'},entry);
       if (actionId === 'bag.capacity') {
@@ -336,8 +345,8 @@ const MenuBag = (() => {
         return rejected(operation?.reason || item?.reason || 'This action is no longer available.');
       }
       return host.execute({
-        type: kitId ? 'kit.action' : 'bag.action', kitId,
-        operation: operation.id, ref: operation.ref, itemId: item?.id, container: item?.container
+        type: kitId && !operation.packed ? 'kit.action' : 'bag.action', kitId,
+        operation: operation.id, ref: operation.ref, itemId: item?.packed?.id??item?.id, container: item?.packed?.container??item?.container
       }, entry);
     }
 
@@ -356,7 +365,7 @@ const MenuBag = (() => {
       { ...base, id: 'bag.capacity', title: 'Carried weight', entryPoints: ['bag.capacity', 'bag.drop'], sections: [],
         inputMode: 'workspace', slots: ['workspace'], actions: [] },
       { ...base, id: 'bag.kit', title: 'Kit', entryPoints: ['bag.kit', 'npc.kit'], sections: [], slots: ['dock'],
-        actions: [inspect, action('bag.kitAction', 'Use kit', 'bag.kitAction'),
+        actions: [inspect, action('bag.organize','Organize','bag.organize'), action('bag.kitAction', 'Use kit', 'bag.kitAction'),
           action('bag.readGuide', 'Read guide', 'bag.readGuide'), action('bag.kitTab', 'Kit section', 'bag.kitTab'),
           action('bag.chooseBait', 'Choose shared bait', 'bag.chooseBait', 'secondary', 'bag.bait')] },
       { ...base, id: 'bag.bait', title: 'Shared bait', entryPoints: ['bag.chooseBait'], sections: [],

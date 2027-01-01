@@ -41,7 +41,7 @@ const Progression = (() => {
       s.stamina = Math.min(maxStamina(s), finite(s.stamina, maxStamina(s)));
       return s;
     }
-    s.bandages = s.bandages == null ? 4 : Math.max(0,Math.min(999,Math.floor(Number(s.bandages)||0)));
+    s.bandages = s.bandages == null ? 4 : Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(s.bandages)||0)));
     s.sk = s.sk && typeof s.sk === 'object' ? s.sk : {};
     s.pcap = Object.fromEntries(ids.filter(id => !['farming','harvesting','taming'].includes(id)&&[105,110,115,120].includes(s.pcap?.[id])).map(id => [id,s.pcap[id]]));
     s.sk = Object.fromEntries(ids.filter(id => finite(s.sk[id]) > 0).map(id => [id,value(Math.max(0, Math.min(units(skillCap(s,id)),units(s.sk[id]))))]));

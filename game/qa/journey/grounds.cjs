@@ -43,6 +43,23 @@ function survey() {
     requireAt(distance>=length-.001 && actor.x===to[0] && actor.y===to[1],'Blocked approach from '+from.join(','),to);
   }
 
+  // Test both directions against actual continuous collision and the
+  // tap-to-walk graph, including every pier head and the launch turn.
+  const lake=WorldAtlas.lakefront;
+  requireAt(m.lakeBoats?.length>=4,'Missing lake fleet',[1104,1606]);
+  for(const line of [...lake.promenades,...lake.piers.map(([,a,y,b])=>[[a,y],[b,y]])]){
+    for(let n=1;n<line.length;n++){
+      const a=line[n-1],b=line[n];
+      for(const [start,end] of [[a,b],[b,a]]){
+        walk(start,end);
+        const path=Scene.cartographyRoute('qa-shore',start,{x:end[0],y:end[1]},{landOnly:true})?.path;
+        requireAt(path?.length&&same(path.at(-1),end),'No pier route',end);
+      }
+    }
+  }
+  for(const i of m.lakePromenade)requireAt(m.t[i]===6&&!m.solid[i]&&m.regionalLanes.has(i),
+    'Uneven lake walk',[i%m.w,Math.floor(i/m.w)]);
+
   for(let r=1;r<=8;r++) {
     const center=destinations.find(site=>site.id==='town'+r).at;
     const doors=m.blds.filter(b=>b.r===r && b.enter && b.plan && !b.home &&

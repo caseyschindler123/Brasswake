@@ -3720,7 +3720,7 @@
         if(slot==='bank'&&r!==4)b.serviceId='service:'+r+':bank:'+Geography.toTownSurvey(r,cx+10,cy+3).join(':');
         if(slot==='dojo'){
           const {outside}=b.plan.doors[0], door=[b.x+outside.x,b.y+outside.y];
-          E('dojo',...door,{name:'Dojo',sub:'Walk through the doorway',venueId:b.plan.id,solid:0});
+          E('dojo',...door,{name:'Monastery',sub:'Walk through the doorway',venueId:b.plan.id,solid:0});
           m.spots['dojo'+r]=door;
         }
       }
@@ -4139,6 +4139,7 @@
       rockFootings.set(rock.art,Uint32Array.from(cells));
     }
     fitRoadBoardwalks(m);
+    fitLakePromenades(m);
     m.rangeIndex = MountainTerrain.indexRanges(m.ranges);
     if(fittedRock){
       const counts={surfaces:0,collisionGaps:0,obstructions:0,bridges:0};
@@ -4423,7 +4424,7 @@
     });
   }
 
-  /* ---------- a dojo hall: one painted room, 14 x 21 tiles. The back wall takes the top four rows, the door is in the middle of the bottom. ---------- */
+  /* ---------- a monastery: one painted room, 14 x 21 tiles. The back wall takes the top four rows, the door is in the middle of the bottom. ---------- */
 
   /* ---------- ground, painted a chunk at a time ---------- */
   const PATS = {}; let patCtx = null;
@@ -6818,7 +6819,7 @@
     if(tallyView&&map===world&&map.ridgeIndex)ridgeLayers(list,x0,y0,x1,y1);
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
       if(!simpleBuildings){
-        if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);pilgrimageTerraceRail(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
+        if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);pilgrimageTerraceRail(list,x0,y0,x1,y1);tallyPierEdges(list);lakeMooringLayers(list,x0,y0,x1,y1);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
         tallyBuildings(list,measuredVisible,now);
         if(diagonalHouseholds&&tallyView.passageGuides&&!lessonFrame&&!GHOST)
           tallyPassages(list,measuredVisible,regionalVisible,woodedParcels,vFloor);

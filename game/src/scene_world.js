@@ -938,11 +938,13 @@
     };
     const walk=Navigation.create(right-left+1,bottom-top+1,(x,y)=>dry(left+x,top+y));
     const local=([x,y])=>[x-left,y-top];
+    m.shoreSurvey=new Set();
     for(const lane of lakefront.shoreWalks)for(let step=1;step<lane.length;step++){
       const route=walk.route(local(lane[step-1]),local(lane[step]));
       if(!route)throw Error('No dry waterfront walk at '+lane[step].join(','));
       for(const [x,y] of route.path){
         const xx=left+x,yy=top+y;
+        m.shoreSurvey.add(yy*m.w+xx);
         rect(xx,yy,xx,yy,3,0);
         m.townPublic[yy*m.w+xx]=4;
       }
@@ -954,6 +956,33 @@
     }
     for(const [x,y] of [[1093,1603],[1111,1614],[1144,1612],[1153,1607]])
       if(dry(x,y)&&!m.townPublic[y*m.w+x])lamp(x,y,4);
+  }
+
+  // Fit only after the launch, piers and seeded scenery are in place.
+  // Keep the old dry survey traversable even where it becomes grass.
+  function fitLakePromenades(m){
+    const overlaps=savedPlotGuard(),lane={plank:true,knots:[[1085,1606,0],[1153,1606,0]]};
+    const runs=new Set(),index=(x,y)=>y*m.w+x;
+    for(const points of lakefront.promenades)PilgrimageTownPlan.walk(points,(x,y)=>runs.add(index(x,y)));
+    for(const [,x,y,end] of lakefront.piers)PilgrimageTownPlan.walk([[x,y],[end,y]],(u,v)=>runs.add(index(u,v)));
+    const previous=m.shoreSurvey;
+    delete m.shoreSurvey;
+    // A returning household can have a claim on a former bank. Keep its
+    // original walk intact if the new alignment cannot be fitted safely.
+    for(const i of runs)if(m.t[i]===4||m.solid[i]&&!m.o[i]||m.occ.has(i)||m.regionalLanes.has(i)||
+      overlaps(i%m.w,Math.floor(i/m.w)))return;
+    for(const i of previous)if(m.t[i]===3&&!runs.has(i)){
+      m.t[i]=0;m.townPublic[i]=0;
+    }
+    for(const i of runs){
+      m.t[i]=6;m.surface[i]=2;m.o[i]=m.fo[i]=m.solid[i]=0;
+      m.townPublic[i]=4;m.keep[i]=1;
+      m.regionalLanes.set(i,lane);
+    }
+    // Retain the working pier edges on the shore. The lane supplies a
+    // constant foot height even beside the graded water bed.
+    m.lakePromenade=runs;
+    fitLakeMoorings(m);
   }
 
   function worldReach(m) {

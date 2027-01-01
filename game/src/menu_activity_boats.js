@@ -29,7 +29,8 @@ const MenuActivityBoats = (() => {
       actions: cargoActions },
     { id: 'boats.cargo.item', title: 'Cargo item', family: 'inventory', workspace: true,
       entryPoints: ['boats.cargoInspect'], states: ['ready', 'unavailable'], fixtures: ['boats.cargo.quantity'],
-      actions: [{ id: 'boats.cargoCommit', label: 'Move cargo', role: 'primary', command: 'boats.cargoCommit' }] },
+      actions: [{ id: 'boats.cargoCommit', label: 'Move cargo', role: 'primary', command: 'boats.cargoCommit' },
+        {id:'boats.cargoBank',label:'Sell to bank',role:'secondary',command:'boats.cargoBank'}] },
     { id: 'boats.seller', title: 'Boat seller', family: 'merchant', entryPoints: ['boatseller'],
       states: ['ready', 'no-berth', 'unaffordable'], fixtures: ['boats.seller'],
       actions: [
@@ -47,8 +48,8 @@ const MenuActivityBoats = (() => {
   function readOffer(pageId, { dock, hull, gold, payment, charterOffered, charterCompleted, countBerths, formatWeight }) {
     if (!dock) return null;
     const contextId = String(dock.id);
-    const reason = (hull, price, fundsReason) => !countBerths(hull) ? 'No berth is free for this boat.'
-      : gold < price ? fundsReason : undefined;
+    const reason = (hull, price, fundsReason, funds=gold) => !countBerths(hull) ? 'No berth is free for this boat.'
+      : funds < price ? fundsReason : undefined;
     const balance = { amount: gold, label: 'Purse' };
     if (pageId === 'boats.charter') {
       if (charterCompleted) return { contextId, balance };

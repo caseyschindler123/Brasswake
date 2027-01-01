@@ -46,7 +46,7 @@ At the floor-change line, sweep the character’s full collision radius along th
 
 Reserve each surveyed landing on its own floor from fixed furniture and from the standing and walking routes of public-room workers. Check that a worker can keep moving and the player can still return down the stair.
 
-Keep the Tallyport dojo’s west rail as a regression case. A climb roughly one third of a tile west of centre cleared the lower wall but placed the player inside the upper gallery bevel. For each new or changed stair, walk up and down along both rails and the centre with ordinary movement controls. Pause or reverse at the last tread and walk away from both landings. Check save and resume near the transition, including recovery from a previously invalid landing position.
+Keep the Tallyport monastery’s west rail as a regression case. A climb roughly one third of a tile west of centre cleared the lower wall but placed the player inside the upper gallery bevel. For each new or changed stair, walk up and down along both rails and the centre with ordinary movement controls. Pause or reverse at the last tread and walk away from both landings. Check save and resume near the transition, including recovery from a previously invalid landing position.
 
 ## Author from the ground outline
 
@@ -76,7 +76,7 @@ For new or revised interior stairs, measure both mouths against their destinatio
 
 For each occupied floor, identify stationary work reused every frame. Start with the floor finish, fixed rugs, threshold wear and other painted floor details. Wall faces and caps, fixed counters, shelves, stair treads and rails are also candidates. Keep separate pieces wherever a character can pass behind or in front, or where a wall can fade. Composite those pieces in scene depth order. Keep people, moving doors, changing contents, animated light and the player’s transparency circle live.
 
-At a measured exterior, compare the player’s feet with the nearest facade on the same diagonal sightline. A character standing in front must stay visible across a wall seam, open door or threshold. Preserve the order of the preview, trim and door. Check both sides of the Harbour Training Hall entrance, including the final fraction of a tile.
+At a measured exterior, compare the player’s feet with the nearest facade on the same diagonal sightline. A character standing in front must stay visible across a wall seam, open door or threshold. Preserve the order of the preview, trim and door. Check both sides of the Harbour Monastery entrance, including the final fraction of a tile.
 
 Reuse completed layers in the measured building cache. In Tallyport its normal 32 MiB budget covers exterior shells, their doorway backings, occupied floor layers and the temporary reveal buffer. Open doors and windows share a separate 3 MiB town cache for static depth bands. Identify occupied-floor entries by building instance, floor and the layout and artwork they represent. Reuse cached geometry at each zoom. Composite the reveal only where a foreground face intersects the player’s circle so the rest of the cached surface keeps its full opacity. Refresh affected pieces when furnishings move, a layout changes or final art replaces a temporary image. Save persistent gameplay facts such as furniture placement through their owning system. Recreate rendered layers from those facts on load.
 
@@ -93,6 +93,10 @@ Sight the staircase from the foot, midpoint and upper landing with a standing ch
 For moored vessels, register the bow, stern, beam and deck height against the pier. Project the deck and hull faces separately, build the rigging up from the mast feet and meet the actual pier approach with the gangway. Check the waterline and deck planking at playing scale. Seat ladders at the actual water lip and leave the walking surface clear.
 
 ### Piers, crossings and coastal edges
+
+At Four Fords the two lake walks follow straight timber runs with level corners. Net, North Market, Guild, Willow and West Outlet serve the western bank. East Lake and Boatyard serve the eastern bank. Keep the boatyard launch clear. Use the original dry survey until the scenery roll finishes, then fit the public walks with a flat lane and the existing pier edges. Preserve an older household claim by retaining the prior walk where the new alignment would conflict.
+
+The local skiffs and sailing tenders use surveyed wet berths. A nearby working boat takes visual priority. Scenic boats give no travel, cargo or boarding rights. Test both walking directions and tap routes with [the generated settlement survey](../qa/journey/grounds.cjs).
 
 Register the walking surface and the drop separately. Build the visible south- and east-facing drops from the exposed edge of that same surface outline, descending vertically to water or lower terrain. A continuous deck, landing or crossing shares a walking surface at its join. Match the waterline to the actual coast.
 
@@ -116,9 +120,9 @@ Set the eave beyond the wall where the form supports it. Model the edge thicknes
 
 World coordinates run east and south from the northwest. The 53 × 36 core runs from (961,2089) through (1013,2124), equivalent to survey (294,909) through (346,944). Keep the stable, tavern and three detached harbour premises on their surveyed outer lots. The square is 17 × 6. The three 57 × 3 piers meet the 8 × 77 quay. Preserve the world anchors for Marigold arrival (955,2111), ferry (956,2153) and fishing stance (905,2112). The westward piers read up-left with the 2:1 camera.
 
-Keep the round Training Hall inside the 13 × 7 world parcel at (1003,2103). Interior coordinates below are local to the parcel. The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack occupies local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. The bank has a records cellar and an occupied clerks’ floor.
+Keep the round Monastery inside the 13 × 7 world parcel at (1003,2103). Interior coordinates below are local to the parcel. The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack occupies local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. The bank has a records cellar and an occupied clerks’ floor.
 
-The dojo gallery has 2.40 m of clear height. Its main drum measures 10 × 5 modules (15.0 × 7.5 m), starting at local (1.5,1), with rounded corner radii of 2.5 × 1.5 modules. The west stair enclosure meets the drum at local x=2.611, between y=1.253 and 5.747. It returns to x=0.35 at those two ends and x=0.05 along the flight between y=2 and 5. The resulting upper outline includes 55 tile centres, compared with 87 downstairs. The lower roof shoulders remain outside the gallery.
+The monastery gallery has 2.40 m of clear height. Its main drum measures 10 × 5 modules (15.0 × 7.5 m), starting at local (1.5,1), with rounded corner radii of 2.5 × 1.5 modules. The west stair enclosure meets the drum at local x=2.611, between y=1.253 and 5.747. It returns to x=0.35 at those two ends and x=0.05 along the flight between y=2 and 5. The resulting upper outline includes 55 tile centres, compared with 87 downstairs. The lower roof shoulders remain outside the gallery.
 
 Within that outline the stair hall uses the 2 × 5 planning rectangle at (0,1), the study gallery uses 7 × 5 at (2,1), and the practice room uses 3 × 5 at (9,1). The curved shell trims each rectangle. The flight rises north from the ground approach at (0,5) to the upper landing at (0,1). The study desks occupy (4,1) through (7,1). The guarded 4 × 2 opening at (4,3) overlooks the mats. A save on the former upper rim restores to the nearest clear gallery module.
 
@@ -132,7 +136,7 @@ Map uninterrupted building materials using a continuous coordinate along the wal
 
 ## Tallyport parcel and street schedule
 
-Use world tiles for both tables. [Geography.fromTownSurvey](../src/geography.js) adds (667,1180) to Tallyport survey points. [TallyportPlan](../src/tallyport_plan.js) also applies setbacks, shifts and the Pilgrimage destinations to buildings. For example, Training Hall survey (329,922) translates to (996,2102), shifts east three tiles to (999,2102), then moves to (1003,2103). The [scene](../src/scene_tallyport_layout.js) uses the exported coordinates directly. Applying the translation again would displace the building. Preserve earlier addresses for [save translation](01_ARCHITECTURE.md#pilgrimage-integration).
+Use world tiles for both tables. [Geography.fromTownSurvey](../src/geography.js) adds (667,1180) to Tallyport survey points. [TallyportPlan](../src/tallyport_plan.js) also applies setbacks, shifts and the Pilgrimage destinations to buildings. For example, Monastery survey (329,922) translates to (996,2102), shifts east three tiles to (999,2102), then moves to (1003,2103). The [scene](../src/scene_tallyport_layout.js) uses the exported coordinates directly. Applying the translation again would displace the building. Preserve earlier addresses for [save translation](01_ARCHITECTURE.md#pilgrimage-integration).
 
 Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6–7 spans two adjacent bays on the south face. Check room boundaries, openings, fittings and elevations in the register. When updating this schedule, read the exported buildings and roads together. The road rectangles describe base paving before the [additional public walks](../src/scene_pilgrimage_towns.js).
 
@@ -140,7 +144,7 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 | --- | --- | --- | --- | --- |
 | Harbour Counting House | (967, 2102) | 10 × 6 | cellar, ground, upper | S4 customers · E1 staff |
 | Harbour Guildhall | (980, 2103) | 7 × 5 | ground | S3 guild entrance |
-| Harbour Training Hall | (1003, 2103) | 13 × 7 | ground, upper | S6–7 pupils · E4 court exit |
+| Harbour Monastery | (1003, 2103) | 13 × 7 | ground, upper | S6–7 pupils · E4 court exit |
 | Harbour Exchange | (967, 2115) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
 | Harbour Card Room | (1003, 2132) | 14 × 7 | ground | E5 evening entrance |
 | The Brass Anchor | (992, 2131) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
@@ -262,7 +266,7 @@ Keep the lower court, turning incline, terrace, services and rescue approaches o
 
 Four Fords occupies the southern lake outlet. The [surface register](../src/world_atlas.js) records the town marker (1107,1622), public arrival (1102,1665) and historical region origin (1030,1740). It lists the service foundations, retained identifiers, former approaches, protected homestead, standing stones and western woodland access. Furniture, doors, staff roles and upstairs destinations stay attached to their venues.
 
-The western market and guild use a bank walk to the fishing piers. The lake boatyard uses the existing Central Lake ramp on the east bank. The south bank contains the inn, civic hall, bank and training services. The bank, card room and dojo each meet the public street at their surveyed exterior threshold. The four raised lakefront crossings and both Split Weir spans share the measured bridge rules. Walking approaches meet dry ground. Riverboats use the existing Central Lake and Tallyport River identities. The Cinderwick ferry retains its two public terminals.
+The western market and guild use a bank walk to the fishing piers. The lake boatyard uses the existing Central Lake ramp on the east bank. The south bank contains the inn, civic hall, bank and training services. The bank, card room and monastery each meet the public street at their surveyed exterior threshold. The four raised lakefront crossings and both Split Weir spans share the measured bridge rules. Walking approaches meet dry ground. Riverboats use the existing Central Lake and Tallyport River identities. The Cinderwick ferry retains its two public terminals.
 
 ## Outdoor camps in the world expansion
 
@@ -292,7 +296,7 @@ The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier
 
 ## Rural landmarks
 
-Keep the original survey IDs and coordinates for the ruined tower, watchtower and wayside shrine in each region. Route the player to a clear exterior door, then to the appropriate stair or furnishing. Match the Training Hall’s doorway, cutaway, stair passage and local floor restore. Reuse the regional wall, chart desk, altar and seat artwork and the existing closed and open chest. A landmark does not need a sign to perform its action.
+Keep the original survey IDs and coordinates for the ruined tower, watchtower and wayside shrine in each region. Route the player to a clear exterior door, then to the appropriate stair or furnishing. Match the Monastery’s doorway, cutaway, stair passage and local floor restore. Reuse the regional wall, chart desk, altar and seat artwork and the existing closed and open chest. A landmark does not need a sign to perform its action.
 
 - Enter the ruined tower through the broken shell. Descend to its cellar to search the chest. A character who searched the old site already owns its reward. Keep the chest open on their return.
 - Follow the watchtower stairs to a walkable open deck. The wider camera shows the actual surroundings. Surveying the chart reveals regional places, including homesteads and fishing sites. It supplies no species sightings.
@@ -302,6 +306,10 @@ Keep the original survey IDs and coordinates for the ruined tower, watchtower an
 The eight weathered journal posts are retired. Both journal routes list the current character’s saved pages under Unusual Findings in page order. The Minstrel no longer points to loose pages or retired Book of Arms drops. The vault tip names the three seals and deep boss. The victory summary makes no promise of missing roadside pages. Keep directional signs, the Marigold and the separate harbor lookout.
 
 ## Decision log
+
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
+
+- 2027-01-01. Keep the pier heads fixed. Replace shore zigzags with straight deck runs after seeded placement. Use the existing hull, gangway fittings and pier edge art.
 
 - 2027-01-01 — Replace the 24 rural interaction signs with walkable rooms. Keep original discovery and reward keys and check door approaches, interior contacts and return landings across all eight regions.
 

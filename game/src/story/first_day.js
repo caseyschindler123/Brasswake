@@ -199,7 +199,7 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
       const known=rank===1 || actor.region===rank || actor.been?.[rank];
       const name=rank<=8 && known ? Dojo.MASTERS[rank-1].name : 'the master';
       if(rank<=8)tasks.push({taskId:'dojo-return',stepId:'rank-'+rank,
-        action:'Challenge '+name+' at the '+Content.REGIONS[rank-1].name+' dojo',
+        action:'Challenge '+name+' at the '+Content.REGIONS[rank-1].name+' Monastery',
         status:'available',target:target('npc',{role:'master',region:rank})});
     }
     return {tasks,tamsinPending:pending(actor,context.guideStep,context)};
