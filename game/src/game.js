@@ -25423,7 +25423,7 @@
       drag.targets = !slot ? [] : [...drag.surface.querySelectorAll(worn?gearBagRegion:
         '[data-gear-slot="'+slot+'"], .bag-paperdoll .dollsec')];
       drag.targets.push(...drag.surface.querySelectorAll('[data-bag-pocket]'));
-      if (drag.bankDrop||drag.entry.pageId==='boats.cargo') drag.targets.push(...drag.surface.querySelectorAll('[data-bank-counter=true] [data-inventory-group]'));
+      if (drag.bankDrop||drag.entry?.pageId==='boats.cargo') drag.targets.push(...drag.surface.querySelectorAll('[data-bank-counter=true] [data-inventory-group]'));
       if (drag.leaf) drag.targets.push(...drag.item.closest('[data-inventory-layout]').querySelectorAll('[data-menu-action="bag.readGuide"]'));
       else if (drag.key && !drag.bankDrop && !drag.floor) {
         const source=liveBagRow(drag.entry,drag.key);

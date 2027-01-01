@@ -412,13 +412,13 @@ const MenuInventory = (() => {
           art.src = group.id === 'bank' ? 'art/ui/bank-box.webp' : 'art/ui/pack-leather.webp';
           record.node.insertBefore(art,record.node.firstChild);
           if(!model.cargo){
-          const tidy = element('button','bank-organize');
-          tidy.type='button';
-          tidy.textContent='Organize';
-          tidy.setAttribute('aria-label','Organize '+group.label);
-          bindSlot(tidy,'bank-sort',group.id,true);
-          record.status.parentNode.append(tidy);
-          record.tidy = tidy;
+            const tidy = element('button','bank-organize');
+            tidy.type='button';
+            tidy.textContent='Organize';
+            tidy.setAttribute('aria-label','Organize '+group.label);
+            bindSlot(tidy,'bank-sort',group.id,true);
+            record.status.parentNode.append(tidy);
+            record.tidy = tidy;
           }
           record.art = art;
         }

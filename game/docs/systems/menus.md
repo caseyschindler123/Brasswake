@@ -213,7 +213,7 @@ Keep disclosures inside their reader. Only open a teaching database for a source
 
 ## Decision log
 
-- 2027-01-01. Keep fleet selection next to Bag on Character and preserve the original launch and cargo through a switch.
+- 2027-01-01. Keep fleet selection next to Bag on Character and preserve the original launch and cargo through a switch. Show both containers for direct transfers. Retire the rental menu and preserve existing charter returns.
 - 2027-01-01. Use the same inventory grid and kit art in the Bag and at the bank. Keep the bank quantity picker and explicit combined actions so a tap or drag cannot silently remove worn equipment or a rig. Check the counter through the protected banker journey and the bank counter rules.
 
 - 2027-01-01. Include the Birdwatching Listen button in the panel touch controls. Verify one activation per tap and the recorded sample when Web Audio is available.

@@ -39,7 +39,7 @@ Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss we
 
 **Personal payments (planned).** The Provisioner offers the next backpack in Buy. The Trail Backpack costs 150 gold, Expedition 750 and Wayfarer 3,000. Each purchase upgrades the same character’s Bag permanently. The full-speed limits are 80 lb plus 0.5, 1 or 1.5 lb per point of current character Strength, capped at 100 Strength. The stop threshold stays 40 lb above that limit. Compare capacity and cost at the counter. Payment and the new tier save together. Using the [forge sample](#forge-affordability), the three prices correspond to roughly 22 Circle I wins, 52 Circle IV wins and 118 Circle VIII wins respectively. The first two prices match the non-fishing kit upgrade steps.
 
-Backpacks, profession kit upgrades, skill tomes, stable mounts and boats show a purse-first split. Individual gear, secondhand goods, book pages, stone furnishings and fishing supplies also use this split from 100 gold. Review the purse balance, bank balance and each deduction. A changed split requires review. Deposited gold is available even when all bank item positions are full. Farm money, charter fees and other characters’ balances stay separate.
+Backpacks, profession kit upgrades, skill tomes, stable mounts and boats show a purse-first split. Individual gear, secondhand goods, book pages, stone furnishings and fishing supplies also use this split from 100 gold. Review the purse balance, bank balance and each deduction. A changed split requires review. Deposited gold is available even when all bank item positions are full. Farm money and other characters’ balances stay separate. Skiff rentals have ended. Existing charters can still settle.
 
 Choose purse or bank at the sale review. Check projected Bag weight after removing the goods and before taking gold. This also applies to charter proceeds, the secondhand exchange, fish counter and direct sales from a hold. Only the player's net proceeds can be deposited. Dealer budgets, catcher shares and consignment claims settle in the same transaction. See the [settlement checks](../../qa/rules/counter-settlement.test.cjs) and [town journey](../../qa/journey/town-trade.cjs).
 
@@ -170,6 +170,8 @@ The same first-home basket including skiff and tome was affordable in 194 runs w
 | Workshop and wages | With practiced SQL at rank 90, bought inputs left 1,914 on Circle I swords and a 10,731 loss on Circle VIII. Supplied orders at 170 gold and 203 XP, three per 12 movement minutes, modeled 1,894 gold and 2,262 XP. Master contracts returned 1,123 and 1,908 after failures | Test supplied orders without an item to resell. Preserve earned stages, contract limits and a single elapsed clock |
 
 ## Decision log
+
+- 2027-01-01. Recheck the purse and bank before purchase. A fish market can buy a catch from a stowed personal hold after a remote landing. Confirm the original catch and the seller’s current budget before paying. Leave other cargo in place and invalidate stale transfers.
 
 - 2027-01-01. Planned permanent Strength-based Provisioner upgrades, visible purse-first payments and bank settlement for sales. Preserve one personal Bag and household separation.
 

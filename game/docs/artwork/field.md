@@ -154,6 +154,8 @@ The emulated phone lost about 2.5% going up. Walking down the quay produced 19 l
 
 ## Boat approvals
 
+**Boat seller and cargo.** Reuse the directional hull paintings for the small seller portraits. The canoe shares the skiff painting at a reduced length. Pair `art/ui/pack-leather.webp` with the frame from `art/ui/bank-box.webp` and clip the existing `art/g/planks.webp` inside the hold. Leave both free placement surfaces visible in portrait and landscape.
+
 **Layered hulls.** Copy the four color bytes of each hull pixel directly to its assigned layer. Compare the front and rear layers separately across all four hulls and eight headings, then check the recomposed boat without a passenger.
 
 Casey approved the continuous blue 4.95 × 1.58 m skiff from a north-facing, occupied 390 × 720 capture. The screenshot SHA-256 is 768bcc6b8a36f358b9ee4e5655905568287c2aeaeb24270084864e53e509926c. The approved master hashes below refer to the actual images.
@@ -207,6 +209,8 @@ The scene image cache holds two 627 × 627 sheets and a 627 × 240 [inland paint
 **Water movement.** The [river surface](../../src/rendering/river_surface.js) follows the shared current, with foam concentrated on rapid crests. In exposed seas, mix in more of the same authored riffle and foam sheet at the existing calm cadence. Do not add per-frame surveys, change drift or bypass reduced effects. The optional chart uses the same [water bands](../world/movement.md#water-and-boats).
 
 ## Decision log
+
+- 2027-01-01. Keep the wood-lined hold visually distinct from the leather Bag using the bank counter layout and current paintings.
 
 - 2027-01-01. Read fixed ocean exposure once per cached surface sample. Keep the water animation and particle budgets unchanged.
 - 2027-01-01. Use the authored kit interiors, Channel Herring and tackle crops on pale parchment and dark leather.
