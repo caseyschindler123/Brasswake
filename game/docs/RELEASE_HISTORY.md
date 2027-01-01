@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Living Waters, fishing and terrain
+
+On 2027-01-01 UTC [PR #151](https://github.com/caseyschindler123/Brasswake/pull/151) shipped `0c0df742ab18801d6d3a1c0f6ca456e0e339e3c7`. New households have [revised channels](world/living-channels.md), [24 island landings](world/living-islands.md), town fishing banks, seasonal clues and [ten site discoveries](systems/living-fisheries.md). Existing households retain their geography across character slots. Both maps use fitted shore depths, scaled ground textures and [full-size Highwatch arches](MOUNTAINS_AND_CAVES.md).
+
+Two earlier candidates exposed a blocked woodland route, an interrupted swim lane and a missed tap beside a bridge. The fixes preserve the trail and deep approaches and interpret swimmer taps at water level. All 935 local checks and 214 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53054886462) passed with unchanged journey limits. The release tool paused at merge confirmation. After checking the merged revision and absence of a delivery, the operator resumed at dispatch. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/53060175910) published the reviewed package once. All 27 hosted checks passed. Public HTML SHA-256 was `16b6c624c4f33c4917106f7f8186552ab941d9378e25bbe9db71b61366f31cef`.
+
+Testing used desktop Chromium and phone-sized Chromium and WebKit. Physical phones remain untested. Island bearings indicate a landing and leave steering around shoals to the player. A bank marker does not guarantee an active patch.
+
 ## Field shortcuts, loose items and painted displays
 
 On 2026-12-31 UTC [PR #149](https://github.com/caseyschindler123/Brasswake/pull/149) shipped `dd212646f9fdb74296ada0da39807dbe45de8c41`. [Field shortcuts](systems/menus.md#quickbar-and-abilities) use large paintings, category colors and Bag count badges. Hold a shortcut for details without activating it. The [loose-item preview](systems/inventory.md) follows the dropped item and offers Pick up and Leave. A stack keeps its amount controls. The six [household displays](systems/housing.md#weapon-racks-and-armor-stands) fit separate inventory paintings to racks and stands. The [artwork rule](03_ART_STYLE.md#authored-images) requires authored images.
