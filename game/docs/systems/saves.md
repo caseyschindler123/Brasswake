@@ -114,9 +114,9 @@ The active worker first checks for a verified offline shell. Otherwise a control
 
 ## Decision log
 
-- 2027-01-01. Planned for integration. Reconcile inherited positions on the completed Living Waters surface through the calendar restore transaction. Preserve the pre-update copy and keep an unfinished upgrade eligible for recovery.
+- 2027-01-01. Reconcile inherited positions on the completed Living Waters surface through the calendar restore transaction. Preserve the pre-update copy and keep an unfinished upgrade eligible for recovery.
 
-- 2027-01-01. Planned for integration. Keep the original gift ID across field guidance pauses, reloads and retired resale checkpoints.
+- 2027-01-01. Keep the original gift ID across field guidance pauses, reloads and retired resale checkpoints.
 - 2027-01-01. Save unfinished SQL lessons on the character and commit the last step with the household introduction.
 
 - 2026-12-31. Keep separate terrain selection per household so additions cannot move an existing vessel or actor into new terrain.

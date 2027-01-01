@@ -1,5 +1,9 @@
 # Story coverage register
 
+## Minstrel and saved pages, January 1, 2027
+
+In desktop Chromium, Silas the Minstrel offered A song. Selecting it charged three gold once, restored twelve health and gave the advice about three seals and the deep boss. Finish conversation was the only reply. A synthetic Pilgrimage character with no entries saw no old pages. With pages 2 and 6, Unusual Findings listed Brackwater before Kell and opened Pell’s boat entry. The champion view kept Carry on without directing players to roadside pages. Checked that view with synthetic result data, without replaying the eight Trials.
+
 ## Crossing and classroom, January 1, 2027
 
 The Marigold sleeve, rope and landing use the same Tamsin script with either portrait. In landscape WebKit a new female Mage met the dark-haired companion, walked to the rail, followed the menu prompts, ran the supplied query and chose the guided tour. A new Warrior met the original companion. Chromium at 780 × 390 showed “I’m Rin” with the request to learn SQL on the solo monastery route. On a prepared workshop visit the player opened the kit, equipped the tool, chose the recipe and submitted the Customer query. Reid celebrated the colour of the potion. The reaction works for a returning brewer.

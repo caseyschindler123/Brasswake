@@ -84,7 +84,7 @@ The field can skip a second pursuit search only after a complete roster scan fin
 
 ## Habitat layers
 
-**Planned.** Map layers opens next to zoom and recenter on the personal map. Animals, Birds, Fish and Foraging offer searchable known entries, individual selections and All. Selecting an entry focuses its latest recorded area where available. Reports give lighter estimates marked **?**. Zoom out to group areas. Seasonal hints describe evidenced windows. A record says where the character learned of a species, without promising a current catch, spawn or harvest.
+**Map layers** opens next to zoom and recenter on the personal map. Animals, Birds, Fish and Foraging offer searchable known entries, individual selections and All. Selecting an entry focuses its latest recorded area where available. Reports give lighter estimates marked **?**. Zoom out to group areas. Seasonal hints describe evidenced windows. A record says where the character learned of a species, without promising a current catch, spawn or harvest.
 
 View map from the [guides](../systems/professions.md#field-guides-and-discovery) temporarily highlights a species. Pin to map keeps its areas visible across visits. Clear filters leaves those pins and the current waypoint in place. Unpin removes the species from the minimap immediately. A separate filter or temporary lookup can still display it on the main map. Nearby pinned areas appear beneath the player and other markers outdoors.
 
@@ -120,8 +120,8 @@ Enter the opening beneath the high fixed stairs from a dry bank. Continue straig
 
 ## Decision log
 
-- 2027-01-01. Planned for integration. Check the full swept foot area between movement samples. Finish a water tap on land in short steps. For an automatic attack or pursuit starting beside a diagonal corner, step back to the current tile centre when the direct step clips a wall. Keep a clear route through the painted [dungeon sills](../DUNGEON_DESIGN.md#measured-surface-entrances).
-- 2027-01-01. Planned. Use the personal camera for guide ranges and render nearby pinned habitats on the walking minimap. Keep the character's selections separate from exploration, sighting records and navigation.
+- 2027-01-01. Check the full swept foot area between movement samples. Finish a water tap on land in short steps. For an automatic attack or pursuit starting beside a diagonal corner, step back to the current tile centre when the direct step clips a wall. Keep a clear route through the painted [dungeon sills](../DUNGEON_DESIGN.md#measured-surface-entrances).
+- 2027-01-01. Use the personal camera for guide ranges and render nearby pinned habitats on the walking minimap. Keep the character's selections separate from exploration, sighting records and navigation.
 
 - 2027-01-01. One camera follows the world and streets. Keep survey rights, markers and private areas distinct from terrain visibility.
 

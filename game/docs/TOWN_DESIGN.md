@@ -299,7 +299,7 @@ Keep the original survey IDs and coordinates for the ruined tower, watchtower an
 - Rest on the bench by the altar. Sit again on later visits. Healing is limited to once per game day at that shrine and requires escaping pursuit first. Preserve access behind the Cinderwick shrine.
 - A lost item can still be found at the relevant fixture even after the ordinary benefit was used. Save the item and the benefit together. Recovery from a cellar or deck uses the ground stair landing.
 
-The eight weathered journal posts are retired. Preserve existing pages. Keep directional signs, the Marigold and the separate harbor lookout.
+The eight weathered journal posts are retired. Both journal routes list the current character’s saved pages under Unusual Findings in page order. The Minstrel no longer points to loose pages or retired Book of Arms drops. The vault tip names the three seals and deep boss. The victory summary makes no promise of missing roadside pages. Keep directional signs, the Marigold and the separate harbor lookout.
 
 ## Decision log
 

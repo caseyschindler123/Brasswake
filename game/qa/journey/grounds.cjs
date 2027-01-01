@@ -370,6 +370,28 @@ async function landmarks(ctx) {
   await arrive(ctx);
   const {page,profile}=ctx,{button,use,see}=controls(ctx);
   assert.equal(await page.evaluate(auditLandmarks),24);
+  // Retiring a source must preserve already collected pages in this slot.
+  const directory=page.locator('[data-menu-page="journal.tasks"]:visible');
+  const entries=directory.locator('[data-menu-row^="ilva-page-"]');
+  async function findings(){
+    await use(button('Quests'));
+    await directory.waitFor();
+    const tab=directory.locator('[data-menu-section="story"]');
+    if(await tab.isVisible())await use(tab);
+    else await directory.locator('select.menu-ui-picker').selectOption('story');
+    await directory.locator('.journal-tracing image').waitFor({state:'attached'});
+  }
+  await findings();
+  assert.equal(await entries.count(),0);
+  await use(directory.getByRole('button',{name:'Close',exact:true}));
+  await directory.waitFor({state:'hidden'});
+  await page.evaluate(()=>{__bw.S.jr={6:1,2:1};});
+  await findings();
+  assert.deepEqual(await entries.allTextContents(),['Page 2 · Brackwater','Page 6 · Kell']);
+  await use(entries.first().locator('[data-menu-action="journal.inspect"]'));
+  await see('[data-menu-page="journal.detail"]',/Pell held the boat steady/);
+  await use(button('Close'));
+  await page.locator('[data-menu-page="journal.detail"]').waitFor({state:'hidden'});
   for(const pk of ['tower','ruin','shrine']){
     const id='p1-'+pk;
     const zoom=await page.evaluate(id=>{

@@ -35,6 +35,6 @@ On the map, visit the offshore lead in the same region to reveal its remote dest
 
 ## Decision log
 
-- 2027-01-01. Planned for integration. Verify all 24 landing and return pairs on the generated surface and keep Split Shingle's dry route open beside the ridge.
+- 2027-01-01. Verify all 24 landing and return pairs on the generated surface and keep Split Shingle's dry route open beside the ridge.
 
 - 2026-12-31. Keep island bearings local to the landing to avoid a long ocean route search. Bind new island terrain, fishing grounds, landings and painted ridge contacts to one map revision. Keep original land intact when adding coastal relief. Use a short sheltered shelf for boarding and distinct specialty water outside the landing.

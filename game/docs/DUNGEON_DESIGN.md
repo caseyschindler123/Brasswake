@@ -91,7 +91,7 @@ Test reciprocal crossings for the player and a traveling adventurer. Check the l
 
 ## Decision log
 
-- 2027-01-01. Planned for integration. Extend the measured rear faces to the rock and masonry shoulders and exclude the Sealed Stacks grille from the usable stair width. Keep the foreground paving and the open stair clear.
+- 2027-01-01. Extend the measured rear faces to the rock and masonry shoulders and exclude the Sealed Stacks grille from the usable stair width. Keep the foreground paving and the open stair clear.
 
 - 2026-12-27. Connect traversal checks to landing coverage and furniture sources.
 

@@ -241,7 +241,7 @@ A creature variant keeps its base XP at every character level. After a hunt, com
 
 ## Decision log
 
-- 2027-01-01. Planned for integration. Bring revised inland waters, island landings and fishing grounds to existing worlds during ordinary play.
+- 2027-01-01. Bring revised inland waters, island landings and fishing grounds to existing worlds during ordinary play.
 
 - 2026-12-31. Keep terrain selection with the household and connect fishing hints to water players can reach.
 

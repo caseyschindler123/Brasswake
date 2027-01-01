@@ -2,6 +2,8 @@
 
 ## Mountain terrain and cave travel
 
+Sweep the traveler’s footprint over the full step. On a shore tap, check the last dry steps past the bank as well as the water crossing. A combat approach that clips a corner can return to the current tile centre and try the open route around it.
+
 Rock terrain is surveyed by cardinally connected formation. Outcrops are under 45 tiles, ridges are 45–499 tiles and ranges are at least 500 tiles. All eight regions select from the existing packed artwork. Tall range pieces concentrate in Highwatch, with lower relief in Brackwater and Four Fords. Existing silhouette clearance protects roads, destinations and dungeon doors. Neighbouring faces in one region share a fixed depth order and a single solid footprint. Group nearby anchors by contact on the grid, keeping large ranges in bounded sections. Look up visible groups by tile bucket. Walking across the edge of a bucket must leave the crest in place.
 
 The Highwatch saddle uses a curved corridor on the existing ground plane. Its narrow and wide sections reserve dry ground before scenery placement. Traversal remains subject to the ordinary movement rules.
@@ -56,7 +58,7 @@ At Highwatch’s coastal arch (1220, 71), both the arch face and the base use th
 
 ## Decision log
 
-- 2027-01-01. Planned for integration. Sweep the traveler’s footprint past corners on a long shore tap and during automatic approach. At Split Shingle, check the solid ridge near (548, 1745) and the open path one tile south. Preserve the existing mountain art, passes, cave landings and behind-ridge paths.
+- 2027-01-01. Sweep the traveler’s footprint past corners on a long shore tap and during automatic approach. At Split Shingle, check the solid ridge near (548, 1745) and the open path one tile south. Preserve the existing mountain art, passes, cave landings and behind-ridge paths.
 
 - 2026-12-31. Stop reducing Highwatch arches before display. Retain the original paintings and survey geometry across regions.
 

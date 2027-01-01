@@ -24,7 +24,7 @@ Only the sheltered side pockets of streams 01, 05, 18, 24, 26, 38 and 39 have a 
 
 ## Decision log
 
-- 2027-01-01. Planned for integration. Build the destination survey before validating anyone's saved position, including in worlds with the earlier surface stamp.
+- 2027-01-01. Build the destination survey before validating anyone's saved position, including in worlds with the earlier surface stamp.
 
 - 2026-12-31. Keep the Tallyport fork open when changes in the water outline shift the woodland scatter. Check both turns and the adjacent crossing on foot.
 
