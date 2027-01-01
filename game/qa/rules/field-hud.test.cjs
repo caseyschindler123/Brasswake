@@ -123,6 +123,11 @@ test('A projected stream keeps its narrow apron without inheriting the exposed r
   assert(draws.some(d=>d.sheet===inland));
   assert(draws.every(d=>d.dh<5&&(d.sheet===inland?d.sy<=60&&d.sy+d.sh<=120:d.sheet===bank&&d.sy===521/2)));
   draws.length=0;
+  m.fo=new Uint8Array(w*w).fill(1);
+  paint({kind:'stream',narrow:false,bend:'outer'});
+  const roots=draws.filter(d=>d.sheet===bank&&d.sy===279/2);
+  assert(roots.length&&roots.every(d=>d.dh<9),'small root patches sit flush on the sloped apron');
+  draws.length=0;
   paint({kind:'river',bend:'outer'});
   assert(draws.some(d=>d.sheet===bank&&d.sy===279/2&&d.dh>5));
   draws.length=0;
