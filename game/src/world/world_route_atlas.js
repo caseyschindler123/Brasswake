@@ -148,8 +148,9 @@ const WorldRouteAtlas = (() => {
       after:[[1457,1451],[1456,1451],[1456,1452],[1456,1453],[1456,1454],[1457,1454]]},
     {route:18, west:1027, east:1029, north:2106},
     {route:19, west:1497, east:1499, north:1203,
-      // Pass west of the household and turn east below the rock at 1501,1200.
-      trail:[[1500,1202],[1500,1201],[1501,1201],[1502,1201],[1502,1200]]}
+      // The restored homestead sits north of the door apron. Leave the
+      // house and owner clear and meet the approach from the south.
+      trail:[[1501,1204]]}
   ];
   const streamCrossings = [
     ...planks.map(p=>[p.route,'plank',[[(p.west+p.east)/2,p.north+1]],p]),

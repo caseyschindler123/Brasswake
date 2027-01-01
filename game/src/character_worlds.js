@@ -40,7 +40,7 @@ const CharacterWorlds = (() => {
     return kinds[2]==='graves'?2:1;
   }
   const clone = value => JSON.parse(JSON.stringify(value));
-  const freshWorld = () => ({calendar:calendarRules.fresh(Math.floor(Math.random()*0x100000000)), era:1, watersRevision:1, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}, sqlMastery:sqlMastery.fresh()});
+  const freshWorld = () => ({calendar:calendarRules.fresh(Math.floor(Math.random()*0x100000000)), era:1, watersRevision:2, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}, sqlMastery:sqlMastery.fresh()});
   const supports = value => [6,7,8,9,version].includes(value);
   function migrationCalendar(source, index) {
     const identity = source?.slots?.find?.(slot => typeof slot?.uid === 'string')?.uid ?? '';
@@ -85,8 +85,8 @@ const CharacterWorlds = (() => {
     if (Array.isArray(source.homes)) world.homes = clone(source.homes);
     // An occupied household earns its survey stamp only after the final
     // terrain has been checked and the household transaction has committed.
-    if (source.watersRevision !== 1 && (world.slots.some(Boolean) || world.homes.length))
-      world.watersRevision=0;
+    if (source.watersRevision !== 2 && (world.slots.some(Boolean) || world.homes.length))
+      world.watersRevision=source.watersRevision===1?1:0;
     if (Array.isArray(source.householdRecovery)) world.householdRecovery = clone(source.householdRecovery);
     if (record(source.farm)) world.farm = farmRules.normalize(source.farm,world.homes);
     if (record(source.atlas)) world.atlas = clone(source.atlas);

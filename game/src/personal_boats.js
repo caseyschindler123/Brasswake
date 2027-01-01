@@ -8,9 +8,16 @@ const PersonalBoats = (() => {
     Object.freeze({id:'offshore-boat',name:'Offshore boat',length:7.35,beam:2.25,clearHeight:2.25,price:14000,capacityGrams:800000}),
     Object.freeze({id:'riverboat',name:'Riverboat',length:4.1,beam:1.26,clearHeight:1.5,price:2400,capacityGrams:100000,
       seaSpeed:3.4,riverSpeed:3.8,driftSpeed:.42}),
+    Object.freeze({id:'canoe',name:'Canoe',length:2.55,beam:.78,clearHeight:1.25,price:250,capacityGrams:25000,seaSpeed:2.9}),
   ]);
   const [skiff]=classes;
   const riverboat=classes.find(model=>model.id==='riverboat');
+  const canoe=classes.find(model=>model.id==='canoe');
+  const watersFor=Object.freeze({
+    canoe:'Ponds, quiet streams and sheltered coves',riverboat:'Rivers, gorges and the near coast',
+    'coastal-skiff':'Sheltered bays and islands','fishing-lugger':'Reefs, bays and wide lakes',
+    'offshore-boat':'Deep coasts and remote islands'
+  });
   const seaSpeed=4.4;
   const {id:hull,price}=skiff;
   const classOf=id=>classes.find(boat=>boat.id===id);
@@ -33,8 +40,8 @@ const PersonalBoats = (() => {
   const offshore=[
     {id:'west-tallyport-shelf',region:1,x:143,y:904,habitat:'deep-offshore',radius:10,land:false},
     {id:'highwatch-outer-shelf',region:7,x:650,y:35,habitat:'deep-offshore',radius:12,land:false},
-    {id:'brackwater-south-reef',region:2,x:632,y:1133,habitat:'salt-reef',radius:8,land:false},
-    {id:'east-kell-reef',region:6,x:751,y:461,habitat:'salt-reef',radius:7,land:false},
+    {id:'brackwater-south-reef',region:2,x:512,y:1268,habitat:'salt-reef',radius:8,land:false},
+    {id:'east-kell-reef',region:6,x:842,y:571,habitat:'salt-reef',radius:7,land:false},
   ];
   const bluewater=[
     {id:'western-warm-current',region:1,x:109,y:939,habitat:'warm-current',radius:14},
@@ -52,7 +59,39 @@ const PersonalBoats = (() => {
     .filter(boat=>boat?.owner===state.uid&&boat.world===world&&classOf(boat.hull)&&
       validId(boat.id)&&Number.isInteger(boat.x)&&Number.isInteger(boat.y));
   const owned=(state,world,id)=>validId(id)?boats(state,world).find(boat=>boat.id===id):undefined;
-  const active=(state,world)=>owned(state,world,state?.boats?.active);
+  const active=(state,world)=>{
+    const boat=owned(state,world,state?.boats?.active);
+    return boat?.stowed?undefined:boat;
+  };
+
+  function stow(boat){
+    boat.stowed=true;
+    for(const key of ['trip','anchored','instability','chopTime','land'])delete boat[key];
+  }
+  const tile=point=>Array.isArray(point)&&point.length===2&&point.every(Number.isSafeInteger);
+  function validTrip(boat){
+    const t=boat?.trip;
+    return !!t&&!boat.stowed&&!boat.charterId&&t.owner===boat.owner&&t.world===boat.world&&
+      t.id===boat.id&&tile(t.launch)&&tile(t.fallback)&&Math.abs(t.launch[0]-t.fallback[0])+Math.abs(t.launch[1]-t.fallback[1])<=1&&
+      t.revision===(boat.cargo?.revision??0)&&Number.isSafeInteger(t.revision)&&t.revision>=0&&
+      Number.isFinite(boat.instability)&&boat.instability>=0&&boat.instability<=1&&
+      Number.isFinite(boat.chopTime)&&boat.chopTime>=0&&boat.chopTime<=2;
+  }
+  function embark(boat,placement,previous){
+    if(!boat||!placement||!classOf(boat.hull)||!validId(boat.id))return false;
+    const {x,y,land,heading,bodyId}=placement;
+    const launch=previous?.trip?.launch??land, fallback=previous?.trip?.fallback??placement.fallback;
+    if(boat.charterId||previous&&(!validTrip(previous)||previous.owner!==boat.owner||
+      previous.world!==boat.world||previous.id===boat.id)||!tile(launch)||!tile(fallback))return false;
+    const next={...boat,stowed:false,x,y,land,heading,bodyId,
+      anchored:!!previous?.anchored,instability:previous?.instability??0,chopTime:previous?.chopTime??0,
+      trip:{owner:boat.owner,world:boat.world,id:boat.id,launch:[...launch],fallback:[...fallback],revision:boat.cargo?.revision??0}};
+    if(!tile([x,y])||!Number.isInteger(heading)||heading<0||heading>7||!validTrip(next))return false;
+    if(previous)stow(previous);
+    Object.assign(boat,next);
+    delete boat.lastBank;
+    return true;
+  }
 
   function launch(state,world,dock,berth,hullId) {
     const model=offers(dock).find(boat=>boat.id===hullId);
@@ -60,7 +99,7 @@ const PersonalBoats = (() => {
       !Array.isArray(berth)||berth.length!==4||!berth.every(Number.isInteger))return null;
     const fleet=Array.isArray(state.boats?.fleet)?state.boats.fleet:[];
     const [x,y,landX,landY]=berth;
-    if(boats(state,world).some(boat=>boat.x===x&&boat.y===y))return null;
+    if(boats(state,world).some(boat=>!boat.stowed&&boat.x===x&&boat.y===y))return null;
     const serial=validId(state.boats?.serial)?state.boats.serial:0;
     const id=fleet.reduce((max,boat)=>validId(boat?.id)?Math.max(max,boat.id):max,serial)+1;
     if(!validId(id))return null;
@@ -73,6 +112,6 @@ const PersonalBoats = (() => {
     return model&&Number.isSafeInteger(state?.gold)&&state.gold>=model.price?launch(state,world,dock,berth,hullId):null;
   }
   const label=boat=>boat.charterId?'Chartered skiff':classOf(boat.hull).name+' '+boat.id;
-  return Object.freeze({price,hull,skiff,riverboat,seaSpeed,classes,classOf,offers,docks,launchDocks,waters,boats,owned,active,launch,purchase,label});
+  return Object.freeze({price,hull,skiff,riverboat,canoe,watersFor,stow,embark,validTrip,seaSpeed,classes,classOf,offers,docks,launchDocks,waters,boats,owned,active,launch,purchase,label});
 })();
 if(typeof module!=='undefined')module.exports=PersonalBoats;

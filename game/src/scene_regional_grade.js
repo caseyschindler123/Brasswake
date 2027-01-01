@@ -347,7 +347,11 @@
   // Fit after seeded scenery so a change to a walk never rerolls the forest.
   function fitRoadBoardwalks(m){
     const index=(x,y)=>y*m.w+x,wet=m.roadScratch.flooded,overlaps=savedPlotGuard();
-    const clear=i=>!m.occ.has(i)&&!m.townPublic[i]&&!m.regionalDecks.has(i)&&
+    // A walker on an existing dry approach does not change its surface.
+    // Occupied deck, water and new road cells still block the entire fit.
+    const clear=(i,approach=false)=>(!m.occ.has(i)||
+      approach&&m.t[i]===2&&m.keep[i]&&m.occ.get(i)?.kind==='folk')&&
+      !m.townPublic[i]&&!m.regionalDecks.has(i)&&
       !m.bridgeWater.has(i)&&!m.regionalLanes.has(i)&&!m.regionalGradeCells.has(i)&&
       !m.campDeck.has(i)&&!m.marketDrawbridge?.cells.has(i)&&m.pal[m.b[i]].liquid!=='lava'&&
       !overlaps(i%m.w,Math.floor(i/m.w));
@@ -386,7 +390,7 @@
         if(wet.has(i))old.add(i);
       }
       PilgrimageTownPlan.walk(points,(x,y)=>route.add(index(x,y)));
-      if(old.size!==count||[...route].some(i=>!clear(i)||m.t[i]!==4&&m.solid[i]))continue;
+      if(old.size!==count||[...route].some(i=>!clear(i,true)||m.t[i]!==4&&m.solid[i]))continue;
       for(const i of old){
         wet.delete(i);
         m.t[i]=4;m.solid[i]=1;

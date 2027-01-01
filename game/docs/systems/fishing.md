@@ -22,7 +22,9 @@ The [casting checks](../../src/boat_routes.js) use the same surveyed bed as move
 
 A fishing pole includes the reel, line and bobber. Select a pole, a lure and optional bait. The pole occupies the weapon slot while equipped. Check its weight limit before casting. Read the actual water, shore or boat access, time and useful tackle. No depth selection is required. Starter, Angler’s and Master Angler’s boxes hold 10, 30 and 60 personal catches respectively. Boat cargo still uses weight. A full box lets the player release the new catch or exchange it for a carried catch. Either decision keeps one landing in the journal.
 
-The [skiff charter](../../src/boat_charters.js) charges a flat fee on successful launch. The owner takes a share only when you sell catches or finds from an older share-based charter.
+**Bringing a catch to town.** Land on a safe bank and leave the fish in the boat. Go to a fish market on foot and open Catch. Look for the vessel name next to the weight. The ordinary market price and buyer budget apply. The sale removes that exact catch from the stowed hold and credits the seller once. The hold revision and the reviewed terms must still match. A pending catch, packed order or charter load cannot use this shortcut. Unload a fish before eating it or packing it for an order.
+
+New skiff rentals are retired. An existing [rental](../../src/boat_charters.js) can finish its remaining casts and return at the original pier. The owner takes a share only when you sell catches or finds from an older share-based charter.
 
 ## Timing and outcomes
 
@@ -66,8 +68,23 @@ A full hold leaves the paid cast pending on its original hull across reloads and
 
 Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) rounds catch mass once to the species resolution. For ceilings up to 100 g, 2.5 kg, 50 kg and above, use 10, 1,000, 10,000 and 100,000 mg respectively. [FishingRecords](../../src/fishing_records.js) replaces a best only on a strictly heavier catch.
 
+## Quiet water below rapids
+
+Follow the current past the white water. A green patch can open along a quiet bank or in a narrow stream below the drop. Twenty-six of the surveyed pools have a bank approach. The remaining five require a riverboat inside the same basin as the float. Inspect a patch to read the pool name and any seasonal hint. A crest blocks casting from it or into it. Swimming, wading, a bridge, an ice hole or a different hull cannot substitute for an afloat position inside a gorge.
+
+| Basin | Favored resident |
+| --- | --- |
+| Slate Narrows and White Stair | Snow Char |
+| Split Tooth and Shale Chute | Fell Trout |
+| Kell Gate | Furnace Trout |
+
+[BoatRoutes](../../src/boat_routes.js) checks the hydrology at tile centers, the open line, the occupied hull and the landing water. The pool name separates patch shapes from the surrounding reach. Keep the usual 54 active seconds per 72-second cycle, shared two-by-two portions, ground allowances and existing discovery rules. An available bank does not promise a bite or continuous stock.
+
+[FishingCatalog](../../src/fishing_catalog.js) applies one relative weight of 1.5 to the eligible favored species. Split Tooth and Kell Gate also give eligible ordinary band-two residents a weight of 1.15. The gorge size roll weights the top tenth of the species curve by 1.25 within the existing rig distribution. These weights change the mix of catches. They do not raise a species maximum or multiply the price. Survey, private and legendary encounters retain their rules. Reserve the result with the cast and settle it once.
+
 ## Decision log
 
+- 2027-01-01. Use the existing [cast and patch](../../src/fishing_cast.js) rules for tail pools. Verify both ends of a gorge cast, cell depletion, resident weights and independent size effects with the [river fishing checks](../../qa/rules/river-fishing.test.cjs).
 - 2027-01-01. Use physical weight for fishing records, hold capacity and sale quotes. Charge one fifth of excess boxed fish weight to the Bag.
 
 - 2026-12-31. Plan a dry bank marker per town. Separate discovery and island patch boundaries while preserving ordinary patch identity and shared cell reservations.

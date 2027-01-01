@@ -350,6 +350,7 @@
         if(!at)return;
         const bank=destination('bank:'+r,r,'waterside',host.regionName(r)+' fishing bank',at,at);
         bank.bankGuide=true;
+        (m.fishingBanks??=new Map()).set(r,at);
       });
     }
     for(const [id,b] of m.ruralLandmarks){

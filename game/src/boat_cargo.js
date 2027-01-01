@@ -124,7 +124,41 @@ const BoatCargo = (() => {
   function write(boat) {
     if(!boat.cargo)boat.cargo={revision:0,serial:0,entries:[]};
     boat.cargo.revision=atRevision(boat)+1;
+    if(boat.trip)boat.trip.revision=boat.cargo.revision;
     return boat.cargo;
+  }
+
+  // Retain physical lots and claims. Only the destination hold's local row
+  // keys change. Fish stay in their one stock record, keyed by catch ID.
+  function switchProblem(actor,world,from,to){
+    if(!from||!to||from===to||from.charterId||to.charterId||from!==boats.active(actor,world)||
+      to!==getHold(actor,world,to.id)||!boats.validTrip(from))return 'Finish this voyage before switching.';
+    if(casts().get?.(actor,world)||casts().pendingLanding?.(actor,world))return 'Finish fishing before switching.';
+    const source=view(actor,world,from.id), target=view(actor,world,to.id);
+    if(source.usedMg==null||target.freeMg==null||source.usedMg>target.freeMg)return 'The combined cargo is too heavy.';
+    if(source.entries.some(entry=>entry.ref.item?.packedFor||entry.ref.item?.pending))return 'Collect the waiting catch first.';
+    if([from,to].some(b=>b.cargo&&(!whole(b.cargo.serial)||!whole(b.cargo.revision)||
+      !Array.isArray(b.cargo.entries)||!whole(b.cargo.serial+source.entries.length)||!whole(b.cargo.revision+1))))return 'Check the holds first.';
+  }
+  // Combine only ordinary interchangeable supplies. Catches, individual
+  // equipment, settlement claims and charter lots retain separate identities.
+  function putEntry(hold,entry){
+    const plain=e=>!e.claim&&!e.charter&&!e.scrollId&&!e.ref?.scrollId&&
+      ['bandages','coinage','mats','food','farmGoods','rigs','scr'].includes(e.ref?.store);
+    const stack=plain(entry)&&hold.entries.find(e=>plain(e)&&e.ref.store===entry.ref.store&&
+      e.ref.key===entry.ref.key&&quantity(e.count)&&quantity(e.count+entry.count));
+    if(stack){stack.count+=entry.count;return stack.id;}
+    const id='cargo-'+(++hold.serial);
+    hold.entries.push({...entry,id});
+    return id;
+  }
+  function switchCargo(actor,world,from,to,revision,targetRevision){
+    if(switchProblem(actor,world,from,to)||atRevision(from)!==revision||atRevision(to)!==targetRevision)return false;
+    const source=write(from),target=write(to);
+    for(const entry of source.entries)putEntry(target,entry);
+    source.entries=[];
+    for(const item of Object.values(stock(actor,world)))if(item.boatId===from.id)item.boatId=to.id;
+    return true;
   }
 
   // Origin is a trusted descriptor supplied by the settlement or dock
@@ -154,8 +188,7 @@ const BoatCargo = (() => {
     let entryId=source.item?.catchId;
     if(source.item)source.item.boatId=boatId;
     else{
-      entryId='cargo-'+(++hold.serial);
-      hold.entries.push({id:entryId,ref:payload,count,...(source.claim?{claim:source.claim}:{}),...(charter?{charter}:{}),
+      entryId=putEntry(hold,{ref:payload,count,...(source.claim?{claim:source.claim}:{}),...(charter?{charter}:{}),
         ...(source.scrollId?{scrollId:source.scrollId}:{})});
     }
     source.take?.();
@@ -228,6 +261,34 @@ const BoatCargo = (() => {
       }:null;
   }
 
+  // Only the market sees these catches. Keep recipes, meals, orders and
+  // the Bag limited to carried stock. Revalidate custody inside farmCommit.
+  function marketCatches(actor,world){
+    const held=new Map(boats.boats(actor,world).filter(b=>b.stowed&&!b.charterId).map(b=>[b.id,b]));
+    if(!held.size)return [];
+    const result=[];
+    for(const item of Object.values(stock(actor,world))){
+      const boat=held.get(item.boatId);
+      if(!boat||item.pending||item.charter||item.packedFor||!token(item.catchId))continue;
+      result.push({...item,sourceHold:boats.label(boat),holdRevision:atRevision(boat)});
+    }
+    return result;
+  }
+  function sellCatch(actor,world,selection,revision,marketGross){
+    const {boatId,catchId,holdRevision}=selection;
+    const boat=getHold(actor,world,boatId),item=catchItem(actor,world,catchId);
+    if(!boat?.stowed||boat.charterId||!item||item.boatId!==boatId||item.catchId!==catchId||
+      item.pending||item.charter||item.packedFor||holdRevision!==atRevision(boat)||!whole(holdRevision+1))return null;
+    const records=typeof FishingRecords==='undefined'?require('./fishing_records'):FishingRecords;
+    delete item.boatId;
+    try{
+      const result=records.sell(actor,world,catchId,revision,marketGross);
+      if(result)write(boat);
+      return result;
+    }finally{
+      if(catchItem(actor,world,catchId)===item)item.boatId=boatId;
+    }
+  }
   function salvagePrice(entry) {
     if(entry?.ref?.store!=='fishingFinds' || !['pearl-oyster','old-coin'].includes(entry.ref.key) ||
         !quantity(entry.ref.quote) || entry.count!==1 || !entry.claim)return null;
@@ -310,7 +371,7 @@ const BoatCargo = (() => {
     return {...checked,revision:atRevision(getHold(actor,world,checked.boatId))};
   }
 
-  return Object.freeze({originKinds,lookup,view,pending,quoteLoad,admitExact,isHeldCatch,packSources,
-    planTransfer,applyTransfer,resolvePending,applyReleasePlan,salvagePrice});
+  return Object.freeze({originKinds,lookup,view,pending,quoteLoad,admitExact,isHeldCatch,packSources,switchProblem,switchCargo,
+    marketCatches,sellCatch,planTransfer,applyTransfer,resolvePending,applyReleasePlan,salvagePrice});
 })();
 if(typeof module!=='undefined')module.exports=BoatCargo;

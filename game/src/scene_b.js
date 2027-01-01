@@ -1767,6 +1767,13 @@
       ridges.push(art);
       if(added)m.rockAudit.ridges.push({art,added});
     }
+    // Gorge slopes already follow the fitted shoulders. Never thicken one
+    // into a recovery ledge, boat lane or the swept edge of a route.
+    for(const {base,x,y,w:width,h,r} of MountainTerrain.ridgeGroups(LivingChannels.gorgeStamps(m),w)){
+      const art={r,kind:'sc_ridge0',x:x-1,y,w:width+1,h:h+1,rockBase:y,joinedRidge:true};
+      rockFootings.set(art,Uint32Array.from(base).sort());
+      ridges.push(art);
+    }
     // Offshore trails already follow the surveyed rock footprint.
     for(const {art,cells} of m.livingIslands?.ridges||[]){
       rockFootings.set(art,cells);
@@ -3816,11 +3823,17 @@
     const probe = (x, y) => { const c = { sea: 0, water: 0, rock: 0, forest: 0, road: 0 }; for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) { if (!inb(x + dx, y + dy)) continue; const i = ix(x + dx, y + dy), tt = m.t[i]; if (tt === 4) c[m.b[i] === 0 ? 'sea' : 'water']++; else if (tt === 9) c.rock++; else if (tt === 2) c.road++; if (m.fo[i]) c.forest++; } return c; };
     const fit = { coast: c => c.sea * 3, water: c => c.water * 3 + c.sea, rock: c => c.rock * 3, forest: c => c.forest * 2 - c.road, road: c => Math.min(c.road, 6) * 3 - c.rock, open: c => 20 - c.forest * 2 - c.rock * 3 - c.water * 3 - c.sea * 3 - c.road };
     const WORD = { coast: ['Strand', 'Rocks', 'Shallows'], water: ['Mere', 'Pools', 'Fen'], rock: ['Crags', 'Heights', 'Scree'], forest: ['Wood', 'Thicket', 'Grove'], road: ['Reach', 'Mile', 'Crossing'], open: ['Downs', 'Field', 'Flats'] };
-    const surveyedHomeCells=new Set();
+    // Protect each surveyed stadium just as we protect houses. Relocate a
+    // conflicting cache locally without rerolling its id or later encounters.
+    const cacheExclusions=new Set();
+    if(m.livingWaters)for(let r=1;r<=8;r++){
+      const {x,y,w,h}=PilgrimageCompetitionGrounds.surveyed(r).parcel;
+      for(let v=y-1;v<=y+h;v++)for(let u=x-1;u<=x+w;u++)cacheExclusions.add(ix(u,v));
+    }
     for(const [id,[x,y]] of WorldAtlas.ruralDestinations){
       if(!id.startsWith('h'))continue;
       for(let yy=y-4;yy<=y+5;yy++)for(let xx=x-3;xx<=x+9;xx++)
-        surveyedHomeCells.add(ix(xx,yy));
+        cacheExclusions.add(ix(xx,yy));
     }
     const free = (x, y) => !Geography.inTown(x, y, 4) && inb(x, y) && x > 12 && y > 12 && x < WW - 13 && y < WH - 13 && m.t[ix(x, y)] < 2 && !Geography.inlandWater(x,y) && !m.keep[ix(x, y)] && !m.solid[ix(x, y)] && m.seen[ix(x, y)];
     for (let r = 1; r <= 8; r++) {
@@ -3848,8 +3861,8 @@
       for (let k = 0; k < 5; k++) {
         const suggested=find(co=>8-co.road*3+co.forest,60,132,26);
         if(!suggested)continue;
-        const c=surveyedHomeCells.has(ix(...suggested))?shorelineRing(m,suggested,
-          (x,y)=>free(x,y)&&m.reg[ix(x,y)]===r&&!surveyedHomeCells.has(ix(x,y))&&!m.occ.has(ix(x,y)),14):suggested;
+        const c=cacheExclusions.has(ix(...suggested))?shorelineRing(m,suggested,
+          (x,y)=>free(x,y)&&m.reg[ix(x,y)]===r&&!cacheExclusions.has(ix(x,y))&&!m.occ.has(ix(x,y)),14):suggested;
         if(!c)continue;
         EE('cache', c[0], c[1], r, { name: 'An old chest', sub: 'Open', cid: r + '-' + k, ok: host.cacheOpen(r + '-' + k) ? 'chestopen' : 'chest' }); }
     }
@@ -4001,9 +4014,23 @@
     let cov = null; m.ranges = [];
     if (AD && AD.ranges) { const RG = AD.ranges, hasR = k => !!RG[k]; cov = new Uint8Array(n);
       const widths = MountainTerrain.widths;
+      // A complete range needs an unbroken first row. Skip gaps in the
+      // seven width passes without changing the order of eligible starts.
+      const minWidth=Math.min(...widths),spans=[];
+      for(let y=3;y<WH-3;y++){
+        const row=spans[y]=[],line=y*WW;
+        for(let x=3;x<WW-3;){
+          if(m.t[line+x]!==9){x++;continue;}
+          const left=x++;
+          while(x<WW-3&&m.t[line+x]===9)x++;
+          if(x-left>=minWidth)row.push([left,x]);
+        }
+      }
       for (const [pass,w] of widths.entries()) for (let y = 3; y < WH - 3; y++) {
         if((y-3)%384===0)yield .4+.05*(pass+y/WH)/widths.length;
-        for (let x = 3; x + w < WW - 3; x++) { const i = ix(x, y); if (m.t[i] !== 9 || cov[i] || m.t[i + w - 1] !== 9 || cov[i + w - 1]) continue;
+        for(const [left,end] of spans[y])for(let x=left;x+w<=end&&x+w<WW-3;x++){
+          const i=ix(x,y);
+          if(cov[i]||cov[i+w-1])continue;
           const region = m.reg[ix(x + (w >> 1), y)], formation = formations[formationIds[i]];
           const set = MountainTerrain.artFor(region, w, formation).filter(hasR);
           if (!set.length) continue;
@@ -4169,6 +4196,22 @@
     }
     yield 0.72;
     fitRuralLandmarks(m);
+    {
+      const reserved=new Set(rockReserved),overlaps=savedPlotGuard();
+      // The final ledger is fitted later. Keep the surveyed town and
+      // ferry approaches including both corners of each diagonal.
+      for(const path of m.existingTravelPaths.values()){
+        for(let j=0;j<(path?.length||0);j++){
+          const [x,y]=path[j],[u,v]=path[j-1]||path[j];
+          reserved.add(ix(x,y));reserved.add(ix(u,y));reserved.add(ix(x,v));
+        }
+      }
+      for(const [x,y,r] of m.saddle?.path||[])for(let d=-r;d<=r;d++)reserved.add(ix(x,y+d));
+      LivingChannels.fitGorges(m,waterAtlas,i=>protectedRockCell(m,i,reserved)||
+        m.regionalGradeCells.has(i)||m.regionalLanes.has(i)||m.pavedWallSteps?.has(i)||
+        m.campDeck.has(i)||m.campSpawnCells.has(i)||m.fixedCampCells.has(i)||
+        m.landmarkCells?.has(i)||m.measuredStairs.has(i)||overlaps(i%WW,Math.floor(i/WW)));
+    }
     fitSurfaceEntrances(m,EE,lamp,visibleRocks);
     const fittedReachable=chartReachable(m);
     fitTownNpcApproaches(m,fittedReachable);
@@ -4203,6 +4246,7 @@
       return island?.bodyId==='cairn-lake'?island:Geography.freshwaterAt(x,y);
     };
     Hydrology.prepare(m,waterAtlas,freshProfile);
+    m.hydrology.swell=WaterPassages.seaChart(m);
     BoatRoutes.prepare(m,m.roadScratch.queue);
     fitBlackwakePassages(m);
     registerCampLandings(m);
@@ -4211,6 +4255,7 @@
     m.inlandBanks=shore.inlandBanks;
     LivingChannels.fitBed(m);
     LivingIslands.fitBed(m);
+    WaterPassages.fitPools(m,Hydrology);
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
     // Initial gathering sites must respect the same reserved banks as respawns.
@@ -4271,13 +4316,18 @@
     if(world)return true;
     const builder=generateWorld();
     try{
-      let step=builder.next();
+      // Group tiny progress steps within a short slice. A fast empty
+      // survey row shouldn't incur a full browser timer delay on its own.
+      let resume=performance.now(),step=builder.next();
       for(;!step.done;step=builder.next()){
+        if(performance.now()-resume<8)continue;
         progress(step.value);
         if(globalThis.scheduler?.yield)await scheduler.yield();
         else await new Promise(resolve=>setTimeout(resolve,0));
         if(!stillCurrent())return false;
+        resume=performance.now();
       }
+      if(!stillCurrent())return false;
       world=step.value;
       return true;
     }finally{
@@ -6666,8 +6716,14 @@
     const fishingTargets=localFishingTargets(now).filter(target=>!cast?.patch||String(cast.patch.cell)!==String(target.patchCell)), fishingFocused=fishingInput(fishingTargets);
     const rangeOrigin=map===world&&host.fishingEnabled?.()&&!GHOST&&sceneFishingOrigin();
     drawFieldPlots(g);
+    let bankTip='';
     if(rangeOrigin){
       const distant=distantFishingTargets(now,[x0,y0,x1,y1],rangeOrigin);
+      if(!fishingTargets.length&&!P.boatId&&!P.moving){
+        const at=world.fishingBanks?.get(curReg);
+        if(at&&Math.abs(at[0]-P.x)+Math.abs(at[1]-P.y)<=2)
+          bankTip=distant.length?'Follow the bank toward green water.':'No bites here yet. Try the next bend.';
+      }
       fishingRangeLayer(g,ox0,oy0,now);
       fishingPatchLayers(g,[...fishingTargets,...distant.filter(target=>!cast?.patch||
         String(cast.patch.cell)!==String(target.patchCell))],fishingFocused,ox0,oy0);
@@ -6675,7 +6731,7 @@
     const fishingMeal=rangeOrigin&&host.fishingMeal?.();
     const distantFishing=fishingMealTargets(fishingMeal,now);
     if(fishingMeal?.id==='find-freshwater'&&distantFishing.length)fishingPatchLayers(g,distantFishing,false,ox0,oy0);
-    const habitatNote=fishingHabitatText(fishingMeal,fishingChoice,distantFishing);
+    const habitatNote=fishingHabitatText(fishingMeal,fishingChoice,distantFishing)||bankTip;
     if(habitatNote!==fishingHabitatNote.textContent)fishingHabitatNote.textContent=habitatNote;
     const hideHabitat=!habitatNote||!!cast;
     if(fishingHabitatNote.hidden!==hideHabitat)fishingHabitatNote.hidden=hideHabitat;
@@ -8487,11 +8543,17 @@
     const resume=restorePilot&&host.activeBoat?.();
     if(resume&&BoatRoutes.boatPosition(world,resume))go(world,resume.x,resume.y,resume);
     else{
-      if(resume){host.boatOccupy(null);boatsMoved=true;}
+      if(resume){
+        if(resume.trip&&!resume.charterId){
+          pos=recoveryBank(resume);
+          PersonalBoats.stow(resume);
+        }
+        host.boatOccupy(null);boatsMoved=true;
+      }
       const savedIsland=restorePilot&&pos&&Geography.lakeIslandAt(...pos);
       // A v10 character saved on the old mainland can now overlap an island.
       // A real visitor has an inland skiff tied to the same island.
-      const islandVisit=savedIsland&&fleet.some(boat=>boat.bodyId==='central-lake'&&
+      const islandVisit=savedIsland&&allHulls().some(boat=>boat.bodyId==='central-lake'&&
         BoatRoutes.landings(world,boat.x,boat.y).some(at=>Geography.lakeIslandAt(...at)===savedIsland));
       const footing = restorePilot && host.savedWaterFooting?.();
       if(restorePilot&&Array.isArray(pos)&&!host.blackwakeKnown?.()&&(resume||footing)){
@@ -9668,8 +9730,10 @@
       if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];
       return null;
     },
+    waterSurvey:()=>world?.hydrology&&({lines:world.hydrology.lines,sea:(x,y)=>Hydrology.exposure(world,x,y)}),
     piloting, advanceBoatFromDock, riverPracticeStarts, ownedBoatSites, fishableWater:sceneFishableWater, projectWater:(x,y)=>projectGround(x,y,0), fishingPatchAt, fishingAttemptAt, fishingInspectableAt, fishingEncounterAt, fishingAugerTarget, fishingPracticeSite, fishingPracticeNear, practiceFishableWater,
     fishingTargets:settling=>localFishingTargets(performance.now(),settling),
+    fleetOffer,fleetHint,takeFleetHelm,syncFleetHelm,
     boatDock, boatHoldAccess, boatBerths:(r,hull)=>{const dock=boatDock(r);return dock?BoatRoutes.availableBerths(world,dock,mooringFleet(),hull):[];},
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, interactionDistance, taskDestination, taskHeading, validateFieldClaim,
     inBlackwake:()=>!!blackwakeAt(), blackwakeMarks, blackwakePassages, blackwakePassageArrival,

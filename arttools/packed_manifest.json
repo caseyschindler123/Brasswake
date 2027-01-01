@@ -8511,6 +8511,15 @@
     ]
   },
   {
+    "path": "art/g/boat-wake.webp",
+    "size": 21600,
+    "sha256": "aa7cf88757463282d8b06d579ac074d62438b77a42da0390380dd37409cb4bb1",
+    "dimensions": [
+      224,
+      231
+    ]
+  },
+  {
     "path": "art/g/cave.webp",
     "size": 74526,
     "sha256": "e6a3249caab2b27936c8f47015d49a29958de7f2f7236572d4324489a50a0fb1",
@@ -23679,6 +23688,24 @@
     "dimensions": [
       300,
       216
+    ]
+  },
+  {
+    "path": "art/ui/boat-anchor.webp",
+    "size": 21862,
+    "sha256": "e65356109b621a5cccbdd945c758583c8104c59c7f92e89c96e215c81fbb7e3c",
+    "dimensions": [
+      252,
+      181
+    ]
+  },
+  {
+    "path": "art/ui/boat-hold.webp",
+    "size": 20038,
+    "sha256": "75fbd350d9a272891c380102cea8a0ce85dcdf1de9b63ebe2dc1a5693074f3ca",
+    "dimensions": [
+      270,
+      181
     ]
   },
   {

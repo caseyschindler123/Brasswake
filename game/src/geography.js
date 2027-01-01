@@ -239,7 +239,7 @@ const Geography = ((original,geography) => {
     name:'Highwatch River',kind:'river',region:7,habitat:'river-run',points:tuples(points),
   }));
   const westTarnOutlet={bodyId:'highwatch-river',reachId:'highwatch-west-tarn-outlet',name:'Highwatch River',
-    kind:'stream',region:7,habitat:'river-run',points:tuples([[1340,299],[1343,319],[1351,330],[1355,344]])};
+    kind:'stream',region:7,habitat:'river-run',points:tuples(atlas.watershed.west||[[1340,299],[1343,319],[1351,330],[1355,344]])};
   const streamReaches=atlas.watershed.streams.map((points,i)=>({
     bodyId:'stream-'+String(i+1).padStart(2,'0'),name:'Stream',kind:'stream',habitat:'river-run',
     points:tuples(i<7?points.slice().reverse():points),
@@ -320,9 +320,20 @@ const Geography = ((original,geography) => {
     const bounds = points => points.reduce(([x0,y0,x1,y1],[x,y]) => [Math.min(x0,x),Math.min(y0,y),Math.max(x1,x),Math.max(y1,y)], [width,height,0,0]);
     function draw(parts, layer, offset=0) {
       for (const [id,{points}] of parts.entries()) {
-        const [x0,y0,x1,y1]=bounds(points);
-        for (let y=y0; y<y1; y++) for (let x=x0; x<x1; x++)
-          if (insideShape(x+.5,y+.5,points)) layer[y*width+x]=id+offset+1;
+        // Same half-open cell centres as insideShape. Evaluate the edges
+        // once per row so the extra lake bends don't multiply tile work.
+        const [,top,,bottom]=bounds(points),crossings=[];
+        for(let y=top;y<bottom;y++){
+          const mid=y+.5;
+          crossings.length=0;
+          for(let i=0,j=points.length-1;i<points.length;j=i++){
+            const [a,b]=points[i],[c,d]=points[j];
+            if((b>mid)!==(d>mid))crossings.push(Math.ceil((c-a)*(mid-b)/(d-b)+a-.5));
+          }
+          crossings.sort((a,b)=>a-b);
+          for(let i=0;i<crossings.length;i+=2)
+            layer.fill(id+offset+1,y*width+crossings[i],y*width+crossings[i+1]);
+        }
       }
     }
     draw([freshwaterBodies[0]],body);
@@ -393,7 +404,7 @@ const Geography = ((original,geography) => {
       return Math.round(5+6*Math.min(1,progress*8)+8*Math.max(0,(progress-.82)/.18));
     },codeOf(trunk),rural,true);
     for(const reach of [...northReaches.slice(1),westTarnOutlet]){
-      const width=reach.kind==='river'?5:reach.points.length>15?3:1;
+      const width=reach.kind==='river'?5:1;
       channel(reach.points,width,codeOf(reach),rural,true);
     }
     for(const [index,reach] of streamReaches.entries()){

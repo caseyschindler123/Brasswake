@@ -178,7 +178,7 @@ The [effects budget](../effect-budget.cjs) checks the packaged audio inventory i
 
 **player**  [movement.js](../src/player/movement.js) · [water_locomotion.js](../src/player/water_locomotion.js)
 
-**world**  [market_drawbridge.js](../src/world/market_drawbridge.js) · [habitat_atlas.js](../src/world/habitat_atlas.js) · [mountain_terrain.js](../src/world/mountain_terrain.js) · [navigation.js](../src/world/navigation.js) · [water_depth.js](../src/world/water_depth.js) · [world_route_atlas.js](../src/world/world_route_atlas.js) · [world_routes.js](../src/world/world_routes.js)
+**world**  [market_drawbridge.js](../src/world/market_drawbridge.js) · [habitat_atlas.js](../src/world/habitat_atlas.js) · [mountain_terrain.js](../src/world/mountain_terrain.js) · [navigation.js](../src/world/navigation.js) · [water_depth.js](../src/world/water_depth.js) · [water_passages.js](../src/world/water_passages.js) · [world_route_atlas.js](../src/world/world_route_atlas.js) · [world_routes.js](../src/world/world_routes.js)
 
 ## Almanac and weather
 
