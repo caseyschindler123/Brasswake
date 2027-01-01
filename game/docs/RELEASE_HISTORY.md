@@ -4,6 +4,18 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Living Waters for existing worlds and walkable landmarks
+
+On 2027-01-01 UTC [PR #162](https://github.com/caseyschindler123/Brasswake/pull/162) shipped `110125742e7a01bb755486509bb48501b1e6c0b3`. Existing [households](systems/saves.md) adopt Living Waters on entry. The upgrade keeps their characters, possessions and discoveries together and checks positions against the revised channels, banks and island landings. If placement or saving fails, the prior household stays intact.
+
+Enter a [ruined tower](TOWN_DESIGN.md) to search the cellar, climb a watchtower to survey the region or rest inside a shrine. The 24 sites retain discovery and reward history. Weathered posts are gone. Previously collected pages remain readable. Mountain edges and dungeon walls block movement more consistently, and terrain blends across mainland borders.
+
+[Map layers](world/movement.md#habitat-layers) show known animals, birds, fish and forage. Pin a species from a field guide to keep its areas on the map and see nearby ones on the minimap. Birdwatching remembers calls and places. Wild encounters distinguish hunting from taming. The Bag gauge shows carried weight. [Combat](systems/combat.md) keeps basic attacks repeating after a missed query, offers one repair, recognizes close answers and shows kill XP for four seconds. [Cash games](systems/card-room.md) fill more seats, size bets after calling and offer refills to 100 big blinds between hands.
+
+All 986 local checks, 229 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53140878736) and 27 [hosted journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53144817679) passed. Tested archive SHA-256 was `4c132bd69148cac4c271ff0d07d215544340af62f211aac83c0b7857df850b12`. Package SHA-256 was `78275f09ca4a2f6594a279f82142ba4dcf2b4a7f945a7b1ca9fe07b6372145ad`. Public HTML SHA-256 was `239079ff56ded2dacf60830467fb53ef44f7f90feb8ef9516e1ec06b9e44ecb8`.
+
+Earlier reviews exposed a stale town census and a lost Listen tap in WebKit. The survey checks rural sites separately and keeps the original town counts. Linux WebKit verified one activation and the saved Curlew recording. Windows WebKit lacked Web Audio. The paired phone walk averaged 51.6 FPS against 52.3 before the change, with no frames over 100 ms. Testing used synthetic saves and emulated phones. Physical devices, speaker output and individual player saves were outside these checks.
+
 ## First day, SQL lessons and character sound
 
 On 2027-01-01 UTC [PR #160](https://github.com/caseyschindler123/Brasswake/pull/160) shipped `35e9aed166b89e715e0fb242b1027711cbd5f3bd`. Begin and Play start [sound](systems/audio.md) before revealing the world. A female main character meets the male Tamsin. Both appearances share one script. The [first day](story/arrival.md) takes the player from a complete query on deck to changing a column with Odalys, using Assist and starting The Pilgrimage. The walking tour uses the Armorer’s real counter and the bridge ramp. Tamsin offers the waterfront walk at the monastery. Reid teaches [six activities](systems/professions.md) from the square, including crafting. One completes the guided introduction.
