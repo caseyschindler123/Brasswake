@@ -163,7 +163,7 @@ The [regional catalog](systems/economy.md#buying-and-selling) keeps basic gear a
 
 **In combat**, tap Attack to repeat and tap the highlighted button again to stop. [Next SQL](systems/combat.md#choosing-an-action) counts offensive actions remaining against this Circle. At zero the next action opens a question. An independent answer deals normal damage. Assist lowers damage and eligible XP. The five refill sizes are 5, 10, 15, 60 and 120.
 
-## 11. Dojos
+## 11. Monasteries
 
 [Lessons, readiness, tournaments and eligibility](story/dojos.md)
 
@@ -240,6 +240,8 @@ Use the painted shortcuts to check recovery or change the loadout. Tap the time 
 A creature variant keeps its base XP at every character level. After a hunt, compare [specialist offers](systems/economy.md) or buy [display kits](systems/housing.md#weapon-racks-and-armor-stands) for the home. A fitted item leaves your Bag until you take it down.
 
 ## Decision log
+
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 
 - 2027-01-01. Bring revised inland waters, island landings and fishing grounds to existing worlds during ordinary play.
 

@@ -2,7 +2,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#characters-and-progression) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
-Choose a world before creating or loading a character. A supporting character can contribute to household discoveries without inheriting the main character’s story. See [saves](saves.md) for deletion and restore, [dojos](../story/dojos.md) for training.
+Choose a world before creating or loading a character. A supporting character can contribute to household discoveries without inheriting the main character’s story. See [saves](saves.md) for deletion and restore, [monasteries](../story/dojos.md) for training.
 
 **Code**  [character_worlds.js](../../src/character_worlds.js) · [character_levels.js](../../src/character_levels.js) · [advancement_rewards.js](../../src/advancement_rewards.js) · [advancement_orders.js](../../src/advancement_orders.js) · [character_profiles.js](../../src/character_profiles.js)
 
@@ -33,7 +33,7 @@ See [character appearance](../systems/characters.md#character-appearance) for th
 
 New Character starts with a name field and one text option for each class. Next opens the appearance controls and live preview. New main and supporting characters use the standard build. Back keeps the current choices, and Begin creates the character in the chosen slot. The main character gives Tamsin their chosen name in dialogue. Older ship checkpoints with a pending name still show the name field.
 
-- **Paths:** Each path starts with invested skills, a weapon where applicable, a basic attack or Spark, and crafting or covert notes as listed. Dojo teaching unlocks combat Techniques. The character starts with no special Technique equipped.
+- **Paths:** Each path starts with invested skills, a weapon where applicable, a basic attack or Spark, and crafting or covert notes as listed. Monastery teaching unlocks combat Techniques. The character starts with no special Technique equipped.
 
 | Path | Starting skills | Weapon | Legacy notes / basic access |
 |---|---|---|---|
@@ -91,6 +91,8 @@ The describes disposable practice documents. The package uses the ordinary save 
 The [level schedule](../../src/character_levels.js) owns cumulative XP, point budgets and skill and stat ceilings.
 
 ## Decision log
+
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 
 - 2026-12-31. Show STR, DEX and INT with the same stage, undo, review and confirm behavior as Skills. Leave controls disabled at the cap or without points.
 

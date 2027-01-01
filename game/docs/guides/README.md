@@ -18,7 +18,7 @@
 | [Dialogue and scripted scenes](dialogue.md) | Tamsin’s walk offer at the Tallyport landing | Voice, knowledge, consent, saved reactions and independent reading |
 | [NPCs](npcs.md) | Nell Vesper in the Crystal Archive | Appearance, contact, hours, dialogue and service |
 | [Creatures](creatures.md) | Plains Bison | Habitat, group behavior, combat, loot and motion |
-| [Buildings](buildings.md) | Harbour Training Hall | Footprint, usable doors, levels, stairs and collision |
+| [Buildings](buildings.md) | Harbour Monastery | Footprint, usable doors, levels, stairs and collision |
 | [Quests](quests.md) | Secure the landing stage | Actors, choices, saved progress and one-time payment |
 | [Assets and animation](assets.md) | Bellwarden Longsword | Registered source, pose, fit, approval and packing |
 
@@ -35,6 +35,8 @@ Run the [required checks](../05_CODING_WORKFLOW.md#scope-based-criteria). Compar
 The [release review](../05_CODING_WORKFLOW.md#documentation-before-publication) records choices for production changes. Keep rules in the linked system guides. Update the worked example, check and [catalog validator](../../qa/guides.cjs) together when a template changes.
 
 ## Decision log
+
+- 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 
 - 2027-01-01. Use the Tallyport landing choice to illustrate a saved answer and a resumable reaction.
 

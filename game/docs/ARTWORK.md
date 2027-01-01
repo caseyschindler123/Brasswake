@@ -47,6 +47,12 @@ Before retiring a file, check every original name, its content hashes, guide lin
 
 Keep the independent source library, the private study checkout and approved source locations in place. A migrated study is historical evidence. Only the register can establish which revision Casey approved. Local verification and recovery records for the transfer live under `brasswake-projects/library-1226` in the common Git directory.
 
+## Open kits and tackle
+
+The Bag and bank share five transparent 701 × 561 interiors in `game/art/ui/open-{fishing,field,taming,alchemy,crafting}.webp`. The lid shelf carries real equipment controls. The collection scrolls below it. Keep the gauge outside the illustration. Source masters are the original transparent 1402 × 1122 Tackle Box and a 2 × 2 sheet in field, taming, alchemy, crafting order. SHA-256 prefixes are `91f737f6cd82c719` and `42b993e43e1b9cff`.
+
+A separate six-column transparent sheet (`7ad987af477fb7b3`) supplies the 45 authored rig PNGs in `game/art/fishing/gear/`, the Channel Herring cutout, and `ui/crook.webp` and `ui/pack.webp`. The first thirteen families each have three grades. The last six rigs are plain, heavy, heavy advanced, survey, flooded jerkbait and island jig. The final row ends with the fish, crook and backpack. Crop only the source cells and preserve alpha. Inspect the equipment shelf, dark loose slots and light vendor inspection at phone scale. The crook icon leaves the character grip and held-object master intact. Shipped hashes are in the packed manifest.
+
 ## Town trade paintings
 
 The [packing recipe](../../arttools/town_trade.cjs) reads seven private original PNGs identified by the [source hashes and prompts](../../arttools/town_trade_inputs.json). Use sharp 0.34.5 with their directory as the argument. Only three WebPs ship. The [Tamsin record](character-assets/person.md#tamsin) covers the named portrait and the corresponding five full-length views. In `game/art/venues/town-trade.webp` each of six columns uses a 192 px square with a bottom anchor. Index from zero across rows. Slots 0–15 hold inventory, 16–31 workstations and 32–47 desks for the matching trade. Slots 48–56 hold the complete forge kit. Slots 57–59 are the stone furnishings. Only the three stone pieces still serve as furniture from this sheet. The earlier shop displays remain archived in slots 0–56. Keep the public doorway, staff and customer clear in both projections.
@@ -114,6 +120,8 @@ For the companion inland sheet, crop the 1536 × 1024 transparent painting from 
 The [bank counter](systems/inventory.md#bank) uses [a painted strongbox](../art/ui/bank-box.webp) with walnut edges, brass fittings and an empty teal interior. Keep the original 1363 × 1154 transparent PNG outside the package. Its SHA-256 is `b5303c7a9e8a41e50ed0f55bd4fcb03c0d5db6b7ab1a42bbe610c8e1cad7ea89`. Resize to width 760 with sharp 0.35.5 and encode as WebP, quality 88, effort 5. The packed 760 × 643 image is 108,216 bytes. Keep the [manifest](../../arttools/packed_manifest.json) entry aligned with the encoded file.
 
 ## Decision log
+
+- 2027-01-01. Reuse the same empty kit paintings in ordinary and counter views. Preserve distinct tackle, fish and carried-tool silhouettes and keep all quantities and controls live.
 
 - 2027-01-01. The bank has a dedicated painted box. Preserve the leather backpack on the other side.
 
