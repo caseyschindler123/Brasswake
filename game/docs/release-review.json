@@ -1,333 +1,114 @@
 {
-  "live": "35e9aed166b89e715e0fb242b1027711cbd5f3bd",
-  "inputs": "4567e83c851385baca8292f97b64f557dbe790240dffba35ca5568bfbc6a037c",
+  "live": "110125742e7a01bb755486509bb48501b1e6c0b3",
+  "inputs": "dc2894dec3294ca197c1760f4106eca07654fa6dd782d0b2b2432b1389b310e4",
   "templates": [
-    {
-      "guide": "quests",
-      "example": "game/src/quests.js",
-      "reason": "Keep regional errands, saved discoveries and old page numbers tied to their original location IDs."
-    },
-    {
-      "guide": "dialogue",
-      "example": "game/src/town_dialogue.js",
-      "reason": "Use the existing contact prompt and single paid response. The Minstrel gives a practical observation and returns to the existing exit."
-    },
-    {
-      "guide": "buildings",
-      "example": "game/src/scene_venues.js",
-      "reason": "Training Hall doorways, stairs, cutaway and floor state already support entering a measured building on either screen size."
-    },
-    {
-      "guide": "creatures",
-      "example": "game/src/dungeons.js",
-      "reason": "Use the wildlife opponent and ordinary weapon approach for an available wild sighting so an offer and a kill cannot both pay."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/game.js",
-      "reason": "The cash table already has a seat profile, minimum wager, settlement and explicit wager submission. Keep the new purchase in that profile."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/menu_sql_workbench.js",
-      "reason": "Preserve the existing Last Action comparison, Assist display, prompt, draft and recovery states."
-    },
     {
       "guide": "menus",
       "example": "game/src/interface/menu_bag.js",
-      "reason": "Use the Bag destination and its existing measured carry state for the load bar and penalty. The Bag capacity panel already replays a missing touch click for a connected control on the active page. Apply the same checks to Listen in Birdwatching."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_shell.js",
-      "reason": "Reuse the personal chart and guide reader with their existing return route, filters, zoom and waypoint controls."
-    },
-    {
-      "guide": "quests",
-      "example": "game/src/world_transaction.js",
-      "reason": "Use the checked household draft to fit the new terrain and restore each occupied or unused slot together."
+      "reason": "Reuse the Bag entry and inventory page family for choosing owned hulls. Preserve the merchant purchase and hold actions."
     }
   ],
   "dialogue": {
-    "revision": "d5a3c496df8c2db8ce65daf403f08ef632162272b998a9bf257c88b67adeb4ec",
-    "writers": [
-      "field",
-      "landmarks"
-    ],
-    "reviewer": "reader",
-    "verdict": "approved",
-    "authority": "routine",
-    "coverage": "In desktop Chromium, Silas the Minstrel offered A song.",
-    "reading": "A fresh reader flagged unreachable saved pages and two obsolete tips. After repair the reader confirmed both journal routes, the six practical Minstrel lines, vault conditions, retained memories and departure without a second charge.",
-    "play": "With a synthetic Pilgrimage slot, verified blank and sparse Unusual Findings, opened page two, then bought A song from Silas. Three gold bought twelve health and the revised vault tip. Checked both victory wording and Carry on with synthetic result data."
+    "revision": "794ed6696cb3730a4277aca497d4fcfe0ec84f238505ca6aa4cd9e60bdf17426",
+    "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
   },
   "changes": [
     {
       "paths": [
-        "game/src/character_worlds.js",
-        "game/src/game.js",
-        "game/src/progression_reset.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "A newly created household records `watersRevision` 1.",
-      "after": "Generate Living Waters for every household.",
-      "why": "World-slot-resume, migration failure and restore checks cover the full household and dry landing. Checked gameplay and both geography guides."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "New households start with revised",
-      "after": "New and returning characters share the revised",
-      "why": "Reconciled the player overview with saves, habitat, fishing and the actual existing surface load."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "world/living-channels.md",
-      "before": "Existing saves keep their original terrain.",
-      "after": "Every surface generation starts with `Geography.selectWaters(true)`.",
-      "why": "Compared the inherited and fresh streams with the saved positions and routes in world-slot-resume."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "world/living-islands.md",
-      "before": "Only the new-world generator calls `LivingIslands.prepare`.",
-      "after": "Call `LivingIslands.prepare` for every generated world",
-      "why": "Checked 24 return points in field-surface and removed the old map exception from both geography guides."
-    },
-    {
-      "paths": [
-        "game/src/player/movement.js",
-        "game/src/scene_b.js",
-        "game/src/scene_combat.js",
-        "game/src/scene_seasonal_surface.js",
-        "game/src/scene_water_locomotion.js",
-        "game/src/world/seasonal_surface.js"
-      ],
-      "guide": "MOUNTAINS_AND_CAVES.md",
-      "before": "",
-      "after": "Sweep the traveler’s footprint over the full step.",
-      "why": "The Split Shingle shore crossing and combat approach must respect corner sweeps. Checked the mountain and movement guidance."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/world/dungeon_surface_entrances.js"
-      ],
-      "guide": "DUNGEON_DESIGN.md",
-      "before": "",
-      "after": "The barred right bay at the Sealed Stacks blocks walking",
-      "why": "Checked all eight measured doors and traced the two refitted sites in field-surface and dungeon-movement."
-    },
-    {
-      "paths": [
-        "game/src/rendering/landscape.js",
-        "game/src/rendering/northern_biomes.js",
-        "game/src/scene_b.js",
-        "game/src/world/habitat_atlas.js"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "before": "",
-      "after": "Use stable mainland transition patches for ground, tree families and map palettes.",
-      "why": "Check the original landscape fingerprint, both sides of a mainland line and paired field timing. Keep the habitat and movement rules independent."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/cartography_screen.js",
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_venues.js",
-        "game/src/scene_world.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "Enter the ruined tower through the broken shell.",
-      "why": "The rural-landmarks journey enters the original anchors and checks the one-time chest. Reviewed the floor and recovery guidance."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_venues.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "Follow the watchtower stairs to a walkable open deck.",
-      "why": "The deck checks wider sight and a repeatable survey. The map and guides still require personal species evidence."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/scene_b.js",
-        "game/src/scene_venues.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "Rest on the bench by the altar.",
-      "why": "The rural-landmarks route covers the shrine seat, daily healing, pursuit denial, errand and failed save. Checked the eight door approaches."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_session_views.js",
-        "game/src/quests.js",
-        "game/src/scene_b.js",
-        "game/src/scene_world.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "The eight weathered journal posts are retired.",
-      "why": "Checked story coverage, the revised Minstrel pool, both journal branches, champion summary and historical pages. Removed the misleading roadside lead."
-    },
-    {
-      "paths": [
-        "game/src/field_journal.js",
-        "game/src/game.js",
-        "game/src/interface/cartography_screen.js",
-        "game/src/interface/field_guide_view.js",
-        "game/src/scene_b.js",
-        "game/src/style.css"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "Pin to map keeps its areas visible across visits.",
-      "why": "Habitat-map checks a guide preview, route, reload and independent pin. Compared the field guides and walking minimap rules."
-    },
-    {
-      "paths": [
-        "game/src/field_journal.js",
-        "game/src/game.js",
-        "game/src/interface/field_guide_view.js"
-      ],
-      "guide": "systems/professions.md",
-      "before": "Use View Map on the species page for the gold habitat layer",
-      "after": "Only observations create personal markers.",
-      "why": "Species pages preserve evidence, including older counts without coordinates. Check the book return and guide route in habitat-map."
-    },
-    {
-      "paths": [
-        "game/src/audio/audio.js",
-        "game/src/audio/field_sound.js",
-        "game/src/field_journal.js",
-        "game/src/game.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/audio.md",
-      "before": "",
-      "after": "Keep at most one recent perch per eligible resident profile",
-      "why": "Field-sound and coast-sound check voice spacing, real playback and wildlife habitat. The Birdwatching reader excludes previews and interruption."
-    },
-    {
-      "paths": [
-        "game/src/poker_room.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "Two or three people usually play at 7 a.m.",
-      "after": "The 7 a.m. draw targets three to five opponents.",
-      "why": "Rechecked the room overview and seating tests for the time of day and relief players, with existing visitors and breaks."
-    },
-    {
-      "paths": [
-        "game/src/poker_room.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "Each cash game has two to five opponents",
-      "after": "Each cash game normally seats three to five opponents",
-      "why": "Scheduling and shortage tests keep the gallery separate and respect returning visitors. Checked the settlement description too."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_activity_games.js",
-        "game/src/poker_session.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "",
-      "after": "Pot, 1.25× and 1.5× are available throughout.",
-      "why": "The poker table journey previews a size before submission. Verified blind and limper cases and legal action boundaries with the existing settlement model."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_activity_games.js",
-        "game/src/poker_chips.js",
-        "game/src/poker_session.js"
-      ],
-      "guide": "systems/card-room.md",
-      "before": "",
-      "after": "Tap your own stack in a cash game.",
-      "why": "Purse rollback, duplicate purchase and an actual queued top-up after a fold protect settlement. Checked the Open and interrupted cash rules."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
+        "game/src/boat_cargo.js",
+        "game/src/personal_boats.js",
+        "game/src/interface/menu_character.js",
+        "game/src/menu_activity_boats.js",
+        "game/src/style.css",
         "game/src/game.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "committing a full reveal or a failed final answer",
-      "after": "The second miss or full reveal retires that question.",
-      "why": "Boost and combat-miss protect repeated attacks, held drafts and bounded retries. Checked the independent mastery rules."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/query_feedback.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/combat.md",
-      "before": "Lower overlap, wrong shape and failed execution give 0%.",
-      "after": "Combat separately recognizes narrow mistakes",
-      "why": "The SQL examples distinguish a changed connective from a missing direction and tie. Verified first-attempt mastery and Assist still use their own rules."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "Kill XP floats above the hero for four seconds",
-      "why": "Field HUD checks merging and expiry without changing the XP earned. Compared combat and character progression."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/dungeons.js",
-        "game/src/farm_field.js",
-        "game/src/game.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "world/wilderness.md",
-      "before": "",
-      "after": "Select a free wild sighting and use Attack to hunt or Tame to make an offer.",
-      "why": "Exercised a startled pelican in the field and reviewed reserved, protected, stale and retired lives against the taming and combat rules."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_inventory.css"
-      ],
-      "guide": "systems/inventory.md",
-      "before": "",
-      "after": "The slim gauge under Bag fills to 80 lb.",
-      "why": "Field HUD checks the normal limit and both overload warnings. The inventory and movement guides still use the same load."
-    },
-    {
-      "paths": [
-        "game/src/interface/menu_input.js"
       ],
       "guide": "systems/menus.md",
       "before": "",
-      "after": "A single tap on Listen plays the recorded call once.",
-      "why": "Reproduced a lost Listen activation in Linux WebKit and verified one successful tap, the new audio sample and the map route after the repair."
+      "after": "Bag and Boats sit together when the player has no staged changes.",
+      "why": "Keep Character and Bag together. Check real launch, hull switching, ownership, hold limits and return actions on both viewport sizes."
+    },
+    {
+      "paths": [
+        "game/src/character_worlds.js",
+        "game/src/progression_reset.js",
+        "game/src/world/seasonal_surface.js",
+        "game/src/scene_seasonal_surface.js",
+        "game/src/scene_water_locomotion.js"
+      ],
+      "guide": "systems/saves.md",
+      "before": "Before saving revision 1, fit the homes",
+      "after": "Before saving revision 2, fit the homes",
+      "why": "Recheck all five character positions against the fitted map before stamping. Restore exports and displace unsafe positions without disturbing paid casts or identities."
+    },
+    {
+      "paths": [
+        "game/src/fishing_cast.js",
+        "game/src/fishing_catalog.js",
+        "game/src/boat_routes.js",
+        "game/src/scene_personal_boats.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/fishing.md",
+      "before": "",
+      "after": "applies one relative weight of 1.5 to the eligible favored species.",
+      "why": "Check a real fishing patch from the skiff, reject a shore cast into a restricted pool, preserve bait and season rules, and inspect nearby town approaches."
+    },
+    {
+      "paths": [
+        "game/src/geography.js",
+        "game/src/world/living_channels.js",
+        "game/src/hydrology.js"
+      ],
+      "guide": "world/living-channels.md",
+      "before": "Hand-authored controls run downstream.",
+      "after": "The second survey moves 42 stream courses",
+      "why": "Rebuild banks around the revised bends and preserve approach routes, river mouths, fords and terminals."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/world/living_channels.js"
+      ],
+      "guide": "MOUNTAINS_AND_CAVES.md",
+      "before": "",
+      "after": "The physical footprint in `m.gorgeCliffs` also supplies the relief stamps.",
+      "why": "Use the same mountain cells for cliff collision, relief and the chart. Check the Highwatch walls against roads and launches."
+    },
+    {
+      "paths": [
+        "game/src/world/world_route_atlas.js"
+      ],
+      "guide": "WORLD_ROUTES.md",
+      "before": "",
+      "after": "route 19 reaches the restored h6-1 household",
+      "why": "Verify the household connection and every route after rerouting the channel."
+    },
+    {
+      "paths": [
+        "game/src/rendering/river_surface.js",
+        "game/src/world/water_passages.js"
+      ],
+      "guide": "artwork/field.md",
+      "before": "",
+      "after": "In exposed seas, mix in more of the same authored riffle and foam sheet",
+      "why": "Signal exposed seas with the current artwork and cache. Check field motion alongside the revised water chart."
+    },
+    {
+      "paths": [
+        "game/src/bundle.json",
+        "game/src/hydrology.js",
+        "game/src/boat_routes.js",
+        "game/src/scene_personal_boats.js",
+        "game/src/scene_cartography.js",
+        "game/src/interface/cartography_screen.js",
+        "game/src/world/water_passages.js",
+        "game/src/game.js",
+        "game/src/style.css"
+      ],
+      "guide": "world/movement.md",
+      "before": "The riverboat drifts downstream when you pause in a river.",
+      "after": "The current moves an unanchored hull.",
+      "why": "Follow both approaches to each gorge and compare the explored chart with still water, rapids and offshore exposure. Verify that capsizing preserves cargo and returns the player to the launch."
     }
   ]
 }
