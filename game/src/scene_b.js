@@ -4014,9 +4014,23 @@
     let cov = null; m.ranges = [];
     if (AD && AD.ranges) { const RG = AD.ranges, hasR = k => !!RG[k]; cov = new Uint8Array(n);
       const widths = MountainTerrain.widths;
+      // A complete range needs an unbroken first row. Skip gaps in the
+      // seven width passes without changing the order of eligible starts.
+      const minWidth=Math.min(...widths),spans=[];
+      for(let y=3;y<WH-3;y++){
+        const row=spans[y]=[],line=y*WW;
+        for(let x=3;x<WW-3;){
+          if(m.t[line+x]!==9){x++;continue;}
+          const left=x++;
+          while(x<WW-3&&m.t[line+x]===9)x++;
+          if(x-left>=minWidth)row.push([left,x]);
+        }
+      }
       for (const [pass,w] of widths.entries()) for (let y = 3; y < WH - 3; y++) {
         if((y-3)%384===0)yield .4+.05*(pass+y/WH)/widths.length;
-        for (let x = 3; x + w < WW - 3; x++) { const i = ix(x, y); if (m.t[i] !== 9 || cov[i] || m.t[i + w - 1] !== 9 || cov[i + w - 1]) continue;
+        for(const [left,end] of spans[y])for(let x=left;x+w<=end&&x+w<WW-3;x++){
+          const i=ix(x,y);
+          if(cov[i]||cov[i+w-1])continue;
           const region = m.reg[ix(x + (w >> 1), y)], formation = formations[formationIds[i]];
           const set = MountainTerrain.artFor(region, w, formation).filter(hasR);
           if (!set.length) continue;
@@ -4302,13 +4316,18 @@
     if(world)return true;
     const builder=generateWorld();
     try{
-      let step=builder.next();
+      // Group tiny progress steps within a short slice. A fast empty
+      // survey row shouldn't incur a full browser timer delay on its own.
+      let resume=performance.now(),step=builder.next();
       for(;!step.done;step=builder.next()){
+        if(performance.now()-resume<8)continue;
         progress(step.value);
         if(globalThis.scheduler?.yield)await scheduler.yield();
         else await new Promise(resolve=>setTimeout(resolve,0));
         if(!stillCurrent())return false;
+        resume=performance.now();
       }
+      if(!stillCurrent())return false;
       world=step.value;
       return true;
     }finally{

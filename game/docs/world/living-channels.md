@@ -36,6 +36,8 @@ Only the sheltered side pockets of streams 01, 05, 18, 24, 26, 38 and 39 have a 
 
 ## Decision log
 
+- 2027-01-01. Fill lakes by scanline using the same cell centres and depth passes. Reuse the open sea pigment outside private and freshwater cells. During entry, group short survey steps within eight milliseconds and check cancellation again before installing the world.
+
 - 2027-01-01. Round Central Lake’s exposed banks and retain the existing dock. Move the outer bank west to preserve the walk to the stadium. Verify all six circuits against the generated surface.
 
 - 2027-01-01. Keep wider breaks through Highwatch stone for overland access at both ends. Retain Stream 19’s terminal pool beside the trunk, preserve every outlet and keep all 31 crest and pool pairs on open water.

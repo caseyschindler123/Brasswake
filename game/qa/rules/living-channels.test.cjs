@@ -9,6 +9,19 @@ const [w,h]=Geography.size;
 const index=(x,y)=>y*w+x;
 const held=['06','15','25'].map(n=>'stream-'+n);
 
+test('rounded lake keeps the surveyed shore footprint and distances to the dry banks',t=>{
+  t.after(()=>Geography.selectWaters(false));
+  for(const [revision,area,depth] of [[false,55801,2103860],[true,55089,2064752]]){
+    Geography.selectWaters(revision);
+    let cells=0,total=0;
+    Geography.forEachFreshwater((x,y,profile)=>{
+      if(profile.name==='Central Lake'){cells++;total+=profile.bank;}
+    });
+    assert.equal(cells,area);
+    assert.equal(total,depth);
+  }
+});
+
 test('revised network retains drainage, protected mouths, crossing footprints and the three held courses',t=>{
   t.after(()=>Geography.selectWaters(false));
   assert.equal(Geography.selectWaters(1),original);

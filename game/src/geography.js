@@ -320,9 +320,20 @@ const Geography = ((original,geography) => {
     const bounds = points => points.reduce(([x0,y0,x1,y1],[x,y]) => [Math.min(x0,x),Math.min(y0,y),Math.max(x1,x),Math.max(y1,y)], [width,height,0,0]);
     function draw(parts, layer, offset=0) {
       for (const [id,{points}] of parts.entries()) {
-        const [x0,y0,x1,y1]=bounds(points);
-        for (let y=y0; y<y1; y++) for (let x=x0; x<x1; x++)
-          if (insideShape(x+.5,y+.5,points)) layer[y*width+x]=id+offset+1;
+        // Same half-open cell centres as insideShape. Evaluate the edges
+        // once per row so the extra lake bends don't multiply tile work.
+        const [,top,,bottom]=bounds(points),crossings=[];
+        for(let y=top;y<bottom;y++){
+          const mid=y+.5;
+          crossings.length=0;
+          for(let i=0,j=points.length-1;i<points.length;j=i++){
+            const [a,b]=points[i],[c,d]=points[j];
+            if((b>mid)!==(d>mid))crossings.push(Math.ceil((c-a)*(mid-b)/(d-b)+a-.5));
+          }
+          crossings.sort((a,b)=>a-b);
+          for(let i=0;i<crossings.length;i+=2)
+            layer.fill(id+offset+1,y*width+crossings[i],y*width+crossings[i+1]);
+        }
       }
     }
     draw([freshwaterBodies[0]],body);

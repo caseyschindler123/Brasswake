@@ -1,6 +1,6 @@
 {
   "live": "b41dbfaba4ff66a683b5b3f763254e1a84f14499",
-  "inputs": "6c1afa521dc750119229cc8b9f899a9bdd3d1ad62f491494d5d8b939baa85c9a",
+  "inputs": "e8bce3a1cd4409d6eaa7efbd4f4ecff2bd1ea90bf49fd8e149e76c5d4c13d2e3",
   "templates": [
     {
       "guide": "menus",
@@ -14,7 +14,7 @@
     }
   ],
   "dialogue": {
-    "revision": "3c1c013a47b7d96fc31fd20c002d81831e98b2521f1a26ed9a1d41c65fee5fc8",
+    "revision": "7865aa9682541e2a44762e6b4881f86665c5f82d8e1b578f7e68bedc706aca3f",
     "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
   },
   "changes": [
@@ -66,12 +66,13 @@
         "game/src/geography.js",
         "game/src/world/living_channels.js",
         "game/src/hydrology.js",
-        "game/src/scene_b.js"
+        "game/src/scene_b.js",
+        "game/src/scene_regional_towns.js"
       ],
       "guide": "world/living-channels.md",
       "before": "Hand-authored controls run downstream.",
       "after": "The second survey moves 42 stream courses",
-      "why": "Rebuild banks around the revised bends and preserve approach routes, river mouths, fords and terminals. Keep all six walking circuits clear and verify all eight full stadiums with their original approaches."
+      "why": "Rebuild banks around the revised bends and preserve approach routes, river mouths, fords and terminals. Keep all six walking circuits clear and verify all eight full stadiums with their original approaches. Keep the rounded bank and shaded chart exact while reducing repeated entry work."
     },
     {
       "paths": [

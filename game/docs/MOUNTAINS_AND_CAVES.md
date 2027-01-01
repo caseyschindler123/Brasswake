@@ -64,6 +64,8 @@ At Highwatch’s coastal arch (1220, 71), both the arch face and the base use th
 
 ## Decision log
 
+- 2027-01-01. Skip broken first rows before trying range widths. Keep width, row and column order so the selected paintings and their collision stay fixed.
+
 - 2027-01-01. Extend the northern mountain passages around Split Tooth and White Stair. Reserve their overland approaches before painting and use the collision cells for the visible slope.
 
 - 2027-01-01. Sweep the traveler’s footprint past corners on a long shore tap and during automatic approach. At Split Shingle, check the solid ridge near (548, 1745) and the open path one tile south. Preserve the existing mountain art, passes, cave landings and behind-ridge paths.

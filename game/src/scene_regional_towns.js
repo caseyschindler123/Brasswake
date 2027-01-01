@@ -310,12 +310,19 @@
     const pixels=new Uint32Array(m.w*chartBandHeight),rgb=new Uint8ClampedArray(3);
     const colours=m.pal.map(b=>[b.g,b.G,b.d,b.p,b.w,b.s,'#6b5238',b.df,'#3a3a40',b.mt].map(hex));
     const northTone=[],northClimate={};
+    const [red,green,blue]=colours[0][4],sea=(red<<16)|(green<<8)|blue;
     const freshwater={shallow:hex('#4e8274'),mid:hex('#396d78'),deep:hex('#2d526a')};
     for(let y0=0;y0<m.h;y0+=chartBandHeight){
       const bottom=Math.min(m.h,y0+chartBandHeight);
       for(let off=0;off<(bottom-y0)*m.w;off++){
         const i=y0*m.w+off,x=i%m.w,y=Math.floor(i/m.w);
         const privateTile=blackwakeChartCell(m,x,y,i);
+        // Open sea has one unshaded colour. Keep all concealed sites,
+        // inland profiles and tinted coastal cells on the full path.
+        if(!privateTile&&m.t[i]===4&&m.b?.[i]===0&&!m.freshwater?.has(i)){
+          pixels[off]=sea;
+          continue;
+        }
         const k=privateTile?.tile??m.t[i],bio=privateTile?.bio??atlas.palette(i),woods=privateTile?.woods??m.fo[i];
         const fresh=k===4&&m.freshwater?.has(i)&&Geography.freshwaterAt(x,y);
         // Basin depth follows distance from shore. Habitat boundaries
