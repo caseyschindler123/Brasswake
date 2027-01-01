@@ -102,9 +102,10 @@ const MarketCounter = (() => {
   const reasonText='The offer changed. Review the counter again.';
   const current=c=>({world:c.world,worldId:c.worldId,actor:c.actor,uid:c.actor.uid,
     town:c.town,role:c.role,revision:c.world.worldMarket?.revision||0});
+  const tradesGoods=(role,town)=>roles.includes(role)&&Number.isInteger(town)&&town>=1&&town<=8;
   function choices(c){
     const {world,actor,town,role}=c, state=market.read(world);
-    if(!state||!roles.includes(role)||!Number.isInteger(town)||town<1||town>8)return [];
+    if(!state||!tradesGoods(role,town))return [];
     const offers=[];
     function add(action,row,reason,details) {
       const {lot}=row;
@@ -145,7 +146,7 @@ const MarketCounter = (() => {
           '\nWithdraw now to reclaim your item without payment.');
         continue;
       }
-      add('buy',row,null,'Sold by '+row.seller.name+' · '+remaining);
+      add('buy',row,null,'Traded by '+row.seller.name+' · '+remaining);
     }
     for(const lot of available(c,state)){
       if(!lot.item)lot.basis=actor.marketCosts?.[feeKey(lot)]?.basis;
@@ -213,6 +214,6 @@ const MarketCounter = (() => {
     }[action];
     return {serial:row.serial,item:row.item,amount,action,message};
   }
-  return {choices,ticket,apply,assess,useBasis};
+  return {tradesGoods,choices,ticket,apply,assess,useBasis};
 })();
 if(typeof module!=='undefined')module.exports=MarketCounter;

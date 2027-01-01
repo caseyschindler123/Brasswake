@@ -110,6 +110,27 @@ test('reusable mounts preserve one exact item, protection, provenance and househ
   assert.equal(Housing.pieces(moved).length,2);
 });
 
+test('retail source filters keep stock, seller offers and settlement separate',()=>{
+  const filter=Trade.stockFilters(), entry={instanceId:9};
+  const rows=[{id:'scroll'}, {id:'common',traded:true}, {id:'gem',traded:true}, {id:'withdraw',forSale:true}];
+  const model={rows,actions:[{id:'select-all'}]};
+  const ids=()=>filter.view(entry,model).rows.map(row=>row.id);
+  assert.deepEqual(ids(),rows.map(row=>row.id));
+  assert.equal(filter.set(entry,'rare').status,'rejected');
+  assert.equal(filter.set(entry,'traded',true).status,'rejected');
+  assert.deepEqual(ids(),rows.map(row=>row.id));
+  filter.set(entry,'shop');
+  assert.deepEqual(ids(),['scroll']);
+  filter.set(entry,'traded');
+  assert.deepEqual(ids(),['common','gem']);
+  const view=filter.view(entry,model);
+  assert(!view.actions.some(action=>action.id==='select-all'));
+  assert.equal(view.actions.find(action=>action.pressed).label,'Traded Goods');
+  assert.equal(filter.view({instanceId:10},model).rows.length,4);
+  filter.discard(entry);
+  assert.deepEqual(ids(),rows.map(row=>row.id));
+});
+
 test('trade quotes reject unsafe numbers, duplicate lines, stale prices and changed buyers', async () => {
   const scope = {actor:'anne',world:1,session:1,vendor:'mill',direction:'buy',wallet:'gold',inventory:'pack',day:1,balance:27};
   const current = {...scope};

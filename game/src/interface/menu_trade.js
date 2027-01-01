@@ -198,7 +198,37 @@ const MenuTrade = (() => {
     return { change, selectAll, submit, snapshot, isPending: () => pending, revision: () => revision, hasDraft: () => pending || selections.size > 0 };
   }
 
-  return { create, quote, reject, lineCost };
+  // A filter belongs to a visit, including the trip back from an offer.
+  // Only exchange purchases represent another seller's original item.
+  function stockFilters() {
+    const selected = new Map();
+    const choices = [['all','All'], ['shop','Shop Stock'], ['traded','Traded Goods']];
+    const pending = 'Finish or clear your basket before viewing traded goods.';
+    return {
+      view(entry, model, basket = false) {
+        const source = selected.get(entry.instanceId) ?? 'all';
+        const rows = source === 'all' ? model.rows : model.rows.filter(row =>
+          source === 'traded' ? row.traded : !row.traded && !row.forSale);
+        return { ...model, rows,
+          message: !rows.length && source !== 'all' ?
+            (source === 'traded' ? 'No traded goods available.' : 'No shop stock available.') : model.message,
+          actions: [...choices.map(([targetId,label]) => ({
+            id:'stock-filter', targetId, label, pressed:source === targetId,
+            ...(targetId === 'traded' && basket ? {enabled:false, reason:pending} : {})
+          })), ...model.actions.filter(action => source !== 'traded' || action.id !== 'select-all')]
+        };
+      },
+      set(entry, target, basket = false) {
+        if (!choices.some(([key]) => key === target)) return reject('Unknown stock filter.');
+        if (basket && target === 'traded') return reject(pending);
+        selected.set(entry.instanceId, target);
+        return {status:'updated'};
+      },
+      discard(entry) { selected.delete(entry.instanceId); }
+    };
+  }
+
+  return { create, quote, reject, lineCost, stockFilters };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuTrade;

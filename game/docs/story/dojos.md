@@ -42,7 +42,7 @@ Teaching bouts are free and untimed. The first to three scored exchanges wins. A
 
 ## Techniques
 
-A master at any monastery can issue the free [skill tome](../systems/inventory.md) for a discipline at rank 50. Ask under Tomes and scrolls. This is separate from winning a training bout. The Thievery Tome accepts any one of the four thievery skills. Each character can claim a given tome once.
+Buy a [skill tome](../systems/inventory.md) from the Bookseller for 1,000 gold at skill rank 50. This is separate from winning a training bout. Monastery advancement still offers cap increases, scrolls and commissions.
 
 - Win an untimed training bout with three scored successes without Assist to learn that monastery’s [combat abilities](../../src/techniques.js) across disciplines. A Tallyport win teaches Cross Cut, Stop Thrust, True Shot, Split, Knock, Flame Touch and Frost Dart. Guided returns use separate business examples. Guided rounds do not count toward mastery readiness. Optional specialist practice and tournaments have separate rules.
 - Rank is an activation requirement. Keep learned abilities through retraining and restore the full lessons for previously completed monasteries. Training covers sword, fencing, bow, axe, mace, Magery and Thievery. New ranks vary by ability. Fireball, for example, is available from Haverly at Magery 60. Backstab requires a Shadows page and Stealth 10. See [combat](../systems/combat.md#backstab-and-repeat-approaches) for live requirements.
@@ -70,6 +70,8 @@ The local masters have ranks 54, 61, 69, 76, 83, 89 and 96. Other entrants in th
 **Tournament flooring.** The [stadium renderer](../../src/scene_pilgrimage_stadium.js) fits its repeating pitch and rim to the [outdoor material scales](../artwork/field.md#painted-water-edges) when baking the ground. Keep the entrance apron fitted to the gate. Existing sightlines and fight boundaries remain unchanged.
 
 ## Decision log
+
+- 2027-01-01. Move skill tome acquisition to the Bookseller. Keep prior grants, learned techniques and advancement orders.
 
 - 2026-12-31. Use the field texture dimensions in the tournament ground cache. Verify first draw and cache reuse in all eight venues.
 
