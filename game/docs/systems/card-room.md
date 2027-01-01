@@ -16,7 +16,7 @@ The ground floor has separate dealers for poker, blackjack and the wheel. Walk t
 
 ### Joining and leaving
 
-Each cash game normally seats three to five opponents and keeps a chair for you. Check names, stacks and blinds before buying 20, 50 or 100 big blinds. A changed quote requires another tap before any gold moves. Regional blinds run from 1/2 to 250/500. Aldermoot’s upstairs gallery offers 1/2, 5/10, 25/50 and 100/200 on weekdays. Its ten tables host the weekend Open.
+Each cash game normally seats three to five opponents and keeps a chair for you. Check names, stacks and blinds before buying 20, 50 or 100 big blinds. Choose the purse or personal bank for the visit. The full buy-in must be available in the chosen account. A changed quote requires another tap before any gold moves. Regional blinds run from 1/2 to 250/500. Aldermoot’s upstairs gallery offers 1/2, 5/10, 25/50 and 100/200 on weekdays. Its ten tables host the weekend Open.
 
 The small games draw mostly recreational players. Many limp, chase a draw or call with one pair. A few raise far too often. Higher stakes attract more skilled opponents and still have some wealthy callers. The usual game sets a regular’s tendencies. A visitor’s combat level plays no part. The first twenty Open opponents also play weekday cash games and keep their identities when the blinds rise.
 
@@ -37,11 +37,11 @@ The table below shows simulated tendencies for generated 1/2 opponents over 50,0
 
 The lineup stays fixed during a hand. Between deals, players can take a break. The schedule replaces missing seats between hands. The target chance of a full six-chair game is 65% after midnight, 50% from 5 AM, 75% from 9 AM, 90% from 5 PM and 95% from 8 PM. Quieter tables aim for four or five occupied seats before 9 AM and five after, including you. Each game has five original regulars and five distinct relief players. Visitor availability and breaks can reduce the actual count. A returning player keeps their stack, remaining reserve and mood for the world day.
 
-**Top up.** Tap your own stack in a cash game. You can request a refill for the end of the hand or opt into automatic refills for this visit. Both start off. After settlement, even at zero chips, the purchase takes exactly the difference to 100 big blinds from carried gold. A short purse or failed save leaves the stack alone. The hand history still shows the settled pot. The next deal and cash-out use the updated balance and net winnings exclude all buy-ins.
+**Top up.** Tap your own stack in a cash game. You can request a refill for the end of the hand or opt into automatic refills for this visit. Both start off. After settlement, even at zero chips, the purchase takes exactly the difference to 100 big blinds from the same account as the buy-in. A short balance or failed save leaves the stack alone. The hand history still shows the settled pot. The next deal and cash-out use the updated balance and net winnings exclude all buy-ins.
 
 **Cash visits.** Opponents start with 40–100 big blinds, subject to a visiting adventurer’s budget. Some bring no extra money. Others have up to three more 60-blind buy-ins. Below 20 big blinds they can leave or use their reserve to top up toward 60. They leave if they cannot reach 20. Some protect a lead of 40 big blinds. After six hands a player ahead by at least 60 big blinds may take the win and leave.
 
-Breaks last 8–20 completed deals at that table or until the next world day. Reopening the menu leaves the break in place. When everyone else is unavailable, the regulars closest to returning can start a fresh visit early to keep two opponents seated. Cashing out returns the player’s remaining stack. An interrupted cash game returns the last saved uncommitted stack once on load.
+Breaks last 8–20 completed deals at that table or until the next world day. Reopening the menu leaves the break in place. When everyone else is unavailable, the regulars closest to returning can start a fresh visit early to keep two opponents seated. Cashing out banks the entire remaining stack. The receipt shows the deposit, cumulative buy-ins and net separately. An interrupted cash game banks the last saved uncommitted stack once on load. [Settlement checks](../../qa/rules/counter-settlement.test.cjs) cover a short balance, failed writes and duplicate recovery.
 
 **Returning adventurers.** Some adventurers walk to their home card room after an outing. Meet them at the ground-floor poker dealer. An available regular has first choice, and visitors take the remaining opponent seats in arrival order before the ordinary draw. The same person appears in the chair, the buy-in list, the hand and your private notes. The [room](../../src/poker_room.js) checks the usual minimum of 20 big blinds across purse and bank. The [chairs](../../src/scene_venues.js) only replace a visitor’s street figure while seated. The guest’s purse and bank cap the initial poker budget and stay untouched by wagers. The regular draw can still include lodged guests. Aldermoot keeps its gallery players separate.
 
@@ -94,6 +94,8 @@ The Capital Open accepts one entry per account on Saturday or Sunday for 500 gol
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2027-01-01. Planned personal purse or bank funding for the visit, with direct bank payout on exit and recovery. Keep Capital Open and opponent budgets separate.
 
 - 2027-01-01. Use pot-after-call sizes on every street. Top-ups settle against carried gold between hands. Keep relief seats distinct from visitors and tournament entries.
 

@@ -243,7 +243,7 @@ const MenuProfession = (() => {
     shelving: 'Bring a storage chest and study shelf.',
     wards: 'Bring two prepared scrolls.',
     watershed: 'Land three edible fish at two fishing spots. Bring the linked catches from your hold.'
-  })[id] ?? 'Return to the dojo order desk when your work is complete.';
+  })[id] ?? 'Return to the monastery order desk when your work is complete.';
 
   function describeOrder(order, active, progress, minute) {
     const labels = { 'water-inspection':'Waters inspected', 'animal-observation':'Living animals observed',

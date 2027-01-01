@@ -309,6 +309,7 @@ const MenuComponents = (() => {
         value.addEventListener('input', () => {
           const valid = state.bankPicker?.edit(value.value);
           value.setAttribute('aria-invalid',String(!valid));
+          if (state.bankPicker) placeBankPicker(state);
         });
         value.addEventListener('keydown', event => {
           if (event.key === 'Enter') value.blur();
@@ -754,6 +755,7 @@ const MenuComponents = (() => {
         },
         bindSlot(button, id, target) {
           if (id==='bank-sort' && model.bank && ['bank','bag'].includes(target)) return bind(state,button,id,target,true);
+          if (id==='bank-browse' && model.bank && ['worn','back','whole'].includes(target)) return bind(state,button,id,target,true);
           if (id==='bag.organize' && model.layout==='bag') return bind(state,button,id,null,true);
           const row = state.inventoryRows?.get(target);
           if (!row || id !== (row.detailsActionId ?? row.actionId)) {
@@ -836,9 +838,11 @@ const MenuComponents = (() => {
   // The bank picker shares the menu's existing resize observer. Keep it beside
   // the source stack even when rotation changes the order of the compartments.
   function placeBankPicker({actions, content, inventoryRoot, bankPicker}) {
-    const item = inventoryRoot.querySelector('[data-menu-row][aria-pressed="true"]');
+    const item = inventoryRoot.querySelector('[data-menu-row][aria-pressed="true"],[data-menu-action="bank-browse"][aria-pressed="true"]');
     if (!item) return;
-    actions.dataset.bankItem = bankPicker.name + (bankPicker.max > 1 ? ' × ' + bankPicker.max : '');
+    actions.dataset.bankItem = [bankPicker.name + (bankPicker.max > 1 ? ' × ' + bankPicker.max : ''),bankPicker.preview?.()].filter(Boolean).join('\n');
+    actions.dataset.combined = String(!!bankPicker.combined);
+    actions.setAttribute('aria-label',actions.dataset.bankItem);
     const bounds = content.getBoundingClientRect(), source = item.getBoundingClientRect();
     const width = actions.offsetWidth, height = actions.offsetHeight;
     const x = source.left - bounds.left, y = source.top - bounds.top;
@@ -1008,7 +1012,7 @@ const MenuComponents = (() => {
 
     validateView(state, view);
     const primaryActions = (view.actions ?? []).filter(action =>
-      action.id !== 'stock-filter' && (!view.inventory?.bank || action.id !== 'bank-sort'));
+      action.id !== 'stock-filter' && (!view.inventory?.bank || !['bank-sort','bank-browse'].includes(action.id)));
     const steppers = view.actionLayout === 'steppers' ? stepperEntries(state, primaryActions) : null;
     const { doc, page, navigation, heading, back, help, close, content, rows } = state;
     const layout = view.layout ?? (page.family === 'merchant' ? 'sheet' : 'full');

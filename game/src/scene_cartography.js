@@ -1069,6 +1069,15 @@
     field:'#b6ac80',forest:'#79986b',rock:'#a8a99a',desert:'#e2c78e',beach:'#e2cfaa',
     black_sand:'#928879',tidal:'#bfbe98',shingle:'#b8b4a3',snow:'#dce1d5',frozen:'#cbd7d5',
     volcanic:'#ab8873',cave:'#909095'};
+  const chartPigment=Object.fromEntries(Object.entries(chartInks).map(([key,value])=>[key,hex(value)]));
+  const chartFamilies={
+    1:[chartPigment.lush,chartPigment.forest,chartPigment.rock],
+    3:[chartPigment.dry,chartPigment.forest,[174,153,125]],
+    4:[chartPigment.meadow,chartPigment.forest,chartPigment.rock],
+    6:[[88,98,123],[66,75,100],[111,116,137]],
+    7:[[219,232,239],[165,180,185],[171,185,197]],
+    8:[chartPigment.meadow,chartPigment.forest,chartPigment.rock]
+  };
   function localChartTerrain(m, bounds, scale, prior) {
     const [left, top, right, bottom] = bounds, w = right-left, h = bottom-top;
     const image = prior||mk(w*scale,h*scale), g = image.getContext('2d');
@@ -1088,12 +1097,14 @@
       // Never expose a hidden settlement through its replacement terrain.
       if(cell)return t===9?chartInks.rock:t===5?chartInks.beach:cell.woods?chartInks.forest:chartInks.meadow;
       const name=chartGround(m,i),woods=name==='forest';
+      let tone=chartPigment[name]||chartGrass;
       if(m.north&&NorthernBiomes.natural(m,i)){
         const base=t===9?chartStone:woods?chartWoods:chartGrass;
-        const tone=NorthernBiomes.tone(northTone,base,m.north.at(x,y,northClimate),woods,t===9);
-        return 'rgb('+Math.round(tone[0])+','+Math.round(tone[1])+','+Math.round(tone[2])+')';
+        tone=NorthernBiomes.tone(northTone,base,m.north.at(x,y,northClimate),woods,t===9);
       }
-      return chartInks[name]||chartInks.meadow;
+      if(m.north?.chart&&(t<2||t===9||t===5&&!m.surface?.[i]))
+        tone=m.north.chart(x,y,m.reg[i],tone,chartFamilies,t===9?2:woods?1:0);
+      return 'rgb('+Math.round(tone[0])+','+Math.round(tone[1])+','+Math.round(tone[2])+')';
     };
     for (let y=top;y<bottom;y++) for (let x=left;x<right;x++) {
       const i=y*m.w+x;

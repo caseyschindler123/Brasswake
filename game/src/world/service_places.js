@@ -31,7 +31,7 @@ const ServicePlaces=(()=>{
     casino:{name:'Card room'},
     guild:{name:'Guildhall'},
     cartographer:{name:'Map room'},
-    dojo:{name:'Dojo'},
+    dojo:{name:'Monastery'},
     civic:{name:'Civic hall'},
     architect:{name:'Architect'},
     stable:{name:'Stable'},

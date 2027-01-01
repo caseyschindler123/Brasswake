@@ -1,4 +1,4 @@
-/* Tournament board backed by the saved bracket and the dojo's existing rules. */
+/* Tournament board backed by the saved bracket and the monastery's existing rules. */
 const MenuActivityDojo = (() => {
   const rules = typeof module !== 'undefined' && module.exports ? require('./dojo') : Dojo;
   const competition = typeof PilgrimageCompetition === 'undefined' ? require('./pilgrimage_competition') : PilgrimageCompetition;
@@ -7,15 +7,15 @@ const MenuActivityDojo = (() => {
     id:'dojo.note', title:'A note', family:'fieldGuide', workspace:true, entryPoints:['rnote'],
     states:['ready'], fixtures:['dojo.posted-note'], actions:[]
   }, {
-    id:'dojo.result', title:'Dojo result', family:'report', entryPoints:['dojo.practice'],
+    id:'dojo.result', title:'Monastery result', family:'report', entryPoints:['dojo.practice'],
     states:['win', 'loss', 'rematch'], fixtures:['dojo.champion', 'dojo.prize'],
     actions:[{ id:'dojo.resultRematch', label:'Spar the master', role:'primary', command:'dojo.resultRematch', destination:'dojo.practice' }]
   }, {
-    id:'dojo.controls', title:'Dojo controls', family:'fieldGuide', entryPoints:['dojo'],
+    id:'dojo.controls', title:'Monastery controls', family:'fieldGuide', entryPoints:['dojo'],
     states:['ready'], fixtures:['dojo.doorway'],
-    actions:[{ id:'dojo.readLessons', label:'View dojo lessons', role:'secondary', command:'dojo.readLessons' }]
+    actions:[{ id:'dojo.readLessons', label:'View monastery lessons', role:'secondary', command:'dojo.readLessons' }]
   }, {
-    id: 'dojo.advancement', title: 'Dojo advancement', family: 'merchant', entryPoints: ['dojo.advancement'],
+    id: 'dojo.advancement', title: 'Monastery advancement', family: 'merchant', entryPoints: ['dojo.advancement'],
     states: ['ready', 'unaffordable', 'claim'], fixtures: ['dojo.advancement'],
     sections: [
       { id: 'tomes', label: 'Tomes and scrolls', actionId: 'dojo.advanceSection' },
@@ -44,14 +44,14 @@ const MenuActivityDojo = (() => {
       { id: 'dojo.askIlva', label: 'Ask about Ilva Thorne', role: 'secondary', command: 'dojo.askIlva', destination: 'dojo.dialogue' }
     ]
   }, {
-    id: 'dojo.dialogue', title: 'Dojo', family: 'fieldGuide', entryPoints: ['traveler', 'sorrel', 'foe', 'dojo.askIlva'],
+    id: 'dojo.dialogue', title: 'Monastery', family: 'fieldGuide', entryPoints: ['traveler', 'sorrel', 'foe', 'dojo.askIlva'],
     states: ['ready'], fixtures: ['dojo.sorrel'], actions: []
   }, {
     id: 'dojo.rank', title: 'Ranked bout', family: 'fieldGuide', entryPoints: ['dojo.openRank', 'rankedoffer'],
     states: ['ready', 'locked'], fixtures: ['dojo.rank'],
     actions: [{ id: 'dojo.beginRanked', label: 'Begin ranked bout', role: 'primary', command: 'dojo.beginRanked' }]
   }, {
-    id: 'dojo.practice', title: 'Dojo practice', family: 'activity', workspace: true, guarded: true,
+    id: 'dojo.practice', title: 'Monastery practice', family: 'activity', workspace: true, guarded: true,
     entryPoints: ['dummy', 'dojo.spar', 'odalys'], states: ['ready', 'prompt', 'result', 'watching'],
     fixtures: ['dojo.dummy', 'dojo.lesson', 'dojo.duel'],
     actions: [
@@ -104,7 +104,7 @@ const MenuActivityDojo = (() => {
     const actions = active && visible.length
       ? [{ id: 'dojo.continue', revision: bracket.round, reason: continueReason }]
       : [{ id: 'dojo.enter', revision: fee, label: 'Enter tournament · ' + fee + ' gold',
-        reason: enterReason ?? (active ? 'You have an active bracket at another dojo.'
+        reason: enterReason ?? (active ? 'You have an active bracket at another monastery.'
           : gold < fee ? 'You need ' + fee + ' gold.' : undefined) }];
     return { contextId, title: 'Tournament', rows, actions };
   }

@@ -45,16 +45,40 @@ const MenuShopHost = (() => {
       } else if (root === 'services.bank' && live.section !== 'protect') {
         const custody = game.bankCustody;
         const bankContext = { actor, worldId: scope.worldId, world: game.bankWorld?.() };
+        const weight = game.bankLoad?.(actor);
         const describe = side => bank.rows(bankContext, side, custody).map(row => ({
           ...row, label: row.label ?? row.item?.name ?? row.ref?.name ?? row.ref?.id ?? row.ref?.key ?? row.id,
           icon: row.icon ?? row.item?.icon ?? row.item?.ic,
           ...(row.id.startsWith('gear:') ? game.gearFacts?.(row.item) : game.bankDescribe?.(row)),
+          reason: row.reason || (side==='bag' && game.bankLock?.(row)) || null,
           quote: bank.quote(row)
         }));
         const sides = {bag:describe('bag'), bank:describe('bank')};
         return { ...live, title: 'Bank', offers: [], services: [],
           bank: { rows:sides[live.section], sides, gold: actor.bank.gold, cash: actor.gold,
-            positions:side => bank.positions(actor.bank,side,sides[side]),
+            weight, portrait:game.bankPortrait,
+              positions:(side,visible=bank.onCounter(side,sides[side])) => bank.positions(actor.bank,side,visible),
+            preview(side,line) {
+              if(!weight || !line.count)return;
+              const draft=structuredClone(game.bankSnapshot?.(actor) ?? actor);
+              const world={atlas:structuredClone(bankContext.world?.atlas)};
+              const result=bank.transfer({actor:draft,worldId:scope.worldId,world},side,[line],custody,game.bankSlots);
+                const row=sides[side].find(item=>item.id===line.id);
+                if(!result.ok){
+                  const restricted=row?.item?.kitId && actor.professionInventory?.kits?.[row.item.kitId]?.banked;
+                  return {reason:restricted?'Withdraw the kit first.':result.reason==='capacity'?
+                    'Make room in the equipment slots first.':result.reason};
+                }
+                if(side==='bag' && row?.equippedSlot)game.normalizeBankEquipment?.(draft);
+                const projected=game.bankLoad(draft);
+                if(side==='bank' && row?.ref){
+                  const restored=bank.rows({actor:draft,worldId:scope.worldId,world},'bag',custody);
+                  const kitId=restored.find(item=>item.id===line.id)?.kitId;
+                  const kit=sides.bag.find(item=>item.ref?.store==='kits'&&item.ref.id===kitId);
+                  projected.destination=kit?.label??'Bag';
+                }
+                return projected;
+            },
             used: bank.slotsUsed(actor.bank, bankContext.world?.atlas, actor.uid), limit: game.bankSlots ?? 60 } };
       } else if (root === 'services.bank') {
         catalogData = bankProtection(live);
@@ -90,15 +114,16 @@ const MenuShopHost = (() => {
         title:'Stablekeeper', note:report+(current.owned && !rideHere ? '. Outdoors, open Character → Statistics to mount.' : ''),
         offers: rows.map(horse => {
           const saved = owned(horse), active = mounts.same(horse,current);
+          const payment=saved?null:game.townTrade?.payment(actor,horse.price);
           const status = active ? 'Active' : saved ? 'Boarded' : horse.endsAt ? 'Visiting' : 'Local';
           return {
             id:horse.grade+'-'+horse.breed, label:horse.label, icon:'horse-'+horse.breed,
             horse, region, operation:saved?'select':'buy', price:saved?null:horse.price,
-            terms:[region,saved?null:horse.endsAt], note:status+' · '+speed(horse),
+            payment,terms:[region,saved?null:horse.endsAt,payment], note:status+' · '+speed(horse),
             intent:saved?'Make active':'Buy', destination:saved?'Free boarding':'Your stable',
             details:[speed(horse)+' at a gallop.','1.70× off road. Walks at running speed.',
-              !saved && horse.endsAt && left+'.',saved?'Switch horses here for free.':'Boarding and switching are free.'].filter(Boolean).join(' '),
-            reason:active?'Already active.':!saved && actor.gold < horse.price?'You need '+horse.price+' gold.':null
+              !saved && horse.endsAt && left+'.',saved?'Switch horses here for free.':'Boarding and switching are free.',payment?.summary].filter(Boolean).join(' '),
+            reason:active?'Already active.':!saved && (payment?!payment.affordable:actor.gold < horse.price)?'You need '+horse.price+' gold.':null
           };
         }),
         services: current.owned && rideHere ? [{id:'mount', label:mounted?'Dismount':'Mount horse'}] : []
@@ -175,25 +200,33 @@ const MenuShopHost = (() => {
         failed(typeof saved === 'string' ? saved : 'The save could not be written.');
     }
 
-    async function confirmOffer(entry, quoteTerms) {
+    async function confirmOffer(entry, quoteTerms,toBank=false) {
       const result = await transact(entry, live => {
         if (consumed.has(entry.instanceId)) return failed('This offer was already purchased.');
         const offer = live.offers.find(item => item.id === entry.offerId);
         if (!offer || quoteTerms(offer) !== entry.quote) return failed('The offer changed. Review the current terms.');
         if (offer.reason) return failed(offer.reason);
+        if(toBank && (!offer.salePreview || offer.sign!=='+' || offer.destination!=='Purse'))
+          return failed('Review the sale destination.');
         if (live.root === 'services.stable') {
           const choosing = offer.operation === 'select';
           const mount = choosing ? game.mounts.select(live.actor.horse, offer.horse) :
-            game.mounts.buy(live.actor.horse, live.actor.gold, stableRegion(live.vendor), offer.horse, stableTime());
+            game.mounts.buy(live.actor.horse, offer.payment?offer.price:live.actor.gold, stableRegion(live.vendor), offer.horse, stableTime());
           if (!mount.ok) return failed('The horse is unavailable.');
           live.actor.horse = mount.state;
           if (choosing) return committed(['horse'], {item:offer.id, switched:true});
-          live.actor.gold = mount.gold;
-          return committed(['horse', 'gold'], { item: offer.id, amount: offer.price });
+          if(offer.payment){
+            if(!game.townTrade.pay(live.actor,offer.payment))return failed('Review your funds.');
+          } else live.actor.gold = mount.gold;
+          return committed(['horse', 'gold','bank.gold'], { item: offer.id, amount: offer.price });
         }
         if (live.root === 'services.bank' && live.section === 'protect') return protect(live.actor, offer);
-        return catalogueSource ? commerce.applyCatalogue(catalogueSource, live, offer) :
-          game.applyOffer(live, offer);
+        const before=live.actor.gold;
+        const applied=catalogueSource ? commerce.applyCatalogue(catalogueSource,live,offer) : game.applyOffer(live,offer);
+        if(!toBank || applied?.status!=='committed')return applied;
+        if(!game.townTrade.bankProceeds(live.actor,before,offer.price))return failed('Review the sale amount.');
+        return committed([...applied.changes,'bank.gold'],{...applied.receipt,sold:true,
+          message:'Banked '+offer.price+' gold for '+offer.label+'.'});
       });
       if (result.status === 'committed') consumed.add(entry.instanceId);
       return result;
@@ -208,9 +241,12 @@ const MenuShopHost = (() => {
     }
 
     async function moveBank(entry, selection, side = entry.section, point) {
+      let equippedSlot;
       const result = await transact(entry, live => {
         if (!live.bank || live.root !== 'services.bank') return failed('Open the bank first.');
         const { actor } = live;
+        const reason=selection.map(line=>live.bank.sides[side]?.find(row=>row.id===line.id)?.reason).find(Boolean);
+        if(reason)return failed(reason);
         const source = game.bankSnapshot?.(actor) ?? actor;
         const draft = structuredClone(source);
         const world = game.bankWorld?.();
@@ -219,6 +255,8 @@ const MenuShopHost = (() => {
           side, selection, game.bankCustody,
           game.bankSlots, game.guideStep?.() === 'bank');
         if (!chosen.ok) return failed(chosen.reason);
+        equippedSlot=selection.map(line=>live.bank.sides[side].find(row=>row.id===line.id)?.equippedSlot).find(Boolean);
+        if(equippedSlot)game.normalizeBankEquipment?.(draft);
         if (point) {
           const destination = side === 'bank' ? 'bag' : 'bank';
           const rows = bank.rows({actor:draft,worldId:entry.worldId,world:draftWorld},destination,game.bankCustody);
@@ -238,6 +276,7 @@ const MenuShopHost = (() => {
         return committed(changed, chosen.receipt);
       });
       if (result.receipt?.advance) game.afterBankDeposit?.();
+      if (result.status==='committed' && equippedSlot)game.afterBankEquip?.(equippedSlot);
       return result;
     }
 

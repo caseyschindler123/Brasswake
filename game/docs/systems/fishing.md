@@ -42,6 +42,8 @@ Work freshwater seams in the riverboat, shelf schools in a lugger or offshore bo
 
 ## Supply and ownership
 
+Kept catches use the Tackle Box’s [weight allowance](inventory.md#item-weight). Only poles and lure stacks have equipment slots. At the shore, **Catch waiting** shows the resulting load when keeping a catch would slow you. Keep it if you can still move, replace a kept fish or release the catch. A pending catch stays separate until the choice saves. The boat hold still uses physical weight. The counter can pay the personal bank directly.
+
 **Counters.** Fishmongers sell prepared fish and open the catch market. Tackle Dealers open the existing rig counter. Retain pole, loan and supply eligibility and dock shortcuts. Prepared fish use separate food IDs so buying a meal cannot create a catch, record or charter payment.
 
 - [Fishing supply](../../src/fishing_supply.js) tracks each character’s four casts per ground separately from the household’s two-minute water cell reservations. [Gameplay](../../src/game.js) advances both clocks during eligible movement or live combat. A ground recovers one cast per six active minutes for its owner. Seasonal fishing checks cover migration, switching characters and reopening a save.
@@ -65,6 +67,8 @@ A full hold leaves the paid cast pending on its original hull across reloads and
 Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) rounds catch mass once to the species resolution. For ceilings up to 100 g, 2.5 kg, 50 kg and above, use 10, 1,000, 10,000 and 100,000 mg respectively. [FishingRecords](../../src/fishing_records.js) replaces a best only on a strictly heavier catch.
 
 ## Decision log
+
+- 2027-01-01. Use physical weight for fishing records, hold capacity and sale quotes. Charge one fifth of excess boxed fish weight to the Bag.
 
 - 2026-12-31. Plan a dry bank marker per town. Separate discovery and island patch boundaries while preserving ordinary patch identity and shared cell reservations.
 

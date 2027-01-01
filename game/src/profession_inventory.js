@@ -7,6 +7,35 @@ const ProfessionInventory = (() => {
     alchemy: [[1,4,0,0],[2,8,0,150],[4,12,0,750]],
     crafting: [[1,4,0,0],[2,8,0,150],[4,12,0,750]],
   };
+  // A shared shortcut is never a second storage location. Explicit unpacking
+  // leaves a stack loose until the player packs it again.
+  const allowances = {fishing:[20,50,100],field:[3,6,12],taming:[2,4,6],alchemy:[2,4,6],crafting:[6,12,20]};
+  const allowance = (id,tier) => own(allowances,id)?.[tier-1] || 0;
+  const bagKey = (container,id) => JSON.stringify(['items',container,String(id)]);
+  function kitForBag(actor,container,id) {
+    const key=String(id),marked=own(actor.bagPacked,bagKey(container,key));
+    const normal=container==='farm'?'field':container!=='supplies'?undefined:
+      ['hides','sigils'].includes(key)||/^[1-8]$/.test(key)?'crafting':
+      key==='meat'?'taming':['tonic','bandages'].includes(key)?'alchemy':undefined;
+    if(marked==='loose')return;
+    const target=marked===normal || container==='farm' && (marked==='alchemy' && key.startsWith('specimen:') ||
+      marked==='fishing' && key.startsWith('specimen:')) ||
+      container==='supplies' && marked==='taming' && !normal && positive(own(actor.food,key)) ? marked : normal;
+    const owned=own(actor.professionInventory?.kits,target);
+    if(owned && !owned.banked && allowance(target,owned.tier))return target;
+  }
+  function bagLocation(ref) {
+    const {store,id}=ref;
+    if(store==='farmGoods')return ['farm',id];
+    if(store==='mats')return ['supplies',id==='hide'?'hides':id==='sigil'?'sigils':id];
+    if(['tonics','meat','bandages','hide','food'].includes(store))
+      return ['supplies',store==='tonics'?'tonic':store==='hide'?'hides':id];
+  }
+  function location(actor,entry) {
+    const pos=bagLocation(entry.ref);
+    if(pos)entry.kitId=kitForBag(actor,...pos);
+    return entry;
+  }
   const books = {fishing:'fishing',plants:'field',creatures:'taming'};
   const maps = ['farmGoods','food','mats','scr'];
   const scalars = ['gold','tonics','meat','hide','bandages'];
@@ -88,26 +117,35 @@ const ProfessionInventory = (() => {
       const entry = resolve(c,{store,id:store});
       if (entry) rows.push(entry);
     }
-    return rows;
+    return rows.map(entry=>location(c.actor,entry));
   }
   function view(actor,worldId,kitId,sharedRefs=[]) {
     const c = {actor,worldId};
     const owned = kit(c,kitId);
     const tier = owned?.banked ? 0 : owned?.tier ?? 0;
-    const [tools,supplies,catches] = own(tiers,kitId)?.[tier-1] || [0,0,0];
+    const [tools,rigs] = own(tiers,kitId)?.[tier-1] || [0,0];
+    const supplies=kitId==='fishing'?rigs:tier?Number.MAX_SAFE_INTEGER:0;
+    const catches=kitId==='fishing' && tier?Number.MAX_SAFE_INTEGER:0;
     const limits = {tools,supplies,catches}, used = {tools:0,supplies:0,catches:0};
     const rows = carriedRows(c).filter(entry => entry.kitId === kitId);
     for (const entry of rows)
-      if (entry.group && !entry.item?.consignment) used[entry.group]++;
+      if (entry.group && !entry.item?.consignment && !(kitId==='fishing' && entry.ref.store==='farmGoods')) used[entry.group]++;
     for (const ref of sharedRefs) {
       const entry = resolve(c,ref);
       if (entry && !rows.some(other => other.ref.store === ref.store && other.ref.id === ref.id)) rows.push(entry);
     }
     const selection = Object.fromEntries(Object.entries(owned?.selection || {}).filter(([,ref]) => resolve(c,ref)));
-    return {kitId,tier,banked:owned?.banked === true,slots:[...(own(slots,kitId) || [])],limits,used,rows,selection:structuredClone(selection)};
+    return {kitId,tier,allowanceLb:allowance(kitId,tier),banked:owned?.banked === true,slots:[...(own(slots,kitId) || [])],limits,used,rows,selection:structuredClone(selection)};
   }
   function capacity(c,destination,item) {
     const {kitId,group} = destination;
+    if (!own(tiers,kitId) || !kit(c,kitId) || packed(c,kitId)) return 0;
+    if(group==='catches' && kitId==='fishing' && !item.consignment)
+      return Number(!own(stock(c),item.id) || !!item.fromHold);
+    if(group==='supplies' && kitId!=='fishing'){
+      const entry=resolve(c,item.ref || {store:group,id:item.id});
+      return Number.MAX_SAFE_INTEGER-(entry?.count||0);
+    }
     const model = view(c.actor,c.worldId,kitId);
     if (!Object.hasOwn(model.limits,group)) return 0;
     if (group === 'catches') {
@@ -135,7 +173,7 @@ const ProfessionInventory = (() => {
     const space = Number.MAX_SAFE_INTEGER - (existing?.count ?? 0);
     if (store === 'farmGoods') {
       const fieldRoom = kit(c,'field') && !packed(c,'field') ? capacity(c,{kitId:'field',group:'supplies'},{id,ref}) : space;
-      return Math.max(0,Math.min(fieldRoom,100 - Object.values(c.actor.farmGoods || {}).reduce((a,b) => a+b,0)));
+      return Math.min(fieldRoom,space);
     }
     if (store === 'tonics' && kit(c,'alchemy') && !packed(c,'alchemy')) return capacity(c,{kitId:'alchemy',group:'supplies'},{id,ref});
     return maps.includes(store) || scalars.includes(store) && id === store ? space : 0;
@@ -224,6 +262,8 @@ const ProfessionInventory = (() => {
       const equipId = ref.store === 'inv' || ref.store === 'fishingRod' ? ref.id :
         ref.store === 'tools' && entry.kitId === 'fishing' &&
           sameRef(kit(c,'fishing')?.selection?.pole,ref) ? 'starter-rod' : undefined;
+      const restricted=ref.store==='catch'&&(entry.item.packedFor || entry.item.charter);
+      if(restricted)entry.reason=entry.item.charter?'Complete the charter first.':'This catch is reserved for an order.';
       const equippedSlot = equipId && Object.keys(actor.eq || {}).find(slot => actor.eq[slot] === equipId);
       const assignments = selections.filter(selection => sameRef(selection.ref,ref) ||
         ref.store === 'kits' && (selection.kitId === ref.id ||
@@ -264,10 +304,12 @@ const ProfessionInventory = (() => {
     const rows = listCarried(c);
     const entry = rows.find(entry => sameRef(entry.ref,ref));
     if (!entry || count > entry.count) return fail('quantity');
+    if (entry.reason) return fail('reserved');
     if (entry.equippedSlot || entry.assigned) return fail(entry.equippedSlot ? 'equipped' : 'assigned');
     const payload = {ref:entry.ref,item:entry.item,count};
     if (ref.store === 'kits') {
       const contents = rows.filter(row => row.kitId === ref.id && row.ref.store !== 'kits');
+      if (contents.some(row=>row.reason))return fail('reserved');
       if (contents.some(row => row.equippedSlot)) return fail('equipped');
       for (const row of contents) bankMove(c,row,-row.count);
       kit(c,ref.id).banked = true;
@@ -314,11 +356,13 @@ const ProfessionInventory = (() => {
     if (!positive(count) || !positive(payload.count) || count > payload.count) return fail('quantity');
     if (ref.store === 'kits') {
       if (count !== 1 || !packed(c,ref.id) || item?.tier !== kit(c,ref.id).tier ||
-          !Array.isArray(contents) || contents.some(entry => !['tools','supplies','farmGoods','tonics','catch','fieldLeaves']
+          !Array.isArray(contents) || contents.some(entry => !['tools','supplies','farmGoods','tonics','catch','fieldLeaves','food','meat','mats','bandages','hide']
             .includes(entry?.ref?.store))) return fail('kit');
       const draft = {...c,actor:structuredClone(c.actor)};
       delete kit(draft,ref.id).banked;
       for (const entry of contents) {
+        const pos=bagLocation(entry.ref);
+        if(pos) (draft.actor.bagPacked ||= {})[bagKey(...pos)]=ref.id;
         const result = restore(draft,entry,entry.count);
         if (!result.ok) return result;
       }
@@ -493,7 +537,7 @@ const ProfessionInventory = (() => {
     bump(c);
     return {ok:true,taken,left:entry.count,entry:structuredClone(entry)};
   }
-  return Object.freeze({normalize,view,resolve,capacity,quote,apply,select,reconcile,rememberWeapon,
+  return Object.freeze({normalize,view,resolve,capacity,room,kitForBag,bagLocation,allowance,quote,apply,select,reconcile,rememberWeapon,
     previousWeapon,eligibleOffering,receivePage,bindPage,dropCarried,recover,listCarried,extract,restore});
 })();
 if (typeof module !== 'undefined') module.exports = ProfessionInventory;

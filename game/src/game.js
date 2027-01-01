@@ -71,7 +71,7 @@
   let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, lsub = 'grimoire', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null, editing: true, start: 0, end: 0, scroll: {} };
   let startupPending=true,entry=null,worldWarmup=null,resetSceneForEntry=false;
   // Keep the additive v8 envelope readable by older account-v9 clients.
-  const fresh = () => ({ v: 8, carryVersion:1, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: TownPosition.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
+  const fresh = () => ({ v: 8, carryVersion:2, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: TownPosition.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
   // rare dyes: found, never bought. Iridescent ones shift colour as you move; glowing ones give off light.
   const SPECIAL = [{ id: 'iri', h: 76, n: 'Iridescent', base: '#d8d4f0', k: 'iri' }, { id: 'pearl', h: 0, n: 'Pearl shimmer', base: '#f2eef8', k: 'iri', soft: 1 }, { id: 'ember', h: 190, n: 'Ember glow', base: '#c8501e', k: 'glow', c: '#ff7a2a' }, { id: 'frost', h: 0, n: 'Frost glow', base: '#5aa8d8', k: 'glow', c: '#8fe0ff' },
     { id: 'witch', h: 275, n: 'Witchlight', base: '#3e9a4a', k: 'glow', c: '#7dff8a' }, { id: 'void', h: 65, n: 'Voidblack', base: '#221a2c', k: 'glow', c: '#a070ff' }, { id: 'gold', h: 220, n: 'Cloth of gold', base: '#e0b84a' }];
@@ -88,7 +88,7 @@
     delete character.dyeU;
   }
 
-  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8, carryVersion:o.carryVersion}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);CharacterLevels.migrateWeapons(s);Quickbar.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
+  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8, carryVersion:o.carryVersion}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.bank={...s.bank}; PokerSession.payOut(s); } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);CharacterLevels.migrateWeapons(s);Quickbar.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
 
   /* ---------- saving: this device first, then the player's Claude account when available ---------- */
   const Cloud = { ref: null, state: 'device', busy: false, dirty: false, timer: 0 };
@@ -1119,12 +1119,12 @@
   // Retain the pre-progression scroll catalog for legacy rules. Current XP boosts use AdvancementRewards.
   const pscrName = x => `Power scroll: ${rpgName(x.id)} ${x.cap}`;
   function makePscr(t) { const top = RPG.map(x => x[0]).sort((a, b) => rv(b) - rv(a)).slice(0, 3), cap = t >= 8 ? (rnd() < .15 ? 120 : 115) : t === 7 ? 110 : t === 6 ? (rnd() < .3 ? 110 : 105) : 105; return { id: pick(top), cap }; }
-  // the dojo masters teach the basics of any skill, for a fee that climbs with every point
+  // the monastery masters teach the basics of any skill, for a fee that climbs with every point
   const TRAIN_CAP = 45;
   function trainCost(id,n) {const t=Progression.training(S,id,n);return {c:t.cost,to:t.to,add:t.add};}
   function openDojoAdvancement() {
     const region = Scene.inHall();
-    if (!region) return toast('Visit a dojo for advancement items.');
+    if (!region) return toast('Visit a monastery for advancement items.');
     return openJActivity('dojo.advancement',region,true);
   }
 
@@ -1237,7 +1237,7 @@
     return result;
   }
   function advancementBuy(d) {
-    if(!safeDevelopment() || !Scene.inHall()) return toast('Visit a dojo to buy advancement items.');
+    if(!safeDevelopment() || !Scene.inHall()) return toast('Visit a monastery to buy advancement items.');
     const item=AdvancementRewards.item(d.kind,{id:'i'+rid(),tier:+d.tier||1,skill:d.skill,skillName:rpgName(d.skill)});
     if(!item || (d.kind==='mastery' && !RPG.some(([id])=>id===d.skill))) return;
     return applyDevelopment({type:'purchase',item,gold:S.gold});
@@ -1682,12 +1682,12 @@
     const parts = loot.L.map((part,i) => {
       const takeReason = expired ? 'This loot has expired.' : undefined;
       const gold = (part.k === 'gold' || part.ref?.store === 'gold') && Number.isSafeInteger(part.n) && part.n > 0;
-      const ref=lootMassRef(part), qty=i===loot.selected ? loot.quantity : part.n ?? 1;
-      const unit=gold || ref.item?.consignment ? 0 : ItemMass.measureMg(ref);
-      const detail=i!==loot.selected ? undefined : unit==null ? 'Weight unknown' : carryLabel(carried().mg+unit*qty);
+      const ref=gold?{store:'coinage',key:'gold'}:lootMassRef(part), qty=i===loot.selected ? loot.quantity : part.n ?? 1;
+      const unit=ref.item?.consignment ? 0 : ItemMass.measureMg(ref);
+      const detail=i!==loot.selected ? undefined : unit==null ? 'Weight unknown' : carryLabel(CarryLoad.projection(S,carried(),[{ref,count:qty}]));
       const label=part.it?[part.nm,part.it.rarity].filter(Boolean).join(' · '):part.nm;
       return { label, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
-        count:part.n, weight:gold ? undefined : weightLabel(ref,part.n??1,!!loot.ground), detail, expiry:part.expiry,
+        count:part.n, weight:weightLabel(ref,part.n??1,!!loot.ground), detail, expiry:part.expiry,
         brief:part.healing?'Restores '+part.healing+' HP':undefined,
         taken: part.taken, takeReason };
     });
@@ -2394,7 +2394,7 @@
         highlight: (value, names) => SqlEd.hl(value, names),
         instructions: () => activity ? task.ask : lesson ? lessonInstructions(question) : '',
         ability: () => activity || (question?.teachingRow ? 'Water · Free practice' :
-          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run),
+          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Monastery practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run),
         repair: () => null
       });
       workbench.mount(slot);
@@ -3451,7 +3451,7 @@
   }
   function ordersBoard() { return openProfessionFeature('profession.orders'); }
   function orderAccept(d) {
-    if(!safeDevelopment() || !Scene.inHall())return toast('Visit the dojo order desk.');
+    if(!safeDevelopment() || !Scene.inHall())return toast('Visit the monastery order desk.');
     const uid=$('#order-recipient')?.value, selected=A.slots.find(c=>c?.uid===uid)||S;
     const target=orderTarget(selected.uid===S.uid?S:selected,$('#order-skill')?.value);
     const result=farmCommit(()=>AdvancementOrders.accept(orderState(),d.id,S,target,farmState().time,8,rnd(),!!$('#order-sponsor')?.checked,contractProduce(d.id,here()))?true:'That order is unavailable.');
@@ -3727,7 +3727,7 @@
       if(prior.length)left+='<details class="lesson"><summary>Review earlier concepts</summary>'+prior.map(studyReview).join('')+'</details>';
     }else if(last){
       left='<p class="lesson-question">'+esc(note.recap)+'</p>';
-      right='<p>'+esc(local?'Try a fresh question in the dojo or finish here.':'Practice is available at the '+tName(q.r)+' dojo. You can mark the teacher on your map.')+'</p>';
+      right='<p>'+esc(local?'Try a fresh question in the monastery or finish here.':'Practice is available at the '+tName(q.r)+' Monastery. You can mark the teacher on your map.')+'</p>';
     }else{
       left='<p class="lesson-question">'+esc(changed?note.next:note.goal)+'</p>'+studyQuery(c,stage);
       if(stage==='syntax'||stage==='condition')left+=studySymbols(c);
@@ -3753,7 +3753,7 @@
       '<div class="lesson-demo" data-demo="'+c.id+'" data-study-step="'+stage+'" data-variation="'+changed+'">'+
       '<div class="study-example">'+left+'</div><div class="study-reading">'+right+'</div></div></div>'+
       '<footer class="q-foot">'+button('back','Back')+
-      (last?button(local?'finish':'track',local?'Finish for Now':'Finish & Track Dojo'):
+      (last?button(local?'finish':'track',local?'Finish for Now':'Finish & Track Monastery'):
         local?button('practice','Practice'):'')+primary+'</footer>';
     el.querySelector('h2').focus({preventScroll:true});
     const visit=registeredLegacy;
@@ -3839,7 +3839,7 @@
     trackedCache=null;
     if(!selectTrackedTask('sql-lesson')){S.sqlLesson=old;trackedCache=null;return;}
     kbDraw();
-    toast('After battle · '+target.name+' at the '+tName(target.region)+' dojo');
+    toast('After battle · '+target.name+' at the '+tName(target.region)+' Monastery');
   }
   function conceptHTML(id, open=false) {
     const c=concept(id);if(!c)return '';
@@ -3850,7 +3850,7 @@
     if(!task||!task.sql||task.learningPrepared)return task;
     const t=Learning.annotate(task),required=[...new Set(t.concepts.flatMap(id=>[...prerequisiteIds(id),id]))],missing=Learning.missing(learningState(),required);
     introduceConcepts(required);t.learningPrepared=true;t.newTeaching=missing.length>0;
-    t.teaching=missing.length&&!t.pattern?`<section class="first-technique"><h3>SQL concepts to review</h3><p>Read the example before committing an action. You can leave this question and practice safely with a dojo specialist.</p>${missing.map(id=>conceptHTML(id,true)).join('')}</section>`:'';
+    t.teaching=missing.length&&!t.pattern?`<section class="first-technique"><h3>SQL concepts to review</h3><p>Read the example before committing an action. You can leave this question and practice safely with a monastery specialist.</p>${missing.map(id=>conceptHTML(id,true)).join('')}</section>`:'';
     if(missing.length)save();return t;
   }
   function recordLearning(task, options) {
@@ -3867,16 +3867,16 @@
     return registeredResult(registeredPlayer.openDojoLessons(regionId, specialistId));
   }
   function learningPractice(d={}) {
-    if(F||DU||Q&&(!d.continue||Q.kind!=='learning'||Q.step!=='result'))return toast('Finish or leave the current activity before starting dojo practice.');
+    if(F||DU||Q&&(!d.continue||Q.kind!=='learning'||Q.step!=='result'))return toast('Finish or leave the current activity before starting monastery practice.');
     const old=d.continue&&Q?.kind==='learning'?Q:null,r=+d.r||old?.r||here(),sp=d.spec||old?.specialist||null;
-    if(!Scene.inHall()||Scene.region()!==r)return toast('Visit this town’s dojo to practice with its specialists. You can review explanations in Ledger → Lessons.');
+    if(!Scene.inHall()||Scene.region()!==r)return toast('Visit this town’s monastery to practice with its specialists. You can review explanations in Ledger → Lessons.');
     const guidedTechnique = r===1 && (gid()==='page' || S.firstDay?.dojoReturn && S.seen['intro.practice']) && !!(d.guided || old?.guidedTechnique);
     const score = old?.practiceScore || [0,0];
     const selection = old?.practiceSelection || {circle:[9,10].includes(+d.advanced)?+d.advanced:r,specialist:sp};
     const task = guidedTechnique ? FirstDay.techniqueRound(score[0]) :
       selection.circle>8 ? AdvancedSQL.next(selection.circle,rid()) : Learning.practice(activeLearningWorld(),learningState(),{...selection,seed:rid()});
     if(!task)return toast('No practice question is available for that SQL concept.');
-    openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:guidedTechnique?prepareLearning(task):task,title:guidedTechnique?'First ability training':sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed dojo practice',step:guidedTechnique && score[0]===2 && !old?.sortTaught?'sort-demo':'turn',sortTaught:guidedTechnique && score[0]===2,practiceScore:score,guidedTechnique,assisted:false,first:true,
+    openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:guidedTechnique?prepareLearning(task):task,title:guidedTechnique?'First ability training':sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed monastery practice',step:guidedTechnique && score[0]===2 && !old?.sortTaught?'sort-demo':'turn',sortTaught:guidedTechnique && score[0]===2,practiceScore:score,guidedTechnique,assisted:false,first:true,
       ...(!guidedTechnique?dojoExercise(task,selection.concept):{})});
   }
   // Choosing a practice question does not teach its prerequisites. Leave
@@ -4157,7 +4157,7 @@
           (t.tip&&!t.northline?'<p class="tip">'+esc(t.tip)+'</p>':'')+
           (Q.kind==='intro'?introTaskLesson():'')+queryOddsHTML()+
           (Q.kind==='town-quest'?townOddsHTML():'')+(Q.kind==='learning'?
-            '<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':'');
+            '<p class="practice-safety">'+(Q.independent?'Independent practice':'Monastery practice')+' · no resources or RPG rewards</p>':'');
         const before=patternHTML+workNotice+(Q.station?'<p>'+esc(Q.station.visible)+'</p>':'')+
           (Q.req?.risk?'<p class="farm-risk">'+esc(Q.req.risk)+'</p>':'');
         if(taming)KB.run='Tame';
@@ -4486,7 +4486,7 @@
       delete S.seen['intro.dummyDraft'];delete S.seen['intro.dummyAssist'];delete S.seen['intro.dummyRound'];delete S.seen['intro.earnedGold'];
       if (gid() === 'odalys') { const day=FirstDay.begin(S); day.stage='hunt'; day.dojoReturn=true; S.gd=gix('fight'); gEnter(); }
       head = 'Your first ability';
-      note = '“Good! You can use '+starterAction()+' in a fight now.” Tap Continue, then walk out of the dojo to meet Tamsin.';
+      note = '“Good! You can use '+starterAction()+' in a fight now.” Tap Continue, then walk out of the monastery to meet Tamsin.';
       if(S.firstDay?.dojoReturn && S.dj?.[1]?.ranked){ const objective=FirstDay.trackedObjectives(S,{isMain:isMain()}).tasks.find(task=>task.taskId==='dojo-return'); note='Odalys catches the dummy. “Good! You can always come back here for free practice.”'+(objective?' '+esc(objective.action)+'.':'')+' Tamsin is waiting outside.'; }
       if (isMain()) note = IlvaText.firstPractice + ' ' + note;
       const dummy = Scene.find(e => e.kind === 'dummy' && e.i === 9);
@@ -4497,7 +4497,7 @@
     }
     else if (k === 'intro') { const first = !S.met['1.0']; S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; o.gold = first ? 25 : 0; S.tut = Math.max(1, S.tut); S.seen['intro.rep.' + (REPS.length - 1)] = 1; if (gOn() && S.gd <= gix('odalys')) { S.gd = gix('odalys'); gEnter(); } head = 'First lesson done'; note = 'You used the same SQL on two practice tables. You can revisit the examples in Lessons.'; Q.then = introAfter; }
     const g = grant(o), clean = Q.tries === 0 && Q.hint === 0 && k !== 'intro' && k !== 'firstpractice' ? '<p><span class="pill ok">first try, no hints +20%</span></p>' : ''; tick(); save(); renderHud();
-    Q.result = `<p class="eyebrow">Result</p><h2 class="good">${esc(head)}</h2>${practiceGradeCaption(res)}${note ? `<p class="story">${esc(note)}</p>` : ''}${k==='firstpractice'&&!S.dj?.[1]?.ranked?'<details class="lesson"><summary>Later · Ranked bouts and Hint Keys</summary><p>Your first bout is open. Ask Hesper Coyle in the dojo when you’re ready. A win opens the next town’s bout. You can always practise here for free.</p><p>A Hint Key pays for a hint where a price is shown.</p></details>':''}${clean}${spoilsHTML(g)}${res && res.got && Q.task.kind !== 'dml' ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 8) : ''}`; Q.step = 'result'; drawQ();
+    Q.result = `<p class="eyebrow">Result</p><h2 class="good">${esc(head)}</h2>${practiceGradeCaption(res)}${note ? `<p class="story">${esc(note)}</p>` : ''}${k==='firstpractice'&&S.pilgrimage?'<details class="lesson"><summary>More practice and tournaments</summary><p>Practise here for free. To enter a tournament, visit the board at the outdoor stadium.</p></details>':k==='firstpractice'&&!S.dj?.[1]?.ranked?'<details class="lesson"><summary>Later · Ranked bouts and Hint Keys</summary><p>Your first bout is open. Ask Hesper Coyle in the monastery when you’re ready. A win opens the next town’s bout. You can always practise here for free.</p><p>A Hint Key pays for a hint where a price is shown.</p></details>':''}${clean}${spoilsHTML(g)}${res && res.got && Q.task.kind !== 'dml' ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 8) : ''}`; Q.step = 'result'; drawQ();
   }
   function craftRoll(res) {
     if(Q.work)return finishSkillWork(res);
@@ -6449,7 +6449,7 @@
     if(e.r!==8)return SliceTrials.sponsored(S)?null:'Only Tallyport’s candidate can take the Trials. Ask Hesper Coyle or Varrick Stone in Tallyport.';
     const reason=SliceTrials.councilRequirement(S);
     if(reason==='marks')return 'The Council requires the other seven marks.';
-    return reason==='dojo'?'The Council requires a ranked win at the Aldermoot dojo.':null;
+    return reason==='dojo'?'The Council requires a ranked win at the Aldermoot Monastery.':null;
   }
   function backstabReason(e, captured = false) {
     if(!e||!['mon','boss','guard','keeper'].includes(e.kind)||e.dead)return 'target';
@@ -7437,7 +7437,7 @@
     if(t===6&&!S.seen['town.lich']){S.seen['town.lich']=1;save();}
     const refusal=t===8&&denied?(trialMarkCount()<7?
       '“I’m sorry, the council can only examine a candidate who has the other seven marks. You have '+trialMarkCount()+'.'+'”':
-      '“You have all seven marks. The council also needs a ranked win at the Aldermoot dojo before it can examine you. Oswin Gale runs it.”'):denied;
+      '“You have all seven marks. The council also needs a ranked win at the Aldermoot Monastery before it can examine you. Oswin Gale runs it.”'):denied;
     const passages = !denied || t < 8 ? [...intro] : [];
     const conditions = Combat.enemy(e).hp + ' health · difficulty ' + d + ' · no hints · the examiner sets every question';
     const options = [
@@ -8101,12 +8101,13 @@
   function showLoadBadge(){
     const button=$('#nav [data-t="bag"]');
     if(!button||!S?.path)return;
-    const {mg,factor}=carried();
-    if(button.carryMg===mg)return;
+    const {mg,factor,normalMg=CarryLoad.normalMg}=carried();
+    if(button.carryMg===mg && button.carryLimit===normalMg)return;
     button.carryMg=mg;
+    button.carryLimit=normalMg;
     if(factor===1)delete button.dataset.carry;
     else button.dataset.carry=factor?'−'+Math.max(1,Math.round(100*(1-factor)))+'%':'STOP';
-    const load=Math.min(1,mg/CarryLoad.normalMg);
+    const load=Math.min(1,mg/normalMg);
     const hue=load<.5?109:load<.75?109-(load-.5)*220:54*(1-load)*4;
     button.style.setProperty('--bag-load',(load*100).toFixed(2)+'%');
     button.style.setProperty('--bag-tone','hsl('+hue+' 62% 53%)');
@@ -9439,7 +9440,7 @@
     if (!S || !A || staleDevice() || !actor || jMenuId(actor) !== subject || !Scene.ents().includes(actor)) return null;
     if (actor.kind === 'mon' && gid() === 'odalys' && S.met['1.0'] && !S.seen['intro.practice'])
       return { contextId:subject, title:'Your next lesson',
-        details:'Try your first ability on Odalys’s training dummy before you face a creature. Tamsin will be waiting outside the dojo.' };
+        details:'Try your first ability on Odalys’s training dummy before you face a creature. Tamsin will be waiting outside the monastery.' };
     if (actor.kind === 'keeper' && gOn()) return S.firstDay ? { contextId:subject, title:'The Bilge Vaults',
       details:'You can return to challenge the keeper after your first day with Tamsin.' } :
       { contextId:subject, title:'Beyond the starter cellar',
@@ -9891,11 +9892,11 @@
     { id: 'loot', ob: 'Tap an item twice to collect it.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
     { id: 'bag', ob: 'Open your Bag, tap the weapon twice and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
     { id:'retired-sale' }, // Preserve the numeric position of subsequent old-save steps.
-    { id: 'page', ob: 'Complete Odalys’s free ability training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
+    { id: 'page', ob: 'Complete Odalys’s free ability training at the monastery', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"Let’s stop at the bank. You don’t want to carry all your gold around with you."' },
     { id: 'tower', ob: 'Climb the harbor tower by the pier', at: () => off(SP('tower'), 1, 1), arrow: () => SP('tower'), say: '"Come up the harbour tower with me. You can see the whole coast from the top."' },
     { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('piercast'), 1, 0), arrow: () => SP('piercast'), say: '"Reid left you a Tackle Box with a pole and two lures. Want to try casting off the pier?"' },
-    { id: 'vault', ob: 'Find the Bilge Vaults entrance · dojo practice is available first', at: () => off(SP('dun1'), 1, 0), arrow: () => entAt(x => x.kind === 'stairs' && x.r === 1), say: '"These are the Bilge Vaults. A young man from town named Corin Hale died down there not long ago. He was Tallyport’s champion. We’re only going as far as the entrance today."' },
+    { id: 'vault', ob: 'Find the Bilge Vaults entrance · Monastery practice is available first', at: () => off(SP('dun1'), 1, 0), arrow: () => entAt(x => x.kind === 'stairs' && x.r === 1), say: '"These are the Bilge Vaults. A young man from town named Corin Hale died down there not long ago. He was Tallyport’s champion. We’re only going as far as the entrance today."' },
     { id: 'chest', ob: 'Defeat the entrance guardian, then open the starter chest', arrow: () => nearest(e => e.tutorial && !e.dead && !e.dying), say: '“Beat the cellar rat, then open the chest beside the stairs. The deeper floors can wait.”' },
     { id: 'road', ob: 'Walk with Tamsin to the stadium gate', at: () => off(SP('boss1'), 0, 3), arrow: () => SP('boss1'), say: '"That’s enough of the cellar for now. Come on, I’ll walk you to the road out of town."' }];
   const gOn = () => S.gd >= 0 && S.gd < GD.length, gid = () => gOn() ? (S.firstDay && S.firstDay.stage!=='dojo' ? FirstDay.step(S) : GD[S.gd].id) : null, gix = id => GD.findIndex(g => g.id === id);
@@ -10342,16 +10343,16 @@
   function gSkip() { if(S.gd>=GD.length || staleDevice())return;
     if (HarbourWalk.current(S)) S.walkAshore.skipped=true;
     if (S.trackedTask==='first-day') delete S.trackedTask;
-    if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo','world'); }
+    if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the monastery','world'); }
 
-  /* ---------- the dojos: practice dummies, students sparring, a tournament in every town ---------- */
+  /* ---------- the monasteries: practice dummies, students sparring, a tournament in every town ---------- */
   const DJ = r => { S.dj = S.dj || {}; return S.dj[r] || (S.dj[r] = {}); };
   const tName = r => REGIONS[r - 1].name;
   let DU = null, SPT = 0, SPN = 0, sparPaused = false, cancelAmbientStrike = null, ODX = null;
   const dojoEnt = (o, kind, x, y, ex) => Object.assign({ kind, x, y, dojoStudentIndex: o.dojoStudentIndex, name: o.name, sub: o.sub || '', pt: o.pt }, ex || {});
   function hallFill(r) {
     const M = Dojo.MASTERS[r - 1], st = Dojo.STUDENTS(r), b = S.djb && S.djb.r === r ? S.djb : null, intro = r === 1 && ['odalys','page'].includes(gid()), out = [];
-    out.push(dojoEnt(M, 'master', 6, 1, { sub: 'Master of the dojo' }));
+    out.push(dojoEnt(M, 'master', 6, 1, { sub: 'Master of the monastery' }));
     if (intro) { out.push(dojoEnt(st[0], 'student', 9, 4, { i: 0 }), dojoEnt(st[1], 'student', 10, 3, { i: 1 }), { kind: 'dummy', i: 9, x: 6, y: 4, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
     else { out.push(dojoEnt(st[0], 'student', 5, 4, { i: 0, spar: 1 }), dojoEnt(st[1], 'student', 6, 3, { i: 1, spar: 1 })); }
     out.push(dojoEnt(st[2], 'student', 9, 3, { i: 2 }));
@@ -10368,7 +10369,7 @@
   function dojoLeft() {
     if(gid()==='odalys'){trackedCache=null;renderTrackedHud();}
     clearInterval(SPT); SPT = 0; pauseSparring(false); if (ODX) closeLessonSpar(false, true); if (DU) duClose(true);
-    if(rankedBout){clearRankedBout();retireLiveFight();renderHud();toast('You conceded by leaving the dojo.');}
+    if(rankedBout){clearRankedBout();retireLiveFight();renderHud();toast('You conceded by leaving the monastery.');}
   }
   function rankedDojoEncounter(e) {
     const r=e.r, trial=SliceTrials.profile(r,'dojo'), diff=trial.opposed;
@@ -10422,7 +10423,7 @@
     return { contextId:subject, title:'Ranked bout', message:Dojo.rankOffer(rank),
       details:[
         'Face '+master.name+' with Circle '+ROMAN[rank]+' SQL. Aim for '+SliceTrials.recommendedSkill(rank,trial)+' in your main damage skill.',
-        'Start at full strength. Your resources and supplies return afterward. Win to earn the dojo rank.',
+        'Start at full strength. Your resources and supplies return afterward. Win to earn the monastery rank.',
         DJ(rank).ranked && 'Rank earned.'
       ].filter(Boolean).join('\n'),
       actions:[{ id:'dojo.beginRanked', reason }]
@@ -10539,7 +10540,7 @@
     const observed = won && ilvaWork(S,config.r);
     if(won)Sound.sfx('win');
     const invitation=first&&config.r===1&&isMain()&&!SliceTrials.sponsored(S)?' Speak to Hesper Coyle about representing Tallyport in the Trials.':'';
-    const detail=won?(first?Dojo.SAY[config.r-1].rank:'You defended your dojo rank.'):conceded?'You conceded the bout.':Dojo.rankLoss(config.r);
+    const detail=won?(first?Dojo.SAY[config.r-1].rank:'You defended your monastery rank.'):conceded?'You conceded the bout.':Dojo.rankLoss(config.r);
     const result = [
       won?'Ranked bout won':'Ranked bout over',
       detail+' Your resources are restored to their starting values.'+invitation,
@@ -10787,7 +10788,7 @@
           'You’ve won the '+tName(r)+' tournament.'+(purse?' Here’s your purse of '+purse+' gold.':'')+
           ' When you’re ready for another bout, I’ll face you myself.',true);
       },500);
-      return toast(purse ? `+${purse} gold · Champion of the ${tName(r)} dojo` : `Champion of the ${tName(r)} dojo. The purse was already paid.`); }
+      return toast(purse ? `+${purse} gold · Champion of the ${tName(r)} Monastery` : `Champion of the ${tName(r)} Monastery. The purse was already paid.`); }
     save(); render(); if(reply)return openDojoResult(r,d.opp.name,reply); toast(`Through to the ${['', 'quarter-final', 'semi-final', 'final'][b.round]}`);
   }
 
@@ -11351,7 +11352,6 @@
   const STN = ['Before the flop', 'The flop', 'The turn', 'The river'];
   const cardHTML = (c, cls) => c == null ? `<span class="cd bk ${cls || ''}"></span>` : `<span class="cd s${Poker.SU(c)} ${cls || ''}">${Poker.RCH[Poker.R(c)].replace('T', '10')}<i>${Poker.SYM[Poker.SU(c)]}</i></span>`;
 
-  const cashOut = () => { if (S.casino) { S.gold += S.casino.stack; S.casino = null; } };
   const capitalOwner = () => A.world + ':' + S.uid;
   const atPokerFloor = () => Scene.venueState()?.id === 'casino-8';
   const capitalRecord = () => A.capitalPoker;
@@ -11546,17 +11546,18 @@
     if (!room || !S || !A || staleDevice() || table && CapitalPoker.weekend(new Date()) !== null) return null;
     const occupants = PokerRoom.lineup(A,r,table);
     const world = activeLearningWorld();
-    const revision = PokerSession.signature(world,occupants,room.bb);
+    const revision = JSON.stringify([PokerSession.signature(world,occupants,room.bb),S.gold,S.bank.gold]);
     const bb = room.bb;
     return {
       ...MenuActivityGames.entrySheet, contextId: JSON.stringify([menuScope(),r,table]), title: room.name || PK_TITLE,
       balance: { amount: S.gold, label: 'Purse' },
       details: 'No-limit Hold’em · ' + bb / 2 + '/' + bb + ' gold blinds · '+occupants.length+'/6 seated\n' +
         occupants.map(p=>p.name+' · '+PokerSession.visit(world,p,bb).stack).join('   ') +
-        '\nTap an opponent for SQL Read. One read per hand on your turn. Confidence can be misleading.',
-      actions: [20,50,100].map(multiplier => ({ id: 'games.pokerSit', target: multiplier * bb, revision,
-        label: multiplier * bb + ' gold · ' + multiplier + ' BB',
-        reason: S.gold < multiplier * bb ? 'You need more carried gold.' : undefined }))
+        '\nTap an opponent for SQL Read. One read per hand on your turn. Confidence can be misleading.\nBank · '+S.bank.gold+' gold. Top-ups use the same source. Cash out to bank.',
+      actions: ['Purse','Bank'].flatMap(source=>[20,50,100].map(multiplier => ({
+        id: 'games.pokerSit', target: source==='Bank'?'bank:'+multiplier*bb:multiplier*bb, revision,
+        label: source+' · '+multiplier * bb + ' gold · ' + multiplier + ' BB',
+        reason: (source==='Bank'?S.bank.gold:S.gold)<multiplier*bb?'Not enough gold in this account.':undefined })))
     };
   }
 
@@ -11577,24 +11578,22 @@
     const room = pkRoom(r,table);
     if (!room || PK || staleDevice() || table && CapitalPoker.weekend(new Date())!==null) return;
     const bb = room.bb;
-    if (![20,50,100].some(n=>buy===n*bb) || S.gold < buy) return;
+    const source=typeof buy==='string'&&buy.startsWith('bank:')?'bank':'purse';
+    if(source==='bank')buy=Number(buy.slice(5));
+    if (![20,50,100].some(n=>buy===n*bb) || (source==='bank'?S.bank.gold:S.gold)<buy) return;
     const rows=PokerRoom.lineup(A,r,table);
-    if (revision !== PokerSession.signature(activeLearningWorld(),rows,bb)) {
+    if (revision !== JSON.stringify([PokerSession.signature(activeLearningWorld(),rows,bb),S.gold,S.bank.gold])) {
       registeredMenus.refresh();
-      return toast('The seats changed. Check the table before buying in.');
+      return toast('The seats or funds changed. Check the table before buying in.');
     }
     coach('poker'); closeSay(); S.pk ||= { n:0, net:0 };
-    S.gold -= buy;
-    S.casino = { r, stack:buy };
-    if (!save()) {
-      S.gold+=buy;
-      S.casino=null;
+    if (!PokerSession.buyIn(S,r,buy,source,save)) {
       syncA();
       return toast('The table buy-in could not be saved.');
     }
     renderHud();
     PokerRoom.pin(A,r,table,rows);
-    PK = { r, room, table, bb, buy, stacks:[buy], btn:rint(0,5), n:0, handNo:rint(40,90),
+    PK = { r, room, table, bb, buy, source, stacks:[buy], btn:rint(0,5), n:0, handNo:rint(40,90),
       h:null, stake:room.name, sessionKey:rid(), rng:rid() };
     pkOpenTable();
     pkDeal(rows);
@@ -11781,7 +11780,8 @@
     const due=PokerSession.shortfall(session);
     if(!due)return;
     if(staleDevice()||!PokerSession.topUp(session,S,save)){
-      session.refillNote=S.gold<due?'Need '+due+' gold. You carry '+S.gold+'.':'Top-up could not be saved.';
+      const funds=session.source==='bank'?S.bank.gold:S.gold;
+      session.refillNote=funds<due?'Need '+due+' gold. Your '+session.source+' has '+funds+'.':'Top-up could not be saved.';
       session.autoRefill=false;
       syncA();
       return;
@@ -11816,7 +11816,15 @@
     render();
     renderHud();
   }
-  function pkClose() { const net = S.casino ? S.casino.stack - PK.buy : -PK.buy; cashOut(); save(); pkHide(); toast(`You leave the table ${net >= 0 ? 'up ' + net : 'down ' + -net} gold`); }
+  function pkClose() {
+    const amount=S.casino?.stack,buy=PK.buy;
+    if(staleDevice() || !PokerSession.payOut(S,save)) {
+      syncA();
+      return toast('Cash-out could not be saved. Your chips remain at the table.');
+    }
+    pkHide();
+    toast('Banked '+amount+' gold · Bought in for '+buy+' · Net '+(amount>=buy?'+':'')+(amount-buy));
+  }
   function pkWait(session) {
     return session.h.stack[0] ? 'Wait for your turn, or fold first.' : 'You’re all in. Wait for the hand to finish.';
   }
@@ -11851,7 +11859,7 @@
       else if (session.choice) lines.push('Read reserved for '+session.names[session.choice.seat]+'.');
       else if(canRead) lines.push('Confidence can be misleading.');
     }
-    const refill=seat===0&&!session.open?{due:PokerSession.shortfall(session),gold:S.gold,
+    const refill=seat===0&&!session.open?{due:PokerSession.shortfall(session),source:session.source,gold:session.source==='bank'?S.bank.gold:S.gold,
       ready:session.settled&&pkRevealed(),auto:!!session.autoRefill,requested:!!session.requestRefill,
       note:session.settled&&pkRevealed()?session.refillNote:''}:null;
     return {seat,name,refill,role:seat?(row?.role || 'Capital Open'):'Your stack',lines,canRead,
@@ -12188,7 +12196,10 @@
   const shopRoles = new Set([...specialistRoles,'tools','stationer','printer','dye','innkeeper']);
   const tradeTown = e => e.tradeTown ?? e.r;
   const tradeMarket = e => e.tradeMarket || !e.tradeRole && !!marketSpecialty(e);
-  const tradeSpace = () => Math.max(0,CarryLoad.stopMg - 1 - CarryLoad.stats(S).mg);
+  const tradeSpace = () => {
+    const load=CarryLoad.stats(S);
+    return Math.max(0,load.stopMg-1-load.mg);
+  };
   const canTradeHere = e => !e?.tradeRole || typeof tradeCounterAvailable!=='function' || tradeCounterAvailable(e);
   const protectedFromTrade = item => (typeof isStarterWeapon === 'function' && isStarterWeapon(item)) ||
     (typeof Quickbar!=='undefined' && Quickbar.bound(S,'weapon',item.id)) || item.ins || item.bless;
@@ -12214,12 +12225,32 @@
     return openShopFeature(e,'shop.resident');
   }
 
+  // Only personal proceeds add coins. Project after removing the goods so a
+  // sale can bring an overloaded character back below the movement limit.
+  function saleLoad(draft,net) {
+    const load=CarryLoad.stats(draft),mg=load.mg+net*8000;
+    const warning=mg>=load.stopMg?' · Cannot move':mg>load.normalMg?' · Slower movement':'';
+    return 'Bag after sale · Purse '+formatWeight(mg)+warning+' · Bank '+formatWeight(load.mg);
+  }
+  function salePreview(actor,order) {
+    const ids=new Set(order.lines.map(line=>line.id));
+    const hides=order.lines.find(line=>line.id==='hides')?.quantity??0;
+    const draft={...actor,inv:actor.inv.filter(item=>!ids.has(item.id)),mats:{...actor.mats}};
+    if(hides)draft.mats.hide-=hides;
+    return saleLoad(draft,order.total);
+  }
+  function catchSalePreview(item,net) {
+    const records=S.fishingRecords,local=records.worlds[A.world],stock={...local.stock};
+    delete stock[item.catchId];
+    const worlds={...records.worlds,[A.world]:{...local,stock}};
+    return saleLoad({...S,fishingRecords:{...records,worlds}},net);
+  }
   function tradeSupplies(vendor) {
     const role = tradeRole(vendor), town = tradeTown(vendor), day = TownTrade.day(), space = tradeSpace();
     const goods = TownTrade.goods(vendor.r,role,FOOD,MATS,tradeMarket(vendor),SETTLE[role]);
-    const rows = TownTrade.supplyRows(S,town,day,goods,space,ItemMass);
+    const rows = TownTrade.supplyRows(S,town,day,goods,space,ItemMass,8000);
     for (const row of rows) {
-      const weight = formatWeight(row.costs.bagSpace);
+      const weight = formatWeight(row.weight);
       row.details=[row.note,weight,row.reason].filter(Boolean).join(' · ');
     }
     return {rows,space,town,day};
@@ -12267,13 +12298,13 @@
   function exchangeContext(vendor,role) {
     const town=tradeTown(vendor);
     return {world:A.worlds[A.world],worldId:A.world,actor:S,role,town,worth,
-      reference:lot=>exchangeReference(town,lot),inventory:exchangeInventory,
+      trade:TownTrade,reference:lot=>exchangeReference(town,lot),inventory:exchangeInventory,
       level:progressionView()?.level||1,skill:rpgName,page:pageById,bound:protectedFromTrade,
       stackBound:store=>typeof Quickbar!=='undefined'&&Quickbar.bound(S,'item',store),
       chartered:key=>BoatCharters.scrollLots(S,A.world,key).length,
-      fits(lot,action){
+      fits(lot,action,price){
         const mass=ItemMass.measureMg(exchangeMass(lot,action));
-        return !!mass&&mass<=tradeSpace();
+        return !!mass&&mass<=tradeSpace()+Math.min(S.gold,price)*8000;
       }};
   }
   function exchangeProducts(vendor,role) {
@@ -12307,23 +12338,37 @@
       return {id:offer.id,name,icon,stock:1,operation:'exchange',intent:verbs[action],
         sign:action==='buy'?undefined:'+',note:status,details:info.filter(Boolean).join('\n'),
         weight:lot&&weightLabel(exchangeMass(lot,action)),equipmentComparison:gear&&GearScreen.inspect(item)?.comparison,
-        quote:()=>({amount,destination,terms:offer.terms,available:!reason,reason}),
+        salePreview:offer.paid?()=>saleLoad(action==='sell'?MarketCounter.afterSale(S,lot):S,amount):null,
+        quote:()=>({amount,payment:offer.payment,destination,terms:offer.terms,available:!reason,reason}),
         apply(){
           if(!registeredContactAllowed(vendor)||!canTradeHere(vendor))
             return MenuShopHost.failed('Return to the counter.');
           const result=MarketCounter.apply(exchangeContext(vendor,role),ticket);
           return result.reason?MenuShopHost.failed(result.reason):
-            MenuShopHost.committed(['worldMarket','gold',lot?.store||'gold'],result);
+            MenuShopHost.committed(['worldMarket','gold','bank.gold',lot?.store||'gold'],result);
         }};
     });
+  }
+  function backpackProduct(offer) {
+    const {tier,payment,price,name,strength}=offer;
+    const current=CarryLoad.capacity(S).normalMg,next=CarryLoad.capacity(S,tier).normalMg;
+    return {id:'backpack-'+tier,name,icon:'trade-backpack',operation:'backpack',
+      note:'Full speed to '+formatWeight(next),
+      details:'Your Bag · '+formatWeight(current)+' → '+formatWeight(next)+' (+'+formatWeight(next-current)+')\n'+
+        'Scales with Strength ('+strength+'). Keeps all contents.',
+      quote:()=>({amount:price,payment,terms:offer,available:!!payment,destination:'Permanent Bag upgrade'}),
+      apply:()=>TownTrade.upgradePack(S,offer)?
+        MenuShopHost.committed(['gold','bank.gold','backpackTier'],{item:name,amount:price}):
+        MenuShopHost.failed('Review the backpack upgrade again.')};
   }
   function gearProduct(vendor,row,day,space) {
     const {id,name,price,item,pool,pattern}=row;
     const town=tradeTown(vendor),level=equipmentRequirement(item);
     const sold=TownTrade.sold(S,town,day,pool);
+    const payment=TownTrade.payment(S,price);
     const mass=ItemMass.measureMg(gearMassRef(item));
     const reason = sold ? 'Sold today. Returns at local midnight.' :
-      !mass || space<mass ? 'Make room in your bag.' :
+      !mass || !payment || space+payment.cash*8000<mass ? 'Make room in your bag.' :
       progressionView().level<level ? 'Requires level '+level+'.' : null;
     const featured=pool ? 'Featured · '+(sold?'Sold':'One today')+' · Resets at local midnight' : null;
     const grade = EquipmentRules.QUALITY[item.equipment?.quality]?.name;
@@ -12334,31 +12379,31 @@
       details:[note,item.w&&rpgName(Techniques.family(item)||item.w),registeredGearStats(item.stats),
         'Insurance '+insFee(item)+' gold per fall'].filter(Boolean).join('\n'),
       weight:weightLabel(gearMassRef(item)),equipmentComparison:GearScreen.inspect(item)?.comparison,
-      quote:()=>({amount:price,available:!reason,reason,destination:'Bag',
+      quote:()=>({amount:price,payment:price>=100?payment:null,available:!reason,reason,destination:'Bag',
         terms:[item.name,item.tier,item.stats,item.equipment?.material,S.eq[item.slot]]}),
       apply(){
-        if(reason || !Number.isSafeInteger(S.gold) || S.gold<price || TownTrade.day()!==day ||
+        if(reason || !payment?.affordable || price<100 && S.gold<price || TownTrade.day()!==day ||
           !registeredContactAllowed(vendor)) return MenuShopHost.failed(reason || 'Review the current offer.');
         const bought={...item,id:'i'+rid()};
         if (itemById(bought.id) || !TownTrade.record(S,town,day,[{id,price,quantity:1,itemId:bought.id,pool}]))
           return MenuShopHost.failed('This item is unavailable.');
-        S.gold-=price;
+        if(!TownTrade.pay(S,payment))return MenuShopHost.failed('Review your funds.');
         give(bought);
         if (town===1 && tradeRole(vendor)==='armorer' && id===TownTrade.starterGloves.id && typeof recordTourPurchase==='function')
           recordTourPurchase(vendor,bought,price,id);
-        return MenuShopHost.committed(['gold','inv','tradeDays'],{item:bought.id,amount:price});
+        return MenuShopHost.committed(['gold','bank.gold','inv','tradeDays'],{item:bought.id,amount:price});
       }};
   }
   function stoneProduct(row,space) {
     const weight=ItemMass.measureMg({store:'houseGoods',key:row.key});
-    const available=weight && weight<=space && Object.values(S.houseGoods||{}).reduce((n,v)=>n+v,0)<60;
+    const payment=TownTrade.payment(S,row.price);
+    const available=weight && payment && weight<=space+payment.cash*8000 && Object.values(S.houseGoods||{}).reduce((n,v)=>n+v,0)<60;
     return {id:row.key,name:row.name,icon:row.icon,operation:'furnishing',weight:weightLabel({store:'houseGoods',key:row.key}),
-      quote:()=>({amount:row.price,destination:'Furnishings bag',available,reason:available?null:'Make room in your bag.'}),
+      quote:()=>({amount:row.price,payment:row.price>=100?payment:null,destination:'Furnishings bag',available,reason:available?null:'Make room in your bag.'}),
       apply(){
-        if(!available || S.gold<row.price || !HousingFurnishings.receive(S,{store:'houseGoods',key:row.key,quantity:1},100))
+        if(!available || row.price<100 && S.gold<row.price || !TownTrade.pay(S,payment) || !HousingFurnishings.receive(S,{store:'houseGoods',key:row.key,quantity:1},100))
           return MenuShopHost.failed('This furnishing is unavailable.');
-        S.gold-=row.price;
-        return MenuShopHost.committed(['gold','houseGoods'],{item:row.key,amount:row.price});
+        return MenuShopHost.committed(['gold','bank.gold','houseGoods'],{item:row.key,amount:row.price});
       }};
   }
   function dyeProducts() {
@@ -12393,17 +12438,19 @@
     // Supply quantities come from the stall basket. Keep distinct purchases
     // and their inspection, comparison and commitment here.
     const products = exchangeProducts(vendor,role);
+    const pack=role==='provisioner'&&TownTrade.backpack(S);
+    if(pack)products.unshift(backpackProduct(pack));
     const extra = (id,label,icon)=>services.push({id,label,icon});
     const country=live.root==='shop.resident' && SETTLE[role];
     if (country && country.hides) products.push(...ProfessionMerchantView.countryProducts({
-      actor:S,vendor,role:{hides:country.hides}
+      actor:S,vendor,role:{hides:country.hides},saleLoad
     }));
     if (['weaponsmith','armorer','jeweler','clothier','fletcher','trapper','miner','tinker','shepherd'].includes(role))
       products.push(...counterGear(vendor,day).map(row=>gearProduct(vendor,row,day,space)));
     if (role==='weaponsmith' && town!==9 && typeof starterChoices==='function')
       for(const skill of starterChoices()) extra('starter-'+skill,'Free starter weapon · '+rpgName(skill),'w_'+skill+'_1');
     if (role==='bookseller') {
-      products.push(...ProfessionMerchantView.skillTomeProducts(S,Techniques),
+      products.push(...ProfessionMerchantView.skillTomeProducts(S,Techniques,TownTrade),
         ...ProfessionMerchantView.fieldPageProducts(domain.books(),town,day),...registeredPageProducts(vendor.r,true));
       extra('field.reports','Ask for a field report','scroll');
     }
@@ -12733,14 +12780,15 @@
         const quote=ProfessionInventory.quote(live,intent(live));
         const replacement=replace&&ProfessionInventory.resolve(live,replace);
         const replacing=!!replacement&&quote.reason==='capacity';
-        return {amount,count:1,destination:replacing?'Tackle Box · '+(FishingTackle.get(replacement.ref.id)?.name || 'old pole')+' traded in':'Tackle Box',
+        return {amount,payment:amount>=100?TownTrade.payment(S,amount):null,count:1,destination:replacing?'Tackle Box · '+(FishingTackle.get(replacement.ref.id)?.name || 'old pole')+' traded in':'Tackle Box',
           available:quote.ok||quote.reason==='funds'||replacing,
           reason:quote.ok||quote.reason==='funds'||replacing?null:quote.reason==='capacity'?'Your Tackle Box needs more room.':
             quote.reason==='blocked'?'Finish your cast first.':'This offer is unavailable.',
           comparison:compare?.()};
       },
-      commit:()=>farmCommit(()=>{
+      commit:(payment)=>farmCommit(()=>{
         if (fishingCounter !== counter || CE !== vendor || !fishMarketReach()) return false;
+        if(amount>=100 && !TownTrade.fundPurchase(S,amount,payment))return false;
         const live=fishingKitContext();
         if(replace){
           // A reviewed trade-in is atomic with admission of the new pole.
@@ -12751,7 +12799,7 @@
           if(!surrender.ok||!ProfessionInventory.apply(live,surrender).ok)return false;
         }
         const quote=ProfessionInventory.quote(live,intent(live));
-        return quote.ok&&ProfessionInventory.apply(live,quote).ok;
+        return quote.ok&&quote.cost===amount&&ProfessionInventory.apply(live,quote).ok;
       })===true,
     });
     const {tier,rows}=ProfessionInventory.view(S,A.world,'fishing');
@@ -12795,7 +12843,7 @@
     }
     if(tier===1||tier===2)goods.push(product(tier===1?'Angler’s Tackle Box':'Master Angler’s Tackle Box',
       tier===1?750:5000,()=>({kind:'upgrade',kitId:'fishing',tier:tier+1}),
-      tier===1?'2 poles · 8 lure stacks · 30 catches':'4 poles · 15 lure stacks · 60 catches'));
+      (tier===1?'2 poles · 8 lure stacks':'4 poles · 15 lure stacks')+' · '+formatWeight(Math.round(ProfessionInventory.allowance('fishing',tier+1)*453592.37))+' catch allowance'));
     return goods;
   }
 
@@ -12836,6 +12884,18 @@
 
   function fishingCounterItem(subject) {
     const counter = liveFishingCounter(subject?.counter);
+    if(counter && subject.legacy){
+      const legacy=FishingRecords.legacyStock(S,A.world).find(row=>row.key===subject.id);
+      if(!legacy)return null;
+      const draft={...S,food:{...S.food},farmGoods:{...S.farmGoods}};
+      if(!FishingRecords.sellLegacy(draft,A.world,legacy.key))return null;
+      draft.gold=S.gold;
+      return {contextId:JSON.stringify([subject.counter,legacy.key,legacy.n]),title:legacy.name,
+        details:saleLoad(draft,legacy.quote),actions:[
+          {id:'fishing.counterSell',label:'Sell one · '+legacy.quote+' gold to purse',revision:legacy.quote},
+          {id:'fishing.counterSellBank',label:'Sell one · '+legacy.quote+' gold to bank',revision:legacy.quote}
+        ]};
+    }
     const item = counter && fishingCounterCatches().find(candidate => candidate.catchId === subject.id);
     if (!item) return null;
     const row = FishingCatalog.get(item.id);
@@ -12847,7 +12907,9 @@
       item.timed && !supportsTimedFishing() ? 'Open this save in a browser that supports timed fishing.' : undefined;
     const action = (id,label,revision) => ({ id, label, revision, reason });
     const actions = packed ? [action('fishing.counterUnpack','Unpack')] : [
-      quote && {...action('fishing.counterSell','Sell · '+quote.net+' gold',quote.review),
+      quote && {...action('fishing.counterSell','Sell · '+quote.net+' gold to purse',quote.review),
+        reason:reason ?? (quote.market?.max===0 ? 'This buyer has spent their current budget.' : undefined)},
+      quote && {...action('fishing.counterSellBank','Sell · '+quote.net+' gold to bank',quote.review),
         reason:reason ?? (quote.market?.max===0 ? 'This buyer has spent their current budget.' : undefined)},
       FishingRecords.contents(row.id) && (!item.consignment || FishingRecords.contents(row.id)?.effect) &&
         action('fishing.counterEat','Eat'),
@@ -12857,7 +12919,7 @@
     ].filter(Boolean);
     return { contextId:JSON.stringify([subject.counter,item.catchId]), title:row.name,
       details:[formatFishWeight(item.id,item.massMg), item.consignment && 'Dockside consignment',
-        packed && 'Packed for Watershed', quote?.market?.max===0 && 'The buyer has filled this order.', quote && item.charter && charterSaleText(quote)].filter(Boolean).join('\n'), actions };
+        quote && catchSalePreview(item,quote.net),packed && 'Packed for Watershed', quote?.market?.max===0 && 'The buyer has filled this order.', quote && item.charter && charterSaleText(quote)].filter(Boolean).join('\n'), actions };
   }
 
   function fishingTackleQuote(subject) {
@@ -12865,7 +12927,7 @@
     const product = counter && fishingGearStock(counter.vendor,counter).find(candidate => candidate.id === subject.id);
     if (!product) return null;
     const offer = product.offer();
-    return { product, offer, revision:JSON.stringify([offer.amount,offer.destination,offer.available,offer.comparison]) };
+    return { product, offer, revision:JSON.stringify([offer.amount,offer.destination,offer.available,offer.comparison,offer.payment]) };
   }
 
   function fishingLocker(section='catch') {
@@ -12894,9 +12956,10 @@
     const label = item?.name ?? 'Saved find unavailable';
     const weight = formatCargoWeight(item?.ref,mass);
     const releaseLabel = pending.stage === 'catch' ? 'Release fish' : 'Leave item';
-    const full = !boatId && pending.stage === 'catch' && FishingRecords.carriedCount(S,A.world) >= fishingCatchCapacity();
-    const replace = full && reach ? FishingRecords.stock(S,A.world)
-      .filter(row => !row.packedFor && !row.charter)
+    const shore = !boatId && pending.stage === 'catch';
+    const projected = shore && mass!=null ? CarryLoad.project(carried(),'fishing',item.ref.item.consignment?0:mass) : null;
+    const replace = shore && reach ? FishingRecords.stock(S,A.world)
+      .filter(row => !row.packedFor && !row.charter && !row.consignment)
       .map(row => ({ id: row.catchId, label: FishingCatalog.get(row.id)?.name ?? row.id, weight: formatWeight(row.massMg) })) : undefined;
     const oversized = hold && mass != null && !ItemMass.fitsMg(0,mass,hold.capacityGrams);
     const needed = hold?.freeMg != null && mass != null ? Math.max(0, mass - hold.freeMg) : 0;
@@ -12909,9 +12972,9 @@
     const keepReason = !reach ? 'Return to the original casting location.' : mass == null ? 'This item is unavailable.' :
       oversized ? 'This item is too large for the hold.' :
       boatId && (!hold || hold.freeMg == null) ? 'The original hold is unavailable.' :
-      needed > room ? 'Choose held fish to release and make room.' : full ? 'Your Tackle Box is full.' :
-      undefined;
-    return { contextId, title: label, details: [weight, full ? 'Your Tackle Box is full. Choose a fish to release and replace.' : '',
+      needed > room ? 'Choose held fish to release and make room.' :
+      projected!=null&&projected>=carried().stopMg ? 'Keeping this fish would prevent movement. Replace a catch or release it.' : undefined;
+    return { contextId, title: label, details: [weight, projected!=null ? 'Bag now · '+carryLabel(carried().mg)+'\nAfter keeping · '+carryLabel(projected) : '',
       needed ? formatWeight(needed) + ' more space needed.' : ''].filter(Boolean).join('\n'),
       revision: JSON.stringify([holdRevision, pending.stage, selected]), stage: pending.stage, holdRevision,
       replace, releases, selected, keepReason, releaseLabel };
@@ -12948,7 +13011,14 @@
       if(keep && stage!=='catch' && !keepExtraLanding(pending,pending.extra))return null;
       let alreadyRecorded=null;
       if(stage==='catch' && FishingRecords.pendingCatch(S,A.world,castId)){
-        if(keep && !boatId && PersonalBoats.active(S,A.world))return null;
+        if(keep && !boatId){
+          if(PersonalBoats.active(S,A.world))return null;
+          const incoming=FishingRecords.pendingCatch(S,A.world,castId);
+          const replaced=replaceId && FishingRecords.stock(S,A.world).find(item=>item.catchId===replaceId);
+          const load=CarryLoad.stats(S);
+          if(CarryLoad.project(load,'fishing',(incoming.consignment?0:incoming.massMg)-(replaced?.massMg||0))>=load.stopMg)
+            return null;
+        }
         alreadyRecorded=FishingRecords.finishPendingCatch(S,A.world,castId,
           {decision,capacity:fishingCatchCapacity(),replaceId,boatId});
         if(!alreadyRecorded)return null;
@@ -12994,15 +13064,16 @@
     return quote && {...quote, market, options, review:JSON.stringify([quote.revision,market.buyer,market.period,market.price])};
   }
 
-  async function settleFishingCounter(subject, action, revision) {
+  async function settleFishingCounter(subject, action, revision, toBank=false) {
     const counter = liveFishingCounter(subject?.counter);
     if (!counter || castingState()) return menuRejected('This fish market action is unavailable.');
     const id = subject.id;
     const commit = () => farmCommit(() => {
       if (!liveFishingCounter(subject.counter) || castingState()) return false;
-      if (action === 'sellLegacy') {
+      if (action==='sell' && subject.legacy) {
         const legacy = FishingRecords.legacyStock(S,A.world).find(entry => entry.key === id);
-        return legacy?.quote === revision && !!FishingRecords.sellLegacy(S,A.world,id);
+        const before=S.gold,result=legacy?.quote===revision&&FishingRecords.sellLegacy(S,A.world,id);
+        return !!result && (!toBank || TownTrade.bankProceeds(S,before,result.gold));
       }
       const item = fishingCounterCatches().find(entry => entry.catchId === id);
       if (!item || item.timed && !supportsTimedFishing()) return false;
@@ -13018,7 +13089,9 @@
           const markets=world.regionalMarkets ??= RegionalMarkets.fresh();
           if (!RegionalMarkets.charge(markets,quote.options,1,quote.market)) return false;
         }
+        const before=S.gold;
         result = FishingRecords.sell(S,A.world,id,quote.revision,quote.market?.price);
+        if(toBank && (!result || !TownTrade.bankProceeds(S,before,result.gold)))return false;
       } else if (action === 'eat') {
         result = FishingRecords.eat(S,A.world,id,now(),true);
         if (result?.heal) heal(result.heal);
@@ -13029,7 +13102,6 @@
         const row = FishingCatalog.get(item.id);
         if (!row?.legacy || item.charter || item.consignment || row.use === 'Collector') return false;
         const food = { Fish:'fish', 'Fine fish':'bigfish', 'Marsh pike':'marshpike' }[row.use];
-        if (!food && Farm.size(S.farmGoods||{})>=100) return false;
         result = FishingRecords.release(S,A.world,id);
         if (!result) return false;
         if (food) S.food[food]=(S.food[food]||0)+1;
@@ -13044,7 +13116,7 @@
     if (success !== true) return menuRejected(typeof success === 'string'?success:'That item is unavailable.');
     const page = registeredMenus.current();
     if (page?.pageId === 'fishing.counter.item' && page.params.subject?.counter === subject.counter &&
-        page.params.subject.id === id && !fishingCounterItem(subject)) registeredMenus.back();
+        page.params.subject.id === id && (subject.legacy || !fishingCounterItem(subject))) registeredMenus.back();
     return menuOk();
   }
 
@@ -13116,7 +13188,7 @@
     const boostArmed=isWorkSqlArmed();
     const hold = water.boatId && BoatCargo.view(S,A.world,water.boatId);
     const space = hold ? formatWeight(hold.freeMg)+' free aboard' :
-      Math.max(0,fishingCatchCapacity()-FishingRecords.carriedCount(S,A.world))+' catch spaces free';
+      'Bag · '+carryLabel(carried().mg);
     const habitat = water.waterHabitat.replaceAll('-', ' ');
     const school = remaining && context.school && {
       seam:'River seam · Better odds for scarce and larger fish.',
@@ -13579,7 +13651,8 @@
     const row=FishingCatalog.get(ended.candidate.id), {context,candidate}=ended;
     const receipt=FishingCast.landedReceipt(S,A.world,ended.id);
     if(!recorded && disposition==='keep' && receipt.destination?.access==='shore' &&
-        FishingRecords.carriedCount(S,A.world)>=fishingCatchCapacity()){
+        !FishingCatalog.alongside(row.id,receipt.massMg) &&
+        CarryLoad.project(carried(),'fishing',receipt.massMg)>carried().normalMg){
       settledLanding(row,context,receipt,'pending');
       if(!FishingCast.deferLanding(S,A.world,ended.id))throw new Error('The tackle choice could not be saved');
       return Object.assign(ended,{text:row.name+' · Catch waiting',weightMg:receipt.massMg});
@@ -14005,20 +14078,20 @@
   function registeredPageProducts(region, showLearned = false) {
     return PAGES.filter(page => page.c === region && !page.rare && ['craft', 'shadow'].includes(page.book) &&
       (showLearned || !owned(page.id))).map(page => {
-      const book = BOOKS[page.book], learned = owned(page.id);
+      const book = BOOKS[page.book], learned = owned(page.id),payment=page.price>=100?TownTrade.payment(S,page.price):null;
       return {
         id: page.id, name: page.name, icon: 'scroll_' + page.book,
         note: learned ? 'In your ' + book.name : book.name, details: book.what,
         stock: learned ? 0 : 1, operation: 'learn-page',
-        quote: () => ({ amount: learned ? undefined : page.price, available: !learned,
+        quote: () => ({ amount: learned ? undefined : page.price,payment, available: !learned,
           reason: learned ? 'You already know this page.' : undefined,
           destination: book.name, terms: [page.book, learned] }),
         apply() {
-          if (owned(page.id) || S.gold < page.price) return MenuShopHost.failed('This page is unavailable.');
-          S.gold -= page.price;
+          if (owned(page.id) || (payment?!TownTrade.pay(S,payment):S.gold<page.price)) return MenuShopHost.failed('This page is unavailable.');
+          if(!payment)S.gold-=page.price;
           S.pages[page.id] = 1;
           Techniques.normalize(S);
-          return MenuShopHost.committed(['gold', 'pages'], { item: page.id, amount: page.price });
+          return MenuShopHost.committed(['gold','bank.gold','pages'], { item: page.id, amount: page.price });
         }
       };
     });
@@ -14313,11 +14386,11 @@
     if (page === 'profession.orders') {
       const active = orderState().active[S.uid];
       if (!active) return {
-        summary:'Paid work includes supplies. Advanced orders require review at the dojo order desk.',
+        summary:'Paid work includes supplies. Advanced orders require review at the monastery order desk.',
         orders: [...careerRows(entity), ...AdvancementOrders.catalog.map(order => ({
           id:order.id, name:order.name, intent:'Accept order', operation:'accept-order',
           requiredText:rpgName(order.skill)+' 95. '+MenuProfession.orderDirections(order.id),
-          reason:!Scene.inHall()?'Visit the dojo order desk.':rv(order.skill)<95?'Requires '+rpgName(order.skill)+' 95.':null
+          reason:!Scene.inHall()?'Visit the monastery order desk.':rv(order.skill)<95?'Requires '+rpgName(order.skill)+' 95.':null
         }))]
       };
       const order = AdvancementOrders.catalog.find(row=> row.id===active.order);
@@ -14443,6 +14516,8 @@
       const terms=read();
       return {id:good.id,name:good.name,icon:good.icon,stock:1,operation:'special-sale',intent:'Sell',sign:'+',
         note:terms?.share?'Charter share '+terms.share+' gold':undefined,
+        salePreview:()=>saleLoad(good.item?{...S,inv:S.inv.filter(item=>item!==good.item)}:
+          {...S,scr:{...S.scr,[good.scroll.id]:S.scr[good.scroll.id]-1}},terms.net),
         quote:()=>({amount:terms?.net,available:Boolean(terms),destination:'Purse',terms,
           reason:!terms?'This sale is unavailable.':lines().some(line=>line.source)&&!supportsTimedFishing()?
             'This charter sale requires a saved session.':undefined}),
@@ -14646,6 +14721,7 @@
       { id:'shop.scroll-sales', label:'Scrolls and charter goods', icon:'scroll', vendor:'stallkeep', route:'shop.special-sales' }
     ];
     const shop = MenuShopHost.create({
+      townTrade:TownTrade,
       actor, vendor: () => CE, scope, navigation, form, canUse: registeredContactAllowed,
       residentTrade: e => Boolean(SETTLE[e.role]), tradeTitle, tradeDay:TownTrade.day,
       openRetail:(...args)=>registeredMarket.openRetail(...args),
@@ -14659,6 +14735,17 @@
       commit: farmCommit, commitMarket:change=>farmCommit(change,{market:true}),
       commitSale:commitShopSpecialSale, mounts: Mounts, bankSlots: BANK_SLOTS,
       bankCustody: ProfessionInventory, bankWorld: () => A.worlds[A.world], bankSnapshot: slotOut,
+      bankLoad: kitLoadView,
+      bankPortrait: () => Scene.humanPortrait(app()),
+      bankLock(row) {
+        if (!row.equippedSlot && !row.assigned) return;
+        if (F || activePursuit() || rankedBout) return 'Find safety before changing equipment.';
+        if (castRuntime?.blocking() && (row.kitId==='fishing' || row.equippedSlot==='weapon'))
+          return 'Finish fishing before changing tackle.';
+        if (['weapon','shield'].includes(row.equippedSlot)) return Combat.canSwap?.({fitting:true});
+      },
+      normalizeBankEquipment:actor=>Progression.normalize(actor),
+      afterBankEquip(slot) { if (slot==='weapon'||slot==='shield') Combat.swapped?.(); renderHud(); },
       bankDescribe(row) {
         const { ref, item, count, kitId } = row;
         if (!ref) return;
@@ -14687,7 +14774,7 @@
             label = ProfessionKitView.kits[id]?.name;
             icon = WorkshopKits.art(id, item?.tier) ? 'workshop-' + id + '-' + item.tier :
               ({ fishing:'rod', field:'herbbundle', taming:'hide' })[id] ?? 'strongbox';
-            break;
+            return {label,icon};
           case 'fieldLeaves': {
             const leaf = FieldJournal.leaf(id);
             label = leaf ? fieldPageName(leaf) : 'Sealed field page'; icon = 'scroll';
@@ -14696,8 +14783,14 @@
           case 'regionalMap': label = region(Number(id)).name + ' map'; icon = 'map2'; break;
           case 'atlas': label = atlasName; icon = 'map2'; break;
           case 'fishingRod': icon = 'rod'; break;
-          case 'tools': icon ||= ({ fishing:'rod', field:'hoe', taming:'crook', alchemy:'mortar', crafting:'hammer' })[kitId]; break;
-          case 'supplies': if (kitId === 'fishing') icon ||= 'fish'; break;
+          case 'tools':
+            if(id==='taming-crook')return {label:label||'Taming crook',icon:'art/ui/crook.webp',weight:weightLabel(mass,count)};
+            if(FishingTackle.get(id))return {label:label||FishingTackle.get(id).name,icon:FishingTackle.icon('pole',id),weight:weightLabel(mass,count)};
+            icon ||= ({ field:'hoe', alchemy:'mortar', crafting:'hammer' })[kitId??item?.kitId];
+            break;
+          case 'supplies':
+            if(FishingCatalog.tackle(id))return {label:FishingCatalog.tackle(id).name,icon:FishingTackle.icon('lure',id),weight:weightLabel(mass,count)};
+            break;
           case 'catch':
             label = FishingCatalog.get(item?.id)?.name;
             icon = FishingCatalog.catchImage(item?.id) || kitCatchIcon(item?.id) || 'fish';
@@ -14723,10 +14816,10 @@
             subtitle: CIRCLE[vendor.r] + ' Circle · ' + vendor.name,
             products: [...exchangeProducts(vendor,'monastery'),...registeredPageProducts(vendor.r, true)] } : null;
         },
-        workshop: () => ({ worldId: A.world, inventory: ProfessionInventory, workshop: WorkshopKits,
+        workshop: () => ({ worldId: A.world, inventory: ProfessionInventory, workshop: WorkshopKits, trade:TownTrade,formatWeight,
           context: kitId => workshopContext(kitId, null),
           grant:kit=>WorkshopKits.acquire({...workshopContext(kit,null),atBench:true},kit) }),
-        field: () => ({ worldId: A.world, inventory: ProfessionInventory, kits: ProfessionKitView.kits,
+        field: () => ({ worldId: A.world, inventory: ProfessionInventory, kits: ProfessionKitView.kits, trade:TownTrade,formatWeight,
           field: FarmField, context: inventoryContext,
           grant(kit, tool) {
             const context = fieldContext(kit);
@@ -14821,6 +14914,7 @@
   }
 
   function openEquipmentFeature(entity) {
+    if(tradeRole(entity)==='provisioner')return openShopFeature(entity,'shop.specialist');
     if (!registeredMarket || !registeredPlaces || !registeredContactAllowed(entity, 'shop.stallkeeper')) return false;
     return registeredResult(registeredMarket.open(entity, 'shop.stallkeeper', 'buy', registeredPlaces.beginContact(entity)));
   }
@@ -15939,12 +16033,15 @@
       const cargo = liveCargoItem(selection);
       if (!cargo) return null;
       if (cargoSelection?.key !== cargo.key) cargoSelection = { key: cargo.key, count: 1, max: cargo.entry.count };
+      const sale=cargo.product.value!=null,net=cargo.product.split?.net??cargo.product.value;
+      const projected=!sale&&!cargo.loading&&CarryLoad.projection(S,carried(),[{ref:cargo.entry.ref,count:cargoSelection.count}]);
       return { contextId: cargo.key, title: cargoName(cargo.entry.ref),
-        details: [cargo.product.weight, cargo.product.split ? charterSaleText(cargo.product.split) : ''].filter(Boolean).join(' · '),
+        details: [cargo.product.weight, cargo.product.split ? charterSaleText(cargo.product.split) : '',sale&&saleLoad(S,net),projected!=null&&projected!==false&&'After unloading · '+carryLabel(projected)].filter(Boolean).join(' · '),
         workspaceId: cargo.entry.count > 1 ? cargo.key : undefined,
-        actions: [{ id:'boats.cargoCommit', label:cargo.product.label, revision:cargo.hold.revision,
+        actions: [{ id:'boats.cargoCommit', label:cargo.product.label+(sale?' to purse':''), revision:cargo.hold.revision,
           target:cargoSelection.count, reason: !Number.isSafeInteger(cargoSelection.count) || cargoSelection.count < 1 ||
-            cargoSelection.count > cargo.entry.count ? 'Choose an available quantity.' : undefined }] };
+            cargoSelection.count > cargo.entry.count ? 'Choose an available quantity.' : undefined },
+          ...(sale?[{id:'boats.cargoBank',label:'Sell for '+net+' gold to bank',revision:cargo.hold.revision,target:1}]:[])] };
     }
     function cargoQuantity(key) {
       const selection = cargoSelection;
@@ -16115,7 +16212,7 @@
       const charterCompleted = charter && charter.frameId === entry?.instanceId &&
         !!BoatCharters.active(S, A.world, charter.boatId);
       return MenuActivityBoats.readOffer(pageId, {
-        dock, gold: S.gold, formatWeight, charterCompleted,
+        dock, gold: S.gold, payment:price=>TownTrade.payment(S,price), formatWeight, charterCompleted,
         charterOffered: supportsTimedFishing() && BoatCharters.offer(S, A.world, dock),
         countBerths: hull => Scene.boatBerths(regionId, hull).length
       });
@@ -16159,7 +16256,7 @@
         'combat.readiness': readCombatReadiness,
         'dojo.controls': subject => {
           if (!S || !A || staleDevice() || !liveService('dojo') || jMenuId(CE) !== subject) return null;
-          return { contextId:subject, title:tName(CE.r)+' dojo', details:'Walk through the doorway to enter the dojo. Inside, use a training dummy, talk to the master, or enter the tournament at the board.',
+          return { contextId:subject, title:tName(CE.r)+' Monastery', details:'Walk through the doorway to enter the monastery. Inside, use a training dummy or talk to the master. Enter tournaments at the outdoor stadium board.',
             actions:[{ id:'dojo.readLessons', target:CE.r }] };
         },
         'dungeon.entrance': dungeonEntranceFacts,
@@ -16212,9 +16309,9 @@
           if (!quote) return null;
           const { product,offer,revision } = quote;
           return { contextId, title:product.name, balance:{ amount:S.gold,label:'Purse' }, detailAmount:offer.amount,
-            details:[product.meta,offer.destination,...(offer.comparison||[]).map(row=>row.label+' · '+row.current+' → '+row.candidate)].filter(Boolean).join('\n'),
+            details:[product.meta,offer.destination,offer.payment?.summary,...(offer.comparison||[]).map(row=>row.label+' · '+row.current+' → '+row.candidate)].filter(Boolean).join('\n'),
             actions:[{ id:'fishing.buyTackle', revision,
-              reason:offer.reason||(!offer.available?'This offer is unavailable.':S.gold<offer.amount?'You need '+offer.amount+' gold.':undefined) }]
+              reason:offer.reason||(!offer.available?'This offer is unavailable.':(offer.payment?!offer.payment.affordable:S.gold<offer.amount)?'You need '+offer.amount+' gold.':undefined) }]
           };
         },
         'fishing.records': fishingReport,
@@ -16426,9 +16523,15 @@
         'boats.cargoInspect'(_boatId, _revision, details) {
           const cargo = liveCargoItem(details);
           if (!cargo) return commandOutcome(false);
-          if (cargo.entry.count === 1 && cargo.product.value == null)
+          if (cargo.entry.count === 1 && cargo.product.value == null && (cargo.loading||
+            CarryLoad.projection(S,carried(),[{ref:cargo.entry.ref}])<=carried().normalMg))
             return moveBoatCargo(cargo.quote,cargo.product.data,1);
           return openJActivity('boats.cargo.item', details, true);
+        },
+        async 'boats.cargoBank'(selection,revision) {
+          const cargo=liveCargoItem(selection);
+          return cargo && cargo.product.value!=null && cargo.hold.revision===revision
+            ? moveBoatCargo(cargo.quote,cargo.product.data,1,true) : commandOutcome(false);
         },
         async 'boats.cargoCommit'(selection, revision, count) {
           const cargo = liveCargoItem(selection);
@@ -16443,7 +16546,7 @@
           toast('Waypoint set for Tallyport boat seller.');
           return registeredMenus.close();
         },
-        'boats.buy': (regionId, _price, hull) => buyCoastalSkiff(regionId, hull),
+        'boats.buy': (regionId, revision, hull) => buyCoastalSkiff(regionId, hull, revision),
         'boats.reviewCharter': regionId => openJActivity('boats.charter', regionId, true),
         'boats.startCharter': regionId => startBoatCharter(regionId),
         'combat.help': subject => openJActivity('combat.help', subject, true),
@@ -16637,7 +16740,7 @@
         },
         'fishing.buyTackle'(subject,revision) {
           const quote = fishingTackleQuote(subject);
-          if (!quote || quote.revision !== revision || S.gold < quote.offer.amount || !quote.product.commit())
+          if (!quote || quote.revision !== revision || (quote.offer.payment?!quote.offer.payment.affordable:S.gold < quote.offer.amount) || !quote.product.commit(quote.offer.payment))
             return menuRejected('This offer changed.');
           tacklePurchase = { contextId:JSON.stringify([subject.counter,subject.id]), review:subject.review,
             name:quote.product.name, equip:quote.product.equip };
@@ -16652,7 +16755,8 @@
           return menuOk();
         },
         'fishing.reviewCatch': (counter,_revision,id) => openJActivity('fishing.counter.item',{ counter,id },true),
-        'fishing.sellLegacyCatch': (counter,revision,id) => settleFishingCounter({ counter,id },'sellLegacy',revision),
+        'fishing.sellLegacyCatch': (counter,_revision,id) => openJActivity('fishing.counter.item',{counter,id,legacy:true},true),
+        'fishing.counterSellBank': (subject,revision) => settleFishingCounter(subject,'sell',revision,true),
         'fishing.counterSell': (subject,revision) => settleFishingCounter(subject,'sell',revision),
         'fishing.counterEat': subject => settleFishingCounter(subject,'eat'),
         'fishing.counterUnpack': subject => settleFishingCounter(subject,'unpack'),
@@ -16869,7 +16973,7 @@
     registeredMenus.invalidate();
     return menuOk();
   }
-  async function buyCoastalSkiff(regionId, hull) {
+  async function buyCoastalSkiff(regionId, hull, revision) {
     const quote=boatQuote,model=PersonalBoats.classOf(hull);
     const frameId = registeredMenus.current()?.instanceId;
     if (quote?.owner !== S || quote.world !== A.world || quote.regionId !== regionId || !model)
@@ -16878,13 +16982,14 @@
     const boat=await castTransaction(()=>{
       const dock=Scene.boatDock(quote.regionId);
       if(dock?.id!==quote.dockId)return null;
-      if(S.gold<model.price){problem='You need '+model.price+' carried gold.';return null;}
+      const quotePayment=TownTrade.payment(S,model.price);
+      if(!quotePayment?.affordable||revision!==JSON.stringify(quotePayment)){problem='Review your available funds.';return null;}
       const berth=Scene.boatBerths(quote.regionId,model.id)[0];
       if(!berth){problem='No berth fits at this dock.';return null;}
       const owned=PersonalBoats.purchase(S,A.world,dock,berth,model.id);
       if(!owned)return null;
       S.boats=owned;
-      S.gold-=model.price;
+      if(!TownTrade.pay(S,quotePayment))return null;
       return owned.fleet.at(-1);
     });
     if(!boat)return menuRejected(problem);
@@ -16988,7 +17093,7 @@
     return { ...cargo, entry, product, key: JSON.stringify([cargo.contextId,section,id,revision]) };
   }
 
-  async function moveBoatCargo(quote,d,count) {
+  async function moveBoatCargo(quote,d,count,toBank=false) {
     if(quote?.owner!==S||quote.world!==A.world||!Number.isSafeInteger(count)||count<1)
       return menuRejected('The cargo selection changed.');
     const {boatId,loading,revision}=quote;
@@ -17008,14 +17113,16 @@
           {id:item.catchId,consignment:item.consignment,fromHold:true});
         if(!capacity){result={ok:false,reason:'pack'};return null;}
       }
+      const before=S.gold;
       result=BoatCargo.applyTransfer(S,quote.world,proposal);
+      if(toBank&&(!selling||!result.ok||!TownTrade.bankProceeds(S,before,result.gold)))return null;
       if(result.ok)ProfessionInventory.reconcile(inventoryContext());
       return result.ok?result:null;
     });
     if(quote.owner!==S||quote.world!==A.world)return;
     const reasons={stale:'The hold changed. Review it and try again.',oversized:'This item is too heavy for this boat.',
       full:'There is not enough room by weight.',pack:'There is no room in your pack.',weight:'The weight of this cargo is unknown.'};
-    if(committed)toast(selling?'Sold for '+result.gold+' gold.':loading?'Loaded.':'Unloaded.');
+    if(committed)toast(selling?'Sold for '+result.gold+' gold · '+(toBank?'Bank':'Purse'):loading?'Loaded.':'Unloaded.');
     registeredMenus.invalidate();
     return committed ? menuOk() : menuRejected(reasons[result?.reason] || 'That transfer is unavailable.');
   }
@@ -17412,7 +17519,7 @@
       const door = SP('dojo1');
       if (!door) return null;
       const at=Scene.taskDestination({kind:'npc',role:'odalys',region:1},true)||door;
-      return {id:'guide-dojo',name:'Dojo',at,tutorial:true};
+      return {id:'guide-dojo',name:'Monastery',at,tutorial:true};
     },
     householdTrophies:(home,floor,supports)=>PilgrimageExpeditions.displayed(A?.worlds?.[A.world]?.pilgrimage?.expeditions,home,floor,supports),
     travelTrophy(region){
@@ -17849,7 +17956,7 @@
       if (special&&!specialist) return null;
       const ids=specialist?specialist.id==='1.0'?['select',...specialist.concepts]:specialist.concepts
         : regionId===1?['select',...Learning.regionConcepts(regionId)]:Learning.regionConcepts(regionId);
-      const reason=Scene.inHall()&&Scene.region()===regionId?undefined:'Visit the dojo in '+tName(regionId)+' to practice.';
+      const reason=Scene.inHall()&&Scene.region()===regionId?undefined:'Visit the monastery in '+tName(regionId)+' to practice.';
       const commands=[{ id:'mixed', label:specialist?'Practice '+specialist.title:'Mixed SQL practice',
         operation:'lesson.dojo', ref:{r:regionId,spec:specialist?.id}, reason, primary:true }];
       const marked=ids.includes(S.sqlLesson)?S.sqlLesson:null;
@@ -17868,7 +17975,7 @@
         operation:'lesson.dojo',ref:{r:regionId,advanced:circle},reason
       })));
       return {
-        title:specialist?.title??tName(regionId)+' dojo SQL',
+        title:specialist?.title??tName(regionId)+' Monastery SQL',
         summary:[suggested?(marked?'Marked lesson · ':'Next lesson · ')+suggested.title:null,
           'Northline Office Supply · '+study.name+' · '+study.covered+' of '+study.count+' topics covered'].filter(Boolean).join(' · '),
         rows:[
@@ -17894,12 +18001,12 @@
       if(regionId!==Math.max(1,lesson.circle))return null;
       const ref={id,regionId,specialistId:specialist?.id};
       const local=Scene.inHall()&&Scene.region()===regionId;
-      const location=local?'Practice here in '+tName(regionId)+'.':'Visit the dojo in '+tName(regionId)+' to practice.';
+      const location=local?'Practice here in '+tName(regionId)+'.':'Visit the monastery in '+tName(regionId)+' to practice.';
       const guide={id:'guide',label:studyStep(id)?'Resume Lesson':'Guided Lesson',operation:'lesson.guide',ref,primary:true};
       if(pageId==='ledger.lessons.practice'){
         return {title:lesson.title,workspace:false,summary:location,commands:[
           local?{id:'practice',label:'Begin Practice',operation:'lesson.practice',ref,primary:true}:
-            {id:'track',label:'Track '+tName(regionId)+' dojo',operation:'lesson.track',ref,primary:true},
+            {id:'track',label:'Track '+tName(regionId)+' Monastery',operation:'lesson.track',ref,primary:true},
           {...guide,primary:false}
         ]};
       }
@@ -17976,7 +18083,7 @@
     }
     if (intent.operation==='lesson.dojo') {
       learningPractice(intent.ref);
-      return Q ? menuOk() : menuRejected('This dojo practice is unavailable.');
+      return Q ? menuOk() : menuRejected('This monastery practice is unavailable.');
     }
     const lesson=concept(intent.ref.id);
     if(!lesson||intent.ref.regionId!==Math.max(1,lesson.circle))return menuRejected('This lesson is unavailable.');
@@ -18040,7 +18147,7 @@
       const result=farmCommit(()=>{S.sqlLesson=intent.ref.id;S.trackedTask='sql-lesson';return true;});
       if(result!==true)return menuRejected('Could not save your waypoint.');
       trackedCache=null;
-      toast('Tracking the dojo in '+tName(intent.ref.regionId)+'.');
+      toast('Tracking the monastery in '+tName(intent.ref.regionId)+'.');
       return menuOk();
     }
     if (['lesson.guide','lesson.practice','lesson.dojo','drill.begin'].includes(intent.operation)) {
@@ -18516,6 +18623,13 @@
 
   function renderShopFeatureArt(slot, key) {
     if (typeof key !== 'string') return false;
+    if (key==='trade-backpack') {
+      const image=slot.ownerDocument.createElement('img');
+      image.alt='';
+      image.src='art/ui/pack.webp';
+      slot.replaceChildren(image);
+      return true;
+    }
     if (key.startsWith('trade-gear:') && tradePreviews.has(key)) {
       return renderTradeGear(slot,key,tradePreviews.get(key));
     }
@@ -18946,7 +19060,7 @@
     reading,returnKit,showFieldMap,
     esc,sheet,toast,weightMeta,fieldIcon:ico,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
     estate:e=>homeById(e?.homeId||e?.hid),
-    closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
+    closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:Number.MAX_SAFE_INTEGER,commit:farmCommit,
     query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,mapSize:Scene.size,
     workArmed:isWorkSqlArmed,workState:(op,page,key,offering)=>{
       const entity=page.liveEntity||page.entity;
@@ -19037,6 +19151,24 @@
     return prepareWorkSql(req.circle,['farm',req.op,req.life,req.step,req.rev,req.variant].join(':'),
       FarmField.workComponent(farmState(),req),{insideCommit});
   }
+  let harvestWarning;
+  function reviewHarvest(req){
+    if(!req.maximum?.length)return true;
+    const load=carried(),items=req.maximum.map(([key,count])=>({ref:{store:'farmGoods',key},count}));
+    if(req.op==='harvest'&&!req.range&&FarmField.workComponent(farmState(),req)&&workSqlRate(req.circle,true))
+      items[1].count=Math.ceil(items[1].count*1.2);
+    const after=CarryLoad.projection(S,load,items);
+    if(after==null||after<=load.normalMg||after<=load.mg)return true;
+    const key=JSON.stringify([A.world,S.uid,req.page.entity.farmKey,req.page.entity.hid,req.page.key,
+      req.life,req.plots,items,load.mg,load.normalMg,after]);
+    if(harvestWarning?.key===key&&harvestWarning.until>Date.now()){
+      harvestWarning=null;
+      return true;
+    }
+    harvestWarning={key,until:Date.now()+10000};
+    toast('Full harvest · up to '+carryLabel(after)+'. Choose again to collect.');
+    return false;
+  }
   function beginFarmQuery(op,page,key,teachingRow,offering) {
     if(F||Q||DU||!farmReach(page.entity))return;
     if(op==='masterystudy'){
@@ -19052,6 +19184,7 @@
       req.offeringName=FieldKits.foodRefs(context,key).find(row=>FieldKits.refKey(row.ref)===FieldKits.refKey(offering))?.name;
     if(typeof req==='string')return toast(req);
     if(!req)return;
+    if(op==='harvest'&&!reviewHarvest(req))return;
     const tame=op==='offer'&&FarmField.tameState(farmState(),S,page);
     const canSoothe=Boolean(tame);
     const workDecision=!teachingRow&&!canSoothe?prepareFarmWork(req):null;
@@ -19063,6 +19196,7 @@
   }
   function beginHarvestBatch(group) {
     if(F||Q||DU||!farmReach(group.page.entity)||staleDevice())return;
+    if(!reviewHarvest(group))return;
     const stamp=group.plots.map(plot=>plot.key+':'+plot.life).join('|');
     const workDecision=group.circle<=5?prepareWorkSql(group.circle,'harvest:'+group.page.entity.hid+':'+stamp,null):null;
     openQ({kind:'farm',r:group.circle,title:group.label,req:group,
@@ -20789,7 +20923,7 @@
       case 'kell-account':
         return kellArchiveReply(CE, option.a, d);
       case 'dojostudy':
-        if (!CE?.dojoStudy) return menuRejected('Return to the dojo scribe.');
+        if (!CE?.dojoStudy) return menuRejected('Return to the monastery scribe.');
         closeSay();
         return registeredPlayer.openLedger('lessons');
       case 'firstattack':
@@ -20821,7 +20955,7 @@
         return openPilgrimageAt(1,'practice',actor,visit)?menuOk():menuRejected('Return to Odalys.');
       }
       case 'learninghub': return CE?.kind === 'odalys' && Scene.inHall() === 1
-        ? openDojoLessons(1) : menuRejected('Return to the dojo.');
+        ? openDojoLessons(1) : menuRejected('Return to the monastery.');
 
       case 'gskip': return guideSkipReply(d);
       case 'gnext': closeSay(); if (gid() === 'fish') gDone('fish'); break;
@@ -21696,7 +21830,7 @@
         if (target === 'primary' && visit.directory) {
           const fields = registeredPlaces.contactFields(entry);
           if (visit.vendor.kind === 'shopkeep') {
-            return registeredMarket.open(visit.vendor, 'shop.stallkeeper', 'buy', fields);
+            return shopFeatureHost.open(visit.vendor,'shop.specialist',fields);
           }
           if (visit.vendor.kind === 'bench') {
             if (PracticeBoot.active && visit.practiceCraft) {
@@ -22229,7 +22363,7 @@
         const lines=earlier.length?['Earlier lessons · '+earlier.map(id=>concept(id).title).join(', ')]:[];
         if (!demo) lines.push(Learning.notes[lesson.id].goal, lesson.code, Learning.notes[lesson.id].syntax);
         return {
-          title: lesson.title, details: [...lines, 'Visit the dojo in ' + tName(visit.regionId) +
+          title: lesson.title, details: [...lines, 'Visit the monastery in ' + tName(visit.regionId) +
             ' to practice with its specialists. These notes stay in Ledger → Lessons.'].filter(Boolean).join('\n'),
           workspace: demo ? documentWorkspace(entry, lessonDemo(lesson, visit.changedExample)) : undefined,
           dock: demo ? { actions: [{ id: 'reference.example',
@@ -22664,9 +22798,9 @@
     return loadStats;
   }
   function carryLabel(mg) {
-    const factor=CarryLoad.factor(mg);
+    const factor=CarryLoad.factor(mg,carried().normalMg);
     const speed=factor===1?'':factor===0?' · Cannot move':' · −'+Math.max(1,Math.round((1-factor)*100))+'% speed';
-    return formatWeight(mg)+' / '+formatWeight(CarryLoad.normalMg)+speed;
+    return formatWeight(mg)+' / '+formatWeight(carried().normalMg)+speed;
   }
   function groundLocation() {
     if (!sceneUp || sceneOwner!==S || !S?.uid || Scene.inShip() || rankedBout) return null;
@@ -22678,7 +22812,7 @@
   }
   function carryName(row) {
     const {ref,store,key}=row;
-    const scalar={tonics:'Healing Potion',meat:'Raw meat',hints:'Hint key',runes:'Rune',
+    const scalar={gold:'Gold',tonics:'Healing Potion',meat:'Raw meat',hints:'Hint key',runes:'Rune',
       blessd:'Bless deed',gscr:'Scroll of Study',prepared:'Prepared scroll',fishingRod:'Fishing rod'};
     return scalar[store] || (store==='food' && FOOD[key]?.[0]) ||
       (store==='dyes' && spec(key)?.n && spec(key).n+' dye') ||
@@ -22693,6 +22827,7 @@
   }
   function bagWeightRow(row, byId) {
     const id=row.id;
+    if(row.container==='purse')return byId.get('gold:gold');
     const store=({gear:'inv',farm:'farmGoods',dye:'dyes',scroll:'scr',furnishing:'houseGoods',deed:'deeds'})[row.container];
     if (store) return byId.get(row.container==='scroll'&&id==='study'?'gscr:gscr':store+':'+id);
     if(row.container!=='supplies')return;
@@ -22733,7 +22868,7 @@
       const found=withdraw?held.flatMap(p=>p.items).find(row=>row.id===selected):stacks.find(row=>row.id===selected);
       const label=row=>carryName(row)+(row.count>1?' × '+row.count:'');
       if (!found) {
-        append(root,'p','You slow down above '+formatWeight(CarryLoad.normalMg)+' and stop at '+formatWeight(CarryLoad.stopMg)+'.');
+        append(root,'p','You slow down above '+formatWeight(carried().normalMg)+' and stop at '+formatWeight(carried().stopMg)+'.');
         if(CarryLoad.relief(S))append(root,'p','Your old pack is heavy. Send items to the bank for free until you can travel at full speed.');
         if(held.length){
           append(root,'strong','Set aside at the bank');
@@ -22777,7 +22912,7 @@
       function set(n){input.value=String(count=Math.min(limit,Math.max(1,n||1)));preview();}
       function preview(){
         after.textContent=Number.isSafeInteger(count)&&count>0&&count<=limit?
-          'Afterward · '+carryLabel(Math.round(mg+row.mg/limit*count*(withdraw?1:-1))):'Choose a quantity from 1 to '+limit+'.';
+          'Afterward · '+carryLabel(CarryLoad.projection(S,carried(),[{ref:row.ref,count:withdraw?count:-count}])??Math.round(mg+row.mg/limit*count*(withdraw?1:-1))):'Choose a quantity from 1 to '+limit+'.';
         note.textContent=''; armed=false;
       }
       let armed=false;
@@ -22825,14 +22960,30 @@
 
   // Kits reference the original stack so consuming, banking and dropping still use one balance.
   const packKey = row=>JSON.stringify(['items',row.container,row.id]);
+  function kitLoadView(actor,load=CarryLoad.stats(actor)) {
+    const normal=load.normalMg??CarryLoad.normalMg;
+    const speed=load.mg>=(load.stopMg??CarryLoad.stopMg) ? ' · Cannot move' :
+      load.mg>normal ? ' · Slower' : '';
+    const kits={};
+    for(const [id,kit] of Object.entries(load.kits??{})){
+      const {eligibleMg,allowanceMg,mg,toolsMg,physicalMg}=kit;
+      if(!allowanceMg)continue;
+      kits[id]={used:eligibleMg,max:allowanceMg,total:formatWeight(mg),
+        value:formatWeight(eligibleMg)+' / '+formatWeight(allowanceMg),
+        charge:'Bag +'+formatWeight(mg),
+        details:'Contents '+formatWeight(physicalMg)+' · Equipment '+formatWeight(toolsMg)+
+          (eligibleMg>=allowanceMg?' · Extra weight counts toward the Bag.':'')+speed};
+    }
+    return {kits,summary:'Bag '+formatWeight(load.mg)+' / '+formatWeight(normal)+speed,over:load.mg>normal};
+  }
   function kitAccepts(id,row) {
     if (!row || row.container!=='farm' && row.container!=='supplies') return false;
     const farm=row.container==='farm', key=row.id;
     if (id==='fishing') return farm && fishingKitContext().sharedRefs.some(ref=>ref.id===key);
     if (id==='field') return farm;
-    if (id==='taming') return !farm && Object.hasOwn(FOOD,key);
+    if (id==='taming') return !farm && (key==='meat' || Object.hasOwn(FOOD,key));
     if (id==='alchemy') return farm && key.startsWith('specimen:') || !farm && ['tonic','bandages'].includes(key);
-    return id==='crafting' && !farm && (key==='hides'||/^[1-8]$/.test(key));
+    return id==='crafting' && !farm && (key==='hides'||key==='sigils'||/^[1-8]$/.test(key));
   }
   function registeredBag(entry) {
     const row = (container, id, name, icon, count, operation, ref) => ({
@@ -22841,7 +22992,8 @@
     });
     const load=CarryLoad.stats(S);
     const byId=new Map(CarryLoad.entries(S).map(row=>[row.id,row]));
-    const capacity = { used: load.mg, max: CarryLoad.normalMg, label:carryLabel(load.mg) };
+    const capacity = { used: load.mg, max: load.normalMg??CarryLoad.normalMg, label:carryLabel(load.mg) };
+    const kitWeights=kitLoadView(S,load).kits;
     const equippedIds = new Set(Object.values(S.eq));
     const gearOrder = item => -RAR.indexOf(item.rarity) * 100 -
       Object.values(item.stats || {}).reduce((total, stat) => total + stat, 0);
@@ -22860,7 +23012,8 @@
     const items = [
       ...Object.entries(ProfessionKitView.kits).flatMap(([id,kit])=>{
         const owned=ProfessionInventory.view(S,A.world,id);
-        return owned.tier && !owned.banked ? [row('profession',id,kit.name,'pouch')] : [];
+        return owned.tier && !owned.banked ? [{...row('profession',id,kit.name,'pouch'),
+          kitWeight:kitWeights[id]?.total,preview:kitWeights[id]?.charge}] : [];
       }),
       ...Techniques.tomeIds.filter(id=>Techniques.ownsTome(S,id))
         .map(id=>row('tome',id,Techniques.labels[id]+' Tome','book')),
@@ -22938,20 +23091,23 @@
     };
     const packed=[];
     for (let i=items.length-1;i>=0;i--) {
-      const row=items[i],kitId=S.bagPacked?.[packKey(row)];
-      if (!kitId || !items.some(r=>r.container==='profession' && r.id===kitId) || !kitAccepts(kitId,row)) continue;
-      packed.push({...row,kitId});
+      const row=items[i],kitId=ProfessionInventory.kitForBag(S,row.container,row.id);
+      if (!kitId) continue;
+      packed.push({...project(row),kitId});
       items.splice(i,1);
     }
     if (entry?.pageId === 'bag.items' && entry.section !== 'equipment') {
-      if(S.bagPacked)S.bagPacked=Object.fromEntries(packed.map(row=>[packKey(row),row.kitId]));
+      if(S.bagPacked){
+        const retained=new Set([...items,...packed].map(packKey));
+        S.bagPacked=Object.fromEntries(Object.entries(S.bagPacked).filter(([key])=>retained.has(key)));
+      }
       const keys = [...spareGear,...items].map(packKey);
       const initial = !Array.isArray(S.bagPockets) ?
         items.filter(row=>row.container==='profession' || row.container==='tome').map(packKey) : undefined;
       S.bagPockets = MenuInventory.pockets(keys,S.bagPockets,initial);
       S.bagLayout = MenuInventory.scatter(keys.filter(key=>!S.bagPockets.includes(key)), S.bagLayout);
     }
-    return { summary: capacityText, capacityText, atlasHome, trackedItemId, packed, positions:S.bagLayout, pockets:S.bagPockets,
+    return { summary: capacityText, capacityText, atlasHome, trackedItemId, packed, kitWeights, positions:S.bagLayout, pockets:S.bagPockets,
       capacity, spareGear, otherItems: items, items: [...spareGear, ...items].map(project),
       equipment: equipment.map(project) };
   }
@@ -23203,9 +23359,9 @@
     const ranks = [1, 2, 3, 4, 5, 6, 7, 8].filter(r => S.dj?.[r]?.ranked);
     const tokens = [1, 2, 3, 4, 5, 6, 7, 8].filter(r => S.dj?.[r]?.champ);
     return [
-      ...(ranks.length ? [{ id: 'dojo-ranks', label: 'Ranked dojo wins', count: ranks.length,
+      ...(ranks.length ? [{ id: 'dojo-ranks', label: 'Ranked monastery wins', count: ranks.length,
         details: ranks.map(r => tName(r) + ' · ' + Dojo.MASTERS[r - 1].name).join('\n') }] : []),
-      ...(tokens.length ? [{ id: 'dojo-tokens', label: 'Dojo tokens', count: tokens.length, note: 'of 8',
+      ...(tokens.length ? [{ id: 'dojo-tokens', label: 'Monastery tokens', count: tokens.length, note: 'of 8',
         details: tokens.map(tName).join('\n') }] : []),
       ...Object.entries(BOOKS).filter(([id]) => includeCombatBooks || !['arms', 'spell'].includes(id)).map(([id, book]) => {
         const pages = PAGES.filter(page => page.book === id);
@@ -23550,7 +23706,7 @@
         : worn && intent.ref.s === item.slot;
     }
     const bag = registeredBag(entry);
-    const item = [...bag.items, ...bag.equipment].find(row =>
+    const item = [...bag.items, ...bag.equipment,...bag.packed.filter(r=>entry.params?.kitId===r.kitId)].find(row =>
       row.container === intent.container && row.id === intent.itemId);
     const commands = intent.type === 'bag.inspect' ? [item?.inspect] : item?.actions ?? [];
     return commands.some(command => sameBagAction(command, intent.operation, intent.ref));
@@ -24339,7 +24495,7 @@
     if (intent.operation==='unpack-stack' && entry.pageId==='bag.item' && intent.kitId===entry.params?.kitId) {
       if (!registeredBag(entry).packed.some(r=>r.kitId===intent.kitId && packKey(r)===intent.ref))
         return menuRejected('This supply is no longer in the kit.');
-      const saved=farmCommit(()=>{delete S.bagPacked[intent.ref];return true;});
+      const saved=farmCommit(()=>{(S.bagPacked??={})[intent.ref]='loose';return true;});
       if(saved!==true)return menuRejected('Unable to move the stack.');
       toast('Returned to backpack.');
       return registeredMenus.back();
@@ -24826,10 +24982,11 @@
       day: dayKey, saleVendor, itemIcon: marketItemArtKey, tradeTitle, tradeRole, accepts,
       sharedBuyer:vendor=>['stallkeeper','provisioner','armorer','weaponsmith'].includes(tradeRole(vendor)) ?
         'merchant:'+tradeTown(vendor)+':stallkeep' : null,
-      supplies:tradeSupplies,buySupplies,
+      supplies:tradeSupplies,buySupplies,salePreview,
       healerMerchant, bindHealerWounds,
       afterTrade(result) {
         if(result.receipt?.direction!=='Sold')Sound.sfx('coins');
+        else if(result.receipt.recipient)toast('Sold for '+result.receipt.total+' gold · '+result.receipt.recipient);
         renderHud();
       }
     });
@@ -24846,7 +25003,7 @@
       kitItemIcon(kitId, item, groupId) {
         if (!['tools', 'active-tool'].includes(groupId)) return undefined;
         if (kitId === 'field' && (item.id === 'farm-hoe' || item.id === 'hoe' || item.name === 'Hoe')) return 'hoe';
-        if (kitId === 'taming' && (item.id === FarmField.tools.crook.id || item.id === 'crook')) return 'crook';
+        if (kitId === 'taming' && (item.icon === 'crook'||item.id === FarmField.tools.crook.id || item.id === 'crook')) return 'art/ui/crook.webp';
       },
       command: registeredPlayerCommand,
       tasks: registeredJournalTasks, cancelTask: cancelJournalTask, journalRecords: registeredJournalRecords, markJournalRead,

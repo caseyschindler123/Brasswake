@@ -1,4 +1,4 @@
-# Dojo practice and tournaments
+# Monastery practice and tournaments
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#dojos-and-tournaments) · [Gameplay](../02_GAMEPLAY.md) · [Architecture](../01_ARCHITECTURE.md)
 
@@ -8,13 +8,15 @@ Practice teaches the character while the household builds [SQL evidence](../syst
 
 **Checks**  [pilgrimage.test.cjs](../../qa/rules/pilgrimage.test.cjs) · [grounds.cjs](../../qa/journey/grounds.cjs) · [arrival.cjs](../../qa/journey/arrival.cjs)
 
-## 11. Dojos
+## 11. Monasteries
 
-**Learning in the Dojo.** The separate practice lesson previews two orders and runs a report on all four. The teacher explains what a row means, demonstrates the query and lets the player add a second column. Build together walks through the four taps for an order date report. Practice opens a fresh question. Later towns revisit the same company through its sales, invoices and item movements. Specialists recommend a lesson and allow review or direct practice. Battle Help can mark a named teacher as the tracked task. The route leads out of a dungeon and on to the teacher. Choosing the marked lesson clears the marker.
+**Learning in the Monastery.** The separate practice lesson previews two orders and runs a report on all four. The teacher explains what a row means, demonstrates the query and lets the player add a second column. Build together walks through the four taps for an order date report. Practice opens a fresh question. Later towns revisit the same company through its sales, invoices and item movements. Specialists recommend a lesson and allow review or direct practice. Battle Help can mark a named teacher as the tracked task. The route leads out of a dungeon and on to the teacher. Choosing the marked lesson clears the marker.
 
 Follow [Opening conversations and lesson notes](../story/arrival.md#opening-conversations-and-lesson-notes) for Odalys’s current assignment. The earlier practice sequence covers rows, columns, repeated values and three casts at a dummy. Battle, the dummy and watering share one editor layout. Run sits at the lower right. Tap Assist beneath Tables to create a guided draft immediately. The header shows the cost or marks the exercise free. Switching back preserves the original text and any assistance already used. During instruction, a query casts a spell. Its results are for the learner, never a practical report for an NPC.
 
 ## Entry and marks
+
+Use **Monastery** in every town, from the street and map to the teacher, ledger, scribe and training result. **Finish & Track Monastery** follows the same student. The indoor board gives information. Enter a tournament at the outdoor stadium board. The legacy ranked invitation only belongs to the old route. Keep the original save keys, action names and building IDs.
 
 **Official competition.** Finish the opening lesson with Odalys at the Tallyport monastery to start [The Pilgrimage](pilgrimage.md#first-strike-and-staging). Enter tournaments at your own pace. Entry is free. The main character registers at the outdoor grounds on days 2, 5 and 8 of each season from sunrise until dusk begins. The board shows the next eligible venue and window. A reminder does not reserve a place. Approach on foot and choose **Enter the tournament**. Choose **Take the field** for each of the three bouts. Your place is saved between bouts. Resume an unfinished draw at its venue. After a loss, yield or withdrawal, wait for a later tournament before entering there again.
 
@@ -32,11 +34,11 @@ The [official draw](../../src/pilgrimage_competition.js) records entry without s
 
 **Onboarding.** Each town's three named students now explain their Circle's techniques, show a worked example and offer repeatable practice. Masters offer mixed reviews. The three Tallyport topics are queues and missing values, combining conditions, and sorting with limits. The next region adds lists and ranges, text and distinct values, calculations and dates. Ledger → Lessons keeps introduced techniques available for review, with links to practice. A correct practice query can demonstrate the techniques the player used.
 
-All eight dojos follow the foundations and doorways of their painted exteriors. The ground level has a central sparring ring, a practice lane with dummies and the tournament board, and seating by the side. An interior stair leads to a study gallery with shelves, a reading table and a named scribe who opens the Ledger to Lessons for review. Use the downstairs training area for lessons and sparring. Official Pilgrimage registration is outdoors.
+All eight monasteries follow the foundations and doorways of their painted exteriors. The ground level has a central sparring ring, a practice lane with dummies and the tournament board, and seating by the side. An interior stair leads to a study gallery with shelves, a reading table and a named scribe who opens the Ledger to Lessons for review. Use the downstairs training area for lessons and sparring. Official Pilgrimage registration is outdoors.
 
 Teaching bouts are free and untimed. The first to three scored exchanges wins. A correct first submission without Assist wins a player’s exchange. An executable wrong first submission without Assist wins the specialist’s exchange. Hints, shown answers and syntax retries are available for practice and do not score. Teaching bouts preserve your gear, supplies, gold, health, mana, stamina, RPG skills and attributes, including when you lose or leave. Correct independent queries can build the existing SQL technique records and earn a first-time command reward that the household has yet to receive.
 
-**Three separate outcomes.** A guided question can score the bout. A correct dojo answer without Assist can train character SQL skills, even on a retry. Only a qualifying independent first attempt adds a Circle result. A syntax error on such an attempt can count against accuracy even though it earns no bout point. The correction earns no second attempt.
+**Three separate outcomes.** A guided question can score the bout. A correct monastery answer without Assist can train character SQL skills, even on a retry. Only a qualifying independent first attempt adds a Circle result. A syntax error on such an attempt can count against accuracy even though it earns no bout point. The correction earns no second attempt.
 
 **Practice topics.** The monastery and Ledger → Progress use the same current family evidence for each topic. Tallyport also teaches Circle 0. A marked lesson takes priority over a suggested gap. Selecting a learner changes whose practice gaps the teacher recommends. Household awards and character combat skills remain separate. Consult [family evidence](../systems/sql-mastery.md#evidence-and-benefits) to distinguish guided work, independent attempts and transfer. Visit the named student for focused practice or the master for a mixed review. A new lesson can introduce commands without awarding independent success.
 
@@ -87,6 +89,8 @@ The guided lessons use the current eight towns and their existing assignments. R
 The advanced reports revisit earlier skills. Keep their existing placement and assessment rules.
 
 ## Decision log
+
+- 2027-01-01. Follow the Pilgrimage terminology, distinguish indoor practice from stadium registration and keep legacy rank invitations out of current practice results.
 
 - 2027-01-01. Use the completed first lesson for competition eligibility. Only registration at the board starts a draw.
 - 2027-01-01. Offer lessons from the Ledger and practice at the local monastery. Review missing topics before the first question.

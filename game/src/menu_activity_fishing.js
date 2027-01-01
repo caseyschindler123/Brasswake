@@ -16,15 +16,16 @@ const MenuActivityFishing = (() => {
     actions: [
       { id: 'fishing.counterSection', label: 'Market section', role: 'section', command: 'fishing.counterSection' },
       { id: 'fishing.reviewCatch', label: 'Review catch', role: 'secondary', command: 'fishing.reviewCatch', destination: 'fishing.counter.item' },
-      { id: 'fishing.sellLegacyCatch', label: 'Sell one', role: 'primary', command: 'fishing.sellLegacyCatch' },
+      { id: 'fishing.sellLegacyCatch', label: 'Sell one', role: 'primary', command: 'fishing.sellLegacyCatch', destination:'fishing.counter.item' },
       { id: 'fishing.reviewTackle', label: 'Review tackle', role: 'secondary', command: 'fishing.reviewTackle', destination: 'fishing.counter.tackle' },
       { id: 'fishing.reviewPending', label: 'Review waiting catch', role: 'primary', command: 'fishing.reviewPending', destination: 'fishing.pending' }
     ]
   }, {
-    id: 'fishing.counter.item', title: 'Catch', family: 'merchant', entryPoints: ['fishing.reviewCatch'],
+    id: 'fishing.counter.item', title: 'Catch', family: 'merchant', entryPoints: ['fishing.reviewCatch','fishing.sellLegacyCatch'],
     states: ['ready', 'packed', 'unavailable'], fixtures: ['fishing.market.catch'],
     actions: [
       { id: 'fishing.counterSell', label: 'Sell', role: 'primary', command: 'fishing.counterSell' },
+      { id: 'fishing.counterSellBank', label: 'Sell to bank', role: 'secondary', command: 'fishing.counterSellBank' },
       { id: 'fishing.counterEat', label: 'Eat', role: 'secondary', command: 'fishing.counterEat' },
       { id: 'fishing.counterPack', label: 'Pack', role: 'secondary', command: 'fishing.counterPack' },
       { id: 'fishing.counterUnpack', label: 'Unpack', role: 'secondary', command: 'fishing.counterUnpack' },
@@ -135,10 +136,9 @@ const MenuActivityFishing = (() => {
       label: item.label, note: item.weight, selected: selected.includes(item.id),
       action: { id: 'fishing.makeRoom', target: item.id, revision }
     }));
-    const actions = replace ? replace.map(item => ({ id: 'fishing.replacePending', target: item.id,
-      revision, label: 'Replace ' + item.label + ' · ' + item.weight })) : [
-      { id: 'fishing.keepPending', revision, reason: keepReason }
-    ];
+    const actions = [{ id: 'fishing.keepPending', revision, reason: keepReason },
+      ...(replace||[]).map(item => ({ id: 'fishing.replacePending', target: item.id,
+        revision, label: 'Replace ' + item.label + ' · ' + item.weight }))];
     return { contextId, title, details, rows,
       actions: [...actions, { id: 'fishing.releasePending', revision, label: releaseLabel }] };
   }

@@ -196,13 +196,10 @@ const BoatCargo = (() => {
       const item=catchItem(actor,world,entry.id);
       if(!item||item.packedFor||count!==1)return null;
       const kit=typeof ProfessionInventory!=='undefined'&&ProfessionInventory.view(actor,world,'fishing');
-      if(kit?.tier){
-        const count=Object.values(stock(actor,world)).filter(other=>!other.boatId&&!other.pending).length;
-        if(count>=kit.limits.catches)return null;
-      }
+      if(kit?.banked)return null;
       const used=Object.values(stock(actor,world)).filter(other=>!other.boatId&&!other.pending&&
         other.consignment===item.consignment).length;
-      return used<(item.consignment?24:100)?()=>{delete item.boatId;}:null;
+      return (item.consignment?used<24:kit?.tier || used<100)?()=>{delete item.boatId;}:null;
     }
     if(ref.store==='inv'){
       const pack=actor.inv||[];

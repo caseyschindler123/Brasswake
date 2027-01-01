@@ -12,7 +12,7 @@ A character can keep more gear than they can move with. Dropping a stack, storin
 
 ## Bag and kits
 
-The leather Bag fills the space below or beside the character parchment and stays fixed over the field. Drag any item aside to uncover what is underneath. Eight pockets sit on the flap above the loose items. Narrow bags use two rows of four. Carried kits and tomes get first choice on the first visit. Any item can take a pocket. Dragging reveals the borders until release or cancellation. Occupied pockets swap with the source unless the receiving kit or tome accepts the contents. Move an item into the loose area to leave a pocket empty. Organize at the upper left spreads only the loose items across the available area. Items can overlap even after organizing a very full bag. One tap opens a preview above the item. Tap outside to dismiss it or tap the same item again for details. Selecting gear from an empty slot equips it immediately. After equipping or taking off gear, return to the Bag unless a guided step takes over. Fractional positions live on the character. Owned, carried profession kits appear among ordinary items. Their assigned stacks point to the original stores to preserve weight and counts. Drag water mint to the Tackle Box to select bait. Tap Packed supplies to move a stack back. Reid supplies missing kits during the appropriate introductory lesson. Alchemy uses the Alchemist’s Case. Crafting uses the Artisan’s Toolbox. [Reid’s lessons](professions.md#learning-with-reid) keep those grants separate. A banked kit stays in the bank.
+The leather Bag fills the space below or beside the character parchment and stays fixed over the field. Drag any item aside to uncover what is underneath. Eight pockets sit on the flap above the loose items. Narrow bags use two rows of four. Carried kits and tomes get first choice on the first visit. Any item can take a pocket. Dragging reveals the borders until release or cancellation. Occupied pockets swap with the source unless the receiving kit or tome accepts the contents. Move an item into the loose area to leave a pocket empty. Organize at the upper left spreads only the loose items across the available area. Items can overlap even after organizing a very full bag. One tap opens a preview above the item. Tap outside to dismiss it or tap the same item again for details. Selecting gear from an empty slot equips it immediately. After equipping or taking off gear, return to the Bag unless a guided step takes over. Fractional positions live on the character. Owned, carried profession kits appear among ordinary items. Their assigned stacks point to the original stores to preserve weight and counts. Drag water mint to the Tackle Box to select bait. Use **Return to backpack** to carry a stack loose. Reid supplies missing kits during the appropriate introductory lesson. Alchemy uses the Alchemist’s Case. Crafting uses the Artisan’s Toolbox. [Reid’s lessons](professions.md#learning-with-reid) keep those grants separate. A banked kit stays in the bank.
 
 Each public Bookseller sells blessed skill tomes for 500 gold each when the associated skill reaches rank 45. Buy one per character. Existing grants remain in tomeSkills. Thievery accepts rank 45 in Hiding, Stealth, Snooping or Stealing. Prior Hiding or Stealth books open the same index. Its five trainable moves retain their individual skill requirements, including Fencing for blade moves. Backstab uses shadow pages. Open its detail for active and missing pages. Legacy arms and magic scrolls retain their original discipline mappings. The ordinary learned-technique record provides the contents. A loose technique scroll shows a sealed roll on the leather. Open its details to see the individual action painting. Inscribing a matching scroll uses the same rank, provenance and save checks as reading it. A duplicate, mismatched or under-rank scroll stays in the bag. The protected book contains knowledge, so it creates no extra stack of scrolls.
 
@@ -26,7 +26,7 @@ Assigning a reference never consumes or equips anything. An activation rechecks 
 
 - In Bag, keep the paper doll and equipment available while browsing. Spare gear, kits, tomes and supplies share one fixed leather bag. Check weight beside the handle. Label both occupied and empty slots, including Head and Weapon. Show names on inspection and provide accessible names for icons. Equipment supports drag and drop, tap and keyboard input.
 - The Bag stays visible behind a smaller window when inspecting a carried or worn item. Tap the X in the upper right to close only the item window. The same items return in their saved positions. A finger can move inside the X target. Leaving the button cancels the press. Inventory dragging retains its own threshold.
-- Stack quantities and profession compartments follow their own limits. A kit shows its tier, compartment counts and empty slots. Bait stays separate from lure slots.
+- Tool and lure positions follow the kit tier. Collections use weight alone. The meter turns red at the allowance and keeps counting above it. Only the Bag total can slow movement. Bait stays separate from lure slots.
 
 **Profession kits.** Open the Bag. Tap the compact icons for the Tackle Box, Field Satchel, Tamer’s Kit, Alchemist’s Case or Artisan’s Toolbox. Choose tools, tackle and supplies there. Equipping a pole marks the selected rod and announces the change. Opening the household farm provides a starter Field Satchel and hoe to a farmer who needs one. Buy and sell in person. The same harvested ingredient can appear in several recipes and kits and is spent once. Each container has two upgrades.
 
@@ -35,15 +35,31 @@ Assigning a reference never consumes or equips anything. An activation rechecks 
 
 ### Item weight
 
-Physical goods have a unit weight. Equipment weight comes from the original shape and material. Workmanship, rarity and magic effects leave that weight as it was. A measured fish keeps its landing weight. Older named fish without a measured weight use the species’ reference weight for cargo, marked as an estimate. Old fish provisions use their own unit weight. Gold coins have a unit weight when handled as physical cargo. Purse and bank balances, skills and other character counters stay outside cargo weight.
+**What reaches the Bag.** Add equipment, loose goods, full-weight tools, lure stacks and purse coins at 8 g each. Each carried kit gets its own allowance. Deduct that allowance once from its eligible goods and charge the following share of the remainder. Round the charge once to milligrams. Use the display unit only when formatting the result.
+
+| Collection | Basic, improved, master (lb) | Excess to Bag |
+| --- | --- | --- |
+| Tackle Box, kept fish | 20, 50, 100 | 20% |
+| Field Satchel, plants, seeds and harvest | 3, 6, 12 | 35% |
+| Tamer’s Kit, eligible food | 2, 4, 6 | 100% |
+| Alchemist’s Case, reagents and healing supplies | 2, 4, 6 | 100% |
+| Artisan’s Toolbox, materials | 6, 12, 20 | 100% |
+
+For example, 30 lb of kept fish adds 2 lb in a basic box. The pole and tackle count separately. A packed hide uses 900 g before the allowance, a loose one 1,400 g. Selecting a bait or offering points to the original item. A packed order, consignment, pending catch, hold or bank deposit keeps its separate custody. Only the kit physically carrying the stack can reduce its load. Returning it to the backpack restores the full charge. See the [weight tests](../../qa/rules/kit-weight.test.cjs).
+
+**Personal settlement.** Choose the purse or personal bank for a cash visit. Buy-ins and refills use only that account. A town sale offers a bank destination, including a direct sale from a boat hold. The Provisioner shows the purse-first split for a major purchase. Stored gold uses no inventory slot.
+
+**Backpacks.** The Provisioner sells Trail, Expedition and Wayfarer upgrades in order for 150, 750 and 3,000 gold. Full speed starts at 80 lb and gains 0.5, 1 or 1.5 lb per point of current Strength up to 100. The upgrade replaces the previous multiplier. Riding keeps the same load. The [personal payment rules](economy.md#buying-and-selling) cover the deductions. A cash poker visit uses the chosen funding source and settles the remaining stack to the personal bank.
+
+Physical goods have a unit weight. Equipment weight comes from the original shape and material. Workmanship, rarity and magic effects leave that weight as it was. A measured fish keeps its landing weight. Older named fish without a measured weight use the species’ reference weight for cargo, marked as an estimate. Old fish provisions use their own unit weight. Gold coins have a unit weight when handled as physical cargo. Bank balances, skills and other character counters stay outside cargo weight.
 
 Weight-limited storage accepts a load at exactly its limit. An unrecognized item keeps its original ownership and uses. Its weight is unknown, so it cannot enter weight-limited storage. An unknown item keeps its place in the Bag and adds no weight until its weight is known. Gear details, owned stacks, trades, loot and storage rows show the weight of the item or stack on offer. Settings → Weight units changes all item, catch, personal best and cargo labels together. The default is pounds and ounces. Grams and kilograms are available as a device preference. A practice activity starts with the device choice and keeps any override inside that activity.
 
-The slim gauge under Bag fills to 80 lb. Green shifts to yellow near 60 lb and red at the limit. The exact carried weight remains available in Bag and on the button description. A slowdown or STOP still has its separate badge.
+The slim gauge under Bag fills to the current full-speed limit. Green shifts to yellow near three quarters and red at the limit. The exact carried weight remains available in Bag and on the button description. A slowdown or STOP still has its separate badge.
 
-**Carrying and dropping items.** You can carry 80 lb at full speed. Each extra pound slows walking and running by two percentage points. At 100 lb you move at 60% speed. At 120 lb you stop. The Bag still opens so you can lighten the load. Extra gear no longer triggers an automatic sale.
+**Carrying and dropping items.** The starter Bag carries 80 lb at full speed. Each extra pound slows walking and running by two percentage points. At 20 lb over your limit you move at 60% speed. At 40 lb over you stop. The Bag still opens so you can lighten the load. Extra gear no longer triggers an automatic sale.
 
-Worn and spare equipment, tools, food, carried fish, supplies, materials and furniture add weight. A stack selected in two profession kits counts once. Purse gold, knowledge, quest documents, bank deposits, household storage and cargo aboard a boat stay out of this total. A dockside consignment stays at the dock. Kit limits still apply.
+Worn and spare equipment, tools, food, carried fish, supplies, materials and furniture add weight. A stack selected in two profession kits counts once. Knowledge, quest documents, bank deposits, household storage and cargo aboard a boat stay out of this total. A dockside consignment stays at the dock. Equipment limits still apply.
 
 The Worn Gear heading disappears on short screens to leave room for every slot. Tap the weight meter to find the heaviest stacks or pick up nearby drops.
 
@@ -59,14 +75,14 @@ Choose **Drop** and an amount to leave something at your feet. Remove worn gear 
 
 These are real minutes. Closing the game leaves the clock running. Items keep their full usefulness until they disappear. Personal remains use the [death timer](#6-death).
 
-If an older character first loads above 80 lb, they can send goods to the bank from the Bag until they reach 80 lb or less. This one-time option keeps existing belongings safe. Return to a bank to collect them.
+If the change leaves a returning character above the full-speed limit, they can send goods to the bank from the Bag until they reach that limit. This one-time option keeps existing belongings safe. Return to a bank to collect them.
 
 ## Bank
 
 - The **Bank box** sits below the **Bag** in portrait and beside it in landscape. Drag an item across to move it. Dragging a stack moves it all. Gold uses no item slot.
 - Tap a stack for a small picker beside it. Type a quantity or use **−**, **+** or **All**. Confirm with **Deposit** from the Bag or **Withdraw** from the Bank box. You can also drag the adjusted amount. The picker handles one transfer at a time. Tap the selected item again, tap empty space or choose **Cancel** to clear it. **Inspect** opens item details. **Protection** stays in the header when the picker is closed.
-- Drag within a container to arrange it. Items can overlap. Move the top item aside or choose **Organize** on that side to spread the stacks out. The bank counter remembers its own arrangements because it lists worn gear and individual kit supplies. It leaves the field Bag and its top pockets in place. Stored goods have no weight limit. Withdrawn goods count toward your usual carried load.
-- All portable goods can be stored, including food, materials, catches, gear, supplies, loose pages, maps and packed profession kits. Unequip or unassign active items first. Stored items stay unavailable until withdrawn. The Bank has 60 non-gold slots per character. Packed kits reserve space for their contents. The portable Grand Atlas stays shared within its world. Learned progress stays with its owner.
+- Drag within a container to arrange it. Items can overlap. Move the top item aside or choose **Organize** on that side to spread the stacks out. The bank remembers its own arrangements. Open a kit to select one catch, tool or stack. Use **Whole kit** to deposit its contents together. Tap the portrait for worn gear. It leaves the field Bag and its top pockets in place. Stored goods have no weight limit. Withdrawn goods count toward your usual carried load.
+- All portable goods can be stored, including food, materials, catches, gear, supplies, loose pages, maps and packed profession kits. Review **Unequip and deposit** or **Unassign and deposit** in the picker. A restricted item explains the lock. A failed deposit leaves the item and its assignment intact. Stored items stay unavailable until withdrawn. The Bank has 60 non-gold slots per character. Packed kits reserve space for their contents. The portable Grand Atlas stays shared within its world. Learned progress stays with its owner.
 
 ## Loot and retrieval
 
@@ -113,6 +129,8 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 **Traveler loot.** A scroll that stays in overflow keeps its source with it. A traveler can carry the original for sale without learning it. Human winners leave the defeated traveler's possessions to the existing corpse and recovery rules. [Custody checks](../../qa/continuity/traveler-combat.test.cjs)
 
 ## Decision log
+
+- 2027-01-01. Count physical stock once and charge excess collection weight separately per kit. Preserve unlimited collectible counts, equipment positions, individual deposits and the bank’s 60-slot reservation check.
 
 - 2027-01-01. Show the normal carrying limit under Bag with the same measured weight as the movement penalty.
 

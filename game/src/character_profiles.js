@@ -58,7 +58,7 @@ const CharacterProfiles = (() => {
     'Clara Penn':[0,.99,'An ordinary adult Haverly student.'],
     'Ambrose Tull':[1,1.03,'A solid athletic student silhouette.'],
     'Polly Fairweather':[2,.98,'A broad, compact Haverly learner.'],
-    'Hob Wheatley':[1,1.02,'A sturdy trained student at the Four Fords dojo.'],
+    'Hob Wheatley':[1,1.02,'A sturdy trained student at the Four Fords Monastery.'],
     'Rosa Benn':[0,1,'An ordinary adult Four Fords learner.'],
     'Jory Long':[0,1.05,'A deliberately tall ordinary silhouette, without extra muscle bulk.'],
     'Cass Ferrow':[1,1.01,'A strong athletic student silhouette at Cinderwick.'],

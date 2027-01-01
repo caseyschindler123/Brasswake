@@ -8,7 +8,7 @@ const FishingRecords = (() => {
     'fish-starwake-sail': Object.freeze({id:'find-offshore-school',duration:600000}),
   });
   const legacyFood = Object.freeze({fish:1,bigfish:2,marshpike:2});
-  const bagSpace = 100, consignmentSpace = 24, maxRigCount = 30;
+  const consignmentSpace = 24, maxRigCount = 30;
   const token = value => typeof value === 'string' && /^[a-z0-9][a-z0-9:_.-]{0,79}$/i.test(value) &&
     !Object.hasOwn(Object.prototype,value);
   const whole = n => Number.isSafeInteger(n) && n >= 0;
@@ -128,7 +128,7 @@ const FishingRecords = (() => {
     const consignment = estimate || collector;
     if (disposition === 'keep' || disposition === 'pending') {
       const used = intoHold ? 0 : Object.values(local.stock).filter(item => !item.boatId && item.consignment === consignment).length;
-      if (disposition === 'pending' || used < (consignment ? consignmentSpace : bagSpace)) {
+      if (disposition === 'pending' || !consignment || used < consignmentSpace) {
         catchId = 'catch-' + event.sequence;
         if (collector && disposition==='keep') claimCollector(local,event.region,event.day);
         const locked = timed?.market?.version === 2 ? timed.market : null;
@@ -262,7 +262,8 @@ const FishingRecords = (() => {
     else if(decision==='keep' && Number.isSafeInteger(boatId) && boatId>0)delete item.pending;
     else if(decision==='keep' && whole(capacity) && capacity>0){
       const replace=replaceId && stockItem(actor,world,replaceId);
-      if(replaceId && (!replace || replace.packedFor || replace.charter))return null;
+      if(replaceId && (!replace || replace.packedFor || replace.charter || replace.consignment || replace.pending))return null;
+      if(item.consignment && stock(actor,world).filter(row=>row.consignment).length>=consignmentSpace)return null;
       if(carriedCount(actor,world)-Number(!!replace)>=capacity)return null;
       if(replace)delete local.stock[replaceId];
       delete item.pending;

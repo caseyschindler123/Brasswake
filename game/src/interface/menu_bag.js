@@ -93,7 +93,7 @@ const MenuBag = (() => {
         ...item, rowId: key(group.id, item.id), group: group.label, groupId: group.id,
         selected: item.selected ?? (activeIds.has(item.id) || undefined)
       })));
-      const compartments = groups.filter(group => group.mode !== 'list' && (group.capacity || group.items?.length || group.id === 'bait'))
+      const compartments = groups.filter(group => group.mode !== 'list' && (group.capacity || group.items?.length || ['bait','supplies','catch'].includes(group.id)))
         .map(group => ({
           id: group.id, label: group.id === 'catch' ? 'Catches' : group.label,
           rowIds: rows.filter(item => item.groupId === group.id).map(item => item.rowId),
@@ -128,7 +128,7 @@ const MenuBag = (() => {
         id: item.rowId, label: item.name, group: item.group, icon: item.packIcon || itemIcon(item),
         count: item.count, selected: item.selected, note: item.note,
         fieldLeaf: item.groupId==='pages' ? item.actions?.find(op=>op.id==='bind-page')?.ref : undefined,
-        gearSlot: item.gearSlot, instanceId: item.instanceId, packKind: ['profession','tome'].includes(item.container) ? item.container : undefined, packId:item.id,
+        gearSlot: item.gearSlot, instanceId: item.instanceId, packKind: ['profession','tome'].includes(item.container) ? item.container : undefined, packId:item.id, kitWeight:item.kitWeight,
         enabled: !item.reason, reason: item.reason, actionId: 'bag.inspect',
         detailsActionId: itemIcon(item) && !item.reason ? 'bag.inspect' : undefined
       };
@@ -189,7 +189,7 @@ const MenuBag = (() => {
           return {
             title: model.name, subtitle: model.tier ? 'Blessed · Tier ' + model.tier : 'Unowned',
             listKind: 'inventory', itemLabel: 'Item', countLabel: 'In kit',
-            inventory: model.tier ? { layout: 'kit', groups } : undefined,
+            inventory: model.tier ? { layout: 'kit', groups,kitId:entry.params.kitId,gauge:model.gauge } : undefined,
             rows, actions, actionLayout: 'list',
             dock: commandsForKit.length ? { actions: commandsForKit } : undefined,
             message: model.tier ? (rows.length ? undefined : 'This kit is empty.') : model.hint
@@ -336,8 +336,8 @@ const MenuBag = (() => {
         return rejected(operation?.reason || item?.reason || 'This action is no longer available.');
       }
       return host.execute({
-        type: kitId ? 'kit.action' : 'bag.action', kitId,
-        operation: operation.id, ref: operation.ref, itemId: item?.id, container: item?.container
+        type: kitId && !operation.packed ? 'kit.action' : 'bag.action', kitId,
+        operation: operation.id, ref: operation.ref, itemId: item?.packed?.id??item?.id, container: item?.packed?.container??item?.container
       }, entry);
     }
 
