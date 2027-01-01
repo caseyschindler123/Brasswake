@@ -309,7 +309,7 @@ const TerrainEdges=(()=>{
     if(!site)return material===3?'mud':material===4?'rock':'grass';
     const {kind,bend,habitat,cover,substrate}=site;
     if(kind==='stream'){
-      if(!site.narrow&&bend==='outer'&&(wooded||stretch>.74))return 'cut';
+      if(!site.narrow&&bend==='outer'&&(wooded||stretch>.74))return 'roots';
       return material===2||stretch<.42?'gravel':'grass';
     }
     if(kind==='river'){
@@ -322,7 +322,7 @@ const TerrainEdges=(()=>{
     }
     if(habitat==='north-lake'||habitat==='cave-pool')return stretch<.72?'rock':'gravel';
     if(kind==='lake'){
-      if(wooded&&stretch>.94)return 'cut';
+      if(wooded&&stretch>.94)return 'roots';
       if(cover==='reed')return stretch<.72?'mud':'grass';
       if(cover==='weed')return stretch>.85&&!wooded?'sand':stretch<.57?'mud':'grass';
       if(material===4)return 'rock';
@@ -422,6 +422,9 @@ const TerrainEdges=(()=>{
             const dry=style==='sand'?-6-roll*8:-lip;
             const opacity=(mud||style==='grass'?.18+.24*roll:.45)+.27*front;
             strip(inland,120*row,120,dry,wet,narrow?4:3,80,opacity);
+            // A short patch of exposed roots must join the low banks at
+            // both ends. Only rivers and coasts carry a full-height cut.
+            if(style==='roots')strip(bank,279,222,-lip,1,5,500,.19+.3*front);
             // Break long narrow banks with clusters of small painted stones.
             if(narrow&&(seed%5===0||style==='gravel'&&roll>.66))
               strip(bank,521,102,-2.5,1.8,5,112,.23+.44*roll);

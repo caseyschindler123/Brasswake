@@ -125,7 +125,7 @@ test('Cut banks follow the outside of a surveyed bend and leave the stream bed i
   assert.equal(terrain.inlandStyle(shore(-1),2,false,.5),'cut');
   assert.equal(terrain.inlandStyle(shore(1),2,false,.5),'gravel');
   kind='stream';
-  assert.equal(terrain.inlandStyle(shore(-1),2,true,.5),'cut','larger wooded bend');
+  assert.equal(terrain.inlandStyle(shore(-1),2,true,.5),'roots','larger wooded bend');
   m.t[13*m.w+10]=0;
   assert.equal(shore(-1).narrow,true);
   assert.equal(terrain.inlandStyle(shore(-1),2,true,.5),'gravel');
