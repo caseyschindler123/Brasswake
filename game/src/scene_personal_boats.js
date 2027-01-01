@@ -138,7 +138,7 @@
   }
   function endBoatTrip(boat,face){
     boat.land=face;
-    seaNotice='';lastSounding=null;
+    seaNotice='';lastSounding=null;sternTrail=null;
     if(!boat.charterId){
       PersonalBoats.stow(boat);
       boat.lastBank=[...face];
@@ -876,7 +876,7 @@
   // Leave two faint impressions at actual past positions as the boat turns.
   let sternTrail;
   const stillWater=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
-  function sternLayer(list,depth,boat,cx,cy,dx,dy){
+  function sternLayer(list,depth,boat,cx,cy){
     if(stillWater?.matches||!running){sternTrail=null;return;}
     const now=performance.now();
     let trail=sternTrail;
@@ -884,12 +884,16 @@
       sternTrail={boat,x:cx,y:cy,time:now,travel:0,foam:[]};
       return;
     }
-    const distance=Math.hypot(cx-trail.x,cy-trail.y);
+    // Artwork headings can point along the transom, and a boat can reverse.
+    // Use the actual travelled vector, including side drift.
+    const vx=cx-trail.x,vy=cy-trail.y;
+    const distance=Math.hypot(vx,vy);
     const elapsed=now-trail.time;
     trail.x=cx;trail.y=cy;trail.time=now;
     const moving=P.moving&&!boat.anchored&&!boat.land&&distance>.0001;
     const hull=PersonalBoats.classOf(boat.hull);
     if(moving){
+      const dx=vx/distance,dy=vy/distance;
       trail.travel+=distance;
       const speed=Math.min(1,1000*distance/Math.max(1,elapsed)/3);
       if(!trail.tip||trail.travel>.68){
@@ -899,14 +903,14 @@
         trail.tip={};
       }
       const tip=trail.tip;
-      tip.x=cx-dx*hull.length*.23;tip.y=cy-dy*hull.length*.23;
+      tip.x=cx-dx*hull.length*.28;tip.y=cy-dy*hull.length*.28;
       tip.dx=dx;tip.dy=dy;tip.time=now;
       tip.alpha=(tip.alpha??speed)*.75+speed*.25;
     }
     if(!trail.tip||now-trail.tip.time>800)return;
     const source=img('g/boat-wake.webp',false,false);
     if(!source.ok)return;
-    const length=Math.min(hull.length*1.05,5.5),span=hull.beam*2.4;
+    const length=Math.min(hull.length*1.05,5.5),span=hull.beam*2.7;
     boatPaintLayer(list,depth-.02,g=>{
       const [x,y]=sceneGroundPoint(cx,cy);
       g.save();
@@ -934,7 +938,7 @@
         g.restore();
       };
       for(const stamp of trail.foam)paint(stamp,.22);
-      paint(trail.tip,.78);
+      paint(trail.tip,.94);
       g.restore();
     });
   }
@@ -973,7 +977,7 @@
       const atX=layerPixel(px)+ox*scale,atY=layerPixel(py)+oy*scale;
       const draw=image=>g=>g.drawImage(image,atX,atY,width*scale,height*scale);
       const depth=tallyView?x+y+1:aboard?heroDepth:y*T+15;
-      if(aboard)sternLayer(list,depth,boat,cx,cy,dx,dy);
+      if(aboard)sternLayer(list,depth,boat,cx,cy);
       boatPaintLayer(list,aboard?depth-.01:depth,draw(aboard?back:full));
       if(aboard)boatPaintLayer(list,depth+.01,draw(front));
     }
