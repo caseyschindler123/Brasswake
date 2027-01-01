@@ -61,7 +61,8 @@ If an older character first loads above 80 lb, they can send goods to the bank f
 
 ## Bank
 
-- Open the bank to see the **Bag** and **Bank box** together. Drag a stack across to transfer it all. To move part, tap the stack, choose the amount and drag it or use **Deposit** or **Withdraw**. Select several stacks on one side for a single transfer. Tap selected stacks again to deselect them. Gold uses no item slot.
+- The **Bank box** sits below the **Bag** in portrait and beside it in landscape. Drag an item across to move it. Dragging a stack moves it all. Gold uses no item slot.
+- Tap a stack for a small picker beside it. Type a quantity or use **−**, **+** or **All**. Confirm with **Deposit** from the Bag or **Withdraw** from the Bank box. You can also drag the adjusted amount. The picker handles one transfer at a time. Tap the selected item again, tap empty space or choose **Cancel** to clear it. **Inspect** opens item details. **Protection** stays in the header when the picker is closed.
 - Drag within a container to arrange it. Items can overlap. Move the top item aside or choose **Organize** on that side to spread the stacks out. The bank counter remembers its own arrangements because it lists worn gear and individual kit supplies. It leaves the field Bag and its top pockets in place. Stored goods have no weight limit. Withdrawn goods count toward your usual carried load.
 - All portable goods can be stored, including food, materials, catches, gear, supplies, loose pages, maps and packed profession kits. Unequip or unassign active items first. Stored items stay unavailable until withdrawn. The Bank has 60 non-gold slots per character. Packed kits reserve space for their contents. The portable Grand Atlas stays shared within its world. Learned progress stays with its owner.
 
@@ -77,7 +78,7 @@ If an older character first loads above 80 lb, they can send goods to the bank f
 
 **Profession recovery.** After first-day protection ends, carried supplies, loose pages, catches and selected tools can drop on the body. The container, tier, owned books, bound pages, knowledge and records survive. Recover what fits and return for remaining goods before the body expires. Household storage, stabled animals and cargo aboard a boat remain separate.
 
-- **Guided first day.** The modern guide protects against fall losses until Tamsin’s farewell or the guide is skipped. Preserved historical guides retain their bank checkpoint. Speak to the banker, choose Open the bank, then use Deposit all to advance that older route. Ordinary death and recovery rules apply after the protected guide stages.
+- **Guided first day.** The modern guide protects against fall losses until Tamsin’s farewell or the guide is skipped. Preserved historical guides retain their bank checkpoint. Speak to the banker, choose Open the bank, then deposit gold to advance that older route. Ordinary death and recovery rules apply after the protected guide stages.
 - **Blessed starter weapon.** The first weapon stays with its owner when worn or carried, including when a fishing pole takes its place. Unequip it to deposit it at the bank. It stays there until you withdraw it for free. It cannot be sold, dropped, given away, shipped, stored in a shared chest, consumed or enchanted. It never incurs insurance fees or uses another deed. Other gear follows its usual rules.
 - **Older characters.** A verified original on a body returns to the Bag once, with its previous improvements. If no original can be verified, ask a public Weaponsmith for a free, bound replacement. The original discipline applies where known. Otherwise choose a sword, bow, fencing weapon or magical implement once. Existing weapons stay untouched. [Starter identity](../../src/inventory/starter_weapon.js) is specific to the character and item.
 - **What drops.** Your gold and ordinary Bag contents stay on the body, along with worn gear lacking blessing or paid insurance. Uniques are always blessed.
@@ -112,6 +113,7 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 ## Decision log
 
 - 2027-01-01. All seven skill tomes cost 500 carried gold at rank 45. Keep existing grants, including legacy Thievery books.
+- 2027-01-01. The [bank counter](../../src/interface/menu_shop.js) now pairs an item with its transfer amount. The standing Withdraw dock and multi-item selection were removed. [Bank checks](../../qa/rules/bank-counter.test.cjs) cover stale amounts, partial transfers and storage limits. The [banker journey](../../qa/journey/bounty.cjs) uses both orientations, directions, rearrangement and reload.
 
 - 2027-01-01. Keep one protected book per discipline and retain all existing grants when moving sales to the Bookseller.
 

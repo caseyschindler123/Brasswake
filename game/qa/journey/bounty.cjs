@@ -604,11 +604,40 @@ async function protectedService(ctx) {
   const counter=page.locator('[data-bank-counter=true]');
   const bag=counter.locator('[data-inventory-group=bag]'),bank=counter.locator('[data-inventory-group=bank]');
   await bag.waitFor({timeout:5000});
+  async function checkBankLayout() {
+    const [a,b]=await Promise.all([bag.boundingBox(),bank.boundingBox()]);
+    const {width,height}=page.viewportSize();
+    if (width<height) assert.ok(a.y+a.height<=b.y,'Bank box follows the bag in portrait');
+    else assert.ok(a.x+a.width<=b.x,'Bank box sits beside the bag in landscape');
+    assert.ok(b.height>110&&b.width>140);
+    const artwork=bank.locator('img.bank-art');
+    assert.match(await artwork.getAttribute('src'),/bank-box\.webp/);
+    await artwork.evaluate(image=>image.decode());
+    assert.equal(await artwork.evaluate(image=>image.naturalWidth),760);
+    await page.locator('#registered-menu[data-quickbar]').waitFor();
+    assert.ok(await page.locator('#combat-bar').isVisible());
+    assert.equal(await button('Withdraw').count(),0);
+    assert.equal(await button('Deposit').count(),0);
+  }
+  await checkBankLayout();
   await checkpoint(ctx,'bank-counter');
   const money=()=>page.evaluate(()=>[__bw.S.gold,__bw.S.bank.gold]);
   const initial=await money();
   await use(bag.locator('[data-menu-row="bag:gold"]'));
+  const picker=page.locator('[data-menu-page="services.bank"] .menu-ui-actions.menu-ui-steppers:visible');
+  assert.equal(await picker.getByRole('button',{name:'Deposit',exact:true}).count(),1);
+  assert.equal(await picker.getByRole('button',{name:'Withdraw',exact:true}).count(),0);
+  const bounds=await picker.boundingBox(),anchor=await bag.locator('[data-menu-row="bag:gold"]').boundingBox();
+  assert.ok(bounds.width<=265 && bounds.height<165,'Compact quantity picker');
+  assert.ok(bounds.y+bounds.height<=anchor.y || bounds.y>=anchor.y+anchor.height ||
+    bounds.x+bounds.width<=anchor.x || bounds.x>=anchor.x+anchor.width,'Picker leaves its stack exposed');
   await checkpoint(ctx,'bank-quantity');
+  const input=picker.getByLabel('Quantity',{exact:true}).and(picker.locator('input'));
+  await input.fill('2');
+  await use(button('Cancel'));
+  assert.deepEqual(await money(),initial);
+  await use(bag.locator('[data-menu-row="bag:gold"]'));
+  assert.equal(await input.inputValue(),'1');
   await use(button('Deposit'));
   await page.waitForFunction(gold=>__bw.S.gold===gold-1,initial[0],{timeout:4000});
   assert.deepEqual(await money(),[initial[0]-1,initial[1]+1]);
@@ -641,6 +670,7 @@ async function protectedService(ctx) {
     const size=page.viewportSize();
     await page.setViewportSize({width:size.height,height:size.width});
     await use(button('Organize Bag'));
+    await checkBankLayout();
     await checkpoint(ctx,'bank-landscape');
     await drag(supply(bag),bank,.72,.75);
     await supply(bank).waitFor({timeout:4000});

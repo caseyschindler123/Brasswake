@@ -24123,6 +24123,15 @@
     ]
   },
   {
+    "path": "art/ui/bank-box.webp",
+    "size": 108216,
+    "sha256": "30dcaba035a84c3dc894e8c39a9401416422c5cda6d4f3ff1530d2d717d80b4b",
+    "dimensions": [
+      760,
+      643
+    ]
+  },
+  {
     "path": "art/ui/book-covers.webp",
     "size": 92630,
     "sha256": "6edd00b921fbe544bf480cacda24bccb7e7b6923c182bd5d7417cc577b5f38b1",
