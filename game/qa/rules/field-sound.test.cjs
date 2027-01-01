@@ -253,6 +253,59 @@ test('only live trees and actual rushes rustle on an otherwise bare marsh bank',
   assert.ok(!at().reeds && !at().margin);
 });
 
+test('persistent singers reclaim a perch after a pause but each flyover is independent',()=>{
+  const other={x:14,y:10,d:16};
+  const first=context({region:3,h:{wood:point,sites:{wood:[point,other]}}});
+  const run=Field.calls(clips,()=>0),heard=[];
+  const step=(state,t)=>run(state,t,(id,p)=>!!heard.push({id,...p}));
+  step(first,0);step(first,5);
+  step({...first,h:{}},9);
+  step({...first,h:{wood:other,sites:{wood:[other,point]}}},44);
+  assert.equal(heard.length,2);
+  assert.equal(heard[1].session,heard[0].session);
+  assert.equal(heard[1].x,point.x);
+  step({...first,season:'winter',region:3},100);
+  assert.equal(heard.length,2);
+  step(first,220);
+  assert.notEqual(heard.at(-1).session,heard[0].session);
+  const fly=context({region:3,phase:'day',h:{dry:point}}),over=listen(fly,0);
+  over.at(245);
+  assert.equal(over.heard.length,2);
+  assert.notEqual(over.heard[0].session,over.heard[1].session);
+  assert.ok(ids(context({h:{thicket:point}})).includes('nightingale'));
+});
+test('a heard area persists by species and owner, independently of sightings, filters and routes',()=>{
+  const journal=require('../../src/field_journal');
+  journal.installBirds(Field.birds);
+  assert.equal(Object.keys(journal.birdCatalog).length,27);
+  const slot={uid:'birder'},data=journal.atlas(slot,0);
+  const one={x:35,y:20,region:1,season:'spring',phase:'dawn',date:'Year 1, day 2'};
+  assert.ok(journal.hear(data,'curlew',one));
+  assert.ok(journal.hear(data,'curlew_flight',{...one,x:39,season:'autumn'}));
+  assert.equal(data.heard.curlew.length,1);
+  assert.equal(data.heard.curlew[0].count,2);
+  assert.equal(data.heard.curlew[0].first.season,'spring');
+  assert.equal(data.heard.curlew[0].last.season,'autumn');
+  assert.equal(data.heard.curlew[0].x,24);
+  assert.equal(slot.fieldJournal,undefined);
+  data.pins=['birds:curlew','birds:curlew','birds:raven','plants:bad',null];
+  data.all=['fishing','secrets'];
+  data.filters=['birds:curlew'];
+  const clone=()=>JSON.parse(JSON.stringify(slot));
+  const restored=journal.atlas(clone(),0);
+  assert.deepEqual(restored.pins,['birds:curlew']);
+  assert.deepEqual(restored.all,['fishing']);
+  assert.deepEqual(restored.filters,['birds:curlew']);
+  assert.deepEqual(journal.atlas(clone(),1).pins,[]);
+  assert.deepEqual(journal.atlas({...clone(),uid:'other'},0).heard,{});
+  const stale=clone();
+  stale.habitatMap.grid='old';
+  assert.deepEqual(journal.atlas(stale,0).heard,{});
+  assert.equal(journal.hear(data,'unknown',one),false);
+  for(let i=0;i<200;i++)journal.hear(data,'coal_tit_winter',{...one,x:i*24});
+  assert.equal(data.heard.coal_tit.length,48);
+  assert.ok(JSON.stringify(data).length<12000);
+});
 function listen(s,r=.99) {
   const run=Field.calls(clips,()=>r),heard=[],warmed=[];
   function at(t,state=s,loaded=true) {

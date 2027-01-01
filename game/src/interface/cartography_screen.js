@@ -68,14 +68,19 @@ const CartographyScreen = (() => {
     function moved(x, y) {
       if (!current()) return false;
       const changed = reveal([x, y]);
-      if (dirty && saveTimer === null) {
+      if(dirty)remember();
+      return changed;
+    }
+    function remember(){
+      if(!current())return;
+      dirty=true;
+      if (saveTimer === null) {
         const expected = active, expectedAccount = activeAccount;
         saveTimer = setTimeout(() => {
           saveTimer = null;
           if (state() === expected && account() === expectedAccount && dirty) save();
         }, 1500);
       }
-      return changed;
     }
 
     function snapshot() {
@@ -159,11 +164,12 @@ const CartographyScreen = (() => {
     function recordedLandmarks(publicSites) {
       const s = state(), publicIds = new Set(publicSites.map(p => p.id));
       const saved = scene.sites().filter(p => !publicIds.has(p.id) && (
-        p.kind === 'poi' && s.poi && s.poi[p.id] || p.kind === 'lair' && s.lairs && s.lairs[p.id] ||
+        p.kind === 'poi' && (s.poi?.[p.id] || s.known?.[p.r]) || p.kind === 'lair' && s.lairs && s.lairs[p.id] ||
         p.kind === 'home' && s.known && s.known[p.r]));
       const targets = Object.values(s.er && s.er.a || {}).map(job => {
         const id = job.type === 'deliver' ? job.to : job.type === 'find' && !job.found ? job.at : job.id;
-        const site = scene.sites().find(p => p.id === id);
+        const site = publicSites.find(p => p.id === id && p.kind === 'poi') ||
+          scene.sites().find(p => p.id === id);
         return site ? { ...site, kind: 'errand' } : null;
       }).filter(Boolean);
       const owned = (homes() || []).filter(h=>scene.blackwakePlaceVisible?.(h.x,h.y)!==false)
@@ -505,8 +511,88 @@ const CartographyScreen = (() => {
 
     // Keep one viewport-sized surface. Pan and pinch reuse the same terrain
     // until the camera needs another buffered neighborhood.
+    const colors={creatures:'#ffc064',plants:'#8af38f',fishing:'#53dfff',birds:'#e9b3ff'};
+    const glyphs={creatures:'A',plants:'F',fishing:'≈',birds:'B'};
+    let miniCache;
+    const atlas=()=>FieldJournal.atlas(state(),account().world);
+    function habitatRows(data,codes){
+      const actor=state(),rows=[];
+      if(!codes){
+        const journal=FieldJournal.baseline(actor);
+        codes=new Set([...Object.keys(journal.pages),...Object.keys(data.heard).map(id=>'birds:'+id),
+          ...Object.keys(journal.historical).map(id=>'fishing:'+id)]);
+      }
+      for(const code of codes){
+        const [book,id]=code.split(':');
+        const entry=FieldJournal.layerSpecies(book,id);
+        if(!entry)continue;
+        const info=FieldJournal.layerInfo(actor,book,id);
+        if(info.status==='unrecorded')continue;
+        let sites;
+        rows.push({code,book,id,entry,info,get sites(){return sites??=scene.fieldRange(book,id,entry,info);}});
+      }
+      return rows;
+    }
+    // One buffered tile-resolution sheet per current viewport. Pan and walking
+    // reuse it until the viewport crosses the buffer or knowledge changes.
+    function shade(ctx,cache,bounds,detail,scale){
+      const [l,t,r,b]=bounds;
+      if(!cache.rows.length)return;
+      if(detail&&(!cache.image||cache.l>l||cache.r<r||cache.t>t||cache.b<b)){
+        const pad=cache.mini?8:24;
+        cache.l=Math.max(0,Math.floor(l)-pad);cache.r=Math.min(C.width,Math.ceil(r)+pad);
+        cache.t=Math.max(0,Math.floor(t)-pad);cache.b=Math.min(C.height,Math.ceil(b)+pad);
+        const image=cache.image??=document.createElement('canvas');
+        image.width=cache.r-cache.l;image.height=cache.b-cache.t;
+        const g=image.getContext('2d');
+        g.translate(-cache.l,-cache.t);
+        cache.visible=[];
+        for(const row of cache.rows){
+          const sites=row.sites.filter(({at:[x,y]})=>x>=cache.l-22&&x<cache.r+22&&y>=cache.t-22&&y<cache.b+22);
+          if(!sites.length)continue;
+          cache.visible.push({book:row.book,sites});
+          g.fillStyle=colors[row.book];
+          scene.fieldRange(row.book,row.id,row.entry,row.info,{
+            g,sites,bounds:[cache.l,cache.t,cache.r,cache.b]
+          });
+        }
+      }
+      if(detail&&!cache.visible.length)return;
+      ctx.save();
+      if(detail){
+        ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(cache.image,cache.l,cache.t);
+      }
+      // Place a small upright label per screen group, including the count
+      // when several areas overlap. It cannot intercept map gestures.
+      const matrix=ctx.getTransform(),groups=new Map(),size=cache.mini?10:15*scale;
+      for(const row of detail?cache.visible:cache.rows)for(const {at:[x,y],estimate} of row.sites){
+        if(x<l||x>=r||y<t||y>=b)continue;
+        const u=matrix.a*x+matrix.c*y+matrix.e,v=matrix.b*x+matrix.d*y+matrix.f;
+        const k=Math.floor(u/(size*1.7))+','+Math.floor(v/(size*1.7));
+        if(groups.has(k))groups.get(k).count++;
+        else groups.set(k,{u,v,estimate,book:row.book,count:1});
+      }
+      ctx.resetTransform();
+      ctx.font='bold '+size+'px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=Math.max(2,size*.21);ctx.strokeStyle='#17202c';
+      for(const {u,v,book,count,estimate} of groups.values()){
+        const text=count>1?String(count):estimate?'?':glyphs[book];
+        ctx.fillStyle=colors[book];ctx.strokeText(text,u,v);ctx.fillText(text,u,v);
+      }
+      ctx.restore();
+    }
+    function miniLayers(ctx,bounds){
+      const actor=state();
+      if(!actor?.habitatMap?.pins?.length||!surface())return;
+      const data=atlas(),rev=FieldJournal.revision(actor);
+      if(miniCache?.data!==data||miniCache.rev!==rev||miniCache.journal!==actor.fieldJournal)
+        miniCache={data,rev,journal:actor.fieldJournal,mini:true,rows:habitatRows(data,data.pins)};
+      shade(ctx,miniCache,bounds,true,1);
+    }
     function personalMap({camera, frame, viewport, layer, projection, axes, listen, events,
-                          pins, cart, follow, active, recenter}) {
+                          pins, cart, follow, active, recenter,overlay}) {
       const [a,b,c,d]=axes, det=a*d-b*c;
       const doc=frame.ownerDocument, win=doc.defaultView;
       const canvas=doc.createElement('canvas'), ctx=canvas.getContext('2d');
@@ -558,6 +644,7 @@ const CartographyScreen = (() => {
           }
           if(overview)ctx.drawImage(s<.28?coast:overview,0,0,C.width,C.height);
         }
+        shade(ctx,overlay,[left,top,right,bottom],s>=2&&dx<=185&&dy<=185,ratio);
       }
       function paint(){
         tick=0;
@@ -602,6 +689,7 @@ const CartographyScreen = (() => {
         follow();
       }
       const schedule=()=>{if(!tick)tick=win.requestAnimationFrame(paint);};
+      overlay.paint=schedule;
       function resize(){
         w=viewport.clientWidth;h=viewport.clientHeight;
         if(!w||!h)return;
@@ -609,7 +697,10 @@ const CartographyScreen = (() => {
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         const whole=camera.scale===fit&&fit;
         fit=Math.min(w/projection.width,h/projection.height);
-        if(!camera.scale&&camera.survey){
+        if(!camera.scale&&camera.focus){
+          [camera.x,camera.y]=projection.point(...camera.focus);
+          camera.scale=5;
+        }else if(!camera.scale&&camera.survey){
           const [l,t,r,b]=camera.survey;
           [camera.x,camera.y]=projection.point((l+r)/2,(t+b)/2);
           const area=C.projection(camera.survey,axes);
@@ -691,7 +782,7 @@ const CartographyScreen = (() => {
       make(image, 'text', { x: shipX - 33, y: shipY + 24, fill: '#354e5c', 'font-size': 16 }, 'Marigold');
       make(image, 'text', { x: left + 14, y: top + 22, fill: '#4b5d66', 'font-size': 15 }, 'N ↑');
     }
-    function workspace(kind, entity, id, complete) {
+    function workspace(kind, entity, id, complete, lookup) {
       current();
       const actor = state(), owner = account(), worldId = owner?.world;
       const chartReach = () => ['cartographer', 'regionchart'].includes(entity?.kind) &&
@@ -704,7 +795,8 @@ const CartographyScreen = (() => {
       let root, renderedRegion, active = false, zoom = 0, marker, query = '', sort = 'name';
       let regionId = kind === 'atlas' ? 0 : kind === 'chart' ? entity.r : selected || scene.region() || actor.region;
       const personal=kind==='personal',camera={};
-      if(personal&&selected){
+      if(lookup)camera.focus=lookup.facts.center;
+      if(personal&&selected&&!lookup){
         camera.survey=scene.cartographyBounds(selected);
         selected=0;
       }
@@ -734,6 +826,143 @@ const CartographyScreen = (() => {
         if (options.pressed != null) control.setAttribute('aria-pressed', String(options.pressed));
         handlers.set(control, run);
         return control;
+      }
+      let expanded='',queryLayer='',showLayers=false;
+      function layerControls({frame,layer,tools,pins,place,projection}){
+        const data=atlas();
+        const code=lookup?.code;
+        const needed=showLayers||data.all.length?null:[...new Set([...data.filters,...data.pins,...(code?[code]:[])])];
+        const rows=habitatRows(data,needed);
+        const selected=row=>data.filters.includes(row.code)||data.all.includes(row.book);
+        const overlay={rows:[]};
+        const action=(host,label,run,options)=>{
+          const node=button(host,label,run,{className:'habitat-action',...options});
+          landmarkControls.add(node);
+          return node;
+        };
+        const toggle=(a,key)=>a.includes(key)?a.filter(k=>k!==key):[...a,key];
+        const change=(key,value)=>{
+          const before=data[key];
+          data[key]=value;
+          if(save()===false){
+            data[key]=before;toast('Could not save map settings.');
+          }
+          miniCache=null;
+        };
+        const pin=(host,row)=>{
+          const pinned=data.pins.includes(row.code);
+          const control=action(host,(pinned?'Unpin ':'Pin to map · ')+row.entry.name,()=>{
+            change('pins',toggle(data.pins,row.code));
+            refresh();
+          },{pressed:pinned,text:pinned?'Unpin':host===frame?'Pin to map':'Pin',className:'habitat-pin'});
+          return control;
+        };
+        if(lookup?.pins)lookup.facts.clusters.forEach((events,index)=>{
+          const {x,y}=events[0].site;
+          const seen=events.every(e=>e.kind==='seen');
+          const control=action(layer,'Open '+events.length+' personal records at '+Math.round(x)+', '+Math.round(y),
+            ()=>lookup.select(index),{className:'field-pin '+(seen?'seen':'done'),text:events.length>1?events.length:seen?'○':'◆'});
+          place(control,x,y);
+          pins.push(control);
+        });
+        const togglePanel=action(tools,'Map layers',()=>open(!showLayers),{text:'☷',className:'cmap-layer-button'});
+        const panel=add(frame,'section','habitat-panel');
+        panel.setAttribute('aria-label','Map layers');
+        const heading=add(panel,'div','habitat-heading');
+        action(heading,'Close map layers',()=>open(false),{text:'×'});
+        action(heading,'Clear filters',()=>{
+          const all=data.all;
+          data.all=[];
+          const previous=data.filters;
+          change('filters',[]);
+          if(data.filters===previous)data.all=all;
+          refresh();
+        });
+        const list=add(panel,'div','habitat-list');
+        function open(next){
+          if(next&&!showLayers&&needed){
+            showLayers=true;
+            draw();
+            return;
+          }
+          panel.hidden=!(showLayers=next);
+          togglePanel.setAttribute('aria-expanded',String(next));
+        }
+        open(showLayers);
+        listen(frame,'keydown',e=>{
+          if(e.key==='Escape'&&showLayers){e.stopPropagation();open(false);}
+        });
+        listen(frame,'pointerdown',e=>{
+          if(showLayers&&!panel.contains(e.target)&&!tools.contains(e.target))open(false);
+        });
+        function fill(){
+          const scroll=list.scrollTop;
+          list.replaceChildren();
+          for(const [book,label] of Object.entries(FieldJournal.layers)){
+            const items=rows.filter(r=>r.book===book).sort((a,b)=>a.entry.name.localeCompare(b.entry.name));
+            const head=add(list,'div','habitat-row');
+            head.style.setProperty('--habitat',colors[book]);
+            const heading=action(head,label,()=>{
+              expanded=expanded===book?'':book;queryLayer='';fill();
+            },{text:(expanded===book?'▾ ':'▸ ')+label+' · '+items.length,
+              pressed:items.some(selected)});
+            heading.setAttribute('aria-expanded',String(expanded===book));
+            if(items.length)action(head,'All known '+label.toLowerCase(),()=>{
+              change('all',toggle(data.all,book));refresh();
+            },{text:'All',pressed:data.all.includes(book)});
+            if(expanded!==book)continue;
+            if(book==='birds'&&!lookup)action(list,'Birdwatching',()=>adapter.birdBook());
+            if(!items.length){add(list,'small','','No discoveries yet.');continue;}
+            const search=add(list,'input');
+            search.type='search';search.placeholder='Search '+label.toLowerCase();
+            search.setAttribute('aria-label',search.placeholder);
+            search.value=queryLayer;
+            const results=add(list,'div');
+            function filter(){
+              results.replaceChildren();
+              for(const row of items){
+                if(!row.entry.name.toLowerCase().includes(queryLayer.trim().toLowerCase()))continue;
+                const group=add(results,'div','habitat-row');
+                const entry=action(group,row.entry.name,()=>{
+                  if(data.all.includes(book)){
+                    const before=data.all,previous=data.filters;
+                    data.all=before.filter(b=>b!==book);
+                    change('filters',[...new Set([...previous,...items.map(i=>i.code)])].filter(k=>k!==row.code));
+                    if(data.filters===previous)data.all=before;
+                  }else change('filters',toggle(data.filters,row.code));
+                  if(selected(row)){
+                    const at=row.sites[0]?.at;
+                    if(!at)toast('No known location for '+row.entry.name+'.');
+                    else{
+                      [camera.x,camera.y]=projection.point(...at);
+                      camera.scale=5;
+                    }
+                  }
+                  refresh();
+                },{pressed:selected(row)});
+                const hint=adapter.layerHint(row);
+                if(hint)add(entry,'small','',hint);
+                pin(group,row);
+              }
+              if(!results.childElementCount)add(results,'small','','No matches.');
+            }
+            search.oninput=()=>{queryLayer=search.value;filter();};
+            filter();
+          }
+          list.scrollTop=scroll;
+        }
+        function refresh(){
+          overlay.image=null;
+          overlay.rows=rows.filter(r=>r.code===code?lookup.range:selected(r)||data.pins.includes(r.code));
+          togglePanel.classList.toggle('has-layers',!!(data.pins.length||data.filters.length||data.all.length));
+          frame.querySelector(':scope > .habitat-pin')?.remove();
+          const target=rows.find(r=>r.code===code);
+          if(target)pin(frame,target);
+          if(showLayers||!needed)fill();
+          overlay.paint?.();
+        }
+        refresh();
+        return overlay;
       }
       function facts() {
         const cart = current(), all = catalogue(), known = all.filter(site => visible(site, cart)||
@@ -972,7 +1201,8 @@ const CartographyScreen = (() => {
           if (marker === site.id) selectSite(site, pin);
         }
         if(personal){
-          changeScale=personalMap({camera,frame,viewport,layer,projection,axes,listen,events,pins,cart,
+          const overlay=layerControls({frame,layer,tools,pins,place,projection});
+          changeScale=personalMap({camera,frame,viewport,layer,projection,axes,listen,events,pins,cart,overlay,
             active:()=>active&&root?.isConnected,
             recenter:run=>landmarkControls.add(button(tools,'Center on me',run,{text:'◎'})),
             follow:()=>{
@@ -1028,6 +1258,10 @@ const CartographyScreen = (() => {
             const rect = viewport.getBoundingClientRect();
             updateZoom(zoom - Math.sign(event.deltaY), [event.clientX - rect.left, event.clientY - rect.top]);
           }, { passive: false });
+        }
+        if(lookup){
+          lookup.records(root);
+          return;
         }
         if (kind === 'chart') add(root, 'p', '', 'Choose a waypoint to follow on foot, by ferry, or under sail.');
         if (kind === 'personal') add(root, 'p', 'cmap-map-guidance',
@@ -1169,7 +1403,8 @@ const CartographyScreen = (() => {
           };
         },
         suspend() { active = false; },
-        resume() { if (usable()) active = true; },
+        resume() { if (usable()&&!active) { active = true; if(personal)draw(); } },
+        redraw:draw,
         dispose() {
           active = false;
           root?.removeEventListener('click', click);
@@ -1191,7 +1426,7 @@ const CartographyScreen = (() => {
 
     return { fieldChart, centerField, zoomChart, bindInput, mountCompanionChart, atlasCustody, ownedRegions,
       selectOwnedRegion, snapshot, visual, moved, restore, hasPendingReveal:()=>dirty && state()===active && account()===activeAccount,
-      guide, charterHome, workspace, shopFacts, huntFacts, purchase, markHunt, installAtlas };
+      guide, charterHome, workspace, shopFacts, huntFacts, purchase, markHunt, installAtlas,miniLayers,remember };
   }
 
   return { create };

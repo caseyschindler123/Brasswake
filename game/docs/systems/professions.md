@@ -71,7 +71,9 @@ Choose a lesson to pin the destination and collect a missing kit once. Open the 
 
 **Loose pages.** Regional Booksellers rotate a researched page for each guide each market day. A page costs 100 carried gold and requires the corresponding kit. Pages already known, carried, bound or awaiting recovery cannot be bought again. Drag a loose page onto its book in the kit or choose Add to Book. Binding grants a report without counting a personal encounter. Bound pages survive death.
 
-Ask traveling fishers, foragers and tamers for local news. A saved lead gives a short overhead notice and a field note. Repeating it grants no extra credit. Use View Map on the species page for the gold habitat layer and independent personal markers. Reports can narrow a range but never create a personal marker. Sightings are white and landings, harvests and tames are green. Select a cluster to see individual events and dates. Older counts without exact coordinates stay unpinned. Return to the same species with Back.
+Ask traveling fishers, foragers and tamers for local news. A saved lead gives a short overhead notice and a field note. Repeating it grants no extra credit. Use View map on the species page for its [personal map layer](../world/movement.md#habitat-layers) and independent personal markers. Reports can narrow an estimate. Only observations create personal markers. Sightings are white and landings, harvests and tames are green. Select a cluster to see individual events and dates and set a waypoint. Older counts without exact coordinates stay unplaced. Return to the same species with Back.
+
+**Birdwatching.** Open Map layers, expand Birds and choose Birdwatching. This reader uses the same species search, spreads, page turns and View map action as the three kit guides. It needs no kit, purchase or loose pages. Listen plays a recorded call through Effects. A character's hearing history stays separate from visual sightings, taming and combat. See [birds and weather](audio.md#birds-and-weather) for recording rules.
 
 **Kell.** The [Crystal Archive](../TOWN_DESIGN.md#kell-and-the-crystal-archive) keeps its crystal trade. Nell Vesper identifies mushrooms on the terrace at any hour. You keep the specimen. Visit the east court in the evening to meet the residents. The town and its neighboring groves concentrate several visionary species that also grow elsewhere. An optional vision can highlight nearby forage or animal traces. A character can have only one active effect. Reading a guide or sharing an account does not award mastery.
 
@@ -100,6 +102,8 @@ Regional taming stores a versioned paid-attempt payload inside each relevant sig
 At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, Soothe spends one serving to restore up to 30 Patience without advancing the turn or awarding skill. A spook or confirmed abandonment releases the reservation for a two-active-minute retreat.
 
 ## Decision log
+
+- 2027-01-01. Share the personal map camera with the guide readers. Keep recorded observations and manual waypoint selection independent of saved habitat pins. Reuse the reader for Birdwatching without adding a profession or a sale.
 
 - 2027-01-01. Move Reid to the square, separate crafting from alchemy, and guide six optional activities through the live Bag and activity menus.
 - 2027-01-01. Keep the full illustration, compact facts, records and View map together on the open guide. An identification before the first sighting shows Nell’s note directly without revealing a sealed range. The companion chart holds extended observations.

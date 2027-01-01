@@ -27,6 +27,8 @@ Mark both return routes and the optional stops the player can see from the impor
 
 ### Measured surface entrances
 
+The register follows the solid slopes behind all eight openings. The barred right bay at the Sealed Stacks blocks walking and taps. Enter through the left stair opening. The public approach, dry return and path behind each formation remain available. Check the [fitted surface](../qa/rules/field.cjs) alongside the [footprint checks](../qa/rules/world.test.cjs).
+
 The [entrance register](../src/world/dungeon_surface_entrances.js) traces the painted ground contacts in packed pixels and projects them back into world tiles. The open sill shares these measurements. An inward crossing through it enters floor one. The context control works from the approach side and reaches only the open mouth. The chart pin marks the doorway, while route guidance and adventurers use the public approach. Returning places the character outside the activation strip on the measured landing or an adjacent dry position if occupied.
 
 The world builder surveys support, frontage and connections after roads, bridges and fixed buildings have been fitted. It keeps the standing area and the short approach available for movement. Bilge uses a dry dockside abutment. Ice Halls sits clear of the bridge and feathers into surrounding frost. The Stacks opens on an Aldermoot street away from the old quay. Tanglewarren takes a separate route from the west road. The table records the measured results with Four Fords and the fourteen camps in the same generated world.
@@ -36,11 +38,11 @@ The world builder surveys support, frontage and connections after roads, bridges
 | Bilge Vaults | (967, 2177) | (967, 2178) | (967, 2179) |
 | Sunken Sluice | (1692, 2670) | (1692, 2671) | (1692, 2672) |
 | Old Barrows | (1467, 1864) | (1467, 1865) | (1467, 1866) |
-| Tanglewarren | (1031, 1656) | (1031, 1657) | (1031, 1658) |
+| Tanglewarren | (1030, 1655) | (1030, 1656) | (1030, 1657) |
 | Slagdeep | (336, 1357) | (336, 1358) | (336, 1359) |
 | Crystal Vaults | (1604, 1108) | (1604, 1109) | (1604, 1110) |
 | Ice Halls | (1512, 385) | (1512, 386) | (1512, 387) |
-| Sealed Stacks | (886, 675) | (886, 676) | (886, 677) |
+| Sealed Stacks | (885, 676) | (885, 677) | (885, 678) |
 
 Let the render geometry own the aperture, the treads, the returns and the contact planes. Reuse packed materials across walls, stair nosing and risers. Run bonded masonry courses across adjoining cells and vary the joins and texture samples along long faces. Sample fractured stone in broader irregular faces. Vary stairs, deck approaches and retaining walls with room purpose, material and elevation. Shade the wall by orientation and the treads by run and depth. Let wear follow water, feet and heat. Cache fixed material faces and ground separately. Keep moving actors, lighting, interactions and foreground reveals live.
 
@@ -88,6 +90,8 @@ The Red Widow conversation stages a visible, nonsolid level 70 visitor in the sa
 Test reciprocal crossings for the player and a traveling adventurer. Check the left edge, centre and right edge of landings and save and reload before reversing. For captions and furniture see the [inputs](../../arttools/dungeon_furnishings_inputs.json) and [packer](../../arttools/dungeon_furnishings_pack.cjs).
 
 ## Decision log
+
+- 2027-01-01. Extend the measured rear faces to the rock and masonry shoulders and exclude the Sealed Stacks grille from the usable stair width. Keep the foreground paving and the open stair clear.
 
 - 2026-12-27. Connect traversal checks to landing coverage and furniture sources.
 

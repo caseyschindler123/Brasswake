@@ -16,10 +16,14 @@ const PokerRoom = (() => {
     return (n ^ n >>> 16) >>> 0;
   }
   function attendance(hour,roll) {
-    const [min,range] = hour>=20 ? [4,2] : hour>=17 || hour<2 ? [3,3] :
-      hour>=5 && hour<9 ? [2,2] : [2,3];
-    return min + roll % range;
+    const full = hour<5 ? 65 : hour<9 ? 50 : hour<17 ? 75 : hour<20 ? 90 : 95;
+    if (roll % 100 < full) return 5;
+    return hour<9 && Math.floor(roll/100)%2===0 ? 3 : 4;
   }
+  // Reuse the existing cash portraits. Each house has its own relief players
+  // so breaks cannot put the same person at two tables or back in their seat.
+  const reliefNames=['Iden','Tess','Bryn','Vera','Leon'];
+  const houses=['Reed','Dray','Bale','Crane','Flint','Lye','Snow','Ash','Ball','Greaves','Fenn','Lock'];
   function housePlayers(r,table) {
     const key=roomKey(r,table);
     if(!regulars.has(key)) {
@@ -27,11 +31,13 @@ const PokerRoom = (() => {
       // are disjoint from one another and from the remaining gallery extras.
       const names=table ? Array.from({length:5},(_,i)=>capital().name(null,(table-1)*5+i+1)) :
         poker().regulars(r).map(p=>p.name);
+      const house=houses[table?7+table:r-1];
+      names.push(...reliefNames.map(given=>given+' '+house));
       regulars.set(key,names.map((name,i)=>{
-        const id=table?'gallery-'+((table-1)*5+i+1):'regular-'+((r-1)*5+i+1);
+        const id=i>=5?'reserve-'+key+'-'+i:table?'gallery-'+((table-1)*5+i+1):'regular-'+((r-1)*5+i+1);
         const actor={kind:'folk',r,name,venueId:id};
         return {id,name,actor,bb:stake(r,table),role:table?'Gallery regular':'Local regular',
-          hours:['Mornings','Afternoons','Evenings','Late nights','All hours'][i]};
+          hours:['Mornings','Afternoons','Evenings','Late nights','All hours'][i]||'On call'};
       }));
     }
     return regulars.get(key);
@@ -105,7 +111,7 @@ const PokerRoom = (() => {
     // Keep the first regular and the player's free chair. In-person arrivals
     // take the next seats in arrival order, before the ordinary local draw.
     const guests=table ? [] : guestsAt(world,r);
-    const pool=[regular[shift],...ranked(regular.filter((_,i)=>i!==shift),103)];
+    const pool=[regular[shift],...ranked(regular.slice(0,5).filter((_,i)=>i!==shift),103),...ranked(regular.slice(5),113)];
     const result=[];
     for(let i=0;i<count;i++) {
       const roll=mix(seed+shift*181+i*37)%100;
@@ -141,12 +147,15 @@ const PokerRoom = (() => {
     const incoming=desired.find(person=>!rows.some(row=>row.id===person.id));
     const outgoing=rows.find(row=>!desired.some(person=>person.id===row.id));
     const result=rows.slice();
-    // After cash-outs, change one scheduled seat or refill to the minimum.
+    // Replace vacancies together, then rotate at most one occupied seat per deal.
     // Surviving players keep their chairs even when hand indices shift.
     if(rows.length<desired.length) {
-      const seat=[1,2,3,4,5].find(s=>!rows.some(p=>p.seat===s));
-      result.push({...incoming,seat});
-      if(result.length<2) result.push({...desired.find(p=>p.id!==incoming.id),seat:2});
+      for(const person of desired) {
+        if(result.length===desired.length)break;
+        if(result.some(p=>p.id===person.id||p.name===person.name))continue;
+        const seat=[1,2,3,4,5].find(s=>!result.some(p=>p.seat===s));
+        result.push({...person,seat});
+      }
     } else if(outgoing) {
       const index=result.indexOf(outgoing);
       if(rows.length>desired.length)result.splice(index,1);

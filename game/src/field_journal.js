@@ -310,6 +310,7 @@ const FieldJournal = (() => {
     if(!report&&!wild&&generation<=(journal.sources[cursor]??-1))return unchanged;
     const firstConfirmation=!report&&!page(slot,book,id).total;
     const target=journal.pages[code] ||= {reports:[],cells:{},total:0};
+    revisions.set(journal,(revisions.get(journal)||0)+1);
     if(report){
       target.reports.push(source);
       const n=note(event);
@@ -422,6 +423,86 @@ const FieldJournal = (() => {
     // Mid water selects rare fish even when fishing skill makes deep-channel treasure eligible.
     return {water,cast:content.CASTS[entry.gate?1:0].n,gate:entry.gate};
   }
-  return {books,guideKits,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,installWilderness,wildSource,owned,research,baseline,page,knowledge,sealed,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
+  // Personal overlays are independent of exploration, the household and navigation.
+  // IDs survive changes in terrain. Heard areas belong to one geographic grid.
+  const layers={creatures:'Animals',birds:'Birds',fishing:'Fish',plants:'Foraging'};
+  const birdCatalog={}, mapCache=new WeakSet(),heardLimit=48,revisions=new WeakMap();
+  const revision=slot=>(revisions.get(slot.fieldJournal)||0)+(revisions.get(slot.habitatMap)||0);
+  const birdId=id=>({thermal_raven:'raven',curlew_flight:'curlew',coal_tit_winter:'coal_tit'})[id]??id;
+  function installBirds(profiles){
+    for(const [profile,,habitat,seasons] of profiles){
+      const id=birdId(profile);
+      const name=({thrush:'Song thrush',loon:'Common loon'})[id]||
+        (id.charAt(0).toUpperCase()+id.slice(1)).replaceAll('_',' ');
+      const bird=birdCatalog[id]??={name,profiles:[],seasons:[],habitat};
+      if(!bird.profiles.includes(profile))bird.profiles.push(profile);
+      bird.seasons=[...new Set([...bird.seasons,...seasons])];
+    }
+  }
+  const layerSpecies=(book,id)=>book==='birds'?Object.hasOwn(birdCatalog,id)&&birdCatalog[id]:species(book,id);
+  function atlas(slot,world){
+    const old=slot.habitatMap;
+    const match=old?.v===1&&old.world===world&&old.uid===slot.uid;
+    if(match&&mapCache.has(old))return old;
+    const data={v:1,world,uid:slot.uid,grid:activeGrid(),filters:[],pins:[],all:[],heard:{}};
+    if(match){
+      const [width,height]=data.grid.split('x').map(Number);
+      const stamp=s=>object(s)&&typeof s.date==='string'&&s.date.length<=30&&
+        ['spring','summer','autumn','winter'].includes(s.season)&&
+        ['dawn','day','dusk','night'].includes(s.phase)?{date:s.date,season:s.season,phase:s.phase}:null;
+      if(old.grid===data.grid)for(const id of Object.keys(birdCatalog)){
+        const areas=old.heard?.[id];
+        if(!Array.isArray(areas))continue;
+        const found=[];
+        for(const area of areas.slice(0,heardLimit)){
+          if(!siteValid(area)||area.space!=='world'||area.x>=width||area.y>=height||
+            area.x%24||area.y%24||!positive(area.count))continue;
+          const {x,y,region,count}=area,first=stamp(area.first),last=stamp(area.last);
+          if(last&&typeof area.last.clip==='string'&&birdCatalog[id].profiles.some(profile=>
+            area.last.clip.startsWith('field_'+profile+'_')&&/^\d$/.test(area.last.clip.slice(7+profile.length))))
+            last.clip=area.last.clip;
+          if(first&&last&&!found.some(a=>a.x===x&&a.y===y&&a.region===region))
+            found.push({space:'world',region,x,y,count,first,last});
+        }
+        if(found.length)data.heard[id]=found;
+      }
+      for(const k of ['filters','pins','all'])if(Array.isArray(old[k])){
+        const ids=new Set();
+        for(const code of old[k]){
+          if(typeof code!=='string'||code.length>100)continue;
+          const [book,id,...extra]=code.split(':');
+          if(!Object.hasOwn(layers,book)||extra.length)continue;
+          if(k==='all'?code===book:key(id)&&layerSpecies(book,id)&&
+              (book==='birds'?data.heard[id]:page(slot,book,id).status!=='unrecorded'))ids.add(code);
+        }
+        data[k]=[...ids];
+      }
+    }
+    mapCache.add(data);
+    return slot.habitatMap=data;
+  }
+  function hear(data,source,{x,y,region,season,phase,date,clip}){
+    const id=birdId(source);
+    if(!Object.hasOwn(birdCatalog,id)||!siteValid({space:'world',x,y,region}))return false;
+    const areas=data.heard[id]??=[];
+    x=Math.floor(x/24)*24;y=Math.floor(y/24)*24;
+    const index=areas.findIndex(a=>a.region===region&&a.x===x&&a.y===y);
+    const last={date,season,phase,...(clip?{clip}:{})};
+    const area=index<0?{space:'world',region,x,y,first:last,count:0}:areas.splice(index,1)[0];
+    area.count=Math.min(Number.MAX_SAFE_INTEGER,area.count+1);
+    area.last=last;
+    areas.unshift(area);
+    revisions.set(data,(revisions.get(data)||0)+1);
+    if(areas.length>heardLimit)areas.pop();
+    return true;
+  }
+  function layerInfo(slot,book,id){
+    if(book!=='birds')return knowledge(slot,book,id);
+    const cells=slot.habitatMap?.heard[id]||[],total=cells.reduce((n,c)=>n+c.count,0);
+    return {cells,total,regions:[...new Set(cells.map(c=>c.region))],events:[],notes:[],
+      rank:total?'Previously heard':'Undiscovered',status:total?'confirmed':'unrecorded'};
+  }
+  return {layers,atlas,hear,installBirds,birdCatalog,birdId,layerInfo,layerSpecies,revision,
+    books,guideKits,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,installWilderness,wildSource,owned,research,baseline,page,knowledge,sealed,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
 })();
 if(typeof module!=='undefined')module.exports=FieldJournal;

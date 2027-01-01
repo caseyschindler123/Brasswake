@@ -457,6 +457,7 @@ const CombatController = (() => {
       prepared={question,task,opportunity,life};
       const help=opportunity ? opportunity.assistance||question : action.guidedGull ? question : assistance;
       h.open({...action,instant:false,st:'prompt',task,historyPresentation:action.decision?.receipt,historyAttempt:question.historyAttempt,
+        retryFeedback:question.retryFeedback,
         assistTier:Math.max(tierOf(help),tierOf(question)),assistState:question.assistState?structuredClone(question.assistState):null,
         hint:help.hint||0,shown:help.shown||0,fixed:help.fixed||0,syntaxError:!!help.fixed,readinessHelp:!!help.readinessHelp,hints:[],editorState:question.editorState,drafts:{[task.sql]:question.draft}});
       h.changed();return true;
@@ -815,6 +816,14 @@ const CombatController = (() => {
       if(bank&&!auto){
         if(h.fight()!==f||!prepared||prepared.opportunity!==bank.pending||bank.pending?.outcome)return;
         const eligibility=commitEligibility();
+        if(!res?.ok&&assistTier<3&&!bank.pending.retried){
+          const help={hint:f.hint||0,shown:0,fixed:f.fixed||0,readinessHelp:!!f.readinessHelp,assistTier};
+          bank.pending.assistance=help;
+          const feedback=f.comparison?.counts||f.comparison?.error||'Check your previous answer.';
+          Object.assign(bank.pending.question,help,{draft:f.submission??h.draft(),editorState:f.editorState||null,
+            historyAttempt:f.historyAttempt,assistState:f.assistState?structuredClone(f.assistState):null,
+            retryFeedback:'Final attempt · '+feedback});
+        }
         bank.pending.outcome={ok:!!res?.ok,power:f.queryPower||0,quality:res?.quality||0,assistTier};
         if(!eligibility.ok){
           stopRepeating();h.retire();h.save();h.message(eligibility.reason);return;
@@ -822,7 +831,7 @@ const CombatController = (() => {
       }
       if(h.swimming?.()){f.st='prompt';f.busy=false;h.message(swimmingReason);return;}
       if(d.target==='enemy'&&claimReason(e)){f.round--;f.st='prompt';h.message(claimReason(e));return;}
-      const independent=!!res?.ok&&!assistTier&&!f.hint&&!f.shown&&!f.fixed&&!f.readinessHelp&&!f.syntaxError&&!f.task?.newTeaching;
+      const independent=!!res?.ok&&!f.retryFeedback&&!assistTier&&!f.hint&&!f.shown&&!f.fixed&&!f.readinessHelp&&!f.syntaxError&&!f.task?.newTeaching;
       const es=e&&enemy(e),q=bank&&res?.ok?1:f.queryPower||0,gains=[];
       const supportPower=q;
       const gradeQuality=res?.quality??0;
@@ -853,14 +862,17 @@ const CombatController = (() => {
             const refill=masterySummary(f.enemyCircle)?.allowance;
             bank.remaining=[5,10,15,60,120].includes(refill)?refill:5;
           }else{
+            // Spend exactly this action. An active basic attack stays bound to
+            // its target. A manual technique never starts a loop here.
             bank.remaining=1;
-            repeating=false;
-            loopTarget=null;
           }
           bank.source=f.decision.receipt;
           bank.assistTier=assistTier;
           reviews.set(f.enemyCircle,f.sqlReview);
-          delete bank.pending;
+          if(!res?.ok&&assistTier<3&&!bank.pending.retried){
+            bank.pending.retried=true;
+            delete bank.pending.outcome;
+          }else delete bank.pending;
         }else f.sequenceReview=reviews.get(f.enemyCircle);
         f.attackAssistTier=bank.assistTier;
         f.sourceReceipt=bank.source;
@@ -1184,7 +1196,7 @@ const CombatController = (() => {
       if(!accepted&&basic(view))stopRepeating();
       return accepted;
     }
-    return {snapshot,canSwap,swapped,swapLeft,itemLeft,itemUsed,skillLeft,skillUsed,inFlight,targetEntity:()=>owner===state()?target:null,begin,request,cancel,questionCurrent,rememberQuestion,stopRepeating,equip,setSupply,selectTarget,selectContact,contactIs:e=>owner===state()&&theftTarget===e,selected:e=>owner===state()&&target===e,prepare,enemy,tick,combatOpening,resolve,hit,bleed,reset,resetBout,active,descriptor,utilityCommitted,commitEligibility};
+    return {snapshot,canSwap,swapped,swapLeft,itemLeft,itemUsed,skillLeft,skillUsed,inFlight,targetEntity:()=>owner===state()?target:null,begin,request,cancel,questionCurrent,rememberQuestion,stopRepeating,equip,setSupply,selectTarget,selectContact,contactEntity:()=>owner===state()?theftTarget:null,contactIs:e=>owner===state()&&theftTarget===e,selected:e=>owner===state()&&target===e,prepare,enemy,tick,combatOpening,resolve,hit,bleed,reset,resetBout,active,descriptor,utilityCommitted,commitEligibility};
   }
   return {create,claimReason,offensive};
 })();

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {account,key}=require('../continuity/data.cjs');
-const {controls,scene,checkpoint}=require('./player.cjs');
+const {controls,scene,checkpoint,muteUnsupported}=require('./player.cjs');
 const Adventurers=require('../../src/adventurers');
 const Dungeons=require('../../src/dungeons');
 
@@ -23,6 +23,7 @@ async function run(ctx){
   },{owner,key,origin:new URL(url).origin});
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await muteUnsupported(ctx);
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await scene(page);

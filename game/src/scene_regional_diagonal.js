@@ -977,6 +977,8 @@
     const order=MeasuredFloor.facadeOrder(b,shape.bays,inside?null:{x:P.fx+.5,y:P.fy+.5});
     const points=(shape.points||[[0,0],[b.w,0],[b.w,b.h],[0,b.h]]);
     const venue=b.plan&&world.venues?.get(b.plan.id);
+    const broken=b.ruralSite?.pk==='ruin'&&!level;
+    const deck=b.ruralSite?.pk==='tower';
     const upper=!!(venue?.floor>0)||!!b.storeyLift;
     const upperRoom=!inside&&venue?.floor>0?venueRoom(venue).blds[0]:null;
     const setback=upperRoom&&b.regionalUpper?regionalShape(upperRoom):null;
@@ -1003,7 +1005,7 @@
       if(well)regionalGalleryFloor(g,pr,b,room,shape,base,z,well,opening);
       else regionalFloor(g,pr,b,room,shape,z,null,opening);
     },points.map(p=>pr(...p,z)),false,'floor:'+(level?.floor||0)+':'+(opening?'open':'flat'));
-    if(well&&z>base)regionalGalleryFrontage(b,list,pr,base,z);
+    if((well||deck)&&z>base)regionalGalleryFrontage(b,list,pr,base,z);
     venueDoors(b,[],true);
     const sign=!inside&&regionalBuildingSign(b);
     const visual=sign&&regionalSignPanel(b,shape,sign,tallyView.project);
@@ -1018,12 +1020,14 @@
       const key=orderBay(0);
       const front=bay.front;
       const cut=inside&&(front||bay.court);
-      const wallZ=z+(inside&&bay.court?CUTAWAY_DIVIDER:roomWallHeight(height,front,inside));
+      const wallZ=deck&&level ? z+(cut?.28:.76) :
+        broken&&!cut&&!bay.door ? z+(.77+hash(b.x,b.y,index)*1.26) :
+        z+(inside&&bay.court?CUTAWAY_DIVIDER:roomWallHeight(height,front,inside));
       const wallBounds=[a,e].flatMap(p=>[0,.55].flatMap(d=>{
         const x=p[0]+bay.normal[0]*d,y=p[1]+bay.normal[1]*d;
         return [pr(x,y,z-.12),pr(x,y,(cut?wallZ:top)+.14)];
       }));
-      const candidate=!inside?regionalWindow(b,bay,z,wallZ,index):null;
+      const candidate=!inside&&!broken?regionalWindow(b,bay,z,wallZ,index):null;
       const window=candidate&&visual&&townSignCovers(visual,pr,candidate)?null:candidate;
       if(window&&!inside&&wallBounds.some(p=>p[0]>-25&&p[0]<vw+25&&p[1]>-25&&p[1]<vh+25)){
         if(window.mode==='closed')townWindowClosed(b,index,pr,window);
@@ -1032,7 +1036,7 @@
           regionalAdd(list,b,orderBay(-.006),view.paint,view.polygon);
         }
       }
-      const upperWindow=upperRoom&&!setback&&!bay.door?regionalUpperWindow(list,b,bay,index,pr,
+      const upperWindow=upperRoom&&!deck&&!setback&&!bay.door?regionalUpperWindow(list,b,bay,index,pr,
         upperRoom,venue,base+tallyElevation(venue),top,key):null;
       wallBounds.push(...townShutterBounds(window,pr),...townShutterBounds(upperWindow,pr));
       let passage=null;
@@ -1048,7 +1052,7 @@
         if(inside&&chart?.wall===bay)paintMapWallChart(g,pr,z,chart);
         if(b.slot==='palace'&&inside&&!cut&&!window&&!bay.door&&bay.length>.9&&index%5===2)
           councilBanner(g,pr,a,e,bay.normal,z,wallZ);
-        if(!inside&&upper&&!setback)regionalBay(g,pr,b,bay,base+height,top,index,{upper:true,window:upperWindow});
+        if(!inside&&upper&&!setback)regionalBay(g,pr,b,bay,base+height,deck?base+height+.76:top,index,{upper:true,window:upperWindow});
       },wallBounds,!cut&&(front||!!passage),'wall:'+index+':'+(level?.floor||0)+':'+inside+':'+wallZ+':'+(window?.mode||0)+':'+(upperWindow?.mode||0),passage,inside);
       if(bay.door&&!level)regionalDoor(b,bay,tallyView.project,z,wallZ,list,doors,inside,shape,order);
     }
@@ -1084,6 +1088,14 @@
       regionalFurniture(b,room,z,list,level);
       if(well)regionalWell(b,list,pr,z,well);
       if(venue)regionalStairs(b,venue,list,pr,opening,z);
+      return;
+    }
+    // Broken towers expose the stairwell. Watchtowers have a raised, open deck.
+    if(broken)return;
+    if(deck){
+      const deckZ=base+tallyElevation(venue);
+      regionalAdd(list,b,min+.01,g=>regionalFloor(g,pr,b,upperRoom,shape,deckZ,null,regionalStairOpening(b,venue)),
+        points.map(p=>pr(...p,deckZ)),false,'watch-deck');
       return;
     }
     if(setback){

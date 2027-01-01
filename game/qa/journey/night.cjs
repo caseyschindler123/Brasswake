@@ -125,6 +125,18 @@ async function poker(ctx) {
       (box.right<=seat.left || box.left>=seat.right || box.bottom<=seat.top || box.top>=seat.bottom);
   }));
   await checkpoint(ctx,'table');
+  if(await raise.isVisible()){
+    const sizing=page.locator('.tally-presets button');
+    assert.deepEqual((await sizing.allTextContents()).slice(-4),['Pot','1.25×','1.5×','All in']);
+    await use(sizing.filter({hasText:/^Pot$/}));
+    assert.ok(await turn.isVisible(),'Choosing a size must not place the wager');
+  }
+  const own=page.locator('.tally-seat[data-seat="0"] .tally-player');
+  await use(own);
+  assert.equal(await button('Auto top-up to 100 BB · Off').getAttribute('aria-pressed'),'false');
+  await use(button('Top up to 100 BB after hand'));
+  await button('Cancel top-up').waitFor();
+  await use(button('Close profile'));
   const opponent=page.locator('.tally-seat[data-seat]:not([data-seat="0"]):not(.folded) .tally-player').first();
   await use(opponent);
   const profile=await see('.tally-profile[open]',/Stack .*gold/);
@@ -201,6 +213,10 @@ async function poker(ctx) {
   assert.ok(await felt.evaluate(node=>node.isConnected));
   assert.ok(await seat.evaluate(node=>node.isConnected));
   await checkpoint(ctx,'settled');
+  await use(own);
+  await see('.tally-profile[open]',/Added \d+ gold\. Next stack 200\./);
+  await see('.tally-breakdown strong','Stack 200 gold');
+  await use(button('Close profile'));
   await use(button('Hand history'));
   await see('#registered-menu',/Your read .*Before the flop/);
   await see('#registered-menu',/Your cards · .+/);

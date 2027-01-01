@@ -106,8 +106,6 @@ const MenuSessionViews = (() => {
           details: [
             'The council enters your eighth mark and restores Tallyport’s seat. Odalys had worried about sending another pupil into danger. As the clerk reads out your name, she gets to her feet in the gallery and claps.',
             'Tallyport has a voice on the council again. The harbor tower is still open if you want to follow Ilva’s travels.',
-            data.journal >= 8 ? 'You have all eight pages of Ilva’s journal.' :
-              `You have found ${data.journal} of the 8 pages of Ilva’s journal. The rest are still out along the road.`,
             'You have passed examinations in reading, filtering, grouping, joining, and changing records. You can revisit the lessons whenever you need a reminder. Learning continues after the Trials.',
             `Queries run · ${data.queries}\nSkills at Grandmaster · ${data.grandmasters} of ${data.skills}\nNamed rares found · ${data.rares} of ${data.totalRares}`
           ].join('\n\n'),

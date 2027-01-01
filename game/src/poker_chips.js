@@ -112,6 +112,6 @@ const PokerChips = (() => {
 
   const describePile = pile => pile.flatMap((n, i) => n ? [n + ' × ' + values[i]] : []).join(' · ') || '0';
   const describe = (state, seat) => describePile(state.stacks[seat]);
-  return { start, commit, settle, values, total, describePile, describe };
+  return { start, commit, settle, values, total, buyIn, describePile, describe };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PokerChips;

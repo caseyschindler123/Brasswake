@@ -172,9 +172,8 @@
       LiveCombat.pathStep([P.fx,P.fy],[entity.fx,entity.fy],blocked,{
         range:range+.72,maxNodes:quiet?36:280,edgeClear:playerMovementClear,visible:canStrike
       }));
-    if(next&&playerMovementClear(P.fx,P.fy,...next)){
+    if(next&&queueApproachStep(next)){
       P.run=!quiet;
-      P.path=[next];
     }else{
       stopCombatApproach();
       host.combatMessage?.('You can’t get a clear approach to that creature.');
@@ -361,6 +360,17 @@
     return !(publicApproach&&e.kind==='mon'&&e.terr&&!e.terr.camp&&!e.rankedOpponent);
   }
   let activeHumanPath=null;
+  // Pathfinding starts at a rounded centre. A fractional approach may need
+  // that first half step before it can safely round a solid corner.
+  function queueApproachStep(next){
+    if(!playerPathClear(...next)){
+      const center=[Math.round(P.fx),Math.round(P.fy)];
+      if((P.fx===center[0]&&P.fy===center[1])||!playerPathClear(...center))return false;
+      next=center;
+    }
+    P.path=[next];
+    return true;
+  }
   function endHumanPursuit(){
     if(activeHumanPath && P)Movement.stop(P);
     activeHumanPath=null;
@@ -370,10 +380,9 @@
     if(activeHumanPath?.entity===e && P.path.length)return true;
     const next=LiveCombat.pathStep([P.fx,P.fy],[e.fx,e.fy],(x,y)=>playerBlocked(x,y)||x===e.x&&y===e.y,
       {range:1.35,maxNodes:180,edgeClear:playerMovementClear});
-    if(!next || !playerMovementClear(P.fx,P.fy,...next))return false;
+    if(!next || !queueApproachStep(next))return false;
     activeHumanPath={entity:e};
     P.run=true;
-    P.path=[next];
     return true;
   }
 

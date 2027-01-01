@@ -116,6 +116,10 @@ const HabitatAtlas=(()=>{
       if(t[i]>1)return base;
       const z=cover[block(i%w,Math.floor(i/w))];
       if(z===DESERT&&reg[i]===3)return 9;
+      if(z!==RIVER&&z!==LAKE&&z!==MARSH&&z!==COAST&&z!==TOWN){
+        const border=m.north?.border?.(i%w,Math.floor(i/w),reg[i]);
+        if(border)return border;
+      }
       if(z===SCRUB||z===RIDGE&&reg[i]!==5&&reg[i]!==7)return 11;
       if(z===FOREST&&reg[i]===5)return 3;
       if(z===MARSH)return 2;

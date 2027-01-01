@@ -58,7 +58,11 @@ See [the full surface check](../../qa/rules/field.cjs) and [the unreachable herd
 
 **Hunting claims.** Surface camps keep at least half their ordinary creatures free. A traveler must leave your selected target, guided creatures and existing claims alone. If the hunter breaks off, wounds and costs stand. See the [hunt rules](dungeons.md) and [traveler combat](../systems/combat.md#traveler-combat).
 
+**Outdoor encounters.** Select a free wild sighting and use Attack to hunt or Tame to make an offer. Selection alone stays peaceful. The same life can leave one body or join the stable. A kill uses the existing replacement timer for that sighting. Owned animals, livestock, the Dock Cat, cave contacts and animals with an active taming offer retain their separate interactions.
+
 ## Decision log
+
+- 2027-01-01. Use the existing Attack control for available wild sightings. Taming and combat consume the same animal.
 
 - 2026-12-31. Use shared traveler tactics for field hunts.
 

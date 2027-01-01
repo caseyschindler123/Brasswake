@@ -16,7 +16,7 @@ The ground floor has separate dealers for poker, blackjack and the wheel. Walk t
 
 ### Joining and leaving
 
-Each cash game has two to five opponents and a chair for you. Check names, stacks and blinds before buying 20, 50 or 100 big blinds. A changed quote requires another tap before any gold moves. Regional blinds run from 1/2 to 250/500. Aldermoot’s upstairs gallery offers 1/2, 5/10, 25/50 and 100/200 on weekdays. Its ten tables host the weekend Open.
+Each cash game normally seats three to five opponents and keeps a chair for you. Check names, stacks and blinds before buying 20, 50 or 100 big blinds. A changed quote requires another tap before any gold moves. Regional blinds run from 1/2 to 250/500. Aldermoot’s upstairs gallery offers 1/2, 5/10, 25/50 and 100/200 on weekdays. Its ten tables host the weekend Open.
 
 The small games draw mostly recreational players. Many limp, chase a draw or call with one pair. A few raise far too often. Higher stakes attract more skilled opponents and still have some wealthy callers. The usual game sets a regular’s tendencies. A visitor’s combat level plays no part. The first twenty Open opponents also play weekday cash games and keep their identities when the blinds rise.
 
@@ -35,7 +35,9 @@ The table below shows simulated tendencies for generated 1/2 opponents over 50,0
 | Reckless aggressor | 3% | 76% | 51% |
 | Stronger regular | 3% | 26% | 18% |
 
-The lineup stays fixed during a hand. Between deals, players can take a break. The schedule can change one more chair or refill to the minimum of two opponents. A returning player keeps their stack, remaining reserve and mood for the world day.
+The lineup stays fixed during a hand. Between deals, players can take a break. The schedule replaces missing seats between hands. The target chance of a full six-chair game is 65% after midnight, 50% from 5 AM, 75% from 9 AM, 90% from 5 PM and 95% from 8 PM. Quieter tables aim for four or five occupied seats before 9 AM and five after, including you. Each game has five original regulars and five distinct relief players. Visitor availability and breaks can reduce the actual count. A returning player keeps their stack, remaining reserve and mood for the world day.
+
+**Top up.** Tap your own stack in a cash game. You can request a refill for the end of the hand or opt into automatic refills for this visit. Both start off. After settlement, even at zero chips, the purchase takes exactly the difference to 100 big blinds from carried gold. A short purse or failed save leaves the stack alone. The hand history still shows the settled pot. The next deal and cash-out use the updated balance and net winnings exclude all buy-ins.
 
 **Cash visits.** Opponents start with 40–100 big blinds, subject to a visiting adventurer’s budget. Some bring no extra money. Others have up to three more 60-blind buy-ins. Below 20 big blinds they can leave or use their reserve to top up toward 60. They leave if they cannot reach 20. Some protect a lead of 40 big blinds. After six hands a player ahead by at least 60 big blinds may take the win and leave.
 
@@ -45,7 +47,7 @@ Breaks last 8–20 completed deals at that table or until the next world day. Re
 
 ### Playing a hand
 
-You sit at the bottom of the felt. A large white button marked D sits in front of the dealer. SB and BB mark the blinds. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. The gold Bet or Raise button shows the amount in dark text without a shadow. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
+You sit at the bottom of the felt. A large white button marked D sits in front of the dealer. SB and BB mark the blinds. Size a bet using the one-gold slider, blind steps, opening multiples, pot fractions or **All in**. Before a raise preflop the small buttons size to 2, 2½ or 3 big blinds. Facing a raise or after the flop they size by thirds, halves and two thirds. Pot, 1.25× and 1.5× are available throughout. Add the call to the pot, multiply by the fraction, round up to whole chips and add the highest wager. Clamp to legal limits. With 1/2 blinds and two limpers, Pot from outside the blinds raises to 11. The gold Bet or Raise button shows the amount in dark text without a shadow. Only the final bet or raise moves money. The pot label includes wagers in front of seats. The center stack holds the amount already collected. Tap a seat to count the chips in its stack and current wager. Inspect your seat to see the collected pile.
 
 The betting engine owns every balance. [Chip counts](../../src/poker_chips.js) by denomination move the incremental amount, make change as needed and settle to the actual recipients. Racks are tidied at each deal. A raise from 10 to 45 moves 35. A wager makes a short [clay chip sound](audio.md). A check sounds like a fingertip on felt. Folding makes a quiet brushing sound as the cards slide away. Displayed stack heights are compact and the numeric amounts are exact.
 
@@ -92,6 +94,8 @@ The Capital Open accepts one entry per account on Saturday or Sunday for 500 gol
 The device-local Saturday identifies the weekend. Finish or forfeit an older entry before registering again. Resolve one hand at every table before rebalancing. Blinds advance every eight completed rounds. Rank simultaneous eliminations by starting stack, splitting tied places’ prizes with odd gold in entrant-ID order. Forfeiting redistributes chips to the remaining players and pays no prize. Settlement records the champion and clears the run once.
 
 ## Decision log
+
+- 2027-01-01. Use pot-after-call sizes on every street. Top-ups settle against carried gold between hands. Keep relief seats distinct from visitors and tournament entries.
 
 - 2026-12-31. Cap each cash visit, let winners and short stacks leave between hands and keep breaks across menu visits. Play one card sound on each accepted fold.
 - 2026-12-31. Give cash and Open players a limited memory of public actions, changing attention and a common understanding of strong river hands. Keep each SQL Read about apparent confidence.

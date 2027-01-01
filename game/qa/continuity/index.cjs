@@ -114,6 +114,14 @@ async function staleCartographyAutosave({page, context, url, log}) {
 async function entry(env) {
   const {page, profile, capture} = env;
   const expected = account();
+  // The player selects Rowan. The inactive main character was on a dry
+  // meadow before the stream changed, with the old surface check complete.
+  const old=expected.worlds[1];
+  old.watersRevision=0;
+  old.surfaceRevision=1;
+  old.wv=4;
+  Object.assign(old.slots[0],{pos:[946,1986],region:1,wv:4,surfaceRevision:1});
+  old.slots[4].surfaceRevision=1;
   // The same opponent can be playing in one world and on a break in another.
   const id='p:regular-1';
   expected.worlds[0].cardRooms={[id]:{bb:2,stack:146,day:0,mood:{tilt:8}}};
@@ -135,6 +143,17 @@ async function entry(env) {
   expected.worlds[1].slots[4].bandages--;
   const current = await saved(page);
   preserved(current, expected);
+  assert.equal(current.worlds[1].watersRevision,1);
+  const recovered=current.worlds[1].slots[0].pos;
+  assert.notDeepEqual(recovered,[946,1986]);
+  assert.ok(Math.hypot(recovered[0]-946,recovered[1]-1986)<8,'recover on a nearby bank');
+  if(!env.hosted){
+    const water=await page.evaluate(([x,y])=>{
+      const {world}=Scene.debug();
+      return [world.livingWaters,world.livingIslands.sites.length,world.t[1986*world.w+946],BoatRoutes.dry(world,x,y)];
+    },recovered);
+    assert.deepEqual(water,[true,24,4,true]);
+  }
   assert.ok(current.worlds[1].slots[4].hp > 50);
   await backup(page, original);
   await capture('supporting-character-healed');
@@ -149,6 +168,8 @@ async function entry(env) {
   const restored = await saved(page);
   assert.ok(restored.rev > current.rev);
   preserved(restored, expected);
+  assert.equal(restored.worlds[1].watersRevision,1);
+  assert.deepEqual(restored.worlds[1].slots[0].pos,recovered,'opening twice keeps the recovered position');
   assert.deepEqual(restored.worlds.map(w=>w.cardRooms),expected.worlds.map(w=>w.cardRooms));
   if (compete) {
     const owners = restored.worlds.flatMap(w => w.slots.flatMap(s =>
