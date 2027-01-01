@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## First day, SQL lessons and character sound
+
+On 2027-01-01 UTC [PR #160](https://github.com/caseyschindler123/Brasswake/pull/160) shipped `35e9aed166b89e715e0fb242b1027711cbd5f3bd`. Begin and Play start [sound](systems/audio.md) before revealing the world. A female main character meets the male Tamsin. Both appearances share one script. The [first day](story/arrival.md) takes the player from a complete query on deck to changing a column with Odalys, using Assist and starting The Pilgrimage. The walking tour uses the Armorer’s real counter and the bridge ramp. Tamsin offers the waterfront walk at the monastery. Reid teaches [six activities](systems/professions.md) from the square, including crafting. One completes the guided introduction.
+
+All 44 [SQL lessons](systems/sql-mastery.md) have step-by-step teaching and a Quick Reference. [Teaching examples](04_WRITING_STYLE.md) use Business Central fields after the first four orders. Practice uses the battle editor. The new reading steps preserve the existing Assist and SQL Mastery rules.
+
+All 972 local checks, 223 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53119957112) and 27 [hosted journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53123435589) passed. Tested archive SHA-256 was `e514e4436a444f10d8a10526302c6a8a72a0e3c6107016aa961e0573a31df7b1`. Package SHA-256 was `93738246fab45a7ff5b45b4861c8f39a78694e13a740b0f7599775f5d9f69181`. Public HTML SHA-256 was `2e7c20b1149d70996d560c5484498ef0a459a78d4f93d9ca227883f237a6d2e4`.
+
+A fresh Mage played from character creation through the offer after the monastery without a reload at 844 × 390. Separate combat and profession checks used prepared states. Three paired walks at 115% zoom held the 95th percentile frame time at 33.4 ms on both profiles. Phone frames over 50 ms increased on the main route and desktop saw fewer. The tests used synthetic saves and emulated phones. Physical keyboards, speaker output and learning outcomes with new players remain unverified.
+
 ## Quay crossings, banking, field guides and map zoom
 
 On 2027-01-01 UTC [PR #158](https://github.com/caseyschindler123/Brasswake/pull/158) shipped `4212ec95b35684cca9983d014f64ab3859a5bf0c`. The [map](world/movement.md) opens near the traveler and zooms from world terrain to discovered shop doors. Fixed bridges admit pedestrians on the dry bank below. [Market counters](TOWN_DESIGN.md) stay clear of walking routes. The Dock Cat keeps to the quay. A tap anywhere on an open shop sign closes it.
