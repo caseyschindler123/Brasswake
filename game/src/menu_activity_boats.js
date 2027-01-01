@@ -37,16 +37,17 @@ const MenuActivityBoats = (() => {
       actions:[{id:'boats.buy',label:'Buy boat',role:'primary',command:'boats.buy'}] }
   ];
 
+  const passages=()=>typeof WaterPassages==='undefined'?require('./world/water_passages'):WaterPassages;
   function waterRatings(hull){
-    const water=typeof WaterPassages==='undefined'?require('./world/water_passages'):WaterPassages;
+    const water=passages();
     const canoe=hull===Boats.canoe.id,river=hull===Boats.riverboat.id;
     const rating=ok=>ok?'good':'closed';
-    const sea=level=>water.risk(hull,level)>=2?'risk':water.risk(hull,level)?'chop':'good';
+    const safety=(level,speed)=>['good','good','risk','extreme'][water.risk(hull,level,speed)];
     return [['Ponds',rating(canoe)],['Central Lake','good'],
       ['Quiet streams',rating(canoe)],['Gentle rivers',rating(canoe||river)],
-      ['Rapids',canoe?'risk':rating(river)],['Gorge pools',rating(river)],
-      ['Sheltered sea',sea(0)],['Exposed sea',sea(2)],
-      ['Rough sea',sea(3)],['Outer swell',sea(4)]];
+      ['Rapids',canoe?safety(0,1.38):rating(river)],['Gorge pools',rating(river)],
+      ['Coast & bays',safety(1)],['Exposed sea',safety(2)],
+      ['Rough sea',safety(3)],['Outer swell',safety(4)]];
   }
 
   function readOffer(pageId, { dock, hull, gold, payment, countBerths, formatWeight }) {
@@ -102,14 +103,17 @@ const MenuActivityBoats = (() => {
       const list=element('ul',root);
       for(const [label,rating] of vessel.waters){
         const row=element('li',list);
-        const status={good:['✓','Suitable'],chop:['!','Choppy'],risk:['!','Capsize risk'],closed:['✕','Cannot enter']}[rating];
+        const seconds=passages().tipSeconds[rating];
+        const status={good:['✓','Safe'],risk:['!','Risky'],extreme:['✕','Extreme'],closed:['–','Cannot enter']}[rating];
         row.dataset.rating=rating;
-        row.setAttribute('aria-label',label+' · '+status[1]);
+        row.setAttribute('aria-label',label+' · '+status[1]+(seconds?' · '+seconds+' seconds to capsize after grace':''));
         element('b',row,status[0]).setAttribute('aria-hidden','true');
         element('span',row,label);
-        if(rating==='chop'||rating==='risk')element('em',row,rating==='chop'?'Chop':'Tip risk');
+        if(seconds)element('em',row,seconds+'s');
       }
-      element('small',root,'✓ Suitable     ! Caution     ✕ Cannot enter');
+      element('small',root,'✓ Safe     ! Risky     ✕ Extreme     – Blocked');
+      if(vessel.waters.some(([,rating])=>passages().tipSeconds[rating]))
+        element('small',root,'Time to capsize from stable after 2s grace.');
       element('p',root,vessel.caution);
       if(vessel.split){
         const {cash,bank,affordable,price,purse,saved}=vessel.split;

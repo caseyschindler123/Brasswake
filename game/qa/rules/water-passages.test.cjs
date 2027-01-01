@@ -80,6 +80,19 @@ test('open water, a sheltered landing and a fresh pond use different exposure ru
     assert.deepEqual(zones.map((_,i)=>Water.risk(id,i)),zones,id);
 });
 
+test('a red crossing allows two seconds of grace and six to escape without resetting yellow exposure',()=>{
+  const boat={};
+  for(let i=0;i<63;i++)assert.equal(Water.advance(boat,3,.125),false);
+  assert.equal(Water.advance(boat,3,.125),true);
+  const mixed={};
+  for(let i=0;i<112;i++)assert.equal(Water.advance(mixed,2,.125),false);
+  assert.ok(Math.abs(mixed.instability-.5)<.001);
+  const saved=structuredClone(mixed);
+  for(let i=0;i<23;i++)assert.equal(Water.advance(saved,3,.125),false);
+  assert.equal(Water.advance(saved,3,.125),true);
+  assert.deepEqual([.7,.9,1.38].map(speed=>Water.risk('canoe',0,speed)),[1,2,3]);
+});
+
 test('a warning allows retreat, caps stalled frames and preserves the remaining time across reload',()=>{
   let boat={};
   for(let i=0;i<80;i++)assert.equal(Water.advance(boat,1,.125),false);
@@ -87,7 +100,7 @@ test('a warning allows retreat, caps stalled frames and preserves the remaining 
   assert.equal(boat.chopTime,.125);
   for(let i=0;i<15;i++)Water.advance(boat,3,.125);
   assert.equal(boat.instability,0);
-  for(let i=0;i<48;i++)Water.advance(boat,3,.125);
+  for(let i=0;i<24;i++)Water.advance(boat,3,.125);
   assert.ok(Math.abs(boat.instability-.5)<.001);
   boat=JSON.parse(JSON.stringify(boat));
   for(let i=0;i<25;i++)Water.advance(boat,0,.125);

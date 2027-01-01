@@ -346,7 +346,7 @@
       if(previous!==(boat.instability||0)||grace!==(boat.chopTime||0))host.boatMoved?.();
     }
     const lost=Math.min(3,Math.floor((boat.instability||0)*3));
-    const message=level>=3?'Capsize risk':level===2?'Turn back':next>=2?'Rough water ahead':
+    const message=level>=3?'✕ Turn now':level===2?'! Turn back':next>=2?'Rough water ahead':
       lastSounding.narrow?'Narrow water ahead':level===1||next===1?'Chop ahead':boat.instability?'Steadying':'';
     seaNotice=message?'▰'.repeat(3-lost)+'▱'.repeat(lost)+' '+message+(back?' '+back:''):'';
     return false;
@@ -671,6 +671,7 @@
     if(notice){
       const status=document.createElement('span');
       status.className='stability';
+      status.dataset.danger=lastSounding?.level??0;
       status.textContent=notice;
       boatControls.append(status);
     }

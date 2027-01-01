@@ -4682,8 +4682,11 @@ aside.wildlife-sketch {pointer-events:none}
 .boat-offer li b {width:1.1rem;text-align:center;color:#775f48;font:700 1rem system-ui}
 .boat-offer li b {border-radius:4px;flex:none;height:1.12rem;width:1.12rem;line-height:1.1;text-align:center}
 .boat-offer [data-rating=good] b {color:#126335;background:#d3e8b6}
-.boat-offer :is([data-rating=risk],[data-rating=chop]) b {color:#ffe44c;background:#65450d}
-.boat-offer [data-rating=closed] b {color:#a71914;background:#f6d2b9}
+.boat-offer [data-rating=risk] b {color:#ffe44c;background:#65450d}
+.boat-offer [data-rating=extreme] b {color:#a71914;background:#f6d2b9}
+.boat-offer [data-rating=closed] b {color:#414141;background:#d0cbc3}
+.boat-controls .stability[data-danger="2"] {color:#ffe44c}
+.boat-controls .stability[data-danger="3"] {color:#ff9388}
 .boat-offer li em {margin-left:auto;font:600 .76em var(--body,sans-serif);color:#6c4314;padding-right:2px}
 .boat-offer li span {min-width:0}
 @media(max-width:440px){.boat-offer li {font-size:.94em;gap:.2rem}}

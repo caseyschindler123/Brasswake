@@ -51,8 +51,11 @@ test('dealer compares the vessel, paint and price before a separate load, water 
     const ratings=Object.fromEntries(page.vessel.waters);
     assert.equal(Object.keys(ratings).length,10);
     assert.equal(ratings['Gorge pools'],hull==='riverboat'?'good':'closed');
-    assert.equal(ratings.Rapids,hull==='riverboat'?'good':hull==='canoe'?'risk':'closed');
-    assert.equal(ratings['Outer swell'],hull==='offshore-boat'?'good':'risk');
+    assert.equal(ratings.Rapids,hull==='riverboat'?'good':hull==='canoe'?'extreme':'closed');
+    assert.equal(ratings['Exposed sea'],hull==='canoe'?'risk':'good');
+    assert.equal(ratings['Rough sea'],hull==='canoe'?'extreme':hull==='riverboat'?'risk':'good');
+    assert.equal(ratings['Outer swell'],hull==='offshore-boat'?'good':
+      ['canoe','riverboat'].includes(hull)?'extreme':'risk');
     assert.equal(page.vessel.speed,model.seaSpeed||Boats.seaSpeed);
     assert.equal(page.vessel.riverSpeed,model.riverSpeed);
     assert.ok(page.vessel.capacity===(model.capacityGrams/1000)+' kg');

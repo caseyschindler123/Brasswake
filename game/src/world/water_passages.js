@@ -102,6 +102,7 @@ const WaterPassages=(()=>{
     if(hull==='canoe')return Math.max(speed>=1.2?3:speed>=.85?2:speed>=.65?1:0,Math.min(3,exposure));
     return Math.max(0,exposure-(hull==='riverboat'?1:2));
   }
+  const tipSeconds=Object.freeze({risk:24,extreme:6});
   // Only time under player control counts. Keep partial exposure across
   // reloads and hull changes. The first two seconds allow a course change.
   function advance(boat,level,dt){
@@ -110,7 +111,7 @@ const WaterPassages=(()=>{
     if(!prior&&!boat.chopTime&&level<2)return false;
     const grace=Math.min(2,Math.max(0,Number(boat.chopTime)||0));
     const exposed=Math.max(0,grace+time-2);
-    boat.instability=clamp(prior+(level<2?-time/6:exposed/(level===3?12:24)));
+    boat.instability=clamp(prior+(level<2?-time/6:exposed/(level===3?tipSeconds.extreme:tipSeconds.risk)));
     boat.chopTime=level<2&&!boat.instability?0:Math.min(2,grace+time);
     return boat.instability>=1;
   }
@@ -156,6 +157,6 @@ const WaterPassages=(()=>{
       }
     }
   }
-  return {sites,seaChart,band,bands,risk,advance,retreat,fitPools};
+  return {sites,seaChart,band,bands,risk,tipSeconds,advance,retreat,fitPools};
 })();
 if(typeof module!=='undefined')module.exports=WaterPassages;
