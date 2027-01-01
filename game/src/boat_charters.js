@@ -2,11 +2,8 @@
 const BoatCharters = (() => {
   const boats = typeof PersonalBoats === 'undefined' ? require('./personal_boats') : PersonalBoats;
   const limit = 4;
-  const fee = 15;
   const whole = value => Number.isSafeInteger(value) && value >= 0;
   const token = value => typeof value === 'string' && /^[a-z0-9][a-z0-9:_.-]{0,159}$/i.test(value);
-  const home = boats.docks[0];
-
   function legacyContract(actor, world) {
     const record = actor?.boats?.starterCharters?.[world];
     return record?.owner === actor?.uid && record?.world === world && record?.version === 1 ? record : null;
@@ -16,23 +13,6 @@ const BoatCharters = (() => {
     const record = actor?.boats?.flatCharters?.[world];
     return record?.owner === actor?.uid && record?.world === world && record?.version === 2
       ? record : legacyContract(actor, world);
-  }
-
-  const offer = (actor, world, dock) => !!actor?.uid && whole(world) && dock?.id === home.id &&
-    (contract(actor, world)?.returned ?? true);
-
-  function start(actor, world, dock, berth) {
-    if (!offer(actor, world, dock) || !whole(actor.gold) || actor.gold < fee) return null;
-    const fleet = boats.launch(actor, world, dock, berth, boats.hull);
-    if (!fleet) return null;
-    const boat = fleet.fleet.at(-1);
-    const id = 'starter-charter:' + boat.id;
-    boat.charterId = id;
-    const record = {version:2,id,owner:actor.uid,world,boatId:boat.id,dockId:dock.id,berth:[...berth],
-      reservations:[],fee,returned:false};
-    actor.boats = {...fleet,flatCharters:{...fleet.flatCharters,[world]:record}};
-    actor.gold -= fee;
-    return boat;
   }
 
   function active(actor, world, boatId) {
@@ -151,7 +131,7 @@ const BoatCharters = (() => {
     return true;
   }
 
-  return Object.freeze({limit,fee,contract,offer,start,active,remaining,origin,reserved,reserveCast,finish,returnSlip,quoteSale,settleSale,batchQuote,
+  return Object.freeze({limit,contract,active,remaining,origin,reserved,reserveCast,finish,returnSlip,quoteSale,settleSale,batchQuote,
     scrollLots,receiveScroll,useScroll,moveScroll});
 })();
 

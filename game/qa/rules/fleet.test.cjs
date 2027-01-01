@@ -37,9 +37,9 @@ test('dealer compares the vessel, paint and price before a separate load, water 
   const list=readOffer('boats.seller',base);
   assert.deepEqual(list.rows.map(r=>r.label),['Canoe','Skiff','Riverboat','Fishing lugger','Offshore boat']);
   assert.deepEqual(list.rows.map(r=>r.price),[250,600,2400,6000,14000]);
-  const rental=readOffer('boats.seller',{...base,charterOffered:true}).actions[0];
-  assert.equal(rental.label,'Skiff rental · 15 gold');
-  assert.equal(rental.id,'boats.reviewCharter');
+  assert.deepEqual(readOffer('boats.seller',{...base,charterOffered:true}).actions,[]);
+  assert.equal(readOffer('boats.charter',{...base,charterOffered:true}),null);
+  assert.equal(require('../../src/boat_charters').start,undefined);
   for(const r of list.rows){
     assert.deepEqual(Object.keys(r).sort(),['accessibleLabel','action','icon','label','price']);
     assert.equal(r.price,Boats.classOf(r.action.target).price);
@@ -48,7 +48,13 @@ test('dealer compares the vessel, paint and price before a separate load, water 
     assert.ok(!r.action.reason);
     const hull=r.action.target,model=Boats.classOf(hull);
     const page=readOffer('boats.offer',{...base,hull});
-    assert.ok(page.vessel.waters===Boats.watersFor[hull]);
+    const ratings=Object.fromEntries(page.vessel.waters);
+    assert.equal(Object.keys(ratings).length,10);
+    assert.equal(ratings['Gorge pools'],hull==='riverboat'?'good':'closed');
+    assert.equal(ratings.Rapids,hull==='riverboat'?'good':hull==='canoe'?'risk':'closed');
+    assert.equal(ratings['Outer swell'],hull==='offshore-boat'?'good':'risk');
+    assert.equal(page.vessel.speed,model.seaSpeed||Boats.seaSpeed);
+    assert.equal(page.vessel.riverSpeed,model.riverSpeed);
     assert.ok(page.vessel.capacity===(model.capacityGrams/1000)+' kg');
     assert.equal(page.actions[0].id,'boats.buy');
     assert.ok(page.actions[0].reason);

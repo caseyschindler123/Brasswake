@@ -1,7 +1,6 @@
-/* Purchase and charter offers using the current dock and available berths. */
+/* Purchase offers at the current dock. Existing charter returns stay available. */
 const MenuActivityBoats = (() => {
   const Boats = typeof module !== 'undefined' && module.exports ? require('./personal_boats') : PersonalBoats;
-  const Charters = typeof module !== 'undefined' && module.exports ? require('./boat_charters') : BoatCharters;
   const cargoActions = [
     { id: 'boats.cargoInspect', label: 'Inspect cargo', role: 'secondary', command: 'boats.cargoInspect', destination: 'boats.cargo.item' },
     { id: 'boats.pending', label: 'Review waiting catch', role: 'primary', command: 'boats.pending', destination: 'fishing.pending' },
@@ -34,31 +33,29 @@ const MenuActivityBoats = (() => {
     { id: 'boats.seller', title: 'Boat seller', family: 'merchant', entryPoints: ['boatseller'],
       states: ['ready', 'no-berth', 'unaffordable'], fixtures: ['boats.seller'],
       actions: [
-        { id: 'boats.reviewHull', label: 'Boat details', role: 'secondary', command: 'boats.reviewHull', destination:'boats.offer' },
-        { id: 'boats.reviewCharter', label: 'Skiff rental', role: 'secondary', command: 'boats.reviewCharter', destination: 'boats.charter' }
+        { id: 'boats.reviewHull', label: 'Boat details', role: 'secondary', command: 'boats.reviewHull', destination:'boats.offer' }
       ] },
     { id:'boats.offer', title:'Boat details', family:'merchant', workspace:true, entryPoints:['boats.reviewHull'],
       states:['ready','no-berth','unaffordable'], fixtures:['boats.offer'],
-      actions:[{id:'boats.buy',label:'Buy boat',role:'primary',command:'boats.buy'}] },
-    { id: 'boats.charter', title: 'Rent a skiff', family: 'merchant', entryPoints: ['boats.reviewCharter'],
-      states: ['ready', 'no-berth', 'unaffordable'], fixtures: ['boats.charter'],
-      actions: [{ id: 'boats.startCharter', label: 'Charter', role: 'primary', command: 'boats.startCharter' }] }
+      actions:[{id:'boats.buy',label:'Buy boat',role:'primary',command:'boats.buy'}] }
   ];
 
-  function readOffer(pageId, { dock, hull, gold, payment, charterOffered, charterCompleted, countBerths, formatWeight }) {
+  function waterRatings(hull){
+    const water=typeof WaterPassages==='undefined'?require('./world/water_passages'):WaterPassages;
+    const canoe=hull===Boats.canoe.id,river=hull===Boats.riverboat.id;
+    const rating=ok=>ok?'good':'closed';
+    const sea=level=>water.risk(hull,level)>0?'risk':'good';
+    return [['Ponds',rating(canoe)],['Central Lake','good'],
+      ['Quiet streams',rating(canoe)],['Gentle rivers',rating(canoe||river)],
+      ['Rapids',canoe?'risk':rating(river)],['Gorge pools',rating(river)],
+      ['Sheltered sea',sea(0)],['Exposed sea',sea(2)],
+      ['Rough sea',sea(3)],['Outer swell',sea(4)]];
+  }
+
+  function readOffer(pageId, { dock, hull, gold, payment, countBerths, formatWeight }) {
     if (!dock) return null;
     const contextId = String(dock.id);
-    const reason = (hull, price, fundsReason, funds=gold) => !countBerths(hull) ? 'No berth is free for this boat.'
-      : funds < price ? fundsReason : undefined;
     const balance = { amount: gold, label: 'Purse' };
-    if (pageId === 'boats.charter') {
-      if (charterCompleted) return { contextId, balance };
-      if (!charterOffered) return null;
-      return { contextId, balance,
-        details: 'Use the skiff for ' + Charters.limit + ' casts. Keep the proceeds and return the empty skiff to this pier.',
-        actions: [{ id: 'boats.startCharter', revision: Charters.fee, target: Boats.hull,
-          reason: reason(Boats.hull, Charters.fee, 'You need ' + Charters.fee + ' carried gold.'), label: 'Rent for ' + Charters.fee + ' gold' }] };
-    }
     const models = [...Boats.offers(dock)].sort((a,b)=>a.price-b.price);
     if(pageId==='boats.offer'){
       const model=models.find(item=>item.id===hull);
@@ -67,7 +64,8 @@ const MenuActivityBoats = (() => {
       const blocked=!countBerths(hull)?'No berth is free for this boat.':
         (split?!split.affordable:gold<model.price)?'Not enough gold.':undefined;
       return {contextId:JSON.stringify([contextId,hull]),title:model.name,balance,
-        workspaceId:JSON.stringify([contextId,hull,split]),vessel:{waters:Boats.watersFor[hull],
+        workspaceId:JSON.stringify([contextId,hull,split]),vessel:{waters:waterRatings(hull),
+          speed:model.seaSpeed||Boats.seaSpeed,riverSpeed:model.riverSpeed,
           capacity:formatWeight(model.capacityGrams*1000),price:model.price.toLocaleString('en-US')+' gold',split,
           caution:{canoe:'Avoid rapids and exposed seas.',riverboat:'Turn back before rough offshore water.',
             'coastal-skiff':'Keep out of the outer swell.','fishing-lugger':'Avoid the outer swell and low bridges.',
@@ -81,8 +79,7 @@ const MenuActivityBoats = (() => {
       rows: models.map(model => ({label:model.name,price:model.price,icon:'vessel-'+model.id,
         accessibleLabel:model.name+' · '+model.price+' gold',
         action:{id:'boats.reviewHull',target:model.id,revision:model.id}})),
-      actions: charterOffered ? [{ id: 'boats.reviewCharter', target: Boats.hull, revision: Charters.fee,
-        label: 'Skiff rental · ' + Charters.fee + ' gold', reason: !countBerths(Boats.hull) ? 'No berth is free.' : undefined }] : []
+      actions:[]
     };
   }
 
@@ -97,15 +94,25 @@ const MenuActivityBoats = (() => {
       };
       root=element('section',slot);
       root.className='boat-offer';
-      element('h3',root,'Best waters');
-      element('p',root,vessel.waters);
-      element('small',root,vessel.caution);
       const values=element('dl',root);
-      for(const [key,value] of [['Hold capacity',vessel.capacity],['Price',vessel.price]]){
+      for(const [key,value] of [['Speed',vessel.speed+' tiles/s'],['Hold',vessel.capacity],['Price',vessel.price]]){
         const pair=element('div',values);
         element('dt',pair,key);
         element('dd',pair,value);
       }
+      if(vessel.riverSpeed)element('p',root,'River speed · '+vessel.riverSpeed+' tiles/s');
+      element('h3',root,'Water guide');
+      const list=element('ul',root);
+      for(const [label,rating] of vessel.waters){
+        const row=element('li',list);
+        const status={good:['✓','Suitable'],risk:['!','Risky'],closed:['—','Unsuitable']}[rating];
+        row.dataset.rating=rating;
+        row.setAttribute('aria-label',label+' · '+status[1]);
+        element('b',row,status[0]).setAttribute('aria-hidden','true');
+        element('span',row,label);
+      }
+      element('small',root,'✓ Suitable     ! Risky     — Unsuitable');
+      element('p',root,vessel.caution);
       if(vessel.split){
         const {cash,bank,affordable,price,purse,saved}=vessel.split;
         const line=element('footer',root);

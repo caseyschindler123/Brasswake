@@ -24,7 +24,7 @@ A fishing pole includes the reel, line and bobber. Select a pole, a lure and opt
 
 **Bringing a catch to town.** Land on a safe bank and leave the fish in the boat. Go to a fish market on foot and open Catch. Look for the vessel name next to the weight. The ordinary market price and buyer budget apply. The sale removes that exact catch from the stowed hold and credits the seller once. The hold revision and the reviewed terms must still match. A pending catch, packed order or charter load cannot use this shortcut. Unload a fish before eating it or packing it for an order.
 
-The [skiff charter](../../src/boat_charters.js) charges a flat fee on successful launch. The owner takes a share only when you sell catches or finds from an older share-based charter.
+New skiff rentals are retired. An existing [rental](../../src/boat_charters.js) can finish its remaining casts and return at the original pier. The owner takes a share only when you sell catches or finds from an older share-based charter.
 
 ## Timing and outcomes
 

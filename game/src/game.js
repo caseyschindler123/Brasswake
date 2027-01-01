@@ -16214,12 +16214,8 @@
       const dock = Scene.boatDock(regionId);
       if (!dock || !boatQuote || boatQuote.owner !== S || boatQuote.world !== A.world ||
           boatQuote.regionId !== regionId || boatQuote.dockId !== dock.id || staleDevice()) return null;
-      const charter = boatQuote.completedCharter;
-      const charterCompleted = charter && charter.frameId === entry?.instanceId &&
-        !!BoatCharters.active(S, A.world, charter.boatId);
       return MenuActivityBoats.readOffer(pageId, {
-        dock, hull, gold: S.gold, payment:price=>TownTrade.payment(S,price), formatWeight, charterCompleted,
-        charterOffered: supportsTimedFishing() && BoatCharters.offer(S, A.world, dock),
+        dock, hull, gold: S.gold, payment:price=>TownTrade.payment(S,price), formatWeight,
         countBerths: hull => Scene.boatBerths(regionId, hull).length
       });
     }
@@ -16290,7 +16286,6 @@
         'boats.vessel': readVessel,
         'boats.offer': (offer,entry) => boatOffer('boats.offer',offer.regionId,entry,offer.hull),
         'boats.seller': regionId => boatOffer('boats.seller', regionId),
-        'boats.charter': (regionId, entry) => boatOffer('boats.charter', regionId, entry),
         'boats.cargo': (boatId, entry) => readBoatHold('boats.cargo', boatId, entry),
         'boats.hold': (boatId, entry) => readBoatHold('boats.hold', boatId, entry),
         'boats.cargo.item': cargoItemFacts,
@@ -16561,8 +16556,7 @@
         'boats.embark': (id,revision,quote) => changeHull(id,revision,quote),
         'boats.reviewHull': (regionId,_revision,hull) => openJActivity('boats.offer',{regionId,hull},true),
         'boats.buy': (offer, revision, hull) => buyCoastalSkiff(offer.regionId, hull, revision),
-        'boats.reviewCharter': regionId => openJActivity('boats.charter', regionId, true),
-        'boats.startCharter': regionId => startBoatCharter(regionId),
+
         'combat.help': subject => openJActivity('combat.help', subject, true),
         'combat.answer': subject => openJActivity('combat.answer', subject, true),
         'combat.confirmAnswer'() {
@@ -16946,26 +16940,6 @@
     return openJActivity('boats.seller', regionId, true);
   }
 
-  async function startBoatCharter(regionId) {
-    const quote = boatQuote;
-    const frameId = registeredMenus.current()?.instanceId;
-    if (quote?.owner !== S || quote.world !== A.world || quote.regionId !== regionId || !supportsTimedFishing())
-      return menuRejected('The charter offer has changed.');
-    const boat = await castTransaction(() => {
-      const dock = Scene.boatDock(regionId);
-      if (dock?.id !== quote.dockId) return null;
-      const chartered = BoatCharters.start(S, A.world, dock, Scene.boatBerths(regionId, PersonalBoats.hull)[0]);
-      if (chartered && frameId != null) quote.completedCharter = { frameId, boatId: chartered.id };
-      return chartered;
-    });
-    if (quote.owner !== S || quote.world !== A.world) return menuRejected('The charter session has ended.');
-    if (!boat) return menuRejected('A skiff is unavailable right now.');
-    toast('Your chartered skiff is at the pier.');
-    requestAnimationFrame(() => {
-      if (frameId != null && registeredMenus.current()?.instanceId === frameId) registeredMenus.back();
-    });
-    return menuOk();
-  }
   function charterCanReturn(boatId) {
     const record=BoatCharters.active(S,A.world,boatId);
     const access=record&&Scene.boatHoldAccess(A.world,boatId);
