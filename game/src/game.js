@@ -7534,7 +7534,8 @@
       const status=Scene.approaching(t.id)?(CONCEAL.hidden?'Walking into reach…':'Running into range…'):t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
       const current=Math.max(0,Math.round(t.hp||0)),max=t.max||t.maxHp||1;
       const hp=`<span class="target-health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuenow="${current}" aria-valuemax="${max}" aria-valuetext="${current} of ${max} HP"><i style="width:${Math.min(100,current*100/max)}%"></i></span>`;
-      const count=t.remaining==null?'':`<span class="next-sql" role="status" aria-label="${t.remaining} offensive actions until SQL">Next SQL: ${t.remaining}</span>`;
+      const remaining=sequence.gullRemaining ?? t.remaining;
+      const count=remaining==null?'':`<span class="next-sql" role="status" aria-label="${remaining} offensive actions until SQL">Next SQL: ${remaining}</span>`;
       const numeral=['0','I','II','III','IV','V','VI','VII','VIII','IX','X'][t.sqlCircle];
       const badge=numeral?`<span class="creature-circle" aria-label="Circle ${t.sqlCircle}">${numeral}</span>`:'';
       const timer=rankedBout?.clock;
@@ -9626,10 +9627,10 @@
     { id: 'run', ob: 'Push the joystick toward its rim to run. Release it to stop.', at: () => off(SP('dock'), 11, 0), say: '"You look steadier already."' },
     { id: 'folk', ob: 'Walk up to someone on the dock and tap to talk', at: () => off(T1(), -14, 2), arrow: () => nearest(e => e.kind === 'folk' && e.r === 1), say: '"A few people on the dock were asking how you’re doing. Go and say hello. I’ll wait here."' },
     { id: 'odalys', ob: 'Enter the monastery and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: '"Let’s go and find Odalys Brine. Follow the street around the fence. Go through the open door of the monastery."' },
-    { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to practise what you learned? There are crabs and rats down by the water."','"If you like being outdoors, my friend Reid Wagner works at the town nursery. He loves showing people around. You should go and say hi sometime."'] },
+    { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to practise what you learned? There are crabs and rats down by the water."','"If you like being outdoors, my friend Reid Wagner is at the town square. He loves showing people around. You should go and say hi sometime."'] },
     { id: 'loot', ob: 'Tap an item twice to collect it.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
     { id: 'bag', ob: 'Open your Bag, tap the weapon twice and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
-    { id: 'sell', ob: 'Sell the old weapon at the stall', at: () => off(entAt(x => x.kind === 'stallkeep' && x.r === 1), 1, 1), arrow: () => entAt(x => x.kind === 'stallkeep' && x.r === 1), say: '"Your old weapon won’t fetch much, but the stallkeeper will take it."' },
+    { id:'retired-sale' }, // Preserve the numeric position of subsequent old-save steps.
     { id: 'page', ob: 'Complete Odalys’s free ability training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"Let’s stop at the bank. You don’t want to carry all your gold around with you."' },
     { id: 'tower', ob: 'Climb the harbor tower by the pier', at: () => off(SP('tower'), 1, 1), arrow: () => SP('tower'), say: '"Come up the harbour tower with me. You can see the whole coast from the top."' },
@@ -9642,20 +9643,17 @@
   const tamsin = () => (sceneUp && (Scene.find(x => x.kind === 'guide') || Scene.guideEnt())) || { kind:'guide', name: 'Tamsin', sub: 'Deckhand, the Marigold' };
   let guidePresentation=null;
   const firstDayLines={
-    hunt:'“{route} Tap a gull to select it, then tap {attack}. One correct query gives you five basic attacks. They repeat automatically. Dots show attacks left. Tap the next gull to keep going. Assist can help, but casting on your own hits harder and earns more XP.”',
-    approach:'“There’s one! Move closer, tap the gull to select it, then tap {attack}.”',
-    reward:'“That makes three! I brought a spare weapon and some bread from the Marigold. Here, take them.”',
-    equip:'“Open your Bag and equip the weapon I gave you. Keep the bread for when you need it.”',
-    sell:'“The stallkeeper buys used gear. Take your old weapon to the stall, choose it and confirm the sale.”',
-    introduction:'“Let’s find Reid Wagner at the town nursery. Pick any one of his lessons, then come and find me.”',
-    meet:'“Reid works at the town nursery. Let’s go say hello.”',
-    activity:'“Pick something you’d like to try with Reid. Come and tell me how it went.”',
-    farewell:'“The Bilge Vaults are under the harbor. If you fancy a challenge, the Drowned Knight guards the first seal on Floor 1. The Admiral of the Wrecks holds the deepest vault. The starter cellar and monastery are open if you want more practice. Here’s a Hint Key for the road. I’d better get back to the Marigold.”'
+    hunt:'“Three gulls are tearing up a crate down by the water. Can you help me chase them off?”',
+    equip:'“Open your Bag and equip the weapon I gave you.”',
+    introduction:'“Let me introduce you to Reid at the town square. He’s one of the best naturalists in Brasswake.”',
+    meet:'“Reid’s at the town square. Follow me.”',
+    activity:'“Try any one of Reid’s lessons.”',
+    farewell:'“If you fancy a challenge, the Drowned Knight guards the first seal in the Bilge Vaults under the harbor. Here’s a Hint Key for the road. I’d better get back to the Marigold.”'
   };
   function firstDayOptions(step) {
-    const labels={hunt:'Show me the gulls',approach:'Got it',reward:'Take the weapon and bread',equip:'Open my bag',sell:'I’ll visit the stall',introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',missing:'Continue without selling',storedGift:'Keep my current gear'};
+    const labels={hunt:'Show me the gulls',reward:'Take the weapon and bread',equip:'Open my Bag',
+      introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',storedGift:'Keep my current gear'};
     const replies=[{t:labels[step],a:'firstdayadvance',d:{step}}];
-    if(step==='sell') replies.push({t:'Keep my gear and meet Reid',a:'firstdayadvance',d:{step:'keepGear'}});
     if(step==='farewell'){
       const vault=S.dungeons?.[1];
       if(vault?.day!==dayKey()||!vault.seals?.[0])
@@ -9687,20 +9685,131 @@
   // The physical guide and sign highlight are transient. Only a committed
   // encounter can advance the walk or spend a receipt.
   let walkHighlight, walkPending;
-  const tourGloveLesson=e=>HarbourWalk.counter(S,e) && !S.walkAshore.purchase;
   const recordTourPurchase=(e,item,price,stockId)=>HarbourWalk.purchase(S,e,item,price,stockId);
   const walkTarget=()=>{
     const stop=HarbourWalk.current(S);
-    if (!stop || S.region!==1) return null;
+    if (S.region!==1) return null;
+    if (!stop) {
+      const day=S.firstDay;
+      if (!day || day.paused || !gOn()) return null;
+      if (day.stage==='hunt' && day.directions && !day.approach)
+        return {at:WorldAtlas.huntDestinations.get('hunt:1:b102').approach,role:'gulls'};
+      if (day.stage==='meet' && !ReidLessons.departed(S))
+        return {at:TallyportPlan.nursery.reid,role:'reid'};
+      return null;
+    }
     const at=Scene.walkSign?.(stop.role) || TallyportPlan.buildings.find(b=>b.id===stop.lot).doors[0].out;
     const wait=S.walkAshore.paused || stop.role==='armorer' && S.walkAshore.gift ||
       walkHighlight?.owner===S && performance.now()<walkHighlight.until;
     return {at,role:stop.role,wait};
   };
+  // Project the next action from a committed receipt or a live control. A tap
+  // can change the projected menu, but never marks a purchase or equip as done.
+  function fieldTutorialStep() {
+    if(!gOn() || S.region!==1 || SB || Q || DU || STY || rankedBout || Scene.inDungeon())return null;
+    const entry=registeredMenus.current(), page=entry?.pageId;
+    const day=S.firstDay, stage=gid(), tour=HarbourWalk.current(S), walk=HarbourWalk.state(S);
+    const owner=S;
+    function pause(){
+      if(S!==owner || staleDevice() || gid()!==stage || F || SB || Q)return;
+      if(farmCommit(()=>tour ? HarbourWalk.action('pause')(S) : FirstDay.pauseGuide(S,GD.length))!==true)
+        return toast('Could not save. Try pausing again.');
+      guidePresentation=null;
+      walkHighlight=null;
+      $('#toast .harbour-remark')?.remove();
+      if(!tour)Scene.guideOff();
+      renderTrackedHud();
+      toast(tour?'Talk to Tamsin here to resume.':'Talk to Tamsin at the pier to resume.');
+    }
+    const cue=(id,target,text,extra)=>({id,speaker:'Tamsin',text,target,pause:!F?pause:null,...extra});
+    const close='[data-menu-action="close"]';
+    function dress(id,role) {
+      const item=itemById(id);
+      if(!item)return null;
+      if(page==='bag.items') {
+        if(entry.section==='equipment')return cue(role+'-items','[data-menu-section="items"]','Open the items in your Bag.',{lock:true});
+        const row=$('[data-menu-row][data-id="'+CSS.escape(String(id))+'"]');
+        const selected=row?.hasAttribute('data-bag-inspected');
+        return cue(role+(selected?'-details':'-select'),row,
+          selected?'Tap again for details.':'Tap '+item.name+'.',{lock:true});
+      }
+      if(page==='bag.item'){
+        const equip=$('[data-menu-action="bag.itemAction"][data-menu-target^=\'["equip",\']');
+        if(equip && JSON.parse(equip.dataset.menuTarget)[1].id===id)
+          return cue(role+'-equip',equip,'Tap Equip to wear '+item.name+'.',{lock:true});
+        return cue(role+'-back','[data-menu-action="back"],'+close,'Go back to find '+item.name+'.',{lock:true});
+      }
+      if(!page && tab==='world')return cue(role+'-bag','#nav [data-t="bag"]','Open your Bag to equip '+item.name+'.',{lock:true});
+      return null;
+    }
+    if(tour){
+      if(walk.paused || F)return null;
+      if(tour.role==='armorer' && walk.gift){
+        const stock=HarbourWalk.gloves();
+        const purchased=walk.purchase && itemById(walk.purchase.id);
+        if(page==='shop.offer' || page==='shop.stallkeeper'){
+          if(!HarbourWalk.counter(S,CE))return null;
+          if(purchased)return cue('gloves-paid',page==='shop.offer'?'[data-menu-action="back"]':close,
+            page==='shop.offer'?'Bought! Go back to the counter.':'Close the shop to try them on.',{lock:true});
+          if(S.gold<stock.price)return cue('gloves-funds',close,'You need '+stock.price+' gold. Pause to get more.');
+          if(page==='shop.offer'){
+            if(entry.offerId!==stock.id)return cue('gloves-back','[data-menu-action="back"]','Go back to Buy.',{lock:true});
+            const confirm=$('[data-menu-page="shop.offer"] [data-menu-action="confirm"]');
+            if(!confirm || confirm.disabled || confirm.getAttribute('aria-disabled')==='true')
+              return cue('gloves-space','[data-menu-action="back"]','Check the offer. Pause to make room or come back later.');
+            return cue('gloves-confirm',confirm,'Confirm the purchase for '+stock.price+' gold.',{lock:true});
+          }
+          if(entry.section!=='buy')return cue('gloves-buy','[data-menu-section="buy"]','Choose Buy.',{lock:true});
+          return cue('gloves-offer','[data-menu-action="inspect"][data-menu-target="'+stock.id+'"]',
+            'Under Buy, tap '+stock.name+' to see the price.',{lock:true});
+        }
+        if(purchased){
+          if(walk.equipped && S.eq.hands===walk.purchase.id)
+            return page?.startsWith('bag.')?cue('gloves-worn',close,'Close your Bag to keep walking.'):null;
+          return dress(walk.purchase.id,'gloves');
+        }
+        if(page)return null;
+        if(S.gold<stock.price)return cue('gloves-funds',null,'You need '+stock.price+' gold. Pause to get more.');
+        const vendor=Scene.find(e=>e.tradeRole==='armorer' && e.tradeTown===1 && !e.hidden);
+        if(!vendor)return cue('gloves-unavailable',null,'The Armorer’s away. Pause or talk to me to leave the walk.');
+        if(worldContactEntity===vendor)return cue('armorer-contact','#world-contact','Tap Armorer to open the shop.',{lock:true,allow:'#minimap'});
+        return cue('armorer',null,walk.purchase?'Retrieve your gloves or buy another pair.':'Walk to the Armorer on the right.',{entity:vendor});
+      }
+      if(page || $('#toast .harbour-remark'))return null;
+      return cue('walk-'+tour.role,null,'Follow me. I’ll wait if you stop.',{entity:Scene.guideEnt()});
+    }
+    if(!day || day.paused)return null;
+    if(stage==='equip')return dress(S.gk,'weapon');
+    if(['introduction','farewell'].includes(stage) && page?.startsWith('bag.'))
+      return cue('weapon-worn',close,'Close your Bag to continue.',{pause:null});
+    if(stage==='meet' && !page){
+      const reid=Scene.find(e=>e.lessonRole==='reid' && !e.hidden);
+      return worldContactEntity===reid && reid ? cue('reid-talk','#world-contact','Talk to Reid.') :
+        cue('reid-square',null,'Follow me to Reid in the square.',{entity:reid});
+    }
+    if(page==='loot' && LB?.victory && ['hunt','reward'].includes(stage)){
+      const selected=$('[data-menu-action="loot.take"][aria-pressed="true"]');
+      return cue('gull-loot',selected||'[data-menu-action="loot.take"]',
+        selected?'Tap again to take it.':'Tap a drop to inspect it.',{pause:null});
+    }
+    if(stage!=='hunt' || !day.directions || page || tab!=='world' || F?.st==='prompt' || F?.over)return null;
+    const attack=$('.combat-basics [data-id^="basic."]');
+    const selected=FirstDay.gull(Combat.targetEntity());
+    if(selected && attack?.getAttribute('aria-pressed')==='true')
+      return cue('gull-charges','#combat-target .next-sql','Attacks repeat. Next SQL counts attacks left. Tap Attack again to stop.',{pause:null});
+    if(F)return null;
+    const recover=$('.combat-basics [data-id="recover"][aria-disabled="false"]');
+    if(recover && (S.mana<Progression.maxMana(S)*.25 || S.stamina<maxStamina()*.25))
+      return cue('gull-recover',recover,'Step clear and tap Recover for mana and stamina.');
+    if(selected)return cue('gull-attack',attack,'Tap Attack. At zero, Next SQL opens a query.',{lock:true,
+      allow:'.creature-plate,.combat-basics [data-id="recover"]'});
+    const gull=$('.creature-plate.guided-gull');
+    if(gull)return cue('gull-select',gull,day.gulls?'Select another gull.':'Tap the gull’s name to select it.');
+    return cue('gull-route',null,Scene.inHall()?'Leave the monastery and follow me.':'Follow the arrow to the gulls.',
+      {entity:!day.approach && Scene.guideEnt()});
+  }
   function walkLine(stop) {
     const base=stop.line.replace('[Name]',()=>S.name);
-    if (stop.role==='banker' && !S.starterWeapon)
-      return 'I leave most of my gold here before I sail. If you fall in a fight, it stays safe. The Weaponsmith can give you a blessed starter weapon.';
     if(stop.role==='fishmonger'){
       const {tier,rows}=ProfessionInventory.view(S,A.world,'fishing');
       if(tier&&!rows.some(row=>row.ref.store==='tools')&&!ReidLessons.rodBanked(S))
@@ -9715,12 +9824,13 @@
     notice.setAttribute('role','status');
     notice.textContent='Tamsin   “'+line+'”';
     $('#toast').append(notice);
-    setTimeout(()=>notice.remove(),9500);
+    setTimeout(()=>notice.remove(),5000);
   }
   function walkStop(role) {
+    if (role==='gulls' || role==='reid') return;
     if (walkPending || HarbourWalk.current(S)?.role!==role || !Scene.viewSettled() || HOST.inputBlocked() || activePursuit()) return;
     if (role==='armorer' && !(walkHighlight?.owner===S && walkHighlight.role===role)) {
-      walkHighlight={owner:S,role,until:performance.now()+6200};
+      walkHighlight={owner:S,role,until:performance.now()+3300};
       walkRemark(walkLine(HarbourWalk.current(S)));
       return;
     }
@@ -9732,11 +9842,11 @@
           STY || F || Q || DU || SB || tab!=='world' || !Scene.guideEnt()) return;
       const at=Scene.guideEnt();
       if (!journeyCommit(journeyTicket('walk:'+role),({player})=>{
-        if (!HarbourWalk.arrive(player,role)) return false;
+        if (!HarbourWalk.arrive(player,role,it=>equipmentRequirement(it)<=progressionView().level)) return false;
         player.walkAshore.at=[at.x,at.y];
         return {ok:true};
       })) return;
-      walkHighlight={owner,role,until:performance.now()+7800};
+      walkHighlight={owner,role,until:performance.now()+4400};
       if (role==='armorer') {
         renderTrackedHud();
         $('#toast .harbour-remark')?.remove();
@@ -9757,33 +9867,33 @@
     const ticket=journeyTicket('walk-talk:'+stage);
     const options=[];
     const add=(t,action)=>options.push({t,run(){
-      const update=HarbourWalk.action(action);
+      const update=action==='bag'?null:HarbourWalk.action(action);
       if (update && !journeyCommit(ticket,({player})=>({ok:update(player)}))) {
         const status=storyScene.querySelector('[data-save-result]');
         status.textContent='Could not save. Your place is kept. Try again.';
         return;
       }
       clearStoryScene();leaveStartup();
-      if (action==='onward' || action==='save' || action==='alone') {
+      if (action==='onward' || action==='alone') {
         walkHighlight=null;
         $('#toast .harbour-remark')?.remove();
       }
       render();
       if (action==='bag') registeredResult(registeredPlayer.openBag());
-      if (['save','fit','alone'].includes(action)) walkRemark(HarbourWalk.replies[action]);
-      if (action==='shop') toast('Armorer on the right · Leather gloves · 8 gold','world');
+      if (action==='alone') walkRemark('Odalys is at the monastery. I’ll head back to the ship.');
     }});
     let text;
     if (stage==='goodbye') {
-      text=walkLine(HarbourWalk.stops.at(-1))+' I’d better get back to the ship.';
+      text=walkLine(HarbourWalk.stops.at(-1));
       add('See you soon','close');
-    } else if (forge) {
-      const advice=HarbourWalk.advice(S,pair,wearing);
-      text=advice;
-      if (pair && !wearing) add('Show me in my Bag','bag');
-      if (pair) add('How should they fit?','fit');
-      if (!state.purchase && S.gold>=8) add('I’ll ask the Armorer','shop');
-      add(pair && !wearing?'I’ll keep them in my Bag':state.purchase?'Let’s keep walking':'I’ll keep the gold',state.purchase?'onward':'save');
+    } else if (forge && !state.paused) {
+      text=HarbourWalk.advice(S,pair,wearing);
+      if (wearing) add('Let’s keep walking','onward');
+      else {
+        if (!state.purchase && S.gold>=HarbourWalk.gloves().price) add('I’ll ask the Armorer','shop');
+        if (pair) add('Open my Bag','bag');
+        add('Wait for me here','pause');
+      }
     } else {
       const prior=HarbourWalk.stops[state.stop-1];
       text=state.paused?'Ready to go on? We’ve got plenty of time.':
@@ -9799,7 +9909,7 @@
   }
   function firstDayEquipped(item) {
     if(gid()!=='equip' || item.id!==S.gk)return false;
-    S.firstDay.stage=S.firstDay.sold?'introduction':'sell';
+    S.firstDay.stage='introduction';
     S.gd=7;
     S.gn=0;
     return true;
@@ -9807,43 +9917,13 @@
   function firstDaySet(stage,index) {
     S.firstDay.stage=stage; S.gd=index; save(); HOST._k=null; render();
   }
-  function askAfterLesson(e) {
-    if (!isMain() || !S.seen['intro.practice'] || !S.pilgrimage.campaign.completed['M-07'] ||
-        S.pilgrimage.campaign.active || S.walkAshore?.reunion || !HarbourWalk.state(S)) return false;
-    const ticket=journeyTicket('walk-reunion');
-    const choices=[
-      ['She helped me get my hand under control.','Oh, I’m glad. You gave me quite a scare in there.'],
-      ['I’m still a bit shaken.','I can imagine. We can sit here a while if you like.'],
-      ['I’d rather talk about something else.','Of course. I’m glad you came to see me.']
-    ];
-    const finish=()=>{
-      clearStoryScene();leaveStartup();
-      if (S.firstDay?.guideOffered && offerPilgrimageGuide(e)) return;
-      render();
-    };
-    storyCards([{who:'Tamsin',journey:true,t:'There you are! How’d you get on with Odalys after all that?',
-      opts:choices.map(([t,reply],i)=>({t,run(){
-        if (!journeyCommit(ticket,({player})=>{
-          if (!HarbourWalk.state(player) || player.walkAshore.reunion) return false;
-          player.walkAshore.reunion=i+1;
-          return {ok:true};
-        })) return;
-        storyCards([{who:'Tamsin',journey:true,t:reply,opts:[{t:'Continue',run:finish}]}],null,'pilgrimage');
-      }}))}],null,'pilgrimage');
-    return true;
-  }
   function offerPilgrimageGuide(e) {
     const copy=PilgrimageCampaign.guidance(S.pilgrimage.campaign,campaignContext(1,'pier',e),{stage:'offer'});
     if (!copy) return false;
     const ticket=journeyTicket('optional-guide');
-    storyCards([{who:e.name,t:copy.text,journey:true,opts:copy.choices.map(choice=>({t:choice.label,run(){
-      if (choice.id==='begin' && !journeyCommit(ticket,({player})=>{
-        if (!player.firstDay?.guideOffered) return false;
-        delete player.firstDay.guideOffered;
-        player.firstDay.stage='hunt';
-        player.gd=gix('fight');
-        return {ok:true};
-      })) return;
+    const title=S.firstDay?.paused?'Ready to pick up where we left off?':copy.text;
+    storyCards([{who:e.name,t:title,journey:true,opts:copy.choices.map(choice=>({t:choice.label,run(){
+      if (choice.id==='begin' && !journeyCommit(ticket,({player})=>({ok:FirstDay.acceptGuide(player,gix('fight'))}))) return;
       clearStoryScene();leaveStartup();
       if (choice.id==='begin') gEnter();
       render();
@@ -9852,33 +9932,24 @@
   }
   function firstDayTalk(e, automaticGuide = null) {
     const day=S.firstDay, stage=FirstDay.step(S);
-    const guide=PilgrimageCampaign.guidance(S.pilgrimage.campaign,campaignContext(1,'pier',e),
-      {stage:stage==='introduction'?'reid':stage,weapon:itemById(S.gk)?.name,gulls:day.gulls,
-        inBag:!!itemById(S.gk),retreat:day.gulls>0});
-    // Keep the destination and controls in Tamsin's directions. Reid introduces himself in person.
-    const directions=stage==='introduction' || stage==='farewell' || stage==='hunt' && !day.directions;
-    let line=directions ? firstDayLines[stage] : guide?.text || firstDayLines[stage], options;
-    if(stage==='hunt' && day.directions && day.approachOffered && !day.approach){ line=firstDayLines.approach;options=firstDayOptions('approach'); }
-    else if(stage==='sell' && day.oldWeapon && day.oldWeapon===S.starterWeapon?.id){
-      line='“Keep your first weapon. It’s blessed, so even if you fall in a fight you’ll still have it. You can sell spare gear at the stall.”';
-      options=[{t:'Keep my weapon and meet Reid',a:'firstdayadvance',d:{step:'keepGear'}}];
-    }
-    else if(stage==='sell' && !itemById(day.oldWeapon)){
-      const stored=S.bank?.items?.some(it=>it.id===day.oldWeapon);
-      line=stored?'“Your old weapon is in the bank. You can withdraw it and sell it at the stall, or keep it and come meet Reid.”':
-        '“If you’ve put your old weapon away or lost it, that’s all right. We can go and meet Reid.”';
-      options=firstDayOptions('missing');
-    }else if(stage==='equip' && !itemById(S.gk)){
-      line='“If you put the new weapon away, you can fetch it or carry on with the gear you have.”';
+    let line=firstDayLines[stage], options;
+    if(stage==='equip' && !itemById(S.gk)){
+      line='“You can fetch the weapon or carry on with the gear you have.”';
       options=firstDayOptions('storedGift');
-    }else if(stage==='sell' || FirstDay.pending(S,null,{pilgrimage:!!S.pilgrimage})){
-      if(stage==='sell' && day.oldName)line='“The stallkeeper buys used gear. Tap Sell, choose your '+day.oldName+', then tap Review sale and confirm.”';
+    } else if(FirstDay.pending(S,null,{pilgrimage:!!S.pilgrimage})){
+      if(stage==='reward') {
+        const weapon={swords:'sword',axes:'axe',maces:'mace',archery:'bow',magery:'staff',fencing:'blade'}[giftSkill()];
+        line=S.gk?'“That’s all three! How’s that weapon I gave you?”':
+          '“I’m trained in fencing, but I found this '+weapon+' on an island the other day. Here, try it out.”';
+      }
+      if((stage==='introduction'||stage==='farewell'&&day.stage==='introduction') && S.starterWeapon)
+        line=['“Keep your first weapon. It’s blessed, so even if you fall in a fight you’ll still have it.”',line];
       options=firstDayOptions(stage);
+      if(stage==='reward' && S.gk) options[0].t='Check my gear';
+    } else {
+      if(stage==='hunt') line='“Follow the arrow to the crate. We’ve chased off '+day.gulls+' of the three gulls.”';
+      options=[{t:'Skip the rest of the guide',a:'gskip'},bye];
     }
-    else options=[{t:'Skip the rest of the guide',a:'gskip'},bye];
-    if(stage==='hunt')line=line
-      .replace('{route}',Scene.inHall()?'Leave the dojo and follow the arrow to the waterfront.':'Follow the arrow to the waterfront.')
-      .replace('{attack}',Techniques.basic(Techniques.hand(S)||'swords')?.name||'Attack');
     CE=e; dlg(e,line,options,{automaticGuide});
   }
   function claimReidBox() {
@@ -9892,17 +9963,18 @@
     const trackVault=reply==='trackvault',step=trackVault?'farewell':reply;
     const day=S.firstDay, stage=FirstDay.step(S);
     if(!gOn() || !day || staleDevice() || !SB || !(CE?.kind==='guide'||CE?.lessonRole==='tamsin'))return;
-    if(step==='approach' && stage==='hunt' && day.directions && day.approachOffered){ day.approach=true; }
-    else if(step==='storedGift' && stage==='equip' && !itemById(S.gk)){ day.stage=day.sold?'introduction':'sell';S.gd=7; }
-    else if(step==='missing' && stage==='sell' && !itemById(day.oldWeapon))day.stage='introduction';
-    else if(step==='keepGear' && stage==='sell') {
-      if (!FirstDay.keepGear(S,{pilgrimage:true})) return;
-    }
+    if(step==='storedGift' && stage==='equip' && !itemById(S.gk)){ day.stage='introduction';S.gd=7; }
     else if(step!==stage)return;
     else if(step==='hunt')day.directions=true;
-    else if(step==='reward'){ gGift(false);day.stage='equip';S.gd=6;S.gn='bag'; }
+    else if(step==='reward'){
+      if(farmCommit(()=>{
+        gGift(false);
+        day.stage=S.eq.weapon===S.gk?'introduction':'equip';
+        day.equipDirections=true;S.gd=6;S.gn=0;
+        return true;
+      })!==true)return toast('Could not save the gift. Try again.');
+    }
     else if(step==='equip')day.equipDirections=true;
-    else if(step==='sell')day.saleDirections=true;
     else if(step==='introduction')day.stage='meet';
     else if(step==='farewell'){
       const progress=S.dungeons?.[1];
@@ -9914,20 +9986,15 @@
       });
       if(committed!==true)return toast(committed||'Tamsin’s farewell could not be saved.');
     }else return;
-    closeSay();if(step!=='farewell')save();render();
+    closeSay();if(step!=='farewell'&&step!=='reward')save();render();
     if(step==='equip')registeredResult(registeredPlayer.openBag());
-    if(step==='reward')toast('Weapon and bread received · Open your Bag');
     if(step==='farewell')toast('Tamsin returns to the Marigold. You received a Hint Key.');
   }
   function firstDayApproach() {
     const day=S.firstDay;
-    if(!day || day.stage!=='hunt' || !day.directions || day.approach || Q || F || SB || tab!=='world' || !$('#sheet').hidden || !$('#coach').hidden || Scene.inHall() || Scene.inDungeon() || S.region!==1)return false;
-    const p=Scene.pos(), at=nearest(FirstDay.gull);
-    if(!at || Math.hypot(at[0]-p[0],at[1]-p[1])>7)return false;
-    if(day.approachOffered)return false;
-    day.approachOffered=true;
-    save();
-    return true;
+    if(!day || day.stage!=='hunt' || !day.directions || day.approach || S.region!==1)return;
+    const p=Scene.pos(), at=WorldAtlas.huntDestinations.get('hunt:1:b102').center;
+    if(Math.hypot(at[0]-p[0],at[1]-p[1])<=7){day.approach=true;save();}
   }
   function presentGuideConversation() {
     // Loot leaves combat live, but a pending guide must wait for the player to
@@ -9979,10 +10046,20 @@
     const at=HarbourWalk.state(S)?.at;
     if (HarbourWalk.current(S) && Array.isArray(at) && at.length===2 && at.every(Number.isSafeInteger) &&
         Geography.region(...at)===1 && Scene.guidePut(...at)) return;
-    const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
-  function gEnter(boot) { if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (S.firstDay && S.firstDay.stage!=='dojo') { HOST._k=null;fitPanel();return; } if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} HOST._k = null;fitPanel(); }
+    const p = Scene.inHall()===1 ? SP('dojo1') : Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos();
+    if (p) Scene.guidePut(p[0]+1,p[1]); }
+  function gEnter(boot) { if (!gOn()) return; if(!S.firstDay && GD[S.gd].id==='retired-sale'){S.gd=gix('page');save();} const g = GD[S.gd]; gPlace(); if (S.firstDay && S.firstDay.stage!=='dojo') { HOST._k=null;fitPanel();return; } if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} HOST._k = null;fitPanel(); }
   function gDone(id) { if (gid() !== id) return; S.gd++; save(); if (S.gd >= GD.length) return gEnd(); gEnter(); }
-  function gGift(persist=true) { if (S.gk) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill(),{variant:StarterWeapon.starterVariant(S.path==='mage'?'magery':armsSkill())}); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); if(persist)save(); }
+  function giftSkill() {
+    const weapon=itemById(S.eq.weapon);
+    return (weapon && Techniques.hand(S,weapon)) || S.startingDiscipline || (S.path==='mage'?'magery':armsSkill());
+  }
+  function gGift(persist=true) {
+    if (S.gk) return;
+    const skill=giftSkill();
+    const it=makeItem('uncommon',1,'weapon',skill,{variant:StarterWeapon.starterVariant(skill)});
+    S.inv.push(it); S.gk=it.id; addFood('loaf',2); if(persist)save();
+  }
   function gEnd() {
     S.gd=GD.length; S.tut=3; S.hints++; S.gn=0;
     S.met['intro.tamsin']=1;S.seen['guide.farewell.pending']=1;save();renderNav();
@@ -10004,6 +10081,7 @@
   let GW = 0; function gMoved(x, y, dun, run) { if (S.region !== 1) return; const id = gid(); if (id === 'walk' && ++GW >= 2) { GW = 0; gDone('walk'); } else if (id === 'run' && run && ++GW >= 3) { GW = 0; gDone('run'); } else if (id === 'road' && !dun) { const b = SP('boss1'); if (b && Math.hypot(b[0] - x, b[1] - y) < 6) gDone('road'); } }
   function gSkip() { if(S.gd>=GD.length || staleDevice())return;
     if (HarbourWalk.current(S)) S.walkAshore.skipped=true;
+    if (S.trackedTask==='first-day') delete S.trackedTask;
     if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo','world'); }
 
   /* ---------- the dojos: practice dummies, students sparring, a tournament in every town ---------- */
@@ -10827,10 +10905,13 @@
     if (tour && !boatPhase && !Scene.inHall()) {
       const state=S.walkAshore;
       const shop=tour.role==='armorer' && state.gift;
-      const gloves=shop && state.purchase && !state.equipped && itemById(state.purchase.id);
-      const target=gloves?{kind:'menu',tab:'bag',itemId:gloves.id}:{kind:'npc',role:'tamsin',region:1};
-      const task=state.paused?'Talk to Tamsin to resume your walk':gloves?'Try on the gloves in your Bag':
-        shop?state.purchase?'Talk to Tamsin to keep walking':'Visit the Armorer or talk to Tamsin':
+      const pair=shop && state.purchase && itemById(state.purchase.id);
+      const gloves=pair && S.eq.hands!==pair.id;
+      const target=state.paused?{kind:'npc',role:'tamsin',region:1}:
+        gloves?{kind:'menu',tab:'bag',itemId:pair.id}:
+        {kind:'npc',role:shop&&!pair?'armorer':'tamsin',region:1};
+      const task=state.paused?'Talk to Tamsin to resume your walk':gloves?'Equip the gloves in your Bag':
+        shop?pair?'Talk to Tamsin to keep walking':state.purchase?'Retrieve or replace your gloves':'Buy gloves from the Armorer':
         'Follow Tamsin to '+({carpenter:'the Carpenter and tools sign',jeweler:'the Jeweler',
           armorer:'the Blacksmith',bookseller:'the Bookseller',fishmonger:'the Fishmonger'}[tour.role]||
           TallyportPlan.buildings.find(b=>b.id===tour.lot).name);
@@ -10921,7 +11002,6 @@
         {kind:'dummy',i:9,region}:dojo();
       case 'fight':return {kind:'mon',region};
       case 'loot':return {kind:'corpse',region};
-      case 'sell':return npc('stallkeep');
       case 'page':return dojo();
       case 'bank':return npc('banker');
       case 'tower':return spot('tower');
@@ -11827,10 +11907,6 @@
       openFishingCounter('rigs');
     } else {
       openShopFeature(e,'shop.specialist');
-      if (role==='armorer' && typeof tourGloveLesson==='function' && tourGloveLesson(e)) {
-        const entry=registeredMenus.current();
-        if (entry?.pageId==='shop.stallkeeper') registeredMarket.inspect('basic-gloves',entry);
-      }
     }
     return true;
   }
@@ -11970,7 +12046,7 @@
           return MenuShopHost.failed('This item is unavailable.');
         S.gold-=price;
         give(bought);
-        if (town===1 && tradeRole(vendor)==='armorer' && id==='basic-gloves' && typeof recordTourPurchase==='function')
+        if (town===1 && tradeRole(vendor)==='armorer' && id===TownTrade.starterGloves.id && typeof recordTourPurchase==='function')
           recordTourPurchase(vendor,bought,price,id);
         return MenuShopHost.committed(['gold','inv','tradeDays'],{item:bought.id,amount:price});
       }};
@@ -14076,10 +14152,7 @@
             return MenuShopHost.failed('The charter terms changed.');
           if(good.item){
             S.inv=S.inv.filter(item=>item.id!==good.item.id);
-            if(S.firstDay?.oldWeapon===good.item.id){
-              S.firstDay.sold=true;
-              if(gid()==='sell')S.firstDay.stage='introduction';
-            }
+            if(S.firstDay?.oldWeapon===good.item.id)S.firstDay.sold=true;
           }else{
             BoatCharters.useScroll(S,A.world,good.scroll.id);
             if(!rows.some(line=>line.source))MarketCounter.useBasis(S,'scr',good.scroll.id);
@@ -16862,7 +16935,7 @@
     pilgrimagePlayerHp:()=>S?.hp,
     pilgrimagePlayerHealing:()=>!!S?.healingRecovery,
     pilgrimageWatchFinished:()=>{Scene.endPilgrimageWatch();renderHud();},
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1&&!Scene.inCave(),combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>humanCombatTick(dt,moving,Scene.swimSeconds?.() || (combatSwimming() ? dt : 0)),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>{if(e.challengeBoss){Combat.reset(e);return DP.resetDepthBoss(e);}return e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e);},
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1&&!Scene.inCave(),combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && !S.firstDay.directions)return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>humanCombatTick(dt,moving,Scene.swimSeconds?.() || (combatSwimming() ? dt : 0)),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>{if(e.challengeBoss){Combat.reset(e);return DP.resetDepthBoss(e);}return e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e);},
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};
@@ -17009,7 +17082,7 @@
       S.pilgrimage.campaign.owner===S.uid && S.pilgrimage.campaign.worldId===A.world,
     dojoCall:()=>S && Scene.inHall()===1 && gid()==='odalys' && !S.met['intro.odalys'] &&
       !S.met['1.0'] && !S.seen['intro.practice'] && !SB && !ODX && !Q && !F && !DU,
-    guideGull:e=>S?.firstDay?.stage==='hunt' && S.firstDay.approach && !F && !SB && FirstDay.gull(e),
+    guideGull:e=>S?.firstDay?.stage==='hunt' && S.firstDay.directions && !S.firstDay.paused && !F && !SB && FirstDay.gull(e),
     chooseTaskContact(contacts, scene){
       if (registeredMenus.current() || !scene.current()) return;
       const choices = contacts.map((entity, index) => ({ id: 'contact-' + index, entity }));
@@ -17040,6 +17113,9 @@
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
     guide() {
       if(HarbourWalk.current(S) && S.region===1 && Scene.guideEnt() && !Scene.inHall()) {
+        const walk=S.walkAshore;
+        if(HarbourWalk.current(S).role==='armorer' && walk.gift && !walk.paused && !walk.acknowledged && (!walk.purchase || !itemById(walk.purchase.id)))
+          return trackedDirection();
         const e=Scene.guideEnt();
         return [e.fx,e.fy];
       }
@@ -17064,10 +17140,9 @@
     interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU || ODX) return; Combat.selectContact(e);CE = e;
       if(e.lessonRole==='tamsin'){
         if (S.pilgrimage.competition.title && openPilgrimageAt(1,'berth',e)) return;
-        if (askAfterLesson(e)) return;
         if (S.firstDay?.guideOffered && offerPilgrimageGuide(e)) return;
         if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e);
-        const first=!S.met['intro.tamsin']&&!S.walkAshore?.reunion&&!S.pilgrimage?.campaign?.completed?.['M-07'];
+        const first=!S.met['intro.tamsin']&&!S.pilgrimage?.campaign?.completed?.['M-07'];
         if(!S.met['intro.tamsin']){S.met['intro.tamsin']=1;save();}
         const line=first&&!isMain()?'“Hi! I’m Tamsin. I work aboard the Marigold. Are you new in town?”':
           first&&!S.seen['intro.cargo']?'“There you are! I’m Tamsin. I don’t know if you remember much from the ship. I’m glad you’re up and about.”':
@@ -17128,7 +17203,7 @@
       if (!SB && !F && !Scene.traveling() && FirstDay.pending(S, GD[S?.gd])) presentGuideConversation();
       const walk=HarbourWalk.state(S);
       if (walk?.purchase && HarbourWalk.current(S)?.role==='armorer' &&
-          (!walk.prompt || walk.equipped && !walk.acknowledged) && !walkPending && !STY &&
+          !walk.paused && walk.equipped && S.eq.hands===walk.purchase.id && !walk.acknowledged && !walkPending && !STY &&
           !HOST.inputBlocked() && !activePursuit() && !F && !Q && !DU && !SB && tab==='world' && !Scene.traveling()) {
         walkPending=true;
         queueMicrotask(()=>{
@@ -22522,7 +22597,7 @@
     const atlasHome = CMap.atlasCustody()?.home?.name;
     const target = entry?.pageId === 'bag.items' && sceneUp ? trackedTasks().selected?.target : null;
     const walk=HarbourWalk.current(S)?.role==='armorer' && HarbourWalk.state(S);
-    const trackedItemId = walk?.purchase && !walk.equipped ? walk.purchase.id :
+    const trackedItemId = walk?.purchase && !walk.paused && S.eq.hands!==walk.purchase.id ? walk.purchase.id :
       target?.kind === 'menu' && target.tab === 'bag' ? target.itemId : undefined;
     const review = entry?.pageId === 'bag.item' ? entry.params?.review : null;
     const quick = bindingContext();
@@ -24328,7 +24403,6 @@
       healerMerchant, bindHealerWounds,
       afterTrade(result) {
         if(result.receipt?.direction!=='Sold')Sound.sfx('coins');
-        if(result.advanceGuide)gEnter();
         renderHud();
       }
     });

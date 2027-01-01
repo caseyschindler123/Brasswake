@@ -52,6 +52,7 @@ const TownTrade = (() => {
   const weaponSkills = ['swords','fencing','archery','magery'];
   const basic = [[0,20],[14,20],[25,20],[9,20],['robe',20],['jerkin',25],['wooden',15],['orb',15],
     ['cap',10],['gloves',8],['boots',8],['cloak',10]];
+  const starterGloves=Object.freeze({id:'basic-gloves',name:shape.gloves[0],price:basic.find(([code])=>code==='gloves')[1]});
   const rural = {shepherd:['cloak'],trapper:[14],miner:[0],tinker:['gloves','boots']};
   const byFamily = (family,tier) => Object.values(rules.MATERIALS).filter(material =>
     material.family === family && material.tier <= tier && !material.legacyOnly).at(-1);
@@ -261,6 +262,6 @@ const TownTrade = (() => {
     actor.gold = order.balance;
     return true;
   }
-  return Object.freeze({day,cycle,forge,jewelry,goods,sold,record,scale,accepts,supplyRows,supply});
+  return Object.freeze({day,cycle,starterGloves,forge,jewelry,goods,sold,record,scale,accepts,supplyRows,supply});
 })();
 if (typeof module !== 'undefined') module.exports = TownTrade;
