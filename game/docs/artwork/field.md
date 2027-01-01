@@ -154,6 +154,10 @@ The emulated phone lost about 2.5% going up. Walking down the quay produced 19 l
 
 ## Boat approvals
 
+**Boat controls and wake.** Two built-in ImageGen sources from 2027-01-01 supply three transparent WebP crops, quality 92. The 1815 × 866 helm master (SHA-256 `3570f045c92a72b728f78c0de57b1031bda9f286d4ad6f245a0c66c4a9cd42e0`) supplies `art/ui/boat-anchor.webp` (26,122,859,650 at width 238) and `art/ui/boat-hold.webp` (864,122,925,650 at width 256). Keep the shared thwart at the two button edges. The anchor settles lower when pressed. The 1254 × 1254 foam master (`d4aa1fcfd0795aaff97047f1c9931886c58336fa315f4c011104f7a939c8d374`) supplies `art/g/boat-wake.webp` (70,0,1114,1150 at width 224). The three crops occupy 67,552 packed bytes.
+
+[Boat rendering](../../src/scene_personal_boats.js) projects this wake along actual displacement under the occupied hull. Two earlier positions soften turns. Clip dry tiles, bridge decks and ice. Fade over 800 ms after motion stops. Disable the effect with reduced motion. Check a turn, a shoreline launch and a stationary anchor in play alongside the [fleet rules](../../qa/rules/fleet.test.cjs).
+
 **Boat seller and cargo.** Reuse the directional hull paintings for the small seller portraits. The canoe shares the skiff painting at a reduced length. Pair `art/ui/pack-leather.webp` with the frame from `art/ui/bank-box.webp` and clip the existing `art/g/planks.webp` inside the hold. Leave both free placement surfaces visible in portrait and landscape.
 
 **Layered hulls.** Copy the four color bytes of each hull pixel directly to its assigned layer. Compare the front and rear layers separately across all four hulls and eight headings, then check the recomposed boat without a passenger.
@@ -210,7 +214,7 @@ The scene image cache holds two 627 × 627 sheets and a 627 × 240 [inland paint
 
 ## Decision log
 
-- 2027-01-01. Keep the wood-lined hold visually distinct from the leather Bag using the bank counter layout and current paintings.
+- 2027-01-01. Use separate painted helm buttons and a short, projected stern wake. Keep the wood-lined hold visually distinct from the leather Bag using the bank counter layout and current paintings.
 
 - 2027-01-01. Read fixed ocean exposure once per cached surface sample. Keep the water animation and particle budgets unchanged.
 - 2027-01-01. Use the authored kit interiors, Channel Herring and tackle crops on pale parchment and dark leather.

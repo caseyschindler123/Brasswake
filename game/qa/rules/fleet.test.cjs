@@ -19,6 +19,43 @@ test('sailing receives the arrival cell for each turn without keeping a second p
   assert.deepEqual(seen,[[0,0,-1],[1,0,0],[2,0,1],[3,0,2],[3,1,3]]);
 });
 
+test('painted foam trails travel, clips a bank, fades while anchored and respects reduced motion',()=>{
+  const source=readFileSync(require.resolve('../../src/scene_personal_boats'),'utf8');
+  const world=basin(),P={moving:true},reduced={matches:false},boat={hull:'riverboat'};
+  let now=100,paints=0,clips=0;
+  const transforms=[];
+  const context={world,P,running:true,matchMedia:()=>reduced,T:16,tallyView:null,
+    sceneGroundPoint:()=>[0,0],performance:{now:()=>now},PersonalBoats:Boats,
+    img:path=>{assert.equal(path,'g/boat-wake.webp');return {ok:true,im:'wake'};},
+    boatPaintLayer:(list,depth,fn)=>list.push(fn)};
+  const stamp=runInNewContext(source.slice(source.indexOf('  let sternTrail;'),
+    source.indexOf('  function boatLayers('))+'\n sternLayer',context);
+  function draw(x,y){
+    const list=[];
+    stamp(list,5,boat,x,y);
+    for(const fn of list)fn({save(){},restore(){},beginPath(){},rect(){},globalAlpha:1,
+      clip(rule){assert.equal(rule,'evenodd');clips++;},transform(...args){transforms.push(args);},
+      drawImage(image){assert.equal(image,'wake');paints++;}});
+  }
+  draw(7,10);
+  assert.equal(paints,0);
+  now+=40;draw(7.15,10);
+  assert.equal(clips,1);
+  assert.equal(paints,1);
+  assert.ok(transforms.at(-1)[2]<0&&transforms.at(-1)[4]<0);
+  now+=40;draw(7.15,10.15);
+  assert.ok(transforms.at(-1)[3]<0&&transforms.at(-1)[5]<0);
+  const before=paints;
+  boat.anchored=true;
+  for(let i=0;i<5;i++){now+=200;draw(7.15,10.15);}
+  assert.ok(paints>before);
+  const after=paints;
+  now+=50;draw(7.15,10.15);
+  reduced.matches=true;boat.anchored=false;
+  now+=40;draw(7.35,10.15);
+  assert.equal(paints,after);
+});
+
 test('a narrowing warns before the bow reaches a closed channel and a plotted turn needs room',()=>{
   const m=basin(),boat={hull:'riverboat',x:12,y:16,heading:6,id:1,trip:{}};
   m.freshwater=new Set([16*m.w+17]);

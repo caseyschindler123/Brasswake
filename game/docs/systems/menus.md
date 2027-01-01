@@ -45,6 +45,8 @@ The [seller and fleet](../../src/menu_activity_boats.js) share the existing merc
 
 [Navigation](../../src/boat_routes.js) checks water clearance, ice, traffic, turning room and a reversible way out. Canoes can use small lakes, ponds, the lower river network and qualifying portions of Streams 16 and 20. Check [current and exposure](../world/movement.md#water-and-boats) before setting off. Even on these streams, tight banks can refuse a launch. The player can still wade through them. A recent voyage keeps the original dry launch and adjoining fallback in the boat record through a switch. The chart marks the active boat and its launch. Landing stows a purchased boat and ends that trip. Older voyages without this record keep their existing controls until they land.
 
+**Aboard.** The water type and stability bar sit above the two painted buttons. The anchor stays depressed with **Raise anchor** while it holds the boat still. You cannot lower the anchor in rapids. Tap the leather satchel to open **Hold**. Land remains a separate button where the shore allows.
+
 [Cargo](../../src/boat_cargo.js) stays in an owned boat when you land or capsize. Tap Hold on that bank or go through Character → Boats to inspect any vessel. Transfer eligible items aboard between casts, at the landing or at a boat seller. The hold uses weight for capacity. The bank layout shows your Bag and the open hold together. Drag within either container to arrange it, or drag across to transfer. The same item can move between the Bag and a hold without carrying the position from one container into the other. Remember normalized positions per character and container using stable lot IDs. Never persist menu commands or give empty space a slot limit. Ordinary supplies stack while individual fish, gear, charter lots and claims keep their own identities. Take just part of a stack using Quantity. A fish market can buy a catch directly from a stowed personal boat. Selling requires a seller. A switch moves all the original boat’s cargo into the destination hold once. Fishing transactions must finish first. The destination must have room for both loads. The [fleet checks](../../qa/rules/fleet.test.cjs) cover owner and world identity, revisions, pending catches, return clearance and recovery.
 
 ### Quickbar and abilities
@@ -213,7 +215,7 @@ Keep disclosures inside their reader. Only open a teaching database for a source
 
 ## Decision log
 
-- 2027-01-01. Keep fleet selection next to Bag on Character and preserve the original launch and cargo through a switch. Show both containers for direct transfers. Retire the rental menu and preserve existing charter returns.
+- 2027-01-01. Keep fleet selection next to Bag on Character and preserve the original launch and cargo through a switch. Show both containers for direct transfers. Keep steering, anchor and Hold distinct with a fixed water reading and stability meter. Retire the rental menu and preserve existing charter returns.
 - 2027-01-01. Use the same inventory grid and kit art in the Bag and at the bank. Keep the bank quantity picker and explicit combined actions so a tap or drag cannot silently remove worn equipment or a rig. Check the counter through the protected banker journey and the bank counter rules.
 
 - 2027-01-01. Include the Birdwatching Listen button in the panel touch controls. Verify one activation per tap and the recorded sample when Web Audio is available.
