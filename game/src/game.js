@@ -25716,7 +25716,7 @@
     if(page?.startsWith('shop.'))return cue('close','[data-menu-action="close"]','Close the shop to try your new tome.');
     return page?null:cue('bag','#nav [data-t="bag"]','Open your Bag to find your tome.');
   }
-  function studyStep(study) {
+  function monasteryQueryCue(study) {
     const {slot,editor,lesson,session}=study;
     const run=slot.querySelector('.legacy-sql-run');
     const cue=(id,target,text,lock=true)=>({id,target,text,lock,speaker:lesson.id==='L1'?'Tamsin':'Odalys',
@@ -25781,7 +25781,7 @@
     if(storyScene){
       const beat=STY?.cards[STY.i]?.performance?.beat;
       if(!beat || !['M-01','M-02','M-03','M-04','M-05','M-06','M-07','landing'].includes(beat.sceneId))return null;
-      if(storyScene.tutorialStudy)return studyStep(storyScene.tutorialStudy);
+      if(storyScene.tutorialStudy)return monasteryQueryCue(storyScene.tutorialStudy);
       const replies=storyScene.querySelectorAll('.conversation-replies button:not([hidden]):not(:disabled)');
       const step={id:beat.sceneId+'-'+beat.cursor,target:replies.length===1?replies[0]:null};
       if(beat.lessonId==='L2-assigned' && replies.length>1)return {...step,speaker:'Odalys',

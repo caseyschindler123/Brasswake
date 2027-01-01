@@ -5,6 +5,16 @@ const Learning=require('../../src/learning');
 const Engine=require('../../src/engine');
 const World=require('../../src/world');
 const {company}=Learning;
+
+test('the game shell cannot silently replace a lesson or tutorial function',()=>{
+  const source=require('node:fs').readFileSync(require.resolve('../../src/game.js'),'utf8');
+  const functions=new Set();
+  for(const [,name] of source.matchAll(/^  (?:async )?function (\w+)\(/gm)){
+    assert.ok(!functions.has(name),'Duplicate game shell function '+name);
+    functions.add(name);
+  }
+  assert.ok(functions.size>0,'Expected the outer game shell');
+});
 let SQL;
 before(async()=>{
   SQL=await require('sql.js/dist/sql-asm.js')();
