@@ -4554,7 +4554,7 @@
     Sound.sfx(!won?'craftFail':id==='tonic'?'alchemy':'smith');
     if(xp>0)showExperience(before,progressionView(),xp,'profession');
     question.result=(won?'<h2 class="good">'+esc(recipe.name)+'</h2><p>Reid · '+
-      (id==='tonic'?'You made it! Your very first potion!':'Look at that! The lid fits perfectly!')+' '+esc(reidReviews[id])+'</p>':
+      (id==='tonic'?'You made it! Look at that colour!':'Look at that! The lid fits perfectly!')+' '+esc(reidReviews[id])+'</p>':
       '<h2 class="bad">Try again</h2><p>Return to the recipe for fresh supplies.</p>')+
       gainsHTML(gained?[gained]:[])+(res.ok||question.sqlReview?'':answerHTML(question.task));
     question.step='result';
