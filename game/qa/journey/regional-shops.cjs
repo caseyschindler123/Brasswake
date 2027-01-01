@@ -122,6 +122,15 @@ function regionalShopSurvey(){
   // A path may reach a market and still leave the customer behind a wall,
   // or a sign in the middle of a bridge. Check the actual rendered anchors.
   const assertStreet=(ok,why)=>{if(!ok)throw Error('Town frontage '+why);};
+  const pitches=new Set(m.tradeStalls.flatMap(s=>s.team.map(e=>at(e.x,e.y))));
+  for(const {id,path,area} of m.worldRouteLedger.values()){
+    for(const [x,y] of area)assertStreet(!pitches.has(at(x,y)),'counter on route '+id+' shoulder at '+[x,y]);
+    for(let j=0;j<path.length;j++){
+      const [x,y]=path[j],[u,v]=path[j-1]||path[j];
+      assertStreet(!pitches.has(at(x,y))&&!pitches.has(at(u,y))&&!pitches.has(at(x,v)),
+        'counter across route '+id+' at '+[x,y]);
+    }
+  }
   const ramps=new Set(m.raisedBridges.flatMap(b=>b.steps.map(([i])=>i)));
   for(const {ends,vertical} of new Set(m.bridgePassages.values())){
     for(const [n,i] of ends.entries()){
@@ -165,6 +174,7 @@ function regionalShopSurvey(){
   for(const {team} of m.tradeStalls)for(const e of team){
     const [x,y]=e.tradeCustomer,i=at(x,y),why=e.r+' '+e.tradeRole+' at '+[e.x,e.y];
     assertStreet(e.streetCounter&&m.occ.get(at(e.x,e.y))===e&&movementTile(e.x,e.y),why+' walkable stand');
+    if(e.r===1)assertStreet(m.walkSigns.get(e.tradeRole)?.join()===e.x+','+e.y,why+' obsolete directions');
     assertStreet(!movementTile(x,y)&&m.shopCustomers.has(i)&&!m.venueRoofs.has(i)&&!m.doorApproaches.has(i)&&
       movementClear(x,y,x,y)&&Number.isFinite(InteractionRules.distance({fx:x,fy:y},e,m,null,2)),why+' blocked customer');
     for(let j=1;j<=3;j++)assertStreet(!m.venueRoofs.has(at(e.x+j,e.y+j)),why+' hidden by roof');

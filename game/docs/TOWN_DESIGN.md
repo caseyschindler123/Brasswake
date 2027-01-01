@@ -292,6 +292,8 @@ The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier
 
 ## Decision log
 
+- 2027-01-01. Planned. Place solid counters beside the actual roads fitted for this world. A reserved route includes both shoulders and the two corner cells of each diagonal step. If an existing pitch conflicts, refit it locally before recording directions and keep its awning, sign and customer approach together. Verify all 135 routes and every street counter in the same world.
+
 - 2027-01-01. Planned. Block market stands independently of ordinary passersby, anchor the workshop sign to its refitted door and move the Dock Cat to the open quay.
 
 - 2027-01-01. Give each business one complete square painting and share its emblem with the map.
