@@ -7,8 +7,6 @@ const MenuActivityBoats = (() => {
     { id: 'boats.charterWaypoint', label: 'Set return waypoint', role: 'secondary', command: 'boats.charterWaypoint' },
     { id: 'boats.returnCharter', label: 'Return skiff', role: 'primary', command: 'boats.returnCharter' }
   ];
-  const cargoTab = { id: 'boats.cargoTab', label: 'Cargo source', role: 'section', command: 'boats.cargoTab' };
-
   const pages = [
     { id:'boats.fleet', title:'Boats', family:'inventory', entryPoints:['character.command'],
       states:['empty','ready','aboard'], fixtures:['boats.fleet'],
@@ -21,8 +19,7 @@ const MenuActivityBoats = (() => {
       states: ['lashed'], fixtures: ['boats.shipCrate'], actions: [] },
     { id: 'boats.cargo', title: 'Boat hold', family: 'inventory', entryPoints: ['boathold'],
       states: ['ready', 'empty', 'full'], fixtures: ['boats.cargo.docked'],
-      sections: [{ id: 'hold', label: 'Hold', actionId: cargoTab.id }, { id: 'load', label: 'Bag', actionId: cargoTab.id }],
-      actions: [cargoTab, ...cargoActions] },
+      actions:cargoActions },
     { id: 'boats.hold', title: 'Boat hold', family: 'inventory', entryPoints: ['boathold'],
       states: ['ready', 'empty', 'pending', 'chartered'], fixtures: ['boats.cargo.aboard', 'boats.cargo.charter'],
       actions: cargoActions },
@@ -44,7 +41,7 @@ const MenuActivityBoats = (() => {
     const water=typeof WaterPassages==='undefined'?require('./world/water_passages'):WaterPassages;
     const canoe=hull===Boats.canoe.id,river=hull===Boats.riverboat.id;
     const rating=ok=>ok?'good':'closed';
-    const sea=level=>water.risk(hull,level)>0?'risk':'good';
+    const sea=level=>water.risk(hull,level)>=2?'risk':water.risk(hull,level)?'chop':'good';
     return [['Ponds',rating(canoe)],['Central Lake','good'],
       ['Quiet streams',rating(canoe)],['Gentle rivers',rating(canoe||river)],
       ['Rapids',canoe?'risk':rating(river)],['Gorge pools',rating(river)],
@@ -105,13 +102,14 @@ const MenuActivityBoats = (() => {
       const list=element('ul',root);
       for(const [label,rating] of vessel.waters){
         const row=element('li',list);
-        const status={good:['✓','Suitable'],risk:['!','Risky'],closed:['—','Unsuitable']}[rating];
+        const status={good:['✓','Suitable'],chop:['!','Choppy'],risk:['!','Capsize risk'],closed:['✕','Cannot enter']}[rating];
         row.dataset.rating=rating;
         row.setAttribute('aria-label',label+' · '+status[1]);
         element('b',row,status[0]).setAttribute('aria-hidden','true');
         element('span',row,label);
+        if(rating==='chop'||rating==='risk')element('em',row,rating==='chop'?'Chop':'Tip risk');
       }
-      element('small',root,'✓ Suitable     ! Risky     — Unsuitable');
+      element('small',root,'✓ Suitable     ! Caution     ✕ Cannot enter');
       element('p',root,vessel.caution);
       if(vessel.split){
         const {cash,bank,affordable,price,purse,saved}=vessel.split;
@@ -125,24 +123,28 @@ const MenuActivityBoats = (() => {
   }
   // Menu row targets contain a live session and revision. Persist only the
   // lot ID and normalized coordinates, never a command or session token.
-  function cargoKey(target){
+  const cargoKey=target=>cargoSelection(target)?.id??null;
+  function cargoSelection(target){
     if(typeof target!=='string')return null;
     try{
       const [,action,selection]=JSON.parse(target);
-      return action==='boats.cargoInspect'&&typeof selection?.id==='string'?selection.id:null;
+      return action==='boats.cargoInspect'&&typeof selection?.id==='string'?selection:null;
     }catch{return null;}
   }
-  function holdInventory({layoutId,label,saved},rows){
-    const ids=rows.map(row=>row.id);
-    const live=new Map(ids.map(id=>[cargoKey(id),id]));
-    const placement=[];
-    if(Array.isArray(saved))for(const point of saved){
-      if(Array.isArray(point)&&live.has(point[0]))placement.push([live.get(point[0]),point[1],point[2]]);
-    }
-    return {layout:'grid',kitId:layoutId,
-      groups:[{id:'cargo',label,rowIds:ids,loose:true,gear:[],placement}]};
+  function holdInventory({boatId,saved,paired,status},rows){
+    const groups=(paired?['bag','bank']:['bank']).map(id=>{
+      const bag=id==='bag',layoutId=bag?'cargo-bag':'cargo-hold-'+boatId;
+      const ids=rows.filter(row=>row.cargoSide===id).map(row=>row.id);
+      const live=new Map(ids.map(key=>[cargoKey(key),key]));
+      const placement=[];
+      if(Array.isArray(saved?.[layoutId]))for(const point of saved[layoutId]){
+        if(Array.isArray(point)&&live.has(point[0]))placement.push([live.get(point[0]),point[1],point[2]]);
+      }
+      return {id,label:bag?'Bag':'Hold',status:bag?'':status,rowIds:ids,loose:true,gear:[],placement,layoutId};
+    });
+    return {layout:'grid',bank:true,cargo:true,groups};
   }
-  return { pages, readOffer, offerCard, cargoKey, holdInventory };
+  return { pages, readOffer, offerCard, cargoSelection, cargoKey, holdInventory };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityBoats;

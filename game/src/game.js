@@ -16525,14 +16525,7 @@
           return menuOk();
         },
         'dungeon.mapReturn': () => registeredMenus.close(),
-        'boats.cargoInspect'(_boatId, _revision, details) {
-          const cargo = liveCargoItem(details);
-          if (!cargo) return commandOutcome(false);
-          if (cargo.entry.count === 1 && cargo.product.value == null && (cargo.loading||
-            CarryLoad.projection(S,carried(),[{ref:cargo.entry.ref}])<=carried().normalMg))
-            return moveBoatCargo(cargo.quote,cargo.product.data,1);
-          return openJActivity('boats.cargo.item', details, true);
-        },
+        'boats.cargoInspect':(_boatId,_revision,details)=>inspectCargo(details),
         async 'boats.cargoBank'(selection,revision) {
           const cargo=liveCargoItem(selection);
           return cargo && cargo.product.value!=null && cargo.hold.revision===revision
@@ -17098,18 +17091,26 @@
   function openBoatHold(boatId, mode = 'hold') {
     const cargo = liveBoatHold(boatId, mode);
     if (!cargo) return;
-    return openJActivity(cargo.tabbed ? 'boats.cargo' : 'boats.hold', boatId, true,
-      cargo.tabbed ? (mode === 'load' ? 'load' : 'hold') : undefined);
+    return openJActivity(cargo.tabbed ? 'boats.cargo' : 'boats.hold', boatId, true);
+  }
+
+  function inspectCargo(details){
+    const cargo=liveCargoItem(details);
+    if(!cargo)return commandOutcome(false);
+    if(cargo.entry.count===1&&cargo.product.value==null&&(cargo.loading||
+      CarryLoad.projection(S,carried(),[{ref:cargo.entry.ref}])<=carried().normalMg))
+      return moveBoatCargo(cargo.quote,cargo.product.data,1);
+    return openJActivity('boats.cargo.item',details,true);
   }
 
   function readBoatHold(pageId, boatId, entry) {
     const cargo = liveBoatHold(boatId, entry?.section);
     if (!cargo || (pageId === 'boats.cargo') !== cargo.tabbed) return null;
-    const {contextId, hold, charter, dock, market, loading, contents} = cargo;
+    const {contextId, hold, charter, dock, market} = cargo;
     const vessel = charter ? 'Chartered skiff' : PersonalBoats.classOf(hold.hull).name + ' ' + boatId;
-    const rows = contents.map(entry => {
+    const sideRows=(contents,loading)=>contents.map(entry => {
       const product = cargoProduct(entry,loading);
-      return { label: cargoName(entry.ref), icon: cargoIcon(entry.ref), count: entry.count,
+      return { cargoSide:loading?'bag':'bank', label: cargoName(entry.ref), icon: cargoIcon(entry.ref), count: entry.count,
         coinAmount: entry.ref.store === 'coinage' && entry.ref.key === 'gold' ? entry.count : undefined,
         note: product.weight + (loading && entry.count > 1 ? ' each' : ''),
         action: { id: 'boats.cargoInspect', target: {boatId, section: loading ? 'load' : 'hold', id: entry.id,
@@ -17117,22 +17118,22 @@
           reason: !dock ? 'Dock the boat to move cargo.' : product.value != null && !market
             ? 'A boat seller must be within reach to sell this cargo.' : undefined } };
     });
+    const rows=sideRows(hold.entries,false);
+    if(cargo.tabbed)rows.push(...sideRows(BoatCargo.packSources(S,A.world),true));
     const actions = [];
     const pending = FishingCast.pendingLanding(S,A.world);
-    if (hold.pending && !loading && pending?.destination?.boatId === boatId)
+    if (hold.pending && pending?.destination?.boatId === boatId)
       actions.push({ id:'boats.pending', target:pending.castId, revision:hold.revision });
     if (charter) {
       actions.push({ id:'boats.charterWaypoint', revision:hold.revision });
       if (charterCanReturn(boatId)) actions.push({ id:'boats.returnCharter', revision:hold.revision });
     }
-    const layoutId=loading?'cargo-bag':'cargo-hold-'+boatId;
-    return { contextId, title: vessel + ' hold', listKind: 'inventory', rows, actions,
-      holdLayout:charter?undefined:{layoutId,saved:S.kitLayouts?.[layoutId],
-        label:loading?'Tap an item to load':dock?'Tap to unload · Drag to arrange':'View only'},
-      message: rows.length ? undefined : loading ? 'Nothing to load.' : 'The hold is empty.',
-      details: [formatWeight(hold.usedMg) + ' / ' + formatWeight(hold.capacityGrams * 1000) + ' · ' +
-        formatWeight(hold.freeMg) + ' free', !dock&&!charter?'Move cargo aboard, at your landing or at a boat seller.':'', charter ? BoatCharters.remaining(S,A.world,boatId) +
-          ' of four casts left. Return to the Tallyport boat seller’s pier.' : ''].filter(Boolean).join('\n') };
+    const weight=formatWeight(hold.usedMg)+' / '+formatWeight(hold.capacityGrams*1000);
+    return {contextId,title:vessel+' hold',listKind:'inventory',rows,actions,
+      holdLayout:charter?undefined:{boatId,saved:S.kitLayouts,paired:cargo.tabbed,status:weight},
+      message:charter&&!rows.length?'The hold is empty.':undefined,
+      details:charter?weight+' · '+BoatCharters.remaining(S,A.world,boatId)+' of four casts left. Return to the Tallyport boat seller’s pier.':
+        dock?'Drag between Bag and Hold or tap to transfer.':'Move cargo aboard, at your landing or at a boat seller.'};
   }
 
   function liveCargoItem(selection) {
@@ -25422,7 +25423,7 @@
       drag.targets = !slot ? [] : [...drag.surface.querySelectorAll(worn?gearBagRegion:
         '[data-gear-slot="'+slot+'"], .bag-paperdoll .dollsec')];
       drag.targets.push(...drag.surface.querySelectorAll('[data-bag-pocket]'));
-      if (drag.bankDrop) drag.targets.push(...drag.surface.querySelectorAll('[data-bank-counter=true] [data-inventory-group]'));
+      if (drag.bankDrop||drag.entry.pageId==='boats.cargo') drag.targets.push(...drag.surface.querySelectorAll('[data-bank-counter=true] [data-inventory-group]'));
       if (drag.leaf) drag.targets.push(...drag.item.closest('[data-inventory-layout]').querySelectorAll('[data-menu-action="bag.readGuide"]'));
       else if (drag.key && !drag.bankDrop && !drag.floor) {
         const source=liveBagRow(drag.entry,drag.key);
@@ -25463,6 +25464,15 @@
     if (drag.floor) {
       const {floor,layoutId,key}=drag;
       if(staleDevice() || !floor.contains(drag.item) || floor.dataset.kitLayout!==layoutId)return;
+      if(drag.entry.pageId==='boats.cargo'&&target?.kind==='counter'&&!target.node.contains(floor)){
+        const data=MenuActivityBoats.cargoSelection(key);
+        if(!data||data.boatId!==drag.entry.params.subject||
+          target.node.dataset.inventoryGroup!==(data.section==='load'?'bank':'bag'))return;
+        return Promise.resolve(inspectCargo(data)).then(result=>{
+          registeredResult(result);
+          if(currentMenuEntry(drag.entry))registeredMenus.refresh();
+        });
+      }
       if(floor.contains(document.elementFromPoint(event.clientX,event.clientY))){
         const area=floor.getBoundingClientRect();
         const cargo=drag.entry.pageId==='boats.hold'||drag.entry.pageId==='boats.cargo';
@@ -25471,7 +25481,7 @@
         const live=new Set([...floor.children].map(node=>identity(node.dataset.menuRow)));
         if(!selected||!live.has(selected))return;
         if(cargo){
-          const hold=liveBoatHold(drag.entry.params.subject,drag.entry.section);
+          const hold=liveBoatHold(drag.entry.params.subject,MenuActivityBoats.cargoSelection(key)?.section);
           if(!hold||layoutId!==(hold.loading?'cargo-bag':'cargo-hold-'+hold.hold.boatId))return;
         }
         const saved=S.kitLayouts?.[layoutId];

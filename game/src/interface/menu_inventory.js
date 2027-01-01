@@ -337,6 +337,8 @@ const MenuInventory = (() => {
         kitMeter.update(model.gauge);
       }
       frame.dataset.bankCounter = String(!!model.bank);
+      if(model.cargo)frame.dataset.holdView=model.groups.length===1?'single':'paired';
+      else delete frame.dataset.holdView;
       frame.dataset.inventoryDoll = String(Boolean(doll));
       dollRegion.hidden = model.layout !== 'bag' || !doll;
       if (model.layout === 'bag') {
@@ -403,12 +405,13 @@ const MenuInventory = (() => {
         record.status.textContent = group.capacity
           ? group.capacity.used + '/' + group.capacity.max : group.status ?? '';
         const loose = model.layout === 'bag' && group.id === 'items';
-        if (model.bank && !record.tidy) {
+        if (model.bank && !record.art) {
           const art = element('img','bank-art');
           art.alt = '';
           art.draggable = false;
           art.src = group.id === 'bank' ? 'art/ui/bank-box.webp' : 'art/ui/pack-leather.webp';
           record.node.insertBefore(art,record.node.firstChild);
+          if(!model.cargo){
           const tidy = element('button','bank-organize');
           tidy.type='button';
           tidy.textContent='Organize';
@@ -416,9 +419,10 @@ const MenuInventory = (() => {
           bindSlot(tidy,'bank-sort',group.id,true);
           record.status.parentNode.append(tidy);
           record.tidy = tidy;
+          }
           record.art = art;
         }
-        if(model.bank && group.id==='bag')bankHeader(record,group);
+        if(model.bank && !model.cargo && group.id==='bag')bankHeader(record,group);
         if(model.layout==='kit' && ['catch','supplies'].includes(group.id))
           record.grid.dataset.empty=group.rowIds.length?'':'Empty';
         if (loose && !record.pockets) {
@@ -443,7 +447,7 @@ const MenuInventory = (() => {
             record.grid.append(record.rack,record.floor);
           }
           record.rack.hidden=!gear.size;
-          record.floor.dataset.kitLayout=model.bank?'bank-'+group.kitId:model.kitId;
+          record.floor.dataset.kitLayout=model.cargo?group.layoutId:model.bank?'bank-'+group.kitId:model.kitId;
           const ids=group.rowIds.filter(id=>!gear.has(id));
           record.grid.classList.toggle('kit-crowded',ids.length>8);
           const gutter=parseFloat(document.defaultView?.getComputedStyle(record.grid).paddingInlineEnd)||0;
