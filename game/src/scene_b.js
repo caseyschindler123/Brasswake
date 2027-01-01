@@ -8775,8 +8775,8 @@
         e.road=walk.role;
         e.repath=.25;
         // A free tile across a railing still needs a walkable approach.
-        e.path=Companion.route([e.x,e.y],walk.at,free,16000,1,playerMovementClear);
-        if (!e.path.length) e.path=Companion.route([e.x,e.y],walk.at,free,16000,3,playerMovementClear);
+        e.path=Companion.route([e.x,e.y],walk.at,free,16000,1,playerMovementClear,world);
+        if (!e.path.length) e.path=Companion.route([e.x,e.y],walk.at,free,16000,3,playerMovementClear,world);
         e.noRoute=!e.path.length;
         if (e.noRoute) {facePlayer();return;}
       }
@@ -9035,7 +9035,7 @@
         if((e.lessonRepath=(e.lessonRepath||0)-dt)>0)return;
         e.lessonRepath=.4;
         e.lessonGoal=goal;
-        e.lessonPath=Companion.route([e.x,e.y],goal,free,gap>30?16000:4096,reach,playerMovementClear);
+        e.lessonPath=Companion.route([e.x,e.y],goal,free,gap>30?16000:4096,reach,playerMovementClear,world);
         if(!e.lessonPath.length)return;
       }
       const [x,y]=e.lessonPath.shift();

@@ -71,7 +71,11 @@ Use this checklist with the existing page. Copy the [synthetic host](../../qa/gu
 
 Use the existing gameplay control and the [tutorial focus owner](../../src/interface/tutorial_focus.js). Resolve one target from the live character, current page, active actor and transaction receipt. Keep intentional exits, settings, movement and necessary edits available. Clear restrictions on pause, owner change and completion. Check a rejected action, a repeated tap, a missing target, reload, reduced motion and restored controls. For SQL, use the [battle query workspace](../../src/menu_activity_combat.js). The instruction summary holds the cue. Do not add a conversation frame, extra keyboard, duplicate table or footer. Compare a battle and a practice turn in landscape with both input modes.
 
+When a change affects a taught item, price, control, route, reward, prerequisite or query, update the instruction and the regression that performs the action in the same change. Use the current stock, character, map and lesson data for values that can change. Check what the player actually receives or sees, including the path after a reload. A menu appearing alone cannot establish that a transaction or lesson succeeded.
+
 ## Decision log
+
+- 2027-01-01. Keep each taught action, live value and player test together when gameplay changes.
 
 - 2027-01-01. Require guidance to follow gameplay events inside shipped menus.
 - 2027-01-01. Use the first SQL reference as the template for the worked lesson preview.

@@ -20,6 +20,20 @@ test('the guide takes a legal side approach or waits at a closed crossing',()=>{
   assert.deepEqual(route([0,0],[2,0],ground,20,1,()=>false),[]);
 });
 
+test('a guide takes the bridge ramp instead of turning from the underpass onto the deck',()=>{
+  const {route}=require('../../src/player/companion');
+  // The two middle tiles can be reached at ground level or on the bridge.
+  const span={ends:[2,32]};
+  const map={w:10,bridgePassages:new Map([[12,span],[22,span]])};
+  const free=(x,y)=>x>=0&&x<=5&&y>=0&&y<=3;
+  const clear=(x,y,nx,ny)=>y===ny || x===0 || x===2;
+  const forward=route([2,0],[5,1],free,100,0,clear,map);
+  assert.deepEqual(forward,[[1,0],[0,0],[0,1],[1,1],[2,1],[3,1],[4,1],[5,1]]);
+  const back=route([5,1],[2,0],free,100,0,clear,map);
+  assert.deepEqual(back,[[4,1],[3,1],[2,1],[1,1],[0,1],[0,0],[1,0],[2,0]]);
+  assert.deepEqual(route([2,0],[5,1],(x,y)=>x>0&&free(x,y),100,0,clear,map),[]);
+});
+
 test('the issued weapon alone stays bound through swaps, death and storage for all starts',()=>{
   for(const uid of ['main','second']) for(const [path,w] of [
     ['warrior','swords'],['warrior','archery'],['thief','fencing'],['mage','magery'],['crafter','swords']

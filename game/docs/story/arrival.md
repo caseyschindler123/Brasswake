@@ -18,7 +18,7 @@ Tamsin stays on the Marigold’s deck while you talk about the sleeve and try to
 
 ### Walking ashore with Tamsin
 
-Tamsin checks each crossing against the player's walking rules. On the way to the infirmary, follow them around the foot of the bridge stairs.
+Tamsin checks each crossing against the player's walking rules. On the way to the infirmary, follow them around the foot of the bridge stairs. On the return from the stable the guide takes the ramp onto the bridge deck. A player can pass underneath, but the route under the stairs has no turn onto the deck. Tamsin and Reid avoid both side entrances when plotting their walks.
 
 On the pier, choose the walk or go straight to Odalys. Skipping the crossing takes you straight to land. Visiting Odalys early ends the walk. Tamsin returns to the ship before the lesson.
 
@@ -77,6 +77,8 @@ The existing prologue phase and first-day facts identify eligible conversations.
 Meet Reid Wagner in the town square after the monastery, with or without Tamsin’s tour. He accompanies each [profession lesson](../systems/professions.md#learning-with-reid). Finish any one to unlock Tamsin’s farewell. Choose the remaining activities in any order, then say goodbye to Reid to begin his travels. His later meetings preserve their existing conditions.
 
 ## Decision log
+
+- 2027-01-01. Keep guides on the deck route in both directions. Test the side passage with and without an open ramp.
 
 - 2027-01-01. Teach the first projection in three visits to the battle editor and begin The Pilgrimage after control practice.
 
