@@ -109,3 +109,38 @@ test('a fixed river span keeps deep water on both approaches without deepening t
   m.roadFordCells.clear();m.hydrology.profileAt=()=>({kind:'stream',bank:3});
   assert.equal(fit(m)(9).footing,'wade');
 });
+
+test('Cut banks follow the outside of a surveyed bend and leave the stream bed intact',()=>{
+  const terrain=require(sourcePath('terrain_edges'));
+  const m=bank({kind:'river'});
+  const curve=[[1,16],[10.5,10.5],[20,16]];
+  let kind='river';
+  Hydro.prepare(m,{rivers:[['Fork',curve]],tallyport:curve,estuary:curve,riverDeltas:[],riverRapids:[]},
+    ()=>({name:'Fork',kind,reachId:'fork',habitat:'river-run',substrate:'gravel',bank:1}));
+  fit(m);
+  const before=m.waterBed.slice();
+  const shore=dy=>Hydro.bankSite(m,10,10,0,dy);
+  assert.equal(shore(-1).bend,'outer');
+  assert.equal(shore(1).bend,'inner');
+  assert.equal(terrain.inlandStyle(shore(-1),2,false,.5),'cut');
+  assert.equal(terrain.inlandStyle(shore(1),2,false,.5),'gravel');
+  kind='stream';
+  assert.equal(terrain.inlandStyle(shore(-1),2,true,.5),'roots','larger wooded bend');
+  m.t[13*m.w+10]=0;
+  assert.equal(shore(-1).narrow,true);
+  assert.equal(terrain.inlandStyle(shore(-1),2,true,.5),'gravel');
+  assert.deepEqual(m.waterBed,before);
+});
+
+test('Lake, tarn, pond and marsh edges are low even when the underlying shelf is steep',()=>{
+  const {inlandStyle}=require(sourcePath('terrain_edges'));
+  const beach={kind:'lake',substrate:'rock'};
+  assert.equal(inlandStyle(beach,2,false,.91),'sand');
+  assert.equal(inlandStyle(beach,2,false,.2),'rock');
+  assert.equal(inlandStyle({...beach,cover:'reed'},3,true,.3),'mud');
+  assert.equal(inlandStyle({...beach,habitat:'north-lake'},4,true,.99),'gravel');
+  for(const kind of ['pond','pool','stream','lake']){
+    const edges=Array.from({length:101},(_,i)=>inlandStyle({kind,narrow:true},5,false,i/100));
+    assert.equal(edges.includes('cut'),false);
+  }
+});

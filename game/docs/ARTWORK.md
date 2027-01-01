@@ -91,6 +91,12 @@ The shipped [combat-effects.png](../art/combat-effects.png) is an original 1254 
 
 **Packing.** Chromium 159.0.8154.6 at WebP quality 0.89 produced 1,226,796 bytes from 2,815,378 input bytes. The 1,664 × 1,768 sheet has 16 columns of 104 px cells. The two-pixel inset leaves 100 px square cuts. Index from zero across rows. Cells 0–124 are the five `fx` sheets, 125–140 the `flames` sequence, 141–204 the four `motion` sheets, 205–252 the three `more` sheets and 253–262 the ten used contact and dust cells from `steel`. Keep the original emission curve and edge fade. The remaining strip holds four 200 × 38 arrow cuts, the 22 × 98 axe and the 12 × 98 rapier with their own alpha. One decoded RGBA copy occupies about 11.2 MiB. Browser and GPU overhead is additional.
 
+## Shop signs
+
+The [service catalogue](../src/world/service_places.js) indexes 34 painted timber emblems in the 6 × 6 shop-signs.webp atlas. Each face is 112 × 112. Leave both final cells spare. Copy full cells into the scene cache at first use and lift daylight brightness by 24%, contrast by 13% and saturation by 28% where supported. Keep map pins on the same cells. Project each board at the [common physical size](TOWN_DESIGN.md#projecting-building-signs).
+
+Use the original built-in ImageGen paintings. For the atlas use column edges 0, 212, 419, 624, 830, 1038, 1247 and row edges 0, 210, 421, 630, 841, 1049, 1261. Inset one pixel and pack with high smoothing at WebP quality 0.91. For the inspection view, halve the plain walnut board and the finished Harbor Counting House sign to 768 × 512. The seven other bank signs use the first seven cells of the 1536 × 1024 regional sheet in reading order. Crop 492 × 322 from x = 10 + 512 × column and y = 7 + 341 × row. Keep the gold portrait, local name and both services in each painting. Encode inspection art at quality 0.93. See [packed hashes](../../arttools/packed_manifest.json). Keep the bank lettering accessible through the image description. Other premises use the authored board, whole emblems and live service text.
+
 ## Painted shore sheets
 
 Keep the original built-in ImageGen sheets and generation receipts private. The two transparent 1254 × 1254 sources contain six rows each. The [terrain renderer](artwork/field.md#painted-water-edges) samples the original row coordinates at half scale. Draw each whole source into a clear 627 × 627 canvas with high smoothing and export WebP quality 0.95. Chromium 159.0.8154.6 produced the packed files below. Verify their bytes with the [packed inventory](../../arttools/packed_manifest.json). No replacement of existing ground textures is required.
@@ -99,8 +105,15 @@ Keep the original built-in ImageGen sheets and generation receipts private. The 
 | --- | --- | --- |
 | `game/art/g/shore-bank.webp` | `5e4d401a0152925292d93fb82be7d304c771dd49fba15fecfd7ab36ba7220ebc` | 265,764 |
 | `game/art/g/shore-coast.webp` | `fc2a395d88f50b8309d0833843275eee3c54fc7e0027be20637ba6caf5b66b75` | 237,290 |
+| `game/art/g/shore-inland.webp` | `224204cbb0e62eed4283af50e2a09ff332e92e6bacd832395099150e5b60b122` | 87,224 |
+
+For the companion inland sheet, crop the 1536 × 1024 transparent painting from x 18 with width 1500 and height 144 at y 133, 365, 594 and 825. Fit each row to 627 × 60 with high smoothing and export the assembled 627 × 240 WebP at quality 0.93. Rows carry grass, pebbles, mud and sand in that order.
 
 ## Decision log
+
+- 2027-01-01. Keep full, angled emblem paintings in the street and complete named bank paintings on inspection.
+
+- 2027-01-01. Preserve the original bank and coast sheets and pack a separate low inland shoreline painting.
 
 - 2026-12-31. Index painted household displays and the project-wide rule for missing images.
 

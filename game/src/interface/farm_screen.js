@@ -331,7 +331,7 @@ const FarmScreen = (() => {
       }
       if(op==='tameEnd'&&view==='tame'&&host.closeEnough(entity))return open('tameEnd',entity);
       if(op==='tameInspect'&&view==='tameEnd')return open('tame',entity);
-      if(op==='fieldreports'&&(!entity||!['farmmarket','farmbookseller'].includes(entity.kind)))return;
+      if(op==='fieldreports'&&(!entity||entity.kind!=='farmmarket'&&entity.tradeRole!=='bookseller'))return;
       if(['home','workers','stable','fieldreports','chest'].includes(op))return open(op,entity);
       if(op==='plot')return contact('plot',entity,key);
       if(['cargo','all','releaseAsk','nameAsk'].includes(op))return open(({all:'home',releaseAsk:'release',nameAsk:'rename'})[op]||op,entity,key||'all');

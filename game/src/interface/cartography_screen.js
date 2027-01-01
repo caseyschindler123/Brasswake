@@ -833,19 +833,13 @@ const CartographyScreen = (() => {
             add(pin, 'span', '', site.name + capital);
           }
           if (service) {
-            const namespace = 'http://www.w3.org/2000/svg', doc = root.ownerDocument;
-            const art = doc.createElementNS(namespace, 'svg');
-            art.setAttribute('viewBox', '0 0 24 24');
-            art.setAttribute('aria-hidden', 'true');
-            const path = doc.createElementNS(namespace, 'path');
-            path.setAttribute('d', service.path);
-            art.append(path);
-            pin.append(art);
+            const doc=root.ownerDocument;
+            pin.append(ServicePlaces.image(doc,site.type||({boatdock:'boat',ferry:'ferry'})[site.kind]));
             if(town){
               const other=ServicePlaces.types[site.types?.[1]];
               if(other){
-                const second=art.cloneNode(true);
-                second.firstChild.setAttribute('d',other.path);pin.append(second);pin.classList.add('paired');
+                pin.append(ServicePlaces.image(doc,site.types[1]));
+                pin.classList.add('paired');
               }
               const prize=site.type==='stable'&&!site.id.startsWith('blackwake:')&&
                 typeof Mounts!=='undefined'&&Mounts.market?.().region===site.r;

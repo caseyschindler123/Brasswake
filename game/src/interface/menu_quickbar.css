@@ -292,3 +292,23 @@
   width:12px; height:12px; bottom:-8px; left:calc(var(--tip) - 7px); transform:rotate(45deg);
 }
 #quick-detail.side::after { left:auto; right:-8px; top:calc(var(--tip) - 7px); transform:rotate(-45deg); }
+
+.rank-guide {padding:4px 2px;gap:10px;line-height:1.3}
+.rank-guide>label:first-child {font:bold 19px/1.2 Georgia,serif}
+.rank-guide progress {margin-top:5px}
+.rank-effects {display:flex;flex-wrap:wrap;gap:8px}
+.rank-effects>div {display:grid;flex:1 0 112px;gap:2px;padding:7px 10px;border-block:1px solid #ad8957;background:#8050190c}
+.rank-effects strong {font: bold 18px/1.3 Georgia,serif}
+.rank-effects small {color:#34562d}
+.rank-step {border-bottom:1px solid #a57b48}
+.rank-guide .rank-step>button {appearance:none;cursor:pointer;background:none;color:inherit;border:none;box-shadow:none;font:600 16px/1.2 var(--body);text-shadow:none;text-align:left;width:100%;min-height:44px;display:grid;align-items:center;grid-template-columns:34px 3ch 1fr auto;gap:7px;padding:5px 0}
+.rank-guide .rank-step button>span:first-child {width:34px;height:34px}
+.rank-guide .rank-step button .ability-icon {mix-blend-mode:normal}
+.rank-guide .rank-step button small {font-weight:500;color:#62401e}
+.rank-guide .rank-step button small::after {content:" ▸"}
+.rank-guide .rank-step button[aria-expanded=true] small::after {content:" ▾"}
+.rank-guide .rank-step button[aria-expanded=true] {color:#643415}
+.rank-guide .rank-step button b {text-align:right;color:#71451b}
+.rank-guide .rank-step>div {padding:0 5px 10px 41px}
+
+[data-menu-page="character.detail"]:has(.rank-guide) .menu-ui-dock [data-menu-target$="-point"] {font:bold 27px/1 var(--body)}

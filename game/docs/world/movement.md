@@ -66,6 +66,7 @@ The riverboat drifts downstream when you pause in a river. Drop anchor to hold a
 
 Regional surveys and local waypoints govern travel. The [release history](../RELEASE_HISTORY.md#cartography-travel-controls-and-towns) records the original cartography rollout.
 
+- The minimap and local charts use the field’s fitted ground kind and ecological palette for each tile before edge feathering. A grassy inland bank stays green. Sandbars and beaches use sand ink. The water, ice, private land and exploration masks retain their own rules.
 - Walking reveals a permanent 14-tile radius on the initially black world map and minimap. Manual surface travel charts each entered tile, including when you stop just across the boundary. Exploration is per character, stored in compact four-tile cells. Bought surveys show muted geography; personally explored ground has full colour. Legacy recorded towns/discoveries remain known without inventing historical walked paths.
 - Eight physical cartographers offer free local chart consultation, hunting recommendations based on active discipline and SQL readiness, and public destination waypoints. Regional maps cost 600, 900, 1200, 1500, 1800, 2100, 2400 and 2700 gold. A map grants repeat travel to public surface destinations while that character is in its region. Ferries stay free. Secret sites and dungeon interiors remain discoveries.
 - The compass points straight to the destination. The distance beside it measures a straight line in tiles. You choose where to cross water, enter buildings and turn corners. A task arrow follows the person as they move, even in the same room. Physical road, ferry and capital district signs name the routes they serve.
@@ -99,7 +100,13 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 **Traveler gait.** Fast road and dungeon steps use the run cycle from departure through landing. Slow town steps use the walk cycle. Existing speeds, mounts and route search allowances stay in place. Pursuit checks a new pursuit record to start its warning time independently of the movement animation. [Movement checks](../../qa/rules/traveler-scene.test.cjs)
 
+**Joystick release.** Keep one pointer owner. Release it on matching window up or cancellation, capture loss or the final touch ending. A second finger lifting during a held walk leaves the first contact active. Clear control state on blur. The [field motion journey](../../qa/journey/field-motion.cjs) exercises cancellation outside the control.
+
 ## Decision log
+
+- 2027-01-01. Recover an interrupted stick gesture without requiring a rotation or cancelling a second contact.
+
+- 2027-01-01. Read local map colours from the field material resolver so the original desert and shore codes cannot override visible grass. Preserve the regional survey and saved exploration.
 
 - 2026-12-31. Use the same surface for projecting water and interpreting swimmer taps. At North Street a one-pixel offset could otherwise redirect a swimmer to the next cell.
 - 2026-12-31. Preserve the deep channel beside bridge decks even when a nearby bank stencil suggests wading. North Street combines a walkable deck with a two-way swim underneath. Use bank distance on the older atlas as well as explicitly named river types.

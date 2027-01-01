@@ -425,7 +425,7 @@
       }
     }
     for(const {type,e,team,grand} of m.tradeStalls){
-      const at=nearest(e.x,e.y,5,accessible);
+      const at=e.tradeCustomer||nearest(e.x,e.y,5,accessible);
       const p=destination('stalls:'+e.r+':'+(grand?'grand':type),e.r,'tradeStall',
         grand?'Grand Market':ServicePlaces.types[type].name,[e.x,e.y],at);
       if(p){p.type=type;p.roles=team.map(s=>s.name);}
@@ -436,13 +436,27 @@
       (x,y)=>chartRouteOpen(m,x,y),
       (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)&&!buildingFloorHit(m,null,x,y,nx,ny,Movement.radius)) };
     const signs = [];
-    const streetFixtures=m.ents.filter(e=>['farmbookseller','farmnursery','farmmarket','board','stallkeep'].includes(e.kind));
+    const streetFixtures=m.ents.filter(e=>!e.venueId&&(e.tradeRole||e.kind==='board'));
+    // A ramp is often ordinary road material on dry ground. Check every
+    // surveyed step, including the first and last level surfaces.
+    const decks=new Set(m.raisedBridges.flatMap(bridge=>bridge.steps.map(([i])=>i)));
+    const taken=new Set([...m.props,...m.ents].map(e=>e.y*m.w+e.x));
+    const standingRoom=(x,y)=>{
+      const i=y*m.w+x;
+      if(taken.has(i)||signs.some(s=>Math.hypot(s.x-x,s.y-y)<2)||m.shopCustomers.has(i)||m.doorApproaches.has(i)||m.stairApproaches.has(i)||
+         decks.has(i)||m.bridgeWater.has(i)||m.regionalWaterUnder?.has(i))return false;
+      return !streetFixtures.some(e=>{
+        const dx=x-e.x,dy=y-e.y;
+        return Math.abs(dx-dy)<2.1&&Math.abs(dx+dy)<3.1;
+      });
+    };
     function sign(r, x, y, ids, radius, name, predicate = roads) {
-      const at = nearest(x, y, radius, (xx, yy) => predicate(xx, yy) &&
-        !streetFixtures.some(e=>{
-          const dx=xx-e.x,dy=yy-e.y;
-          return Math.abs(dx-dy)<2.1&&Math.abs(dx+dy)<3.1;
-        })&&!m.ents.some(e => e.x === xx && e.y === yy) && !m.props.some(p => p.x === xx && p.y === yy));
+      const clear=(u,v)=>predicate(u,v)&&standingRoom(u,v);
+      // A direction post belongs at the edge of its road. Keep an open
+      // plaza usable if there is no verge near the actual junction.
+      const at=nearest(x,y,Math.min(6,radius),(u,v)=>clear(u,v)&&
+          chartSteps.some(([dx,dy])=>![2,3,6].includes(m.t[(v+dy)*m.w+u+dx])))||
+        nearest(x,y,radius,clear);
       const targets = ids.filter(id => named.has(id));
       if (!at || !targets.length) return;
       const nearby = signs.find(sign => Math.abs(sign.x-at[0])+Math.abs(sign.y-at[1]) <= 5 &&
@@ -451,6 +465,7 @@
         nearby.destinations = [...new Set([...nearby.destinations,...targets])];
         return;
       }
+      taken.add(at[1]*m.w+at[0]);
       signs.push(addEnt(m, { kind:'roadsign',r,x:at[0],y:at[1],name,sub:'Read directions',
         ok:'road_sign',solid:0,destinations:targets }));
       m.keep[at[1] * m.w + at[0]] = 1;
@@ -460,12 +475,16 @@
     // cartway from South Market Lane so new arrivals needn't retrace both quays.
     const freight=destinations.find(d=>d.r===1&&d.types?.includes('carpenter'));
     if(freight){
-      const marker=sign(1,984,2125,[freight.id],6,'Carpenter and tools');
+      const marker=sign(1,978,2125,[freight.id],6,'Carpenter and tools');
       if(marker){
         marker.tradeGuide='carpenter';
         m.walkSigns.set('carpenter',[marker.x,marker.y]);
       }
     }
+    // The old architect pitches can now lie inside a relocated shop.
+    // Use a nearby open street and keep the same office identity.
+    for(const b of m.blds)if(b.architectFrom)
+      sign(b.r,...b.architectFrom,[b.serviceId],12,'Architect directions');
     for (let r = 1; r <= 8; r++) {
       const [x,y] = townArrival(r);
       const gates = new Map();
@@ -1075,30 +1094,35 @@
 
   // Local charts are drawn in world-tile coordinates. Only the visible town
   // or a small padded neighbourhood of the walker gets a high-resolution image.
+  const chartInks={meadow:'#abc88d',lush:'#99bc7e',dry:'#bbc183',marsh:'#95b4a0',
+    field:'#b6ac80',forest:'#79986b',rock:'#a8a99a',desert:'#e2c78e',beach:'#e2cfaa',
+    black_sand:'#928879',tidal:'#bfbe98',shingle:'#b8b4a3',snow:'#dce1d5',frozen:'#cbd7d5',
+    volcanic:'#ab8873',cave:'#909095'};
   function localChartTerrain(m, bounds, scale, prior) {
     const [left, top, right, bottom] = bounds, w = right-left, h = bottom-top;
     const image = prior||mk(w*scale,h*scale), g = image.getContext('2d');
     const wash = mk(w,h), ground = wash.getContext('2d');
     const northTone=[],northClimate={};
-    const chartStone=[168,169,154],chartWoods=[168,179,148],chartGrass=[198,201,169];
+    const chartStone=[168,169,154],chartWoods=[121,152,107],chartGrass=[171,200,141];
     const privateKnown=!!host.blackwakeKnown?.();
     const privateCell=i=>!privateKnown&&m.blackwake?.original.get(i);
     const chartTile=i=>privateCell(i)?.tile??m.t[i];
     const colour = (i,t,x,y) => {
       const cell=privateCell(i);
-      const bio=cell?.bio??m.b[i], woods=cell?.woods??m.fo[i];
+      const bio=cell?.bio??m.b[i];
       if (t===4 && m.hydrology?.ice?.has(i))
         return m.hydrology.ice.get(i)==='hole'?'#224558':'#c3e0e9';
       if (t===4) return bio===5?'#ac7057':!cell&&m.shoreField?.[i]>64?'#91b7af':'#6d9da5';
+      if(t===2||t===3||t===6)return '#c6c9a9';
+      // Never expose a hidden settlement through its replacement terrain.
+      if(cell)return t===9?chartInks.rock:t===5?chartInks.beach:cell.woods?chartInks.forest:chartInks.meadow;
+      const name=chartGround(m,i),woods=name==='forest';
       if(m.north&&NorthernBiomes.natural(m,i)){
         const base=t===9?chartStone:woods?chartWoods:chartGrass;
         const tone=NorthernBiomes.tone(northTone,base,m.north.at(x,y,northClimate),woods,t===9);
         return 'rgb('+Math.round(tone[0])+','+Math.round(tone[1])+','+Math.round(tone[2])+')';
       }
-      if (t===9) return '#a8a99a';
-      if (t===5) return '#e2cfaa';
-      if (woods) return '#a8b394';
-      return bio===10?'#dce1d5':bio===9?'#ddcd9b':'#c6c9a9';
+      return chartInks[name]||chartInks.meadow;
     };
     for (let y=top;y<bottom;y++) for (let x=left;x<right;x++) {
       const i=y*m.w+x;
@@ -1138,7 +1162,7 @@
         const waves=path('waves');waves.moveTo(x+.12,y+.55);waves.quadraticCurveTo(x+.48,y+.72,x+.85,y+.48);
       } else if(t===9 && (x+y)%3===0) {
         const hill=path('hills');hill.moveTo(x-.3,y+.9);hill.lineTo(x+.45,y-.15);hill.lineTo(x+1.15,y+.9);
-      } else if(m.fo[i] && x%2===y%2 && t<2) {
+      } else if(t<2 && x%2===y%2 && (privateCell(i)?.woods??(chartGround(m,i)==='forest'))) {
         const trees=path('trees');trees.moveTo(x+.1,y+.68);trees.lineTo(x+.45,y+.08);trees.lineTo(x+.8,y+.68);
       }
     }

@@ -19,13 +19,17 @@ The menu project gives activities shared controls while keeping their own layout
 
 The play surface centers the character during free movement. The joystick sits on the left and actions and their customizable slots sit on the right. In landscape, the three menu shortcuts sit beside or below the actions. The world camera starts at 115%. Under Settings, Character visibility, choose a starting zoom from 115% to 200%. Older lower values open at 115%. Pinching or using the trackpad stays within those limits and leaves the saved setting unchanged. The menus and controls keep their size. Tap the minimap to open the map. People and creatures are passable to the player. Walls, fixtures and locked encounter doors block movement. In open water, depth and footing determine whether you wade or swim.
 
+**Inspecting a shop.** Tap a street emblem to see its [painted sign](../ARTWORK.md#shop-signs). The board gives the business, its local name when known and the services offered. A second tap anywhere on the board closes it. Escape and the accessible Close control follow the same path. Walk inside to transact. The Town map keeps its separate staff list.
+
+**Character details.** Tap a skill or attribute to see the rank and cap. A weapon skill shows current equipment. Expand a technique to see its requirements and cost. A rank that changes health, stamina, mana, power or defence shows its effect. Use the minus and plus controls to change the proposal one point at a time. The pair appears when a change or undo is possible. Retraining reverses the direction of spending. Review and confirm the draft on the existing Character page.
+
 Startup shows a full-screen loading cover while the shell prepares the title. Title music loads in the background. The picker puts world choices above their roster and shows local saves before Ledger and regional art finish. World selection starts a quiet preparation strip. Character entry shows a full-screen progress bar and returns to the roster with Try again if scene preparation fails. Later regions load on approach. The picker also offers manual save, backup, restore and offline download.
 
 Under Settings, Character visibility, **Door and stair guides** starts on. Green lines brighten as you approach an entrance. Inside a [walk-in building](../TOWN_DESIGN.md), lines mark exits and openings on the current floor. A green chevron at a stair landing points along the steps and disappears during the climb. The switch affects only the guides. The device remembers it alongside the camera settings.
 
 The loading cover waits for [enabled destination sounds](audio.md#entering-play). Missing recordings and failed starts retry automatically. **Retry now** tries immediately. Use **Start sound** only when the browser needs another tap. When entering from the roster, **Back to characters** cancels the wait. A persistent drawing failure pauses play and offers **Resume** on the same cover. The game checks the display again before returning control.
 
-Tap an outlined creature nameplate to select it. Selection shades the nameplate red. The action rail shows when moves can be used. Pressing the equipped Attack or Spark runs toward the selected creature when positioning is the only missing condition. Once in range, a required query opens automatically. Manual movement cancels the approach. Area music continues through ordinary fights. Active boss fights use the boss theme.
+Tap an outlined creature nameplate to select it. A neutral name is white, a hostile name warm, a boss name violet and the selected target gold. The action rail shows when moves can be used. Pressing the equipped Attack or Spark runs toward the selected creature when positioning is the only missing condition. Once in range, a required query opens automatically. Manual movement cancels the approach. Area music continues through ordinary fights. Active boss fights use the boss theme.
 
 Battle SQL fills the viewport. The question spans the top, Commands and Tables open from the left, the editor sits on the right and shortcuts stay below. Open the reference for SQL explanations and examples on unrelated tables. Reading it leaves readiness credit intact. Each activity sets the cost of any guided help. See [Query workspace](#query-workspace).
 
@@ -43,7 +47,7 @@ Keep Attack and Recover fixed. The other eight slots accept any mix of learned a
 
 - In the field, tap an empty slot to choose a category and entry. To change a filled slot, tap the closed silver padlock between the fixed controls and the eight slots. The gold open padlock and **Editing** label mean you can replace, move, swap or remove assignments. Tap the open padlock to lock the bar again. A character change, combat entry or one minute without an edit also closes field editing. Only a deliberate padlock toggle plays the corresponding lock or unlock sound.
 - In landscape, Bag and Character use the same rail as the field. Assignment mode keeps field actions inert. Choose **Add to quickbar** and a destination, or drag a usable entry onto a slot. Moving an existing binding onto another swaps them. In portrait, drop directly on the bottom bar. The numbered picker also supports taps and keyboard input. The button press must still match the character, page, binding and edit state on release.
-- Skill tomes open to the learned index with requirement ranks. Available filters by training and Show all includes undiscovered techniques in this skill. Open the details with a tap. Drag a learned icon to assign it. Swipe the label to scroll the book. Use the normal slot picker for actions before a character claims the book. The basic attack stays fixed.
+- Skill tomes open to the learned index with requirement ranks. Available filters by training and Show all includes undiscovered techniques in this skill. Open the details with a tap. Drag a learned icon to assign it. Swipe the label to scroll the book. Use the normal slot picker for actions before a character owns the book. The basic attack stays fixed.
 - Snoop, Steal and Tame have individual icons on the Skills page. Select a target and use an assigned slot. Fishing and gathering still begin at their locations. Brace, Hide and Backstab also stay on assigned slots. Encounter-specific orders stay contextual.
 
 The ability grid, details and quickbar use the same painting for each action. The [character projection](../../src/interface/menu_quickbar.js) maps each ID to a fixed cell on one of four five-by-five [sheets](../../art/ability-icons/). Preserve the approved cells when sorting or changing slots. Register artwork in the [packed manifest](../../../arttools/packed_manifest.json). The radial shade clears from the center line toward every corner of a recovering button. It reads the combat controller's shared ability clock when active and the individual recovery otherwise. Reduced motion keeps a steady tint. The lock occupies its own row in landscape and a column in portrait.
@@ -105,6 +109,8 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 ## Registered menus
 
 **Retail shops.** Use [the shared stallkeeper](../guides/menus.md) for ordinary retail, including specialists, rural sellers and the Wayfarer. Keep the same counter when a seller changes stock or moves to another building. Show only supported sections in Buy, Sell, Services order. A single section opens directly. Keep Sell available to buyers even when the current bag contains nothing eligible.
+
+Specialists handling other sellers’ goods offer **All**, **Shop Stock** and **Traded Goods** on Buy. The [source filter](economy.md#secondhand-counters) persists across an item review. A new visit starts with All. Each Bookseller lists all seven skill tomes. Gray covers indicate a rank, ownership or payment restriction. Open one to check terms. Ask the Bookseller for a field report under Services.
 
 Use quantity controls for supplies. Inspect unique stock and compare gear through `shop.offer` from Buy. Review ordinary sales through `market.sale-review`. Catch and hide buyers keep their own settlement rules under Sell. Preserve service destinations, Back, Close, focus, prices and eligibility. Treatment, stabling and household trading retain their dedicated screens.
 
@@ -168,6 +174,10 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
 ## Decision log
+
+- 2027-01-01. Give skills and attributes a shared point preview, let shop signs stand alone and keep one creature target label.
+
+- 2027-01-01. Keep regular and traded stock in the same Buy list. Inspect a listed item to see who supplied it. Skill tome purchases use the same review.
 
 - 2026-12-31. Use painted field shortcuts, Bag count badges and hold details while preserving field locking and menu assignment.
 

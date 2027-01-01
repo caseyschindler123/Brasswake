@@ -64,9 +64,11 @@
     };
     const corners=[[0,0],[vw,0],[vw,vh],[0,vh]].map(([x,y])=>unproject(x,y));
     const xs=corners.map(q=>q[0]),ys=corners.map(q=>q[1]);
-    const preferences=host.visibilitySettings?.(),[heroX,heroY]=project(P.fx+.5,P.fy+.5,height+.90);
+    // One player anchor even when the camera follows a lesson or snaps the map.
+    const bodyHeight=host.mounted?.()?1.4:P.swim ? .4:.90;
+    const preferences=host.visibilitySettings?.(),[heroX,heroY]=project(P.fx+.5,P.fy+.5,tallyPlayerElevation()+bodyHeight);
     const focus=(preferences?.transparency??.8)>0?{x:heroX-snapX,y:heroY-snapY,r:preferences?.radius??32,
-      depth:P.fx+P.fy+1,transparency:preferences?.transparency??.8}:null;
+      worldX:P.fx+.5,worldY:P.fy+.5,depth:P.fx+P.fy+1,transparency:preferences?.transparency??.8}:null;
     // While watching, a foreground tree should reveal the combatants just
     // as it reveals the player. Preserve the player's visibility settings.
     const ringFocus=focus&&map===world&&typeof pilgrimageWatch!=='undefined'&&pilgrimageWatch
@@ -290,8 +292,8 @@
     }
     if(e.tradeRole)tradeDisplay(e,list,groundX,groundY,z,scale,now);
     if(e.tradeGuide){
-      const sign=serviceSign('carpenter',1,'tools'),w=host.walkSign?.()===e.tradeGuide?24:18;
-      list.push([groundX+groundY+.04,sign,left+sx-w/2,top+sy-34,false,w/lw(sign),0,1]);
+      const sign=serviceSign('carpenter',1,'tools');
+      streetPlaque(list,groundX+groundY+.04,sign,sx,sy-27,.5);
     }
     householdWindowActor(e,list,start,estate);
     const r=e.rendered;
@@ -486,7 +488,7 @@
       const occupied=lessonCut||buildingContainsPlayer(facade)||revealedVenue()?.building===facade;
       const layer=occupied?revealedVenue()?.floor||0:0;
       venueDoors(facade,[],true);
-      const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,lessonCut,companion,
+      const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,lessonCut,companion,playerFocus:tallyView.focus,
         project:tallyView.project,stripBounds,add:(depth,paint)=>{
           const item=[depth,null,paint];item.tallyFacade=facade;item.tallyBox=box;list.push(item);
         },player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},visibility:host.visibilitySettings?.(),now,facade});

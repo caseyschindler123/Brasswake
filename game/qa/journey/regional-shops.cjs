@@ -119,6 +119,40 @@ function regionalShopSurvey(){
   if(!rooms||!counters||!homes)throw Error('Missing regional floor plans');
   if(homesteads!==lots.size||outbuildings!==[...lots.values()].filter(s=>['farmer','shepherd'].includes(s.role)).length)
     throw Error('Missing rural rooms');
+  // A path may reach a market and still leave the customer behind a wall,
+  // or a sign in the middle of a bridge. Check the actual rendered anchors.
+  const assertStreet=(ok,why)=>{if(!ok)throw Error('Town frontage '+why);};
+  const ramps=new Set(m.raisedBridges.flatMap(b=>b.steps.map(([i])=>i)));
+  const postClear=i=>!ramps.has(i)&&!m.bridgeWater.has(i)&&!m.regionalWaterUnder?.has(i)&&
+    !m.venueRoofs.has(i)&&!m.doorApproaches.has(i)&&!m.stairApproaches.has(i)&&!m.shopCustomers.has(i);
+  assertStreet(!postClear(at(984,2125)),'accepted Tallyport ramp as a sign site');
+  const posts=m.ents.filter(e=>e.kind==='roadsign');
+  for(const post of posts)assertStreet(postClear(at(post.x,post.y)),post.name+' on crossing at '+[post.x,post.y]);
+  for(const {kind,x,y,building:b,door:d,id} of m.cartography.destinations)if(kind==='service'){
+    assertStreet(x===b.x+d.outside.x&&y===b.y+d.outside.y&&!m.solid[at(x,y)]&&!m.venueRoofs.has(at(x,y)),id+' misses its door');
+  }
+  assertStreet(!m.ents.some(e=>e.kind==='farmbookseller')&&
+    m.walkSigns.get('fieldBooks')===m.walkSigns.get('bookseller'),'obsolete book board or directions');
+  for(let r=1;r<=8;r++){
+    const local=m.ents.filter(e=>e.tradeTown===r);
+    for(const name of ['Architect directions','Town signpost'])
+      assertStreet(posts.some(e=>e.r===r&&e.name===name&&e.destinations.length),r+' missing '+name);
+    for(const role of ['farm','nursery','stallkeeper','bookseller']){
+      const e=local.find(e=>e.tradeRole===role);
+      assertStreet(e?.tradeCustomer,r+' missing '+role);
+      if(role==='stallkeeper')assertStreet(m.props.some(p=>p.kind==='stall'&&p.x===e.x&&p.y===e.y),r+' detached awning');
+    }
+  }
+  for(const {team} of m.tradeStalls)for(const e of team){
+    const [x,y]=e.tradeCustomer,i=at(x,y),why=e.r+' '+e.tradeRole+' at '+[e.x,e.y];
+    assertStreet(m.shopCustomers.has(i)&&!m.venueRoofs.has(i)&&!m.doorApproaches.has(i)&&
+      movementClear(x,y,x,y)&&Number.isFinite(InteractionRules.distance({fx:x,fy:y},e,m,null,2)),why+' blocked customer');
+    for(let j=1;j<=3;j++)assertStreet(!m.venueRoofs.has(at(e.x+j,e.y+j)),why+' hidden by roof');
+  }
+  for(const {kind,x,y} of m.props)if(kind.startsWith('dock_')&&kind!=='dock_7'){
+    const solids=m.landmarkProximity.get(at(x,y))?.filter(p=>p.x===x&&p.y===y&&p.harbourCargoCollision);
+    assertStreet(solids?.length&&!movementClear(x,y,x,y),kind+' walkable at '+[x,y]);
+  }
   return {rooms,counters,homes,homesteads,outbuildings,harbour};
 }
 // Run last, after the real purchase and reload. Change floors through the

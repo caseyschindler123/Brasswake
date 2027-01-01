@@ -8,7 +8,7 @@ const MenuCharacter = (() => {
   const loadoutSections = [['item','Item'], ['weapon','Weapon'], ['skill','Skill'], ['action','Ability']]
     .map(([id, label]) => ({ id, label, actionId: 'character.loadoutSection' }));
   const validSlot = value => Number.isInteger(value) && value >= 0 && value < 8;
-  const ops = new Set(['points.stage', 'points.set', 'points.reset', 'points.review', 'points.confirm',
+  const ops = new Set(['points.stage', 'points.reset', 'points.review', 'points.confirm',
     'points.retrain', 'points.batch', 'points.split', 'quickbar.filter', 'quickbar.bind', 'quickbar.move', 'quickbar.clear',
     'quickbar.use', 'quickbar.assign', 'mount.toggle']);
   const reject = reason => ({ status: 'rejected', changes: [], reason });
@@ -16,7 +16,6 @@ const MenuCharacter = (() => {
     ...(destination ? { destination } : {}) });
 
   function create(host) {
-    const pointInputs = new Map();
     const reviews = new Map();
     function splitWorkspace(entry, record) {
       const id = entry.instanceId;
@@ -141,29 +140,60 @@ const MenuCharacter = (() => {
       };
     }
 
-    function pointWorkspace(entry, record) {
-      if (!record?.points) return;
-      const id = entry.instanceId;
-      if (pointInputs.has(id)) return pointInputs.get(id);
-      const point = {
-        id: 'point-count-' + id,
-        mount(slot) {
-          const label = slot.ownerDocument.createElement('label');
-          label.textContent = record.points.label;
-          const input = slot.ownerDocument.createElement('input');
-          input.type = 'number';
-          input.min = '0';
-          input.step = '1';
-          input.inputMode = 'numeric';
-          input.value = String(record.points.staged || 1);
-          label.append(input);
-          slot.append(label);
-          point.input = input;
-        },
-        dispose() { pointInputs.delete(id); }
+    function mountRank(slot,rank) {
+      const add=(parent,tag,value)=>{
+        const element=slot.ownerDocument.createElement(tag);
+        if(value!=null)element.textContent=value;
+        parent.append(element);
+        return element;
       };
-      pointInputs.set(id, point);
-      return point;
+      const body=add(slot,'div');
+      body.className='character-reference rank-guide';
+      const heading=add(body,'label',(rank.after===rank.count?rank.count:rank.count+' → '+rank.after)+' / '+rank.cap);
+      const meter=add(heading,'progress');
+      meter.max=Math.max(1,rank.cap);meter.value=rank.after;
+      add(body,'p',rank.description);
+      if(rank.facts.length){
+        const facts=add(body,'div');
+        facts.className='rank-effects';
+        for(const [name,value,next] of rank.facts){
+          const line=add(facts,'div');
+          add(line,'span',name);add(line,'strong',value);
+          if(rank.next&&next!=null)add(line,'small',rank.next+' point → '+next);
+        }
+      }
+      if(rank.moves.length){
+        add(body,'strong',rank.after===rank.count?'Progression':'Proposed progression');
+        for(const move of rank.moves){
+          const fold=add(body,'div'),summary=add(fold,'button');
+          fold.className='rank-step';
+          summary.type='button';
+          summary.setAttribute('aria-expanded','false');
+          const art=add(summary,'span');
+          if(move.tome)MenuInventory.paintKitArt(art,'tome:'+move.tome);
+          else MenuQuickbar.paintAction(art,MenuQuickbar.actionIcon(move.id));
+          add(summary,'b',move.rank);
+          add(summary,'span',move.name);
+          add(summary,'small',move.status);
+          const description=add(fold,'div',move.description);
+          description.hidden=true;
+          summary.addEventListener('click',()=>{
+            description.hidden=!description.hidden;
+            summary.setAttribute('aria-expanded',String(!description.hidden));
+          });
+        }
+      }
+      return body;
+    }
+
+    function pointWorkspace(record) {
+      if(!record?.rankDetail)return;
+      let body;
+      return {
+        id:'rank-'+record.id+JSON.stringify(record.rankDetail),
+        mount(slot){body=mountRank(slot,record.rankDetail);},
+        dispose(){body?.remove();}
+      };
     }
     function source(entry) {
       const picker = entry.pageId === 'character.loadout';
@@ -194,11 +224,22 @@ const MenuCharacter = (() => {
       }
       const detail = entry.pageId === 'character.detail';
       if (detail && !record) return { message: 'This character record is no longer available.' };
-      const dock = commands(model, record).filter(command => ops.has(command.operation)).map(command => ({
+      const dock = commands(model, record).filter(command => ops.has(command.operation)&&
+        !(record?.rankDetail&&command.operation.startsWith('points.'))).map(command => ({
         id: 'character.command', targetId: command.id, label: command.label,
         enabled: !command.reason, reason: command.reason, primary: command.primary,
         pressed: command.operation === 'quickbar.filter' ? !!command.primary : undefined
       }));
+      if(record?.rankDetail&&(record.rankDetail.room>0||record.points.staged)){
+        for(const delta of [-1,1]){
+          const command=record.actions.find(c=>c.operation==='points.stage'&&c.ref.amount===delta);
+          const subtract=record.rankDetail.reclaim?delta>0:delta<0;
+          const control={id:'character.command',targetId:command.id,label:subtract?'−':'+',
+            accessibleLabel:(subtract?'Decrease ':'Increase ')+record.label,
+            enabled:!command.reason,reason:command.reason,showReason:false};
+          if(record.rankDetail.reclaim)dock.unshift(control);else dock.push(control);
+        }
+      }
       const pointBudget = !detail && !picker && !model.retraining ? model.pointBudget : undefined;
       if (!detail && model.retraining) dock.push({ id: 'character.batch', label: 'Reclaim from several' });
       if (!detail && model.review) dock.push({ id: 'character.review', label: 'Review changes', primary: true });
@@ -210,11 +251,11 @@ const MenuCharacter = (() => {
           model.tomeTitle || (section === 'stats' ? 'Statistics' : section === 'development' ? 'Development' :
           entry.params?.retrain ? 'Retrain points' : entry.params?.development ? 'Character development' : 'Character'),
         subtitle: detail ? record.subtitle : model.subtitle,
-        summary: detail ? record.summary : pointBudget ? model.overview : model.summary,
-        details: detail ? record.details : model.details,
+        summary: detail ? record.rankDetail ? undefined : record.summary : pointBudget ? model.overview : model.summary,
+        details: detail ? record.rankDetail ? undefined : record.details : model.details,
         detailIcon: record?.icon,
         workspace: detail ? record.split ? splitWorkspace(entry,record) :
-          record.card || record.pages ? referenceWorkspace(record) : pointWorkspace(entry, record) : undefined,
+          record.card || record.pages ? referenceWorkspace(record) : pointWorkspace(record) : undefined,
         listKind: model.grid ? 'catalogue' : 'progress', tome:!!model.tomeTitle && !detail,
         pointBudget,
         collapsibleGroups: !!pointBudget && section === 'skills',
@@ -290,11 +331,6 @@ const MenuCharacter = (() => {
         if (![swords,axes,maces].every(n => Number.isSafeInteger(n) && n >= 0))
           return reject('Choose whole points within your current total.');
         ref = {swords,axes,maces};
-      }
-      if (command.operation === 'points.set') {
-        const count = pointInputs.get(entry.instanceId)?.input?.valueAsNumber;
-        if (!Number.isSafeInteger(count) || count < 0) return reject('Choose whole numbers of points.');
-        ref = { ...ref, amount: count };
       }
       return host.execute({
         type: 'character.command', operation: command.operation, ref,

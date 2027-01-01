@@ -109,6 +109,33 @@ test('Painted banks share projected source samples across chunk joins and keep t
   assert.equal(draw(8).length,0,'without the bed model no painted entry can be inferred');
 });
 
+test('A projected stream keeps its narrow apron without inheriting the exposed root strip',()=>{
+  const terrain=require(sourcePath('terrain_edges')),w=24;
+  const m={w,h:w,t:new Uint8Array(w*w),b:new Uint8Array(w*w).fill(12),waterBed:new Uint8Array(w*w)};
+  for(let x=0;x<w;x++){m.t[12*w+x]=4;m.waterBed[12*w+x]=5*8+1;}
+  const bank={},coast={},inland={},draws=[];
+  const pen={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},setTransform(){},
+    drawImage(sheet,sx,sy,sw,sh,dx,dy,dw,dh){draws.push({sheet,sy,sh,dh});}};
+  const tile={width:772,height:386,projected:true,getContext:()=>pen};
+  const paint=site=>terrain.paintBanks(m,tile,8,8,8,16,3,13,()=>.72,bank,coast,inland,()=>site);
+  paint({kind:'stream',narrow:true,bend:'outer'});
+  assert(draws.length>0);
+  assert(draws.some(d=>d.sheet===inland));
+  assert(draws.every(d=>d.dh<5&&(d.sheet===inland?d.sy<=60&&d.sy+d.sh<=120:d.sheet===bank&&d.sy===521/2)));
+  draws.length=0;
+  m.fo=new Uint8Array(w*w).fill(1);
+  paint({kind:'stream',narrow:false,bend:'outer'});
+  const roots=draws.filter(d=>d.sheet===bank&&d.sy===279/2);
+  assert(roots.length&&roots.every(d=>d.dh<9),'small root patches sit flush on the sloped apron');
+  draws.length=0;
+  paint({kind:'river',bend:'outer'});
+  assert(draws.some(d=>d.sheet===bank&&d.sy===279/2&&d.dh>5));
+  draws.length=0;
+  paint({kind:'pond'});
+  assert(draws.every(d=>d.sheet!==bank||d.sy>=318));
+  assert(draws.some(d=>d.sheet===inland));
+});
+
 test('Painted attacks face the projected target at all eight bearings, including return fire',()=>{
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const effects=fs.readFileSync(sourcePath('effects'),'utf8');
@@ -1274,4 +1301,24 @@ test('a swimmer tapping the water surface keeps the selected cell over a sloping
       for(const dy of [-1,0,1])assert.deepEqual([...taps(dy)],[998,2100]);
     }
   }
+});
+
+test('town signs use whole, distinct paintings and advertise services without a staff directory',()=>{
+  const signs=require(sourcePath('service_places'));
+  const cells=Object.keys(signs.types).map(type=>signs.cell(type));
+  assert.ok(cells.every(cell=>cell&&cell.every(i=>Number.isInteger(i)&&i>=0&&i<6)));
+  assert.equal(new Set(cells.map(String)).size,cells.length);
+  assert.equal(signs.metres,.96);
+  const boards=new Set();
+  for(let r=1;r<=8;r++){
+    const bank=signs.inspect({type:'bank',r,name:'Bank · Harbour Counting House',roles:['Banker']});
+    assert.deepEqual(bank.services,['Deposit and withdraw gold','Store belongings']);
+    assert.equal(bank.name,'Harbor Counting House');
+    assert.ok(fs.existsSync(require('node:path').join(process.env.BW_GAME_ASSETS||__dirname+'/../../art','venues',bank.board+'.webp')));
+    boards.add(bank.board);
+  }
+  assert.equal(boards.size,8);
+  const shared=signs.inspect({type:'cartographer',types:['cartographer','books'],r:4,name:'Four Fords Map Room'});
+  assert.deepEqual(shared.services,['Consult charts and buy maps','Buy tomes and field guides','Trade technique pages']);
+  assert.equal(shared.board,null);
 });

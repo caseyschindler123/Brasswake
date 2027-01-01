@@ -21,7 +21,7 @@ const MenuMarket = (() => {
   const walletOps = { cashin: 'Deposit cash', bankin: 'Deposit from bank',
     cashout: 'Withdraw to bag', bankout: 'Withdraw to bank' };
   const serviceIcons = {
-    'market.field-supplies': 'seed', 'market.bookseller': 'scroll', 'market.practice': 'scroll',
+    'market.field-supplies': 'seed', 'market.practice': 'scroll',
     'shop.scroll-sales': 'scroll', reidoats: 'oat-bundle'
   };
   const walletControls = ['wallet-amount', 'wallet-more', 'wallet-less', 'wallet-apply', 'wallet-cancel'];
@@ -50,7 +50,7 @@ const MenuMarket = (() => {
   }
 
   function create(host) {
-    const drafts = new Map(), standEdits = new Map();
+    const drafts = new Map(), standEdits = new Map(), stock = Trade.stockFilters();
     function state(entry) {
       const key = entry.instanceId;
       if (!Number.isSafeInteger(key)) throw new TypeError('Market requires a navigation instance ID');
@@ -181,7 +181,7 @@ const MenuMarket = (() => {
         ] },
       { id: SHOP, title: 'Stallkeeper', entryPoints: ['stallkeep','shopkeep','specialist','resident-trade','peddler'],
         sections, fixtures: ['P06', 'mixed-purchase', 'mixed-sale'],
-        actions: [...common,action('inspect','Inspect','secondary','shop.offer')] },
+        actions: [...common,action('stock-filter','Filter stock'),action('inspect','Inspect','secondary','shop.offer')] },
       { id: HEALER, title: 'Healer', entryPoints: ['healer'],
         sections: sections.filter(item => item.id !== 'sell'), fixtures: ['M112', 'healer-mixed-purchase'],
         actions: [...common, action('review-purchase', 'Review purchase', 'primary', SUPPLIES)] },
@@ -429,7 +429,7 @@ const MenuMarket = (() => {
       const shortcuts = tasks.filter(service => service.prominent);
       const individual = offers.filter(item => section === (item.sign === '+' ? 'sell' : 'buy'));
       if (section === 'sell') shortcuts.push(...sellers);
-      return {
+      const display = {
         ...base, title, section: page.sections.length ? section : undefined, balance, compact: true, listKind: 'trade',
         itemLabel: 'Item', countLabel: page.id === SHOP && section === 'buy' ? 'Stock' : purchase ? 'Qty' : 'In bag',
         priceLabel: purchase ? 'Cost' : section === 'sell' && catalogue?.buysHides ? 'Lot total' : 'Each',
@@ -449,7 +449,9 @@ const MenuMarket = (() => {
           actionId: 'toggle', detailsActionId: item.price == null ? null : 'details'
         })).concat(individual.map(item => ({
           id:item.id, label:item.label, icon:item.icon, count:item.count,
-          price:item.price, note:item.note, actionId:'inspect'
+          price:item.price, note:item.note, actionId:'inspect',
+          traded:item.operation==='exchange' && item.sign!=='+',
+          dimmed:item.operation==='skill-tome' && !!item.reason
         }))),
         actions: [...shortcuts.map(serviceAction),
           ...(canSelect ? [{ id: 'select-all', label: review ? 'Select common' : 'Select eligible' }] : [])],
@@ -475,6 +477,8 @@ const MenuMarket = (() => {
           ]
         }
       };
+      return page.id === SHOP && section === 'buy' && catalogue?.tradesGoods ?
+        stock.view(entry,display,model.selected.length > 0) : display;
     }
 
     function dispatch(id, targetId, entry) {
@@ -513,6 +517,8 @@ const MenuMarket = (() => {
           Trade.reject(service?.reason ?? 'This service is unavailable.');
       }
       if (!['buy', 'sell'].includes(direction)) return Trade.reject('Choose Buy or Sell.');
+      if (id === 'stock-filter' && current === SHOP && direction === 'buy' && context.catalogue?.tradesGoods)
+        return stock.set(entry,targetId,basket(entry).hasDraft());
       if (id === 'inspect' && current === SHOP) return host.inspect(targetId,entry);
       if (current === HEALER && direction !== 'buy') return Trade.reject('This healer does not buy goods.');
       const trade = basket(entry);
@@ -540,6 +546,7 @@ const MenuMarket = (() => {
     }
 
     return { pages, view, dispatch, discard(entry) {
+      stock.discard(entry);
       standEdits.delete(entry.instanceId);
       drafts.delete(entry.instanceId);
     } };

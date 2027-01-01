@@ -200,7 +200,7 @@
       used.add(b);
       return {b,spec,oldX:b.x,oldY:b.y,staff:[],oldStair:m.venues.get(b.plan.id)};
     });
-    const fixtureKinds={stallkeep:'Market stall',farmmarket:'Farmers’ market',farmbookseller:'Field bookseller',
+    const fixtureKinds={stallkeep:'Market stall',farmmarket:'Farmers’ market',
       farmnursery:'Town nursery',architect:'Architect',board:'Drill board',registrar:'Trials clerk',bench:'Workbench'};
     const fixtures=TallyportPlan.fixtures,fixtureActors=[];
     for(const e of m.ents)if(e.r===1){
@@ -292,7 +292,7 @@
         m.teachingNursery=e;
       }
     }
-    const [sx,sy]=tile(313,933),[bx,by]=tile(321,934);
+    const [,sx,sy]=fixtures.find(([name])=>name==='Market stall'),[bx,by]=tile(321,934);
     m.props.push({kind:"stall",x:sx,y:sy,r:1,solid:0,measuredBox:[sx,sy,1,1]},
       {kind:"f1_bench",x:bx,y:by,r:1,solid:1,measuredBox:[bx,by,2,1]});
     for(let x=bx;x<=bx+1;x++)m.solid[by*m.w+x]=1;

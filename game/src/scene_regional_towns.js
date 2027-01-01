@@ -35,8 +35,6 @@
       const prior=index(actor.x,actor.y);
       if(m.occ.get(prior)===actor)m.occ.delete(prior);
       b.architectFrom=[actor.x,actor.y];
-      addEnt(m,{kind:'roadsign',x:actor.x,y:actor.y,r,solid:0,name:'Architect directions',ok:'road_sign',
-        destinations:['service:'+r+':architect']});
       actor.x=actor.fx=x+1;actor.y=actor.fy=y+1;actor.venueId=id;
       m.occ.set(index(actor.x,actor.y),actor);
       const d=b.plan.doors[0];

@@ -303,7 +303,38 @@ const TerrainEdges=(()=>{
   const tufts=[[12,174],[175,293],[302,474],[480,601],[605,786],[790,912],[920,1075],[1080,1240]];
   const wrack=[[10,164],[168,370],[375,599],[602,786],[795,1005],[1010,1245]];
   const lilies=[[10,280],[290,472],[482,763],[776,933],[944,1244]];
-  function paintBanks(m,tile,x0,y0,count,size,scale,metre,drop,bank,coast){
+  // Keep the physical depth byte intact. A wadeable edge can be grass,
+  // gravel or mud, and the same shelf may face either side of a bend.
+  function inlandStyle(site,material,wooded,stretch){
+    if(!site)return material===3?'mud':material===4?'rock':'grass';
+    const {kind,bend,habitat,cover,substrate}=site;
+    if(kind==='stream'){
+      if(!site.narrow&&bend==='outer'&&(wooded||stretch>.74))return 'roots';
+      return material===2||stretch<.42?'gravel':'grass';
+    }
+    if(kind==='river'){
+      if(bend==='inner')return 'gravel';
+      if(bend==='outer'&&material!==4)return 'cut';
+      if(wooded&&stretch>.85)return 'cut';
+      if(material===4)return 'rock';
+      if(substrate==='soft-silt')return 'mud';
+      return material===2||stretch<.46?'gravel':'grass';
+    }
+    if(habitat==='north-lake'||habitat==='cave-pool')return stretch<.72?'rock':'gravel';
+    if(kind==='lake'){
+      if(wooded&&stretch>.94)return 'roots';
+      if(cover==='reed')return stretch<.72?'mud':'grass';
+      if(cover==='weed')return stretch>.85&&!wooded?'sand':stretch<.57?'mud':'grass';
+      if(material===4)return 'rock';
+      if(stretch>.64&&!wooded)return 'sand';
+      if(substrate==='rock')return stretch<.38?'rock':'gravel';
+      return stretch<.45?'grass':'gravel';
+    }
+    if(kind==='mouth'||cover==='reed')return 'mud';
+    return stretch<.53?'grass':'mud';
+  }
+
+  function paintBanks(m,tile,x0,y0,count,size,scale,metre,drop,bank,coast,inland,bankSite){
     if(!tile?.projected||!m.waterBed||!bank||!coast)return;
     const bed=m.waterBed,W=m.w,edges=[],before=new Map(),after=new Map(),materialAt=new Map();
     const ox=(x0-y0)*size,oy=(x0+y0)*size*.5;
@@ -320,7 +351,15 @@ const TerrainEdges=(()=>{
           before.set(end,start);after.set(start,end);materialAt.set(start,code>>3);
           const u=(ax-ay+bx-by)*size*.5,v=(ax+ay+bx+by)*size*.25;
           if(Math.abs(u-ox)+Math.abs(2*(v-oy)-size*count)>size*count+80)continue;
-          edges.push({ax,ay,bx,by,v,code,sea:m.b[i]===0,seed:Math.imul(i,2654435761)>>>0});
+          const sea=m.b[i]===0;
+          let style=null,narrow=false;
+          if(!sea){
+            const site=bankSite?.(m,x,y,dx,dy);
+            const stretch=.5+.28*Math.sin(x*.15+y*.07)+.22*Math.sin(y*.21-x*.11);
+            style=inlandStyle(site,code>>3,!!m.fo?.[j],stretch);
+            narrow=!!site?.narrow;
+          }
+          edges.push({ax,ay,bx,by,v,code,sea,style,narrow,seed:Math.imul(i,2654435761)>>>0});
         }
       }
     }
@@ -337,11 +376,11 @@ const TerrainEdges=(()=>{
       // Distant faces first. Accents are placed upright after the ribbons.
       edges.sort((a,b)=>a.v-b.v);
       const stamps=[],accented=new Set();
-      for(const {ax,ay,bx,by,code,sea,seed} of edges){
+      for(const {ax,ay,bx,by,code,sea,style,narrow,seed} of edges){
         const a=corner(ax,ay,W,size,before,after),b=corner(bx,by,W,size,before,after);
         const u=(a[0]+b[0])*.5,v=(a[1]+b[1])*.5;
         const material=code>>3,shallow=(code&7)<=3;
-        const sand=material===1,mud=material===3,cliff=material===4,ash=material===6;
+        const sand=material===1,mud=sea?material===3:style==='mud',cliff=material===4,ash=material===6;
         const dx=b[0]-a[0],dy=b[1]-a[1],width=Math.hypot(dx,dy);
         if(width<.001)continue;
         const nx=(a[2]+b[2])*.5,ny=(a[3]+b[3])*.5;
@@ -371,12 +410,33 @@ const TerrainEdges=(()=>{
         // Let the water tint show through the toe. Project high faces only
         // toward the viewer. On side and near banks show the sloping apron.
         const toe=shallow?6+roll*3:3;
-        if(sand){
+        if(!sea&&style!=='cut'){
+          const lip=narrow?1.2+front+roll:2.6+front*3+roll*2;
+          const apron=narrow?.85+.7*roll:shallow?2+3*roll:2;
+          if(style==='rock'){
+            strip(bank,856,202,-span-2,2,5,235,.42+.49*face);
+            strip(bank,521,102,-5,3,6,112,.41*shore);
+          }else if(inland){
+            const row=style==='sand'?3:mud?2:style==='gravel'?1:0;
+            const wet=style==='sand'?3+4*roll:apron;
+            const dry=style==='sand'?-6-roll*8:-lip;
+            const opacity=(mud||style==='grass'?.18+.24*roll:.45)+.27*front;
+            strip(inland,120*row,120,dry,wet,narrow?4:3,80,opacity);
+            // A short patch of exposed roots must join the low banks at
+            // both ends. Only rivers and coasts carry a full-height cut.
+            if(style==='roots')strip(bank,279,222,-lip,1,5,500,.19+.3*front);
+            // Break long narrow banks with clusters of small painted stones.
+            if(narrow&&(seed%5===0||style==='gravel'&&roll>.66))
+              strip(bank,521,102,-2.5,1.8,5,112,.23+.44*roll);
+          }
+          if(!narrow&&shallow&&(style==='rock'||style==='gravel'))
+            strip(bank,1080,150,-2,5,6,495,.18+.23*roll);
+        }else if(sand){
           const back=-8-7*front-5*roll;
           strip(coast,279,180,back,toe,5,80,.23+.46*front);
           strip(coast,26,206,back-6,back+7,6,75,front*.47*roll);
         }else{
-          const rock=ash||cliff,gravel=material===2;
+          const rock=sea&&(ash||cliff),gravel=sea&&material===2;
           const stone=rock?.76+.18*roll:gravel?.19+.33*roll:.03;
           strip(bank,279,222,-span-2,3,5,500,(1-stone*.66)*(.16+.56*front));
           if(rock||gravel)strip(bank,856,202,-span-3,3,5,235,stone*(.26+.74*face));
@@ -386,7 +446,7 @@ const TerrainEdges=(()=>{
         }
         if(sea)strip(coast,499,135,-3,shallow?7:4,6,21,cliff?.39:.61);
         // Avoid a matching pair of tufts on two sides of one tile.
-        if(!shallow||accented.has(seed))continue;
+        if(!shallow||narrow||style==='rock'||style==='sand'||accented.has(seed))continue;
         accented.add(seed);
         if((seed%100)<(mud?62:18)){
           const shells=sea&&(sand||ash);
@@ -412,6 +472,6 @@ const TerrainEdges=(()=>{
       }
     }finally{pen.restore()}
   }
-  return {kind,paint,blend,paintMask,shoreIntersects,paintShore,paintBanks,inlandBankIntersects,paintInlandBanks,paintDeckWater,dryOverlaps};
+  return {inlandStyle,kind,paint,blend,paintMask,shoreIntersects,paintShore,paintBanks,inlandBankIntersects,paintInlandBanks,paintDeckWater,dryOverlaps};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;

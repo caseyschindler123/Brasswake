@@ -8664,6 +8664,15 @@
     ]
   },
   {
+    "path": "art/g/shore-inland.webp",
+    "size": 87224,
+    "sha256": "b2697b9012af5ffd9de8ff93d1877611e068dfef5a35541ffc062e84c00f66d3",
+    "dimensions": [
+      627,
+      240
+    ]
+  },
+  {
     "path": "art/g/snow.webp",
     "size": 27452,
     "sha256": "eb9148fe9f149b784b45b80ea8d5cd7d8fc9a7aa78d410a0ee72161e8c2d98dd",
@@ -50418,6 +50427,96 @@
     "dimensions": [
       1792,
       2240
+    ]
+  },
+  {
+    "path": "art/venues/shop-signs.webp",
+    "size": 214396,
+    "sha256": "ec047717ad9a65b83414824de08af564a2608b2c24c88affc3133df1b85815cc",
+    "dimensions": [
+      672,
+      672
+    ]
+  },
+  {
+    "path": "art/venues/shop-board.webp",
+    "size": 183418,
+    "sha256": "baa45703f82502d68f51a59b1804c7930314109a63bcf82cafa8382a1537c181",
+    "dimensions": [
+      768,
+      512
+    ]
+  },
+  {
+    "path": "art/venues/harbor-bank.webp",
+    "size": 245108,
+    "sha256": "eb8aa9d0f3ab4073a2f3c40da27ebdf667637150f21fb839970f3e2dd57c688e",
+    "dimensions": [
+      768,
+      512
+    ]
+  },
+  {
+    "path": "art/venues/bank-2.webp",
+    "size": 101982,
+    "sha256": "f50a9f48ed546ed7fc905e24962595dc23a0572bc79b35a3191341598981bb6b",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-3.webp",
+    "size": 100704,
+    "sha256": "7acbf59558b4fe53159e6b5b0029b483b09d8ffbd15be7c83b4e296d1478a2cf",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-4.webp",
+    "size": 102282,
+    "sha256": "06709cabbf2d7621b2b34657dedd1bbe5fcdd2a153c2981a346230402b1a6819",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-5.webp",
+    "size": 102042,
+    "sha256": "f92ac2474f2f0f398b0f2cd63a46893e89a326bf2ca8e26d5b9c0e1296f2d872",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-6.webp",
+    "size": 102920,
+    "sha256": "f945bb2c306a9a706de694b77a2e60f0c5dd83158af726870c2ac1f8871a544d",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-7.webp",
+    "size": 102852,
+    "sha256": "650523978b25c9e0892f7a7d618ea704568336ed32fa0829ef84083fed76939e",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-8.webp",
+    "size": 101272,
+    "sha256": "5825963053032c39cf2133992cfb5b3fa762870e95209715e9ef1f68f7bb888f",
+    "dimensions": [
+      492,
+      322
     ]
   }
 ]

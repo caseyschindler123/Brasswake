@@ -29,7 +29,14 @@
     const id = joy.pointer;
     joy.pointer = null;
     joy.direction = null;
-    if (joy.base.hasPointerCapture(id)) joy.base.releasePointerCapture(id);
+    joy.run=false;
+    joy.vector=null;
+    try {
+      if (joy.base.hasPointerCapture(id)) joy.base.releasePointerCapture(id);
+    } catch (error) {
+      // The browser may have already discarded this pointer during a system gesture.
+      if(error.name!=='NotFoundError')throw error;
+    }
     joystickVisual(0, 0, 'rest');
     stopManualStep();
   }
@@ -210,19 +217,36 @@
     joy = { base, pointer: null, direction: null, run: false, available: false };
     joystickVisual(0, 0, 'rest');
     base.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || joy.pointer !== null || !inputAvailable()) return;
+      if (e.button !== 0 || !inputAvailable()) return;
+      if (joy.pointer !== null) {
+        // A second finger must never take a live stick. A new primary down
+        // after the browser discarded capture can reclaim a stranded stick.
+        if (!e.isPrimary || e.pointerType!==joy.type ||
+            (joy.pointer!==e.pointerId && base.hasPointerCapture(joy.pointer))) return;
+        stopJoystick();
+      }
       e.preventDefault();
       clearSceneControls();
       joy.pointer = e.pointerId;
-      base.setPointerCapture(e.pointerId);
+      joy.type=e.pointerType;
+      try { base.setPointerCapture(e.pointerId); }
+      catch (error) {
+        stopJoystick();
+        if(error.name!=='NotFoundError' && error.name!=='InvalidStateError')throw error;
+        return;
+      }
       moveJoystick(e);
     });
     base.addEventListener('pointermove', e => {
       if (e.pointerId === joy.pointer) moveJoystick(e);
     });
-    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      base.addEventListener(event, e => { if (e.pointerId === joy.pointer) stopJoystick(); });
-    }
+    const finishStick=e=>{if(e.pointerId===joy.pointer)stopJoystick();};
+    base.addEventListener('lostpointercapture',finishStick);
+    // Capture phase also sees releases retargeted to overlays or another control.
+    window.addEventListener('pointerup',finishStick,true);
+    window.addEventListener('pointercancel',finishStick,true);
+    window.addEventListener('touchend',e=>{if(!e.touches.length&&joy.type==='touch')stopJoystick();},true);
+    window.addEventListener('touchcancel',e=>{if(!e.touches.length&&joy.type==='touch')stopJoystick();},true);
     window.addEventListener('blur', clearSceneControls);
     window.addEventListener('pagehide', clearSceneControls);
     window.addEventListener('resize', clearSceneControls);

@@ -46,12 +46,40 @@ const MenuTravel = (() => {
         }
       })),
       {
-        id: 'map.location', title: 'Location', family: 'report',
+        id: 'map.location', title: 'Location', family: 'report', slots: ['workspace'],
         entryPoints: ['map-location', 'landmark', 'poi', 'roadsign'], fixtures: ['M026', 'M030'],
         states: ['available', 'empty'], actions: [],
         project(live) {
-          return { title: live.title, subtitle: live.regionName, summary: live.description,
+          if (!live.signType) return { title: live.title, subtitle: live.regionName, summary: live.description,
             note: live.note, listKind: live.rows?.length ? 'catalogue' : undefined, rows: live.rows };
+          const kinds = live.signTypes, trade = kinds.map(kind => ServicePlaces.types[kind].name).join(' & ');
+          const name = /^(house|cottage)$/i.test(live.title) || live.title.toLowerCase() === trade.toLowerCase()
+            ? '' : live.title;
+          return { title: trade, workspace: {
+            id: JSON.stringify([kinds, name, live.offerings, live.board]), atSummary: true,
+            mount(slot) {
+              const doc = slot.ownerDocument, board = doc.createElement('span');
+              board.className = 'shop-placard';
+              if (live.board) {
+                const art = doc.createElement('img');
+                art.src = 'art/venues/' + live.board + '.webp';
+                art.alt = [trade, name, ...live.offerings].join('. ');
+                board.append(art);
+              } else {
+                const marks = doc.createElement('span'), heading = doc.createElement('strong');
+                marks.className = 'shop-marks';
+                for (const kind of kinds) marks.append(ServicePlaces.image(doc,kind));
+                heading.textContent = trade;
+                board.append(marks, heading);
+                for (const text of [name, ...live.offerings].filter(Boolean)) {
+                  const line = doc.createElement('span');
+                  line.textContent = text;
+                  board.append(line);
+                }
+              }
+              slot.replaceChildren(board);
+            }, dispose() {}
+          } };
         }
       },
       {

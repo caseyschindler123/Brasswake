@@ -156,3 +156,14 @@ test('Dirty chart reads stay clipped and independent from previews, ice and priv
   assert.equal(allocations(),2);
   assert.equal(m.mini,undefined);
 });
+
+test('Local charts use painted habitat and fitted banks before the regional fallback',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const world=fs.readFileSync(sourcePath('scene_world'),'utf8');
+  const read=new Function(world.slice(world.indexOf('const WORLD_SURFACE'),world.indexOf(';',world.indexOf('const WORLD_SURFACE'))+1)+
+    src.slice(src.indexOf('const GB ='),src.indexOf('const MD ='))+
+    src.slice(src.indexOf('function resolveGround('),src.indexOf('function paintGround('))+';return chartGround;')();
+  const m={w:6,t:[0,0,5,5,0,5],gk:[0,0,0,4,0,13],b:[9,3,1,1,3,3],
+    ecology:{palette:i=>[3,9,1,1,3,3][i],habitat:x=>['meadow','desert','meadow','coast','forest','coast'][x]}};
+  assert.deepEqual(m.t.map((_,i)=>read(m,i)),['meadow','desert','meadow','beach','forest','beach']);
+});

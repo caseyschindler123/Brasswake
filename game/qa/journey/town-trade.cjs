@@ -23,6 +23,9 @@ async function run(ctx){
   const pins=page.locator('.cmap-local .cmap-service');
   const smith=pins.filter({has:page.locator('span',{hasText:'Blacksmith'})});
   await smith.waitFor();
+  assert.match(await smith.locator('.service-emblem').first().evaluate(e=>getComputedStyle(e).backgroundImage),/shop-signs\.webp/);
+  const coin=pins.filter({hasText:'Bank'}).first().locator('.service-emblem').first();
+  assert.equal(await coin.evaluate(e=>e.style.backgroundPosition),'100% 60%');
   await page.waitForFunction(()=>document.querySelector('.cmap-local .cmap-service')?.style.marginLeft);
   const labels=await pins.evaluateAll(els=>{
     const boxes=els.map(p=>p.getBoundingClientRect());
@@ -149,5 +152,30 @@ async function run(ctx){
   await stall.locator('[data-menu-action="toggle"][data-menu-target="'+gloveId+'"]').waitFor();
   await checkGear(stall);
   await checkpoint(ctx,'wayfarer-sell');
+  await use(stall.getByRole('button',{name:'Close',exact:true}));
+  const bankId=await page.evaluate(()=>{
+    const p=Scene.cartographyCatalogue().find(p=>p.r===1&&p.kind==='service'&&p.type==='bank');
+    Scene.hop(p.building.x+p.door.outside.x,p.building.y+p.door.outside.y);
+    return p.id;
+  });
+  await page.waitForFunction(id=>Scene.viewSettled()&&Scene.townCatalogAudit().signs.some(s=>s.id===id),bankId);
+  const point=await page.evaluate(id=>{
+    const {polygon}=Scene.townCatalogAudit().signs.find(s=>s.id===id);
+    const [a,b,c]=polygon,z=Scene.debug().zoom,r=document.querySelector('#stage canvas.game').getBoundingClientRect();
+    if(!(a[0]<b[0]&&b[1]<a[1]&&c[1]>b[1]))throw Error('Bank face mirrored or flat');
+    return [r.left+(a[0]+c[0])*z/2,r.top+(a[1]+c[1])*z/2];
+  },bankId);
+  if(ctx.profile.startsWith('phone'))await page.touchscreen.tap(...point);
+  else await page.mouse.click(...point);
+  const sign=page.locator('[data-menu-page="map.location"] .shop-placard');
+  await sign.waitFor();
+  const board=sign.locator('img');
+  assert.equal(await board.getAttribute('alt'),'Bank. Harbor Counting House. Deposit and withdraw gold. Store belongings');
+  await board.evaluate(img=>img.decode());
+  assert.equal(await board.evaluate(img=>img.naturalWidth),768);
+  assert.equal(await sign.innerText(),'');
+  await checkpoint(ctx,'bank-sign');
+  await use(page.locator('[data-menu-page="map.location"] [data-menu-action="close"]'));
+  await sign.waitFor({state:'hidden'});
 }
 module.exports={name:'town-trade',localOnly:true,run,timeout:120000};

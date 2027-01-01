@@ -83,6 +83,33 @@ const Hydrology = (() => {
     return {...profile,kind:mouth?'mouth':waterKind,reachId:reach?key:null,deck};
   }
 
+  // The bank faces away from the water along (dx,dy). The chord across
+  // a bend points towards its inside. Compare it with the bank normal,
+  // rather than assigning erosion by heading or by an arbitrary tile.
+  function bankSite(map,x,y,dx,dy) {
+    const p=facts(map,x,y);
+    if(!p)return null;
+    if(p.bodyId==='aldermoot-river')p.kind='river';
+    if(p.kind!=='stream'&&p.kind!=='river')return p;
+    if(p.kind==='stream'){
+      p.narrow=true;
+      for(let n=1;n<=4;n++){
+        const i=cell(map,x-n*dx,y-n*dy);
+        if(i<0||map.t[i]!==4)return p;
+      }
+      p.narrow=false;
+    }
+    const reach=map.hydrology?.lines.get(p.reachId);
+    if(!reach?.segments.length)return p;
+    const at=nearest(reach,x+.5,y+.5).station;
+    const step=Math.min(p.kind==='stream'?6:13,at,reach.length-at);
+    if(step<2)return p;
+    const [u,v]=along(reach,at),[a,b]=along(reach,at-step),[c,d]=along(reach,at+step);
+    const bend=((a+c-2*u)*dx+(b+d-2*v)*dy)/step;
+    p.bend=bend<-.12?'outer':bend>.12?'inner':null;
+    return p;
+  }
+
   // A wide channel should sound no louder than a narrow one at the same
   // distance. Measure the nearest cell of each kind, including under bridges.
   function soundMix(map,x,y) {
@@ -241,6 +268,6 @@ const Hydrology = (() => {
     if(changed){state.ice=next;state.iceRevision++;}
     return changed;
   }
-  return {prepare,sample,soundMix,currentAt,navigationAt,iceAt,applyIce,successor};
+  return {prepare,bankSite,sample,soundMix,currentAt,navigationAt,iceAt,applyIce,successor};
 })();
 if (typeof module !== 'undefined') module.exports=Hydrology;

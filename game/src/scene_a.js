@@ -81,7 +81,7 @@ const Scene = (() => {
   const have = name => !!(AD && IMG[name] && IMG[name].ok), packs = r => ['mobs.webp', 'boss.webp', 'oc.webp', 'o' + r + '.webp', ...['dojo','bank','casino'].flatMap(type=>{
     const {file,open}=LandmarkArt[type+'-'+r];
     return open?[file,open]:[file];
-  }), VenueArt.image, 'venues/town-trade.webp', 'venues/workshop.webp', 'venues/ascent.webp', 'venues/descent.webp', 'kit/k1.webp'];
+  }), VenueArt.image, 'venues/town-trade.webp', 'venues/shop-signs.webp', 'venues/workshop.webp', 'venues/ascent.webp', 'venues/descent.webp', 'kit/k1.webp'];
   // Preserve original coordinates as the only cache key, including when
   // the smaller optional source finishes after a creature is on screen.
   const coastWalk='mobwalk-coast.webp',coastRows=[1,2,3,34,36,37];
@@ -280,7 +280,7 @@ const Scene = (() => {
     // Settle both overlays before baking. If either is unavailable, the
     // ordinary terrain and shallow-water mask still work on their own.
     tasks.push(['Shore artwork',async()=>{
-      await Promise.all(['g/shore-bank.webp','g/shore-coast.webp'].map(file=>img(file,true,false).p));
+      await Promise.all(['g/shore-bank.webp','g/shore-coast.webp','g/shore-inland.webp'].map(file=>img(file,true,false).p));
       return true;
     }]);
     // Region preparation also runs at the roster. Only warmScene knows the

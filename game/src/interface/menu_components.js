@@ -630,6 +630,7 @@ const MenuComponents = (() => {
       else delete li.dataset.menuRowSelected;
       const boosted = action && row.enabled !== false && Number.isFinite(row.sqlBonus) && row.sqlBonus > 0;
       main.className = 'menu-ui-row-main' + (action ? ' menu-ui-button' : '') + (boosted ? ' sql-boost-ready' : '');
+      if (row.dimmed) main.className += ' menu-ui-stock-locked';
       if (boosted) main.dataset.sqlBonus = String(row.sqlBonus);
       else delete main.dataset.sqlBonus;
       if (action) bind(state, main, action.id, row.id, row.enabled !== false);
@@ -961,7 +962,8 @@ const MenuComponents = (() => {
     }
 
     validateView(state, view);
-    const primaryActions = (view.actions ?? []).filter(action => !view.inventory?.bank || action.id !== 'bank-sort');
+    const primaryActions = (view.actions ?? []).filter(action =>
+      action.id !== 'stock-filter' && (!view.inventory?.bank || action.id !== 'bank-sort'));
     const steppers = view.actionLayout === 'steppers' ? stepperEntries(state, primaryActions) : null;
     const { doc, page, navigation, heading, back, help, close, content, rows } = state;
     const layout = view.layout ?? (page.family === 'merchant' ? 'sheet' : 'full');
@@ -981,7 +983,7 @@ const MenuComponents = (() => {
     const rowNodes = () => Array.from(root.querySelectorAll?.('[data-menu-row]') ??
       [...rows.children, ...state.inventoryRoot.children]).filter(node => node.dataset.menuRow);
     const rowIndex = rowNodes().indexOf(previousRow);
-    const scroll = content.scrollTop;
+    let scroll = content.scrollTop;
     attr(root, 'aria-label', view.title ?? page.title);
     text(heading, view.title ?? page.title);
     heading.tabIndex = -1;
@@ -997,6 +999,22 @@ const MenuComponents = (() => {
     renderSections(state, view.section, view.inventory?.bank || view.inventory?.layout === 'bag' ||
       (state.page.id === 'ledger.progress' && view.overviewOnly === true), view.sectionCounts, view.pointBudget,
       view.availableSections);
+    if (state.declarations.has('stock-filter')) {
+      if (!state.stockFilters) {
+        const bar = region(doc, 'div', 'stock-filters');
+        bar.setAttribute('role','group');
+        bar.setAttribute('aria-label','Filter stock');
+        root.insertBefore(bar, content);
+        state.stockFilters = bar;
+      }
+      const filters = (view.actions ?? []).filter(action => action.id === 'stock-filter');
+      reconcile(state.stockFilters, filters.map(item => actionEntry(state,item)),
+        () => element(doc,'button'), (button, {action}) => setAction(state,button,action));
+      state.stockFilters.hidden = !filters.length;
+      const source = filters.find(item => item.pressed)?.targetId;
+      if (source !== state.stockSource) scroll = 0;
+      state.stockSource = source;
+    }
     const headerAction = capacityAction(view);
     const kitLayout = view.inventory?.layout === 'kit';
     const subtitleParent = kitLayout ? state.header : state.content;

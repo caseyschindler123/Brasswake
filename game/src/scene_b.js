@@ -3735,13 +3735,17 @@
       E('tavern', tp[0], tp[1], { name: 'Tavern keeper', sub: host.tavern(r), ak: XA.tavern, pt: 'G09_1', spr: folkSprite(XA.tavern, 'tav' + r, { apron: '#8a7a5a' }) });
       const [mx,my]=townPoint(r,town.market);
       E('stallkeep', mx+1, my+1, { name: 'Stallkeeper', sub: 'Buys and sells', ak: XA.stall, pt: 'G09_2', spr: folkSprite(XA.stall, 'stall' + r) });
-      put(mx,my,'stall',r);
+      // Keep the original apron clear so moving a counter doesn't alter the
+      // sequence of wilderness scenery rolls. The awning follows its keeper.
+      const apron=ix(...townPoint(r,town.marketApron||town.market));
+      if(!protectedEntrances.has(apron))m.keep[apron]=1;
       const farmMarket=[[mx-1,my+1],[mx,my+2],[mx+2,my+2],[mx-2,my]].find(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
       if(farmMarket)E('farmmarket',...farmMarket,{name:'Farmers’ market',sub:'Seed, bakers and market stands',solid:0,ok:'pi_cart'});
-      const farmServices=[[mx-3,my+2],[mx+3,my+2],[mx-3,my+3],[mx+3,my+3]]
-        .filter(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
-      if(farmServices[0])E('farmbookseller',...farmServices[0],{name:'Field bookseller',sub:'Illustrated field guides',solid:0,ok:'board'});
-      if(farmServices[1])E('farmnursery',...farmServices[1],{name:'Town nursery',sub:'Supplied profession work',solid:0,ok:'pi_cabbage'});
+      // Keep the nursery north of the lakeside trees and west of the Watch arcade.
+      const pitch=r===4?[mx+4,my-1]:r===7?[mx-4,my+2]:[mx+3,my+2];
+      const nursery=[pitch,[mx+3,my+3],[mx-3,my+2],[mx-3,my+3]]
+        .find(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
+      if(nursery)E('farmnursery',...nursery,{name:'Town nursery',sub:'Supplied profession work',solid:0,ok:'pi_cabbage'});
       const hk = pool.length ? pool[(r * 5 + 3) % pool.length] : null, hp = m.t[ix(cx - 13, cy + 9)] === 4 || m.solid[ix(cx - 13, cy + 9)] ? [cx - 5, cy + 4] : [cx - 13, cy + 9]; E('healer', hp[0], hp[1], { name: 'Healer', sub: 'Mends and sells draughts', ak: hk, spr: folkSprite(hk, 'heal' + r, { top: '#e6e0d0', apron: '#b04a3a' }) });
       { const bk = pool.length ? pool[(r * 3 + 5) % pool.length] : null, bin = inRm('bank', -1, -1), bp = bin[0] > 0 ? bin : [[cx + 12, cy + 9], [cx + 11, cy + 9], [cx + 13, cy + 9], [cx + 12, cy + 10]].find(([x, y]) => !m.solid[ix(x, y)] && m.t[ix(x, y)] !== 4 && !m.occ.has(ix(x, y))) || [cx + 8, cy + 8];
         { const sp = inRm('shop', -1, -1); if (sp[0] > 0) E('shopkeep', sp[0], sp[1], { name: 'Shopkeeper', sub: 'Buys and sells', ak: XA.stall, spr: folkSprite(XA.stall, 'shop' + r, { apron: '#6a5a3a' }) }); }
@@ -4154,7 +4158,6 @@
     fitSurfaceEntrances(m,EE,lamp,visibleRocks);
     const fittedReachable=chartReachable(m);
     fitTownNpcApproaches(m,fittedReachable);
-    placeFieldBooksellers(m,fittedReachable);
     placeKellArchive(m,fittedReachable);
     placePilgrimageSites(m,fittedReachable);
     placeFieldGuideCat(m,fittedReachable);
@@ -4510,6 +4513,28 @@
     calmWaters.set(kind,pattern);
     return pattern;
   }
+  // Field and chart use the same ecological overrides. The four low
+  // bits are the ground kind used by gclass. Avoid a per-sample object.
+  function resolveGround(m,i,j){
+    let ground=m.gk[i]===6?7:m.gk[i];
+    let palette=ground===7?m.b[i]:(m.b[j]===12?m.b[i]:m.b[j]||m.b[i]);
+    if(m.ecology&&ground<5){
+      const cell=ground<3&&m.t[j]<2?j:i;
+      palette=m.ecology.palette(cell)||palette;
+      if(ground<3){
+        const zone=m.ecology.habitat(cell%m.w,Math.floor(cell/m.w));
+        if(zone==='forest')ground=2;
+        else if(zone==='marsh'||zone==='meadow'&&palette===3)ground=1;
+        else if(zone==='scrub')ground=0;
+      }
+    }
+    return (palette<<4)|ground;
+  }
+  function chartGround(m,i){
+    // The chart records a tile's material before the painted edge feather.
+    const sample=resolveGround(m,i,i),k=sample&15,b=sample>>4;
+    return k>=9?WORLD_SURFACE[k-5]:k===8?'field':(GB[b]||GB[1])[k];
+  }
   function paintGround(m, g, X0, Y0) {
     // returns false, having drawn nothing, if any texture this chunk needs has not arrived
     const W = m.w, H = m.h, N = CS + 4, S = N * GM, raw = new Int16Array(S * S), seen = {}, cls = [], ti = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
@@ -4519,18 +4544,8 @@
     for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const wx = (X0 - 2) * GM + px, wy = (Y0 - 2) * GM + py, A = GM * .22, B = GM * .1, C = GM * 2.8;   // edges wander at most about half a tile from where the ground is blocked
       const dx = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 11) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 12) - .5) * 2 * B, dy = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 13) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 14) - .5) * 2 * B;
       const i = ti(Math.floor((wx + .5 + dx) / GM), Math.floor((wy + .5 + dy) / GM)), j = ti(Math.floor((wx + .5 + dx * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 15) - .5) * 2 * C) / GM), Math.floor((wy + .5 + dy * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 16) - .5) * 2 * C) / GM));
-      let ground=m.gk[i]===6?7:m.gk[i];
-      let palette=ground===7?m.b[i]:(m.b[j]===12?m.b[i]:m.b[j]||m.b[i]);
-      if(m.ecology&&ground<5){
-        const cell=ground<3&&m.t[j]<2?j:i;
-        palette=m.ecology.palette(cell)||palette;
-        if(ground<3){
-          const zone=m.ecology.habitat(cell%W,Math.floor(cell/W));
-          if(zone==='forest')ground=2;
-          else if(zone==='marsh'||zone==='meadow'&&palette===3)ground=1;
-          else if(zone==='scrub')ground=0;
-        }
-      }
+      const sample=resolveGround(m,i,j);
+      let ground=sample&15,palette=sample>>4;
 
       if(m.north&&ground<5&&NorthernBiomes.natural(m,i)){
         const profile=m.north.at((wx+.5)/GM,(wy+.5)/GM,climate);
@@ -4790,7 +4805,8 @@
       const tile=ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g,reuse);
       if(tile?.projected&&m.waterBed&&have('g/shore-bank.webp')&&have('g/shore-coast.webp'))
         TerrainEdges.paintBanks(m,tile,X0,Y0,CS,T,K,TALLY_METRE,WaterDepth.drop,
-          IMG['g/shore-bank.webp'].im,IMG['g/shore-coast.webp'].im);
+          IMG['g/shore-bank.webp'].im,IMG['g/shore-coast.webp'].im,
+          have('g/shore-inland.webp')?IMG['g/shore-inland.webp'].im:null,Hydrology.bankSite);
       return tile;
     }
     return c;
@@ -5766,34 +5782,6 @@
   }
 
   let heroPaintImage=null;
-  function placeFieldBooksellers(m,reachable) {
-    for(const seller of m.ents.filter(e=>e.kind==='farmbookseller')){
-      const [arrivalX,arrivalY]=townArrival(seller.r);
-      const contacts=m.ents.filter(e=>e!==seller&&e.r===seller.r&&!e.venueId&&
-        Math.hypot(e.x-seller.x,e.y-seller.y)<=16);
-      const open=(x,y)=>{
-        const i=y*m.w+x, occupant=m.occ.get(i);
-        return !!reachable[i]&&m.reg[i]===seller.r&&chartDry(m,x,y)&&
-          (!occupant||occupant===seller)&&!m.venueRoofs.has(i)&&!m.doorApproaches.has(i);
-      };
-      const suitable=(x,y)=>(x!==arrivalX||y!==arrivalY)&&open(x,y)&&m.townPublic[y*m.w+x]&&
-        !contacts.some(e=>Math.hypot(e.x-x,e.y-y)<(e.npcLook||e.wander?3:2))&&
-        chartSteps.filter(([dx,dy])=>open(x+dx,y+dy)&&landmarkStepClear(m,x+dx,y+dy,x,y)).length>=3;
-      let at;
-      for(let d=0;d<=12&&!at;d++)for(let dx=-d;dx<=d&&!at;dx++){
-        const x=seller.x+dx,dy=d-Math.abs(dx);
-        for(const y of dy?[seller.y+dy,seller.y-dy]:[seller.y]){
-          if(suitable(x,y)){at=[x,y];break;}
-        }
-      }
-      if(!at)continue;
-      // Reserve the board's tile against moving residents. The surrounding public path stays open.
-      seller.solid=1;
-      sit(m,seller,...at);
-      [seller.fx,seller.fy]=at;
-      m.keep[at[1]*m.w+at[0]]=1;
-    }
-  }
 
   function placeFieldGuideCat(m,reachable) {
     const cat=m.ents.find(e=>e.kind==='fieldcat');
@@ -6659,7 +6647,7 @@
       if(tallyView&&o.berth){tallyHarbourVessel(list,o);continue;}
       if(tallyView&&map===world&&o.kind==='pi_hull'){tallyWreck(list,o);continue;}
       if(diagonalHouseholds&&(o.townRoomOwned||regionalStreetProp(list,o,x0,y0,x1,y1)))continue;
-      if(tallyView&&o.r===1&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
+      if(tallyView&&map===world&&(o.r===1||o.r===8)&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
       if(tallyView&&o.measuredBox){
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
         continue;
@@ -7224,6 +7212,9 @@
         }
         continue;
       }
+      // Living creatures have one identity plate. Losing line of sight
+      // must not replace it with a generic red caption through cover.
+      if(!plate&&combatEntity(e))continue;
       if(e.kind==='estatestall'&&e!==near)continue;
       if(['roadsign','board','farmnursery','bracket'].includes(e.kind)&&e!==near&&d>2.3)continue;
       // Dungeon stairs carry entrance geometry too. Keep their destination and danger sign.
@@ -7263,10 +7254,6 @@
             (e.agg&&!e.dead?'⚠ ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
           let width = o.measureText(txt).width + 6 * dpr;
           y=tallyLabelY(sx,y,width,z);
-          // Keep the book board and the adjacent Guard independently tappable,
-          // including the taller title after selecting the Guard.
-          if(e.kind==='farmbookseller' && visibleActors.some(a=>a.watchId&&
-            Math.hypot(a.fx-e.fx,a.fy-e.fy)<2)) y-=36*dpr;
           // The Wayfarer's name occupies the same band at shared roadside fires.
           // Move the caption and its tap target together.
           if(e.kind==='camp' && visibleActors.some(a=>a.kind==='peddler' &&

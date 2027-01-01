@@ -19,7 +19,7 @@
       gates: { 3: [29,-21], 4: [28,-23] }, harbour: [-24,2],
     },
     { // Brackwater: two plank walks meeting at the reed market.
-      arrival: [-11,0], market: [-7,2],
+      arrival: [-11,0], market: [-9,-1], marketApron: [-7,2],
       lots: { bank: [-29,-10], casino: [-2,-14], dojo: [13,-10], civic: [-16,-19] },
       services: { guild: [-11,8], tavern: [-35,-5], work: [-26,9], shop: [2,5], healer: [-21,9] },
       homes: [[-33,6], [-3,8], [10,8], [22,8]],
@@ -29,7 +29,7 @@
       ferry: { 'tallyport-brackwater': [-35,3], 'brackwater-haverly': [12,-28] },
     },
     { // Haverly: grass inside the oval cart lane, paddocks on the field side.
-      arrival: [-6,3], market: [-8,-1],
+      arrival: [-6,3], market: [-11,1], marketApron: [-8,-1],
       lots: { bank: [-19,-9], casino: [7,-15], dojo: [15,3], civic: [-5,-14] },
       services: { guild: [-9,-21], tavern: [-31,-3], work: [14,-5], shop: [-28,8], healer: [14,15] },
       homes: [[-23,8], [-18,12], [-10,17], [1,18]],
@@ -41,7 +41,7 @@
       gates: { 1: [-29,6], 4: [-30,6], 6: [-21,-23] }, harbour: [6,26],
     },
     { // Four Fords: fishing quays and independent dry approaches.
-      arrival: lakeOffset(lakefront.arrival), market: lakeOffset([1069,1619]),
+      arrival: lakeOffset(lakefront.arrival), market: lakeOffset([1069,1616]), marketApron: lakeOffset([1069,1619]),
       lots: { bank: lakeParcel('bank-4'), casino: lakeParcel('casino-4'), dojo: lakeParcel('dojo-4'),
         civic: lakeParcel('civic-4') },
       services: { guild: lakeParcel('building-4-343-692'), tavern: lakeParcel('building-4-337-711'),
@@ -59,7 +59,7 @@
       harbour: lakeOffset([1137,1618]),
     },
     { // Cinderwick: long furnace street with a paved weighing yard.
-      arrival: [-6,-2], market: [-10,-2],
+      arrival: [-6,-2], market: [-15,-5], marketApron: [-10,-2],
       lots: { bank: [-8,-9], casino: [12,2], dojo: [-25,5], civic: [-24,-18] },
       services: { guild: [3,-9], tavern: [13,-1], work: [18,-9], shop: [23,2], healer: [-13,17] },
       homes: [[-18,18], [2,17], [17,17], [-5,17]],
@@ -71,7 +71,7 @@
       ferry: { 'four-fords-cinderwick': [31,11], 'cinderwick-aldermoot': [33,-4] },
     },
     { // Kell: a protected lower court and a ramp that turns up to the Archive.
-      arrival: [-6,5], market: [-1,5],
+      arrival: [-6,5], market: [-2,3], marketApron: [-1,5],
       lots: { bank: [-17,-4], casino: [12,-8], dojo: [-15,-19], civic: [0,-20] },
       services: { guild: [0,-3], tavern: [-19,12], work: [10,10], shop: [3,10], healer: [-5,-18] },
       homes: [[-19,-18], [-27,-17], [13,-17], [20,-17]],
