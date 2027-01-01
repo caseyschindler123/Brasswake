@@ -244,13 +244,58 @@ test('a slower follow-up request can finish after the original stall interval',a
   assert.equal(requests.length,3);
 });
 
-test('no Web Audio API keeps the compatibility warning, but an unavailable device stays gated',async()=>{
-  for(const [api,issue] of [['absent',null],['denied','missing']]){
+test('missing Web Audio or an unavailable device blocks enabled sound only',async()=>{
+  for(const [api,issue] of [['absent','unsupported'],['denied','missing']]){
     const {Sound,state}=mixer(null,null,{},api);
     assert.equal(await Sound.prepareArrival(state),issue);
     assert.equal(Sound.startArrival(state),issue);
     if(api==='absent')assert.match(Sound.warning(),/does not support sound/);
+    for(const [settings,required] of [[{mu:0},true],[{fx:0},true],[{mu:0,fx:0},false],[{muVolume:0,fxVolume:0},false]]){
+      const other=mixer(null,null,settings,api);
+      assert.equal(await other.Sound.prepareArrival(state),required?issue:null);
+      assert.equal(other.Sound.startArrival(state),required?issue:null);
+      assert.deepEqual(other.requests,[]);
+    }
   }
+});
+
+test('the entry gesture starts the same suspended mixer synchronously and releases its temporary source',async()=>{
+  const {Sound,state,ctx,nodes}=mixer(null,null,{fx:0});
+  ctx.state='suspended';
+  let attempts=0;
+  ctx.resume=async()=>{attempts++;};
+  Sound.activateEntry();
+  assert.equal(attempts,1);
+  assert.equal(nodes.length,1);
+  assert.equal(nodes[0].initial,1);
+  assert.equal(await Sound.prepareArrival(state),'activation');
+  Sound.activateEntry();
+  assert.ok(nodes[0].stopped&&!nodes[0].out);
+  assert.equal(nodes.filter(n=>n.out).length,1);
+  Sound.cancelEntryAudio();
+  assert.ok(nodes.every(n=>n.stopped&&!n.out));
+  const muted=mixer(null,null,{muVolume:0,fx:0});
+  muted.ctx.state='suspended';
+  muted.ctx.resume=async()=>{attempts++;};
+  muted.Sound.activateEntry();
+  assert.equal(attempts,2);
+  assert.deepEqual(muted.nodes,[]);
+});
+
+test('interrupting the mixer as an entry loop starts releases partial playback',async()=>{
+  const {Sound,state,ctx,nodes}=mixer();
+  const mix=()=>({water:{ocean:.7}});
+  assert.equal(await Sound.prepareArrival(state,mix),null);
+  const create=ctx.createBufferSource;
+  ctx.createBufferSource=()=>{
+    const node=create(),start=node.start;
+    node.start=function(...args){start.apply(this,args);ctx.state='suspended';};
+    return node;
+  };
+  assert.equal(Sound.startArrival(state,mix),'activation');
+  Sound.cancelEntryAudio();
+  assert.equal(Sound.status().effects.voices,0);
+  assert.ok(nodes[0].stopped&&!nodes[0].out);
 });
 
 test('a late activation or returning from the background releases the cover without another tap',async()=>{
@@ -269,7 +314,7 @@ test('a late activation or returning from the background releases the cover with
       Sound,{paintArrival(){draws++;}},()=>state,r=>r===entry,()=>button,document,new EventTarget(),()=>entry);
     const pending=resolve(request);
     await loaded();
-    assert.equal(button.textContent,'Start sound');
+    assert.equal(button.textContent,'Tap to enter');
     assert.equal(draws,0);
     if(kind==='cancel'){
       entry=null;

@@ -52,6 +52,7 @@ const TownTrade = (() => {
   const weaponSkills = ['swords','fencing','archery','magery'];
   const basic = [[0,20],[14,20],[25,20],[9,20],['robe',20],['jerkin',25],['wooden',15],['orb',15],
     ['cap',10],['gloves',8],['boots',8],['cloak',10]];
+  const starterGloves=Object.freeze({id:'basic-gloves',name:shape.gloves[0],price:basic.find(([code])=>code==='gloves')[1]});
   const rural = {shepherd:['cloak'],trapper:[14],miner:[0],tinker:['gloves','boots']};
   const byFamily = (family,tier) => Object.values(rules.MATERIALS).filter(material =>
     material.family === family && material.tier <= tier && !material.legacyOnly).at(-1);
@@ -165,7 +166,7 @@ const TownTrade = (() => {
     };
     const material = {id:'material',name:materials[r],icon:'mat'+r,price:6*r,parts:[{store:'mats',key:String(r),n:1}]};
     const bandages = {id:'town-bandages',name:'Five bandages',icon:'bandage',price:3*r,parts:[{store:'bandages',n:5}]};
-    const medicine = {id:'town-draught',name:'Healing Draught',icon:'draught',price:7*r,
+    const medicine = {id:'town-draught',name:'Healing Potion',icon:'draught',price:7*r,
       note:'Restores 30 health',parts:[{store:'tonics',n:1}]};
     const hint = {id:'hint-key',name:'Hint Key',icon:'hintkey',price:22*r,pool:'key',parts:[{store:'hints',n:1}]};
     const pack = {id:'daily-pack',name:'Daily pack',icon:'loaf',price:prices[r-1][13],pool:'pack',
@@ -261,6 +262,6 @@ const TownTrade = (() => {
     actor.gold = order.balance;
     return true;
   }
-  return Object.freeze({day,cycle,forge,jewelry,goods,sold,record,scale,accepts,supplyRows,supply});
+  return Object.freeze({day,cycle,starterGloves,forge,jewelry,goods,sold,record,scale,accepts,supplyRows,supply});
 })();
 if (typeof module !== 'undefined') module.exports = TownTrade;

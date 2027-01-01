@@ -27,7 +27,9 @@ Startup shows a full-screen loading cover while the shell prepares the title. Ti
 
 Under Settings, Character visibility, **Door and stair guides** starts on. Green lines brighten as you approach an entrance. Inside a [walk-in building](../TOWN_DESIGN.md), lines mark exits and openings on the current floor. A green chevron at a stair landing points along the steps and disappears during the climb. The switch affects only the guides. The device remembers it alongside the camera settings.
 
-The loading cover waits for [enabled destination sounds](audio.md#entering-play). Missing recordings and failed starts retry automatically. **Retry now** tries immediately. Use **Start sound** only when the browser needs another tap. When entering from the roster, **Back to characters** cancels the wait. A persistent drawing failure pauses play and offers **Resume** on the same cover. The game checks the display again before returning control.
+Selecting a character or pressing **Begin** starts [enabled destination sounds](audio.md#entering-play) under the loading cover. If the browser requires another gesture, use **Tap to enter** there or press Enter on the focused button. Missing recordings and failed starts retry automatically. **Retry** tries immediately. When entering from the roster, **Back to characters** cancels the wait. A persistent drawing failure pauses play and offers **Resume** on the same cover. The game checks the display again before returning control.
+
+On browsers without Web Audio, entry stays blocked while sound is required. The roster offers **Sound settings** on these browsers. It opens the Sound section of Settings. Turn off Music and Effects to enter in silence. The game keeps the chosen levels.
 
 Tap an outlined creature nameplate to select it. A neutral name is white, a hostile name warm, a boss name violet and the selected target gold. The action rail shows when moves can be used. Pressing the equipped Attack or Spark runs toward the selected creature when positioning is the only missing condition. Once in range, a required query opens automatically. Manual movement cancels the approach. Area music continues through ordinary fights. Active boss fights use the boss theme.
 
@@ -173,9 +175,32 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
+## Tutorial controls
+
+[The focus controller](../../src/interface/tutorial_focus.js) projects one step from game state. It attaches an outline to the live control or positions a marker over the projected world contact. Reduced motion keeps a steady outline. Each cue can identify allowed actions, a pause callback and an instruction. A target change clears the former marks and input restrictions. A missing target never traps input. The guard checks buttons before menu dispatch and leaves editing, settings and exits available. Rewards, destinations and saved progress belong to the gameplay owners. The marker follows movement only during an active world step.
+
+A first skill tome purchase guides the player from Bag through Show all and the ability detail. A known ability can be assigned to the quickbar. An unknown ability explains how to use a matching scroll. End dismisses the coaching.
+
+## Lesson presentation
+
+Use the Ledger reader and the monastery lesson page for teaching. Keep the question and worked SQL beside the explanation on wide screens. Stack them in reading order on narrow screens. Keep the existing editor separate from the lesson layout. The result disclosure belongs to the current reader and must work with keyboard, mouse and touch.
+
+### Lesson controls
+
+Choose **Character → SQL → Lessons and guided practice** or visit the monastery. A concept opens its Quick Reference with an example, source rows, a prediction and two results the player can reveal. **Guided Lesson** opens the Learn surface. **Resume Lesson** restores an unfinished example for this character. Use Back, Restart or the close seal to reread or pause. **Run Example** reveals the result without submitting an answer.
+
+In the right dojo, **Practice** can open a fresh question early. Both final choices complete the introduction. Outside the dojo, use **Finish for Now** or **Finish & Track Dojo**. Tracking uses the named student’s existing Journal task. Keep a pending editor draft with its activity.
+
+Keep disclosures inside their reader. Only open a teaching database for a source or result. Close it after the read, including on error. The current guided visit can reuse those rendered tables. No example runs on animation frames.
+
 ## Decision log
 
+- 2027-01-01. Separate Quick Reference, guided reading and the handoff to the existing dojo question.
+- 2027-01-01. Offer **Tap to enter** on the loading cover only when the browser blocks activation. Keep **Retry** and **Back to characters** there for recovery. Reuse Sound settings on unsupported browsers and apply the Effects checkbox’s touch handling to Music.
+
+- 2027-01-01. Share one cue across creation, travel, purchases, equipment and learning.
 - 2027-01-01. Keep clickable guard and creature names clear of projected shop signs. The entire painted shop sign dismisses on tap. Let its header fill the board so the standard short menu header cannot clip the Close target. Verify the emblem, text and corners in town trade.
+- 2027-01-01. Separate the worked example from the SQL input controls.
 
 - 2027-01-01. Give skills and attributes a shared point preview, let shop signs stand alone and keep one creature target label.
 

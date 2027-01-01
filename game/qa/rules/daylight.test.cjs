@@ -311,15 +311,15 @@ test('the quest marker distinguishes ordinary corpses from personal and adventur
   assert.equal(mark({...body,mine:true,empty:1}),null);
 });
 
-test('sale settlement keeps the guide and HUD, only a purchase sounds coins',()=>{
+test('sale settlement refreshes the HUD without advancing the guide, only a purchase sounds coins',()=>{
   const calls=[];
   const at=game.indexOf('afterTrade(result) {');
   const trade=new Function('Sound','renderHud','gEnter','return ({'+game.slice(at,game.indexOf('\n    });',at))+'}).afterTrade')(
     {sfx:name=>calls.push(name)},()=>calls.push('hud'),()=>calls.push('guide'));
   trade({receipt:{direction:'Sold'},advanceGuide:true});
-  assert.deepEqual(calls,['guide','hud']);
+  assert.deepEqual(calls,['hud']);
   trade({receipt:{direction:'Bought'}});
-  assert.deepEqual(calls,['guide','hud','coins','hud']);
+  assert.deepEqual(calls,['hud','coins','hud']);
 });
 
 test('special sales and hides keep their receipts without a purchase flourish',()=>{

@@ -19,7 +19,9 @@ test('SQL entry points share the workbench, including story, combat, practice an
   const adapters = ['menu_activity_games.js','menu_activity_combat.js','pilgrimage_play.js','game.js'];
   for (const file of adapters) {
     const source = read(file);
-    assert.match(source,/\b(?:MenuSqlWorkbench|Workbench)\.create\(/,file);
+    if(file==='pilgrimage_play.js')assert.match(source,/Battle\.queryWorkspace\('pilgrimage:'/);
+    else assert.match(source,/\b(?:MenuSqlWorkbench|Workbench)\.create\(/,file);
+    if(file==='game.js')assert.match(source,/lesson\?MenuActivityCombat\.queryWorkspace:MenuSqlWorkbench\.create/);
     assert.doesNotMatch(source,/\bapplyEdit\s*[:(]/,'Activities cannot replace the SQL insertion rules in '+file);
   }
   assert.doesNotMatch(read(workbench),/session\.applyEdit|Game keyboard|combat-query-keys\b/);

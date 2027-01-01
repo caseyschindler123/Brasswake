@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {open, controls, checkpoint, scene, frames, reloadField} = require('./player.cjs');
+const {open, controls, checkpoint, scene, frames, reloadField, muteUnsupported} = require('./player.cjs');
 
 async function character(page) {
   return page.evaluate(() => {
@@ -19,6 +19,7 @@ async function choose(ctx) {
   const {page} = ctx;
   const {button, use} = controls(ctx);
   await open(ctx);
+  await muteUnsupported(ctx);
   await use(page.locator('[data-menu-action="session.new"]').first());
   await page.getByLabel('Name', {exact:true}).fill('Mira');
   const next = button('Next');
@@ -51,9 +52,34 @@ module.exports = async function arrival(ctx) {
     await see('#stage .world-location', /Tallyport/);
     await scene(page);
   }
+  async function board(control) {
+    await page.evaluate(()=>{
+      const cover=document.querySelector('#artload');
+      window.deckAudio=null;
+      const watch=new MutationObserver(()=>{
+        if(!cover.hidden)return;
+        watch.disconnect();
+        const {playing,wanted,effects}=Sound.status();
+        window.deckAudio={state:Sound.state(),playing,wanted,ready:effects.cached.includes('s_hit'),
+          supported:!!(window.AudioContext||window.webkitAudioContext),pref:Sound.pref()};
+      });
+      watch.observe(cover,{attributes:true,attributeFilter:['hidden']});
+    });
+    await use(control);
+    await page.waitForFunction(()=>window.deckAudio,null,{timeout:60000});
+    const audio=await page.evaluate(()=>window.deckAudio);
+    if(!audio.supported){
+      assert.deepEqual([audio.pref.mu,audio.pref.fx,audio.state,audio.playing],[0,0,'none',null]);
+      return;
+    }
+    assert.equal(audio.state,'running');
+    assert.match(audio.playing,/^m_wild_coast(?:_spring|_autumn|_winter)?$/);
+    assert.equal(audio.wanted,audio.playing);
+    assert.ok(audio.ready);
+  }
   await choose(ctx);
   await use(button('Turn right'));
-  await use(button('Begin'));
+  await board(button('Begin'));
   await see('#onboard', /rescue/);
   await scene(page);
   await use(button('Continue after the rescue'));
@@ -99,7 +125,7 @@ module.exports = async function arrival(ctx) {
   await page.waitForLoadState('networkidle');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
-  await use(page.locator('[data-menu-action="session.play"][data-menu-target="'+created.uid+'"]:visible'));
+  await board(page.locator('[data-menu-action="session.play"][data-menu-target="'+created.uid+'"]:visible'));
   await see('[data-story-scene] #story-conversation-text',/weeks to get here by ship/);
   await scene(page);
   assert.deepEqual(await character(page),created);
@@ -142,11 +168,13 @@ module.exports.deckMenus = async function deckMenus(ctx) {
   const {button, use, see} = controls(ctx);
   const story = '[data-story-scene] #story-conversation-text';
   await choose(ctx);
+  await page.getByLabel('Body',{exact:true}).selectOption('1');
   await use(button('Begin'));
   await use(button('Continue after the rescue'));
   await use('[data-a=boatname]');
   await use('[data-a=boathome]');
   await see(story, /glass in Tallyport/);
+  await page.locator('[data-story-scene] .say-port[src$="/named/tamsin-mariner.webp"]').waitFor();
   await page.waitForLoadState('networkidle');
   const uid = await page.evaluate(() => {
     const key = 'brasswake.acct.v10';
@@ -175,15 +203,19 @@ module.exports.deckMenus = async function deckMenus(ctx) {
   await see(story, /map of the coast/);
   for (const [tool, instruction, line, words] of [
     ['map', /Tap Map/, 97, /bandages/],
-    ['bag', /Tap Bag/, 101, /work you did back home/],
-    ['hero', /Open Character/, 105, /given you a Ledger/],
-    ['ledger', /Open the Ledger/, 109, /Odalys can show you/]
+    ['bag', /Tap Bag/, 101, /skills and attributes/],
+    ['hero', /Open Character/, 105, /Ledger tracks your SQL lessons/],
+    ['ledger', /Open the Ledger/, 109, /Tallyport tomorrow/]
   ]) {
     await next();
     await see('#boat-dialogue-text', instruction);
+    const focus=page.locator('[data-tutorial-focus="ship-'+tool+'"]');
+    await focus.waitFor();
+    assert.equal(await focus.getAttribute('data-guide-control'),tool);
+    assert.equal(await page.locator('[data-tutorial-focus]').count(),1);
     if (tool === 'bag') {
       await use('#minimap');
-      await use(button('Close'));
+      assert.ok(await page.locator('#registered-menu').isHidden(),'Unrelated actions must stay locked');
       assert.deepEqual(await cursor(), [uid,'action:99']);
       await page.waitForLoadState('networkidle');
       await resume();
@@ -198,10 +230,123 @@ module.exports.deckMenus = async function deckMenus(ctx) {
     await see(story, words);
     assert.ok(await page.locator('#onboard').isHidden());
     await checkpoint(tour, 'after-'+tool);
-    if (tool === 'bag') {
-      await see(story+' [data-dialogue-you]', /I remember how to do it\. I just don’t feel as strong as I used to\./);
-      await next();
-      await see(story, /nearly drowned/);
-    }
+    assert.doesNotMatch(await page.locator(story).innerText(),/Odalys/);
   }
+  const answer=page.locator('dialog .conversation-replies button:visible');
+  async function progressUntil(found,forbidden){
+    for(let i=0;i<18;i++){
+      if(await found.isVisible())return;
+      const current=page.locator('dialog[open]');
+      await current.waitFor();
+      if(forbidden)assert.doesNotMatch(await current.innerText(),forbidden);
+      const revision=await page.evaluate(()=>__bw.S.pilgrimage.campaign.revision);
+      await use(answer);
+      await page.waitForFunction(r=>__bw.S.pilgrimage.campaign.revision!==r,revision);
+    }
+    assert.fail('Missing crossing interaction '+found);
+  }
+  await progressUntil(button('Pull the rope tight'),/Odalys/);
+  await progressUntil(page.locator('dialog textarea'),/Odalys/);
+  const editor=page.locator('dialog textarea');
+  assert.equal(await editor.inputValue(),'SELECT order_id FROM orders');
+  assert.equal(await editor.isEditable(),false);
+  await use(button('Skip the crossing'));
+  await use(button('Keep learning'));
+  await use(page.locator('dialog [data-tutorial-focus="rope"]'));
+  await see(story,/rope went tight/i);
+  await progressUntil(page.locator(story).filter({hasText:/friend Odalys/}));
+  await use(answer);
+  await see('#tracked-task',/Walk down the gangplank/);
+};
+
+// Enter at the first demonstration. All choices, edits, submissions and scene
+// transitions from here through the offer are ordinary player inputs.
+module.exports.firstSql=async function firstSql(ctx){
+  const {page,profile}=ctx, {enter}=require('./player.cjs');
+  const {use,button}=controls(ctx);
+  if(profile.startsWith('phone'))await page.setViewportSize({width:740,height:360});
+  await enter(ctx,'Rin',{firstDay:{version:1,stage:'dojo'},gd:3,tut:3});
+  await page.evaluate(()=>{
+    if(!Scene.enterHall(1))throw Error('Missing hall');
+    const e=Scene.find(e=>e.kind==='odalys');
+    for(const [dx,dy] of [[0,1],[-1,0],[1,0],[0,-1]]){
+      Scene.hop(e.x+dx,e.y+dy);
+      if(Scene.farmReach(e))break;
+    }
+    if(!Scene.farmReach(e))throw Error('Odalys out of reach');
+    Object.assign(__bw.S.pilgrimage.campaign,{v:1,owner:__bw.S.uid,worldId:0,arrival:'shore',firstPractice:false,incident:'',
+      active:'M-05',completed:{},scenes:{'M-05':{cursor:'action:172',answers:{},variant:{}}}});
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await page.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='odalys')));
+  if(!await page.locator('dialog[open]').count())await use(button('Talk to Odalys'));
+  const field=page.locator('dialog textarea');
+  const guided=async id=>{
+    const target=page.locator('[data-tutorial-focus="'+id+'"]');
+    await target.waitFor();
+    assert.equal(await page.locator('[data-tutorial-focus]').count(),1);
+    assert.equal(await target.evaluate(n=>getComputedStyle(n).animationName),'none');
+    await use(target);
+  };
+  await use(button('Watch the query'));
+  await use(button('101'));
+  await button('104').waitFor();
+  await checkpoint(ctx,'orders');
+  await use(button('104'));
+  await use(button('order_total'));
+  await use(button('order_date'));
+  const start='SELECT order_id FROM orders', answer='SELECT order_date FROM orders';
+  assert.equal(await field.inputValue(),start);
+  assert.equal(await page.locator('dialog .sql-assist-key').count(),0);
+  await page.locator('dialog .combat-query-instructions > summary [data-tutorial-step]').waitFor();
+  await page.locator('dialog .activity-combat-query .combat-query-field [aria-label="Run Query"]').waitFor();
+  assert.equal(await page.locator('dialog .conversation-replies').count(),0);
+  assert.ok(await page.locator('dialog .combat-query-instructions').evaluate(n=>
+    n.querySelector('p[data-raw]').getBoundingClientRect().bottom<=n.getBoundingClientRect().bottom+1));
+  await use(button('Run Query'));
+  assert.equal(await field.inputValue(),start);
+  await guided('edit-column');
+  await guided('tables');
+  await checkpoint(ctx,'choose-date');
+  await guided('insert-date');
+  assert.equal(await field.inputValue(),answer);
+  await guided('run-dates');
+  await button('Push the dummy').waitFor();
+  for(const date of ['2026-02-08','2026-02-04','2026-02-13','2026-02-10'])
+    assert.ok((await page.locator('dialog').innerText()).includes(date));
+  await checkpoint(ctx,'result');
+  await use(button('Push the dummy'));
+  const dialogue=[], current=()=>page.evaluate(()=>__bw.S.pilgrimage.campaign);
+  async function readUntil(predicate){
+    for(let i=0;i<60;i++){
+      const before=await current();
+      if(predicate(before))return;
+      const next=page.locator('dialog .conversation-replies button:visible');
+      await next.first().waitFor();
+      assert.equal(await next.count(),1,'One passage or action, no redundant choices');
+      dialogue.push(await page.locator('#story-conversation-text').innerText());
+      await use(next);
+      await page.waitForFunction(rev=>__bw.S.pilgrimage.campaign.revision!==rev,before.revision);
+    }
+    assert.fail('Did not reach the next exercise');
+  }
+  await readUntil(p=>p.scenes['M-07']?.cursor==='action:assist');
+  assert.match(dialogue.join(' '),/other end of the rope/);
+  assert.match(dialogue.join(' '),/Sunspire/);
+  assert.doesNotMatch(dialogue.join(' '),/leave your name out/);
+  await guided('assist');
+  await checkpoint(ctx,'assist-confirmation');
+  assert.equal(await field.inputValue(),'');
+  await guided('confirm-help');
+  assert.match(await field.inputValue(),/⟦columns⟧/);
+  await guided('fill-column');
+  await guided('fill-table');
+  assert.equal(await field.inputValue(),answer+' ','The table key leaves space for the next clause');
+  await guided('run-dates');
+  await use(button('Tip the block'));
+  await use(button('Stop'));
+  await readUntil(p=>p.completed['M-07']);
+  assert.equal((await current()).accepted,true);
+  await page.locator('[data-tutorial-blocked]').first().waitFor({state:'detached'});
+  await checkpoint(ctx,'after-monastery');
 };

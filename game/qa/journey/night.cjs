@@ -13,19 +13,15 @@ async function teaching(ctx) {
     assert.equal(await page.getByRole('button',{name:pattern}).count(),0);
     await use(button('Next passage'));
   };
-  await scripted(/Why do I feel so weak/);
-  await reply(/Watch Tamsin/);
-  await see('#cargo-next',/Now tap Run/);
+  await scripted(/What’s SQL/);
+  await reply(/Hold the rope/);
+  await see('#cargo-next',/Tap Run/);
   const editor = page.locator('#sql');
-  assert.equal(await editor.inputValue(),'SELECT order_id\nFROM orders');
+  assert.equal(await editor.inputValue(),'SELECT order_id FROM orders');
   assert.ok(!await editor.isEditable());
   await use(button('Run'));
-  await scripted(/What was that/);
-  await scripted(/Yes. I didn’t understand any of it/);
-  await scripted(/seen it before/);
-  // During the reveal the arrow completes the current line.
-  await see('.menu-dialogue-speech', /SQL is a magical language.*rope tight.*practice.*Nobody knows why it works/);
-  await use(button('Next passage'));
+  await scripted(/Where can I learn more/);
+  await see('.menu-dialogue-speech', /Odalys teaches SQL/);
   await reply(/Back to the deck/);
   await see('#onboard', /Walk down the gangplank/);
   await scene(page);
@@ -342,6 +338,18 @@ async function bout(ctx) {
   const {button, use, see} = controls(ctx);
   await open(ctx,'dojo',{style:'mixed'});
   const editor=ctx.page.locator('#sql:visible');
+  async function startQuestion(){
+    const begin=button('Begin Practice');
+    await editor.or(begin).first().waitFor();
+    if(await begin.isVisible()){
+      await see('#enc',/Before practice/);
+      assert.equal(await editor.count(),0);
+      await use(begin);
+    }
+    await editor.waitFor();
+    assert.equal(await editor.inputValue(),'');
+  }
+  await startQuestion();
   await editor.fill('SELECT missing_column FROM missing_table');
   await use(button('Run'));
   await see('#enc', /That query did not run/);
@@ -353,6 +361,7 @@ async function bout(ctx) {
   await checkpoint(ctx,'dojo-retry');
   await use(button('Next question'));
   for (let score = 1; score <= 3; score++) {
+    await startQuestion();
     await submitExample(ctx);
     await see('#enc', /That worked/);
     await see('#enc',new RegExp('You ' + score + ' · specialist 0'));
@@ -375,7 +384,7 @@ async function alchemy(ctx) {
   if (ctx.profile === 'desktop-chromium') await workbench.press('Enter');
   else await use(workbench);
   await ctx.page.locator('#registered-menu').waitFor({state:'hidden'});
-  await see('#enc',/Healing Draught/i);
+  await see('#enc',/Healing Potion/i);
   assert.equal(await ctx.page.getByText('This menu is no longer available.',{exact:true}).count(),0);
   const {page}=ctx;
   if (ctx.profile.startsWith('phone')) await page.setViewportSize({width:844,height:390});
@@ -396,7 +405,7 @@ async function alchemy(ctx) {
   await see('#enc',/Correct query/);
   // Correct SQL does not guarantee a successful roll.
   const result = await ctx.page.locator('#enc h2').textContent();
-  const amount = {'Two Healing Draughts':2, 'A Healing Draught':1, Ruined:0}[result];
+  const amount = {'Two Healing Potions':2, 'A Healing Potion':1, Ruined:0}[result];
   assert.notEqual(amount, undefined, result);
   await use(button('Continue'));
   await use(button('Bag'));

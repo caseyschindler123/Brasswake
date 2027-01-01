@@ -182,6 +182,7 @@
   function tallyNurseryCrops(list,left,top,x0,y0,x1,y1){
     for(const {at:[x,y],row} of TallyportPlan.nursery.beds){
       if(!nurseryBedVisible(x,y,x0,y0,x1,y1))continue;
+      if(row===2 && host.reidPlanting?.())continue;
       const image=FarmArt.render('oats',row===2?0:1);
       if(image)householdCropLayers({x,y,kind:'farmplot',crop:'oats',obj:{c:image}},list,left,top);
     }
@@ -344,7 +345,7 @@
       }
     };
     const [reidX,reidY]=garden.reid;
-    const reidDetails={kind:'reidactor',lessonRole:'reid',name:'Reid Wagner',sub:'Town nursery'};
+    const reidDetails={kind:'reidactor',lessonRole:'reid',name:'Reid Wagner',sub:'Town square',solid:0};
     const reidIndex=reidY*m.w+reidX;
     const reid=m.solid[reidIndex]||m.occ.has(reidIndex)
       ?placeLessonActor(garden.reid,reidDetails)

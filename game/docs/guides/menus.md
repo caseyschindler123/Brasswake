@@ -19,6 +19,7 @@ Find the same player action in the game first. If a vendor only changes identity
 | Trade with the travelling merchant | `shop.travel` routes to `shop.stallkeeper` | Preserve the Wayfarer’s regional rations, draughts, fencing rules, buyer account and charter service. |
 | Buy treatment or supplies | `shop.healer` and `shop.healer.review` | Buy and Services only. Preserve the itemized purchase review. |
 | Inspect equipment, compare or go back | [Bag](../../src/interface/menu_bag.js) and [equipment view](../../src/inventory/equipment_view.js) | Actual equipped item, skill and weight. The item window’s X restores the Bag selection and scroll. |
+| Study a worked query | [First SQL lesson and reader](../../src/interface/menu_ledger.js) | Use the existing Ledger activity for the example. Scope the result disclosure to the reader. Preserve the return to practice and the untouched query editor. |
 | Write SQL or switch keyboards | [Shared SQL workbench](../../src/menu_sql_workbench.js) | Open the keyboard on the original touch and preserve the draft and caret. See [Query workspace](../systems/menus.md#query-workspace). |
 | Talk, reply or choose an activity | [Places host](../../src/interface/menu_places_host.js), [NPC guide](npcs.md) | Speaker identity, existing dialogue choices, reach and refusal state |
 
@@ -66,7 +67,18 @@ Use this checklist with the existing page. Copy the [synthetic host](../../qa/gu
 - In a registered workspace run `node game/qa/temporary.cjs game/qa/guide-preview.cjs`. The [preview](../../qa/guide-preview.cjs) renders six states with existing providers, components and styles. It writes temporary captures to `shots` and reports clipping with a nonzero exit. See [known findings](../OPEN_ISSUES.md). The samples use synthetic data and representative icons. They do not open a save, exercise purchases or replace player journeys.
 - Enter from the actual NPC, check portrait and landscape touch, desktop keyboard and pointer, return focus and disabled explanations. Verify money, destination, reload and interrupted saves. Run [scope checks](../05_CODING_WORKFLOW.md#scope-based-criteria) for all affected systems.
 
+### Guided interactions
+
+Use the existing gameplay control and the [tutorial focus owner](../../src/interface/tutorial_focus.js). Resolve one target from the live character, current page, active actor and transaction receipt. Keep intentional exits, settings, movement and necessary edits available. Clear restrictions on pause, owner change and completion. Check a rejected action, a repeated tap, a missing target, reload, reduced motion and restored controls. For SQL, use the [battle query workspace](../../src/menu_activity_combat.js). The instruction summary holds the cue. Do not add a conversation frame, extra keyboard, duplicate table or footer. Compare a battle and a practice turn in landscape with both input modes.
+
+When a change affects a taught item, price, control, route, reward, prerequisite or query, update the instruction and the regression that performs the action in the same change. Use the current stock, character, map and lesson data for values that can change. Check what the player actually receives or sees, including the path after a reload. A menu appearing alone cannot establish that a transaction or lesson succeeded.
+
 ## Decision log
+
+- 2027-01-01. Keep each taught action, live value and player test together when gameplay changes.
+
+- 2027-01-01. Require guidance to follow gameplay events inside shipped menus.
+- 2027-01-01. Use the first SQL reference as the template for the worked lesson preview.
 
 - 2026-12-31. Reuse the field bar and loose loot activity for quick inspection.
 
