@@ -1,6 +1,6 @@
 {
   "live": "1b03c00a4158e70619abe1876a5e8ff8a97f0db3",
-  "inputs": "b6e3597704eb71ac5c6475b814b63ae277fecd5d11a69ea7cd1cd0b72260b245",
+  "inputs": "1e16e5c50bea9787385ca177e43d687775a3d3ffca6bb57483063f74a533ce2b",
   "templates": [
     {
       "guide": "menus",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "694714e2647286d133024fcce8730e125c6d4a8c700cad7b3150b997acfb4fd2",
+    "revision": "a75d865edd2129a17c80b941873f82d9d3f424b5dbcfbf6109d9ec6f57b978e6",
     "writers": [
       "quay-editor"
     ],
@@ -170,7 +170,7 @@
       "guide": "TOWN_DESIGN.md",
       "before": "",
       "after": "A street counter occupies its own cell even when the attendant uses a human sprite.",
-      "why": "Vendor bodies need a solid footprint with a reachable approach. Preserve the quay and the Dock Cat walking lane."
+      "why": "Fit market counters clear of every route, shoulder and diagonal turn. Keep the matching awning, directions, approach and quay cat lane clear."
     },
     {
       "paths": [
