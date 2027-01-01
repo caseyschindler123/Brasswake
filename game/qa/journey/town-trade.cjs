@@ -198,7 +198,9 @@ async function run(ctx){
     const {polygon}=Scene.townCatalogAudit().signs.find(s=>s.id===id);
     const [a,b,c]=polygon,z=Scene.debug().zoom,r=document.querySelector('#stage canvas.game').getBoundingClientRect();
     if(!(a[0]<b[0]&&b[1]<a[1]&&c[1]>b[1]))throw Error('Bank face mirrored or flat');
-    return [r.left+(a[0]+c[0])*z/2,r.top+(a[1]+c[1])*z/2];
+    const center=[r.left+(a[0]+c[0])*z/2,r.top+(a[1]+c[1])*z/2];
+    if(document.elementFromPoint(...center)?.closest('.creature-plate,.npc-nameplate'))throw Error('Nameplate blocks the Bank sign');
+    return center;
   },bankId);
   if(ctx.profile.startsWith('phone'))await page.touchscreen.tap(...point);
   else await page.mouse.click(...point);

@@ -5102,16 +5102,20 @@
     FieldProjection.place(murdererTauntLabel,x,y,'top',tallyView?.screen);
   }
 
-  function placeNpcLabels(drawn, status, fixtureAt) {
+  function placeNpcLabels(drawn, status, fixtureAt, signs) {
     let obstructed=false;
     const width=ov.width/dpr;
     for(const speaker of drawn){
       const plate=npcLabels.get(speaker);
       const {label,width:w,height:h}=plate;
-      // Overlap never moves or removes a name. Only the viewport edges may
-      // constrain the anchor. Draw the caller above the other names.
+      // Other names never displace the head anchor. Keep the painted shop
+      // face clear of both the name and the invisible edges of its button.
       const x=clamp(plate.x,w/2+3,width-w/2-3);
-      const bottom=plate.y;
+      let bottom=plate.y;
+      if(signs)for(const sign of signs){
+        if(x+w/2>sign.left-3&&x-w/2<sign.right+3&&bottom>sign.top&&bottom-h<sign.bottom&&sign.top>=h+3)
+          bottom=sign.top-3;
+      }
       const top=bottom-h,left=x-w/2,right=x+w/2;
       // Keep the text and hit box together at the projected head. A whole
       // CSS pixel can span several of the world canvas's motion steps.
@@ -7427,7 +7431,16 @@
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
     drawPilgrimageThreat(o,ov.width,ov.height,dpr);
-    renderCombatPlates(interactionAvailable()?plates:[],null,drawnNpcs);
+    const signBounds=tallyView && tallySignFaces.length && (plates.length || drawnNpcs.size)
+      ? tallySignFaces.map(({polygon})=>{
+        let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+        for(const [x,y] of polygon){
+          left=Math.min(left,x);right=Math.max(right,x);
+          top=Math.min(top,y);bottom=Math.max(bottom,y);
+        }
+        return {left:left*zoom,right:right*zoom,top:top*zoom-1,bottom:bottom*zoom+1};
+      }).sort((a,b)=>b.top-a.top) : null;
+    renderCombatPlates(interactionAvailable()?plates:[],null,drawnNpcs,signBounds);
     const contact = interactionAvailable() ? near : null;
     const targetAt=tallyView&&contact&&tallyView.project(contact.pool?.x??contact.fx+.5,contact.pool?.y??contact.fy+.5,tallyElevation(contact.venueFloor));
     const at = targetAt?{x:(contact.rendered?contact.rendered.headX-ox0:targetAt[0])*zoom,y:targetAt[1]*zoom}:contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
@@ -7435,7 +7448,7 @@
     // Never turn a person's visible name into a fixture button. If the named
     // fixture's ground point is under a plate, use its painted caption instead.
     const fixture=contact && !npcIdentity(contact) && !combatEntity(contact);
-    if(placeNpcLabels(drawnNpcs,null,fixture && at)){
+    if(placeNpcLabels(drawnNpcs,null,fixture && at,signBounds)){
       const caption=labelTargets.find(t=>t.e===contact && !t.plate);
       if(caption){
         const cy=caption.band?(caption.band.top+caption.band.bottom)/2:caption.y-4;

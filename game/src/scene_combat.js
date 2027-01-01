@@ -26,7 +26,7 @@
     }
     combatTarget(e);
   }
-  function renderCombatPlates(plates, status, namedPeople) {
+  function renderCombatPlates(plates, status, namedPeople, signs) {
     if (!combatPlateLayer) return;
     const screenWidth = ov.width / dpr;
     const fixtures = [], captions = [], people = [];
@@ -54,6 +54,7 @@
       Number(charging(b.e))-Number(charging(a.e)) ||
       Number(!!b.e.engaged)-Number(!!a.e.engaged) || a.d-b.d);
     const placed = status ? [status] : [];
+    if (signs && plates.length) placed.push(...signs);
     let suggestGull = !plates.some(plate => plate.selected);
     const drawn = new Set();
     for (const plate of plates) {
