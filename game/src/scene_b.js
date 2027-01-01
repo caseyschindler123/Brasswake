@@ -1289,6 +1289,7 @@
     const {region,town}=place, {fx:x,fy:y}=P;
     const h=FieldSound.habitat(map,x,y,town,Hydrology);
     return {region,x,y,h,season:calendar.season,phase:calendar.phase,
+      owner:host.birdOwner?.(),heard:host.birdHeard,familiar:host.familiarBird,
       light:1-environmentLight.night,weather:environmentAt(region),snow:environmentSnowAt(region),
       time:calendar.elapsedMs/1000,shelter:!!(inside||environmentExposure()||P.venueSteps)};
   }
@@ -7396,6 +7397,8 @@
         const bounds=[left,top,Math.min(map.w,left+mw+8),Math.min(map.h,top+mh+8)];
         const scale=Math.ceil(ms),chart=localChart(bounds,scale,cd.mask,cd.maps,cd.revision,'miniDetail');
         o.drawImage(chart,(sx0-left)*scale,(sy0-top)*scale,mw*scale,mh*scale,sx0,sy0,mw,mh);
+        if(!P.venueFloor&&!P.venueSteps&&!environmentExposure())
+          host.miniLayers?.(o,[sx0,sy0,sx0+mw,sy0+mh]);
       } else {
         const source=map===world?worldMiniImage():map.mini,scale=source.width/map.w;
         o.drawImage(source,sx0*scale,sy0*scale,mw*scale,mh*scale,sx0,sy0,mw,mh);
@@ -8879,32 +8882,49 @@
     }
   }
 
-  function fieldRange(book,id,entry,info){
-    if(!world||!info.regions.length)return '';
-    const m=world,canvas=mk(m.w,m.h),g=canvas.getContext('2d');
-    g.fillStyle='#ffbf32';g.globalAlpha=.48+.12*info.confidence;
-    let count=0;
-    for(const r of info.regions){
-      const sites=fieldSites(book,id,entry,r);
-      const narrowed=info.notes.filter(n=>n.region===r).length>1;
-      const targetSites=narrowed?sites.slice(0,1):sites.slice();
-      const covered=new Set();
-      for(const e of info.events)if(e.site.region===r&&e.site.space==='world'){
-        const group=Math.floor(e.site.x/10)+','+Math.floor(e.site.y/10);
+  // Construct anchors only from dated observations or identified report regions.
+  // A previously heard bird gets a coarse cell, never a singer's exact perch.
+  function fieldRange(book,id,entry,info,draw){
+    const m=world;
+    if(!m)return [];
+    if(!draw){
+      const sites=[],covered=new Set();
+      if(book==='birds')return info.cells.map(c=>({r:c.region,at:[c.x+12,c.y+12]}));
+      for(let i=info.events.length-1;i>=0;i--){
+        const {site,access}=info.events[i],{region:r,x,y}=site;
+        if(site.space!=='world'||x>=m.w||y>=m.h)continue;
+        const group=[r,Math.floor(x/10),Math.floor(y/10),access].join(',');
         if(covered.has(group))continue;
         covered.add(group);
-        targetSites.push({at:[Math.round(e.site.x),Math.round(e.site.y)],access:e.access});
+        sites.push({r,at:[Math.round(x),Math.round(y)],access});
       }
-      const cells=new Set();
-      for(const site of targetSites){
-        const [ax,ay]=site.at;
+      for(const r of new Set(info.notes.map(n=>n.region))){
+        if(sites.some(s=>s.r===r))continue;
+        const anchors=fieldSites(book,id,entry,r,true);
+        for(const site of anchors.slice(0,info.notes.filter(n=>n.region===r).length>1?1:3))
+          sites.push({...site,r,estimate:true});
+      }
+      return sites;
+    }
+    const {g,bounds:[left,top,right,bottom],sites}=draw;
+    const cells=new Set();
+    for(const site of sites){
+        const {at:[cx,cy],r}=site;
+        const radius=site.estimate?22:12;
+        if(cx+radius<left||cy+radius<top||cx-radius>=right||cy-radius>=bottom)continue;
+        const strength=site.estimate?.24:.43;
+        if(book==='birds'){
+          g.globalAlpha=.18;
+          g.fillRect(cx-12,cy-12,24,24);
+          g.fillRect(cx-10,cy-10,20,20);
+          continue;
+        }
         const ground=entry.grounds?.find(code=>OutdoorEcology.routes[code]?.region===r);
         const plot=book==='plants'&&!entry.native&&ground&&ecologyGround(ground,r);
-        const radius=plot?plot.radius:info.confidence>=3?12:24;
-        const [cx,cy]=plot?plot.anchor:[ax,ay];
-        for(let y=cy-radius;y<=cy+radius;y++)for(let x=cx-radius;x<=cx+radius;x++){
+        for(let y=Math.max(top,cy-radius);y<Math.min(bottom,cy+radius);y++)
+          for(let x=Math.max(left,cx-radius);x<Math.min(right,cx+radius);x++){
           const i=y*m.w+x;
-          if(cells.has(i)||x<3||y<3||x>=m.w-3||y>=m.h-3)continue;
+          if(cells.has(i)||x<3||y<3||x>=m.w-3||y>=m.h-3||(x-cx)**2+(y-cy)**2>radius**2)continue;
           let valid=false;
           if(book==='fishing'){
             if(m.t[i]!==4)continue;
@@ -8925,11 +8945,13 @@
               wildSurfaceGround(m,r,x,y)&&(entry.habitats?.includes(tameTerrain(m,x,y,r))||
                 WildernessSpecies.get(id)&&WildernessPopulation.matches(WildernessSpecies.get(id),r,WildernessPopulation.habitat(m,x,y)));
           }
-          if(valid){cells.add(i);g.fillRect(x,y,1,1);count++;}
+          if(valid){
+            cells.add(i);
+            g.globalAlpha=(x-cx)**2+(y-cy)**2>(radius-2)**2?strength*.55:strength;
+            g.fillRect(x,y,1,1);
+          }
         }
-      }
     }
-    return count?canvas.toDataURL():'';
   }
   function legendWaters(entry,r){
     const rule=FishingHabitats.entry(entry.key);
@@ -8978,7 +9000,7 @@
     }
     cache.set(key,result);return result;
   }
-  function fieldSites(book,id,entry,r){
+  function fieldSites(book,id,entry,r,reportOnly=false){
     if(!world||!entry||!TOWN[r])return [];
     if(book==='fishing'){
       if(FishingHabitats.entry(entry.key))return legendWaters(entry,r);
@@ -8990,12 +9012,12 @@
       return p?[{at:p,x:p[0],y:p[1]}]:[];
     }
     const species=WildernessSpecies.get(id);
-    if(species?.site)return world.wilderness.filter(t=>t.wildSite&&t.tpl===species.id&&t.r===r).map(({x,y})=>({x,y,at:[x,y]}));
-    if(species?.surface&&species.ready){
+    if(!reportOnly&&species?.site)return world.wilderness.filter(t=>t.wildSite&&t.tpl===species.id&&t.r===r).map(({x,y})=>({x,y,at:[x,y]}));
+    if(!reportOnly&&species?.surface&&species.ready){
       const range=world.wilderness.filter(t=>t.r===r&&t.tpl&&WildernessSpecies.canonical(t.tpl)===species.id);
       if(range.length)return range.slice(0,6).map(({x,y})=>({x,y,at:[x,y]}));
     }
-    const live=world.ents.filter(e=>(e.kind==='farmwild'||e.kind==='fieldcat')&&e.r===r&&e.species===id&&!e.dead);
+    const live=reportOnly?[]:world.ents.filter(e=>(e.kind==='farmwild'||e.kind==='fieldcat')&&e.r===r&&e.species===id&&!e.dead);
     if(live.length)return live.map(e=>({at:[e.x,e.y],x:e.x,y:e.y}));
     if(entry.region!==r||!entry.habitats)return [];
     const anchors=world.terr.filter(t=>t.r===r&&!t.camp&&!t.lair);

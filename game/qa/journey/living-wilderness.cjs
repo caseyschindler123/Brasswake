@@ -553,7 +553,84 @@ async function wildlifeArt(ctx){
   await checkpoint(ctx,'wildlife-body');
 }
 
+// Seed only the prior observations. All menu changes and persistence use
+// the same actions as a player with a previously filled journal.
+async function habitats(ctx){
+  const {page,log}=ctx,{button,use}=controls(ctx);
+  const play=await require('./player.cjs').enter(ctx,'Mina',{
+    professionInventory:{v:1,owner:'c90000',worldId:0,revision:0,deathSerial:0,
+      kits:{fishing:{tier:1}},tools:{},supplies:{}}
+  });
+  await page.evaluate(()=>{
+    const actor=__bw.S,fish='fish.dock-perch';
+    const site=Scene.fieldSites('fishing',fish,FieldJournal.species('fishing',fish),1)[0];
+    const [x,y]=site.at;
+    FieldJournal.record(actor,{kind:'landed',book:'fishing',id:fish,source:'pier',generation:1,
+      site:{space:'world',region:1,x,y},date:'2026-12-30',access:'shore'});
+    const [u,v]=Scene.pos();
+    FieldJournal.hear(FieldJournal.atlas(actor,__bw.A.world),'curlew_flight',
+      {x:u,y:v,region:1,season:'autumn',phase:'dawn',date:'Year 1, day 3',clip:'field_curlew_flight_2'});
+  });
+  await use(button('Bag'));
+  const kit=page.locator('button[data-menu-action="bag.inspect"][data-menu-target*="profession"][data-menu-target*="fishing"]:visible');
+  await use(kit);
+  await use('[data-menu-action="bag.readGuide"]:visible');
+  await use('[data-menu-action="guide.open"][data-menu-target="fish.dock-perch"]:visible');
+  const mapButton='[data-menu-action="guide.map"]:visible';
+  await use(mapButton);
+  await use(button('Pin to map · Dock Perch'));
+  await page.locator('.field-atlas .cmap-continuous .field-pin:visible').waitFor();
+  await checkpoint(ctx,'perch-pinned');
+  await use('.field-atlas .field-pin:visible');
+  await use('[data-menu-action="guide.waypoint"]:visible');
+  await page.waitForFunction(()=>__bw.S.cartography.waypoint?.id?.startsWith('field:'));
+  const route=await page.evaluate(()=>__bw.S.cartography.waypoint?.id);
+  assert.match(route,/^field:/);
+  await use(page.locator('[data-menu-page="bag.guide.map"]:visible [data-menu-action="back"]'));
+  await page.locator('.study-left').filter({hasText:'Dock Perch'}).waitFor();
+  await use(button('Close'));
+  await use('#minimap');
+  await use(button('Map layers'));
+  await use(button('Fish'));
+  await page.getByRole('searchbox',{name:'Search fish'}).fill('perch');
+  await use(button('Dock Perch'));
+  await page.waitForFunction(()=>__bw.S.habitatMap.filters.includes('fishing:fish.dock-perch'));
+  await checkpoint(ctx,'known-fish');
+  assert.deepEqual(await page.evaluate(()=>__bw.S.habitatMap.filters),['fishing:fish.dock-perch']);
+  await use(button('Birds'));
+  await use(button('Birdwatching'));
+  await use('[data-menu-action="guide.open"][data-menu-target="curlew"]:visible');
+  await checkpoint(ctx,'heard-curlew');
+  await use(button('Listen'));
+  if(await page.evaluate(()=>Sound.state()==='running'))
+    await page.waitForFunction(()=>Sound.status().effects.lastSample==='field_curlew_flight_2');
+  await use(mapButton);
+  await use(button('Pin to map · Curlew'));
+  await use(button('Close'));
+  await reloadField(page,log);
+  await play();
+  assert.equal(await page.evaluate(()=>__bw.S.cartography.waypoint?.id),route);
+  assert.deepEqual(await page.evaluate(()=>__bw.S.habitatMap.filters),['fishing:fish.dock-perch']);
+  await checkpoint(ctx,'nearby-pinned');
+  await use('#minimap');
+  await use(button('Map layers'));
+  await use(button('Clear filters'));
+  await page.waitForFunction(()=>!__bw.S.habitatMap.filters.length);
+  const saved=()=>page.evaluate(()=>__bw.S.habitatMap);
+  const first=await saved();
+  assert.deepEqual(first.filters,[]);
+  assert.deepEqual(first.pins,['fishing:fish.dock-perch','birds:curlew']);
+  assert.equal(first.heard.curlew[0].count,1);
+  await use(button('Birds'));
+  await use(button('Unpin Curlew'));
+  await page.waitForFunction(()=>!__bw.S.habitatMap.pins.includes('birds:curlew'));
+  assert.deepEqual((await saved()).pins,['fishing:fish.dock-perch']);
+  await use(button('Close map layers'));
+  await use(button('Close'));
+  await checkpoint(ctx,'nearby');
+}
 module.exports=[
+  {name:'habitat-map',localOnly:true,run:habitats,timeout:120000},
   {name:'wilderness-painted',localOnly:true,run:wildlifeArt},
   {name:'wilderness-road',localOnly:true,run:road},
   {name:'wilderness-sketch-tame',localOnly:true,run:sketchTame},
