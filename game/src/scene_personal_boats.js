@@ -210,7 +210,7 @@
 
   let seaNotice='',lastSounding;
   function checkPassage(boat,dt,manual){
-    if(!world.hydrology||boat.charterId||typeof WaterPassages==='undefined'){
+    if(!world.hydrology||!boat.trip||boat.charterId||typeof WaterPassages==='undefined'){
       seaNotice='';
       return false;
     }

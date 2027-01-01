@@ -5,7 +5,7 @@ const CartographyScreen = (() => {
     home:'Homestead', lair:'Lair', hunt:'Wilderness hunt', service:'Business', errand:'Errand', roam:'Local resident', room:'Chamber',
     dtravel:'Stairs or passage', dcache:'Cache', chest:'Chest', ltable:'Travel note', keeper:'Keeper',
     dlever:'Lever', dsecret:'Hidden passage', lieutenant:'Seal bearer' };
-  const siteType = site => site.bankGuide?'Fishing bank · Look for green water':({personalboat:site.charter?'Chartered skiff':'Owned skiff',boatdock:'Boat seller',sailingsite:'Sailing destination'}[site.kind]) || site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
+  const siteType = site => site.bankGuide?'Fishing bank · Look for green water':({personalboat:site.charter?'Chartered skiff':site.id.startsWith('personal-launch:')?'Launch point':'Owned boat',boatdock:'Boat seller',sailingsite:'Sailing destination'}[site.kind]) || site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
 
   function create(adapter) {
     const { state, account, scene, region, save, toast, world, blocked, close, homes } = adapter;

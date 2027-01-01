@@ -114,7 +114,7 @@ const SeasonalSurface = (() => {
     }
     for (const slot of draft.slots) {
       if (!slot) continue;
-      const aboard = slot.boats?.fleet?.some(b => b && b.id === slot.boats.active);
+      const aboard = slot.boats?.fleet?.some(b => b && !b.stowed && b.id === slot.boats.active);
       if (!aboard && !slot.swim && slot.waterFooting !== 'swim' && !slot.cave && !slot.dungeon && !slot.interior &&
           !repair(slot, 'pos', slot.region)) return false;
       for (const record of [slot.interior, slot.dungeon, slot.cave])
