@@ -31,6 +31,65 @@ test('a narrowing warns before the bow reaches a closed channel and a plotted tu
   assert.equal(course(16,16,17,16,6),false);
 });
 
+test('boat dealer rows only identify the vessel and every price, load and water choice belongs to a second page',()=>{
+  const {readOffer}=require('../../src/menu_activity_boats');
+  const base={dock:Boats.docks[0],gold:0,countBerths:()=>1,formatWeight:n=>(n/1000000)+' kg'};
+  const list=readOffer('boats.seller',base);
+  assert.deepEqual(list.rows.map(r=>r.label),Boats.classes.map(m=>m.name));
+  for(const r of list.rows){
+    assert.deepEqual(Object.keys(r).sort(),['action','label']);
+    assert.equal(r.action.id,'boats.reviewHull');
+    assert.ok(!r.action.reason);
+    const hull=r.action.target,model=Boats.classOf(hull);
+    const page=readOffer('boats.offer',{...base,hull});
+    assert.ok(page.vessel.waters===Boats.watersFor[hull]);
+    assert.ok(page.vessel.capacity===(model.capacityGrams/1000)+' kg');
+    assert.equal(page.actions[0].id,'boats.buy');
+    assert.ok(page.actions[0].reason);
+    assert.ok(readOffer('boats.offer',{...base,hull,gold:model.price,countBerths:()=>0}).actions[0].reason);
+    assert.ok(!readOffer('boats.offer',{...base,hull,gold:model.price}).actions[0].reason);
+  }
+  assert.equal(readOffer('boats.offer',{...base,hull:'forged'}),null);
+});
+test('ordinary supplies stack in a landed hold without losing a partial load or replaying a selection',()=>{
+  const {actor,a}=fleet();
+  const transfer=(revision,count)=>Cargo.applyTransfer(actor,2,{boatId:a.id,from:'pack',to:'hold',revision,selection:{id:'bandages',count}});
+  assert.ok(transfer(0,4).ok&&transfer(1,5).ok);
+  assert.equal(transfer(1,5).ok,false);
+  Boats.stow(a);actor.boats.active=null;
+  const hold=Cargo.view(actor,2,a.id);
+  assert.equal(hold.entries.length,1);
+  assert.equal(hold.entries[0].count,9);
+  assert.equal(hold.usedMg,270000);
+  assert.ok(Cargo.applyTransfer(actor,2,{boatId:a.id,from:'hold',to:'pack',revision:2,selection:{id:hold.entries[0].id,count:3}}).ok);
+  assert.equal(actor.bandages,994);
+  assert.equal(Cargo.view(actor,2,a.id).entries[0].count,6);
+});
+
+test('a remote landing permits market sale from a personal hold only once and respects ownership and stale quotes',()=>{
+  const {actor,a}=fleet();
+  const records=require('../../src/fishing_records');
+  const item={id:'fish-dock-perch',massMg:900000,catchId:'catch-1',boatId:a.id};
+  actor.fishingRecords={v:1,owner:actor.uid,worlds:{2:{stock:{'catch-1':item}}}};
+  assert.equal(Cargo.marketCatches(actor,2).length,0);
+  Boats.stow(a);actor.boats.active=null;
+  assert.equal(records.stock(actor,2).length,0);
+  assert.equal(Cargo.marketCatches(actor,1).length,0);
+  for(const field of ['pending','packedFor','charter']){
+    item[field]=true;assert.equal(Cargo.marketCatches(actor,2).length,0);delete item[field];
+  }
+  const [sale]=Cargo.marketCatches(actor,2),before=actor.gold;
+  assert.equal(Cargo.sellCatch(actor,2,{...sale,holdRevision:55}),null);
+  assert.equal(Cargo.sellCatch(actor,2,sale,0,0),null);
+  assert.equal(item.boatId,a.id);
+  const paid=Cargo.sellCatch(actor,2,sale,0,23);
+  assert.ok(paid);
+  assert.equal(actor.gold,before+23);
+  assert.equal(Cargo.sellCatch(actor,2,sale,0,23),null);
+  assert.equal(actor.gold,before+23);
+  assert.equal(Cargo.view(actor,2,a.id).usedMg,0);
+  assert.equal(Cargo.view(actor,2,a.id).revision,1);
+});
 function fleet(){
   const actor={uid:'fixture',gold:24000,bandages:1000};
   for(const [i,hull] of ['riverboat','canoe'].entries()){
@@ -59,7 +118,10 @@ test('Fleet retains purchase IDs, cargo, unique fish and recovery when changing 
   assert.equal(Cargo.view(actor,2,a.id).usedMg,0);
   const held=Cargo.view(actor,2,b.id);
   assert.equal(held.usedMg,1200000);
-  assert.equal(new Set(held.entries.map(e=>e.id)).size,3);
+  assert.equal(new Set(held.entries.map(e=>e.id)).size,2);
+  assert.equal(held.entries.length,2);
+  assert.equal(held.entries.find(e=>e.ref.store==='bandages').count,10);
+  assert.equal(held.entries.find(e=>e.ref.kind==='catch').id,fish.catchId);
   const restored=Boats.active(JSON.parse(JSON.stringify(actor)),2);
   assert.deepEqual(restored.trip.launch,[5,16]);
   assert.deepEqual([restored.instability,restored.chopTime],[.25,1.5]);

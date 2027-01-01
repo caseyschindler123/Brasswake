@@ -12804,7 +12804,7 @@
   }
 
   function fishingCounterCatches() {
-    return FishingRecords.stock(S,A.world).filter(item => !BoatCargo.isHeldCatch(S,A.world,item.catchId));
+    return [...FishingRecords.stock(S,A.world),...BoatCargo.marketCatches(S,A.world)];
   }
 
   function fishingCounterFacts(subject,section) {
@@ -12821,7 +12821,7 @@
     const meal = FishingRecords.meal(S,A.world,now());
     const rows = [
       ...fishingCounterCatches().map(item => ({
-        label:FishingCatalog.get(item.id).name, note:formatFishWeight(item.id,item.massMg),
+        label:FishingCatalog.get(item.id).name, note:[item.sourceHold,formatFishWeight(item.id,item.massMg)].filter(Boolean).join(' · '),
         action:{ id:'fishing.reviewCatch', target:item.catchId }
       })),
       ...FishingRecords.legacyStock(S,A.world).map(item => ({
@@ -12829,7 +12829,7 @@
         action:{ id:'fishing.sellLegacyCatch', target:item.key, revision:item.quote }
       }))
     ];
-    return { ...facts, rows, message:rows.length?undefined:'No fish in your Tackle Box.',
+    return { ...facts, rows, message:rows.length?undefined:'No fish in your tackle box or stowed boats.',
       details:meal ? FishingCatalog.get(meal.species).name+' · '+Math.ceil(meal.remaining/60000)+' min remaining' : undefined,
       actions:pending?[{ id:'fishing.reviewPending', target:pending.castId }]:[] };
   }
@@ -12854,9 +12854,9 @@
       linked ? action('fishing.counterPack','Pack for order') :
         !item.charter && !item.consignment && row.legacy && row.use!=='Collector' && action('fishing.counterPack','Pack provision'),
       action('fishing.counterRelease','Release')
-    ].filter(Boolean);
+    ].filter(a=>a&&(!item.boatId||a.id==='fishing.counterSell'||a.id==='fishing.counterSellBank'));
     return { contextId:JSON.stringify([subject.counter,item.catchId]), title:row.name,
-      details:[formatFishWeight(item.id,item.massMg), item.consignment && 'Dockside consignment',
+      details:[item.sourceHold&&'From '+item.sourceHold+' hold',formatFishWeight(item.id,item.massMg), item.consignment && 'Dockside consignment',
         packed && 'Packed for Watershed', quote?.market?.max===0 && 'The buyer has filled this order.', quote && item.charter && charterSaleText(quote)].filter(Boolean).join('\n'), actions };
   }
 
@@ -12983,6 +12983,10 @@
     return share?gross+' gold sale · '+share+' to the owner · '+net+' to you':net+' gold';
   }
   function fishingSaleTerms(counter,item) {
+    const quote=fishingMarketQuote(counter,item);
+    return !quote||!item.boatId?quote:{...quote,review:JSON.stringify([item.boatId,item.holdRevision,quote.review])};
+  }
+  function fishingMarketQuote(counter,item) {
     const base=FishingRecords.saleQuote(S,A.world,item);
     if (!base || !item.timed || item.charter || item.consignment || !seasonalFishing() ||
         typeof RegionalMarkets === 'undefined') return base && {...base,review:base.revision};
@@ -13005,6 +13009,7 @@
         return legacy?.quote === revision && !!FishingRecords.sellLegacy(S,A.world,id);
       }
       const item = fishingCounterCatches().find(entry => entry.catchId === id);
+      if(item?.boatId&&action!=='sell')return false;
       if (!item || item.timed && !supportsTimedFishing()) return false;
       const order = A.worlds[A.world].advancementOrders?.active[S.uid];
       const linked = watershedCatchEntry(order,id);
@@ -13018,7 +13023,8 @@
           const markets=world.regionalMarkets ??= RegionalMarkets.fresh();
           if (!RegionalMarkets.charge(markets,quote.options,1,quote.market)) return false;
         }
-        result = FishingRecords.sell(S,A.world,id,quote.revision,quote.market?.price);
+        result = item.boatId ? BoatCargo.sellCatch(S,A.world,item,quote.revision,quote.market?.price)
+          : FishingRecords.sell(S,A.world,id,quote.revision,quote.market?.price);
       } else if (action === 'eat') {
         result = FishingRecords.eat(S,A.world,id,now(),true);
         if (result?.heal) heal(result.heal);
@@ -16107,7 +16113,7 @@
     const blackjack = regionId => sameHouse(BJ, regionId) ? MenuActivityGames.readBlackjack({
       contextId: jMenuId(BJ), turn: BJ.turn, gold: S.gold, baseStake: BJ.bb, hand: BJ.g
     }) : null;
-    function boatOffer(pageId, regionId, entry) {
+    function boatOffer(pageId, regionId, entry, hull) {
       const dock = Scene.boatDock(regionId);
       if (!dock || !boatQuote || boatQuote.owner !== S || boatQuote.world !== A.world ||
           boatQuote.regionId !== regionId || boatQuote.dockId !== dock.id || staleDevice()) return null;
@@ -16115,7 +16121,7 @@
       const charterCompleted = charter && charter.frameId === entry?.instanceId &&
         !!BoatCharters.active(S, A.world, charter.boatId);
       return MenuActivityBoats.readOffer(pageId, {
-        dock, gold: S.gold, formatWeight, charterCompleted,
+        dock, hull, gold: S.gold, formatWeight, charterCompleted,
         charterOffered: supportsTimedFishing() && BoatCharters.offer(S, A.world, dock),
         countBerths: hull => Scene.boatBerths(regionId, hull).length
       });
@@ -16185,6 +16191,7 @@
         },
         'boats.fleet': readFleet,
         'boats.vessel': readVessel,
+        'boats.offer': (offer,entry) => boatOffer('boats.offer',offer.regionId,entry,offer.hull),
         'boats.seller': regionId => boatOffer('boats.seller', regionId),
         'boats.charter': (regionId, entry) => boatOffer('boats.charter', regionId, entry),
         'boats.cargo': (boatId, entry) => readBoatHold('boats.cargo', boatId, entry),
@@ -16254,6 +16261,7 @@
         'dungeon.record': dungeonRecordWorkspace,
         combat: registeredFightWorkspace,
         'fishing.cast': castId => castRuntime?.activityWorkspace(castId),
+        'boats.offer': MenuActivityBoats.offerCard,
         'boats.cargo.item': cargoQuantity,
         'fishing.landing': hookedFishingWorkspace,
         'fishing.pending': castId => workSqlWorkspace(castId,timedFishingReview(castId)),
@@ -16448,7 +16456,8 @@
         'boats.select': (_,revision,id) => openJActivity('boats.vessel',id,true),
         'boats.openHold': id => openBoatHold(id),
         'boats.embark': (id,revision,quote) => changeHull(id,revision,quote),
-        'boats.buy': (regionId, _price, hull) => buyCoastalSkiff(regionId, hull),
+        'boats.reviewHull': (regionId,_revision,hull) => openJActivity('boats.offer',{regionId,hull},true),
+        'boats.buy': (offer, revision, hull) => buyCoastalSkiff(offer.regionId, hull, revision),
         'boats.reviewCharter': regionId => openJActivity('boats.charter', regionId, true),
         'boats.startCharter': regionId => startBoatCharter(regionId),
         'combat.help': subject => openJActivity('combat.help', subject, true),
@@ -16919,7 +16928,7 @@
     if (ref.store === 'inv') return ref.value.ic;
     if (ref.kind === 'catch') return 'fish';
     if (ref.store === 'mats') return ref.key === 'sigil' ? 'sigil' : ref.key === 'hide' ? 'pelt' : 'mat' + ref.key;
-    return { rigs: 'fish', bandages: 'bandage', scr: 'scroll', farmGoods: 'herbs' }[ref.store];
+    return { rigs: 'fish', bandages: 'bandage', scr: 'scroll', farmGoods: 'herbs', coinage:'gold', fishingFinds:'fish', food:'fish' }[ref.store];
   }
 
   function cargoProduct(entry,loading) {
@@ -16964,7 +16973,7 @@
     return {contextId:JSON.stringify([menuScope(),id]),title:PersonalBoats.label(boat),actions,
       details:[PersonalBoats.watersFor[boat.hull],active===boat?'You are aboard.':site.reason||
         (active?'Transfer cargo and keep the original launch point.':'Launch here and return here if capsized.'),
-        hint&&'Try '+hint].filter(Boolean).join('\n')};
+        boat.stowed&&hold.entries.length?'Cargo stays here until you unload it.':'',hint&&'Try '+hint].filter(Boolean).join('\n')};
   }
   async function changeHull(id,revision,quote){
     const owner=S,world=A.world,frame=registeredMenus.current()?.instanceId;
@@ -16997,12 +17006,13 @@
       (hold&&!BoatCharters.active(S,A.world,boatId)?{mode:'inspect',boatId}:null);
     if (!access || !hold) return null;
     const charter = BoatCharters.active(S,A.world,boatId);
-    const dock = access.mode === 'dock', tabbed = dock && !charter, loading = tabbed && section === 'load';
-    const market = dock && Scene.boatDock(access.region)?.id === access.dockId;
+    const dock = access.mode === 'dock' || access.mode === 'aboard' && !charter && !fleetBusy();
+    const tabbed = dock && !charter, loading = tabbed && section === 'load';
+    const market = access.mode==='dock' && Scene.boatDock(access.region)?.id === access.dockId;
     const contents = loading ? BoatCargo.packSources(S,A.world) : hold.entries;
     const contextId = JSON.stringify([menuScope(),boatId,access.mode,access.dockId]);
     return { access, hold, charter, dock, tabbed, loading, market, contents, contextId,
-      quote: {owner:S,world:A.world,boatId,revision:hold.revision,loading,dockId:access.dockId} };
+      quote: {owner:S,world:A.world,boatId,revision:hold.revision,loading,mode:access.mode,dockId:access.dockId} };
   }
 
   function openBoatHold(boatId, mode = 'hold') {
@@ -17036,9 +17046,10 @@
       if (charterCanReturn(boatId)) actions.push({ id:'boats.returnCharter', revision:hold.revision });
     }
     return { contextId, title: vessel + ' hold', listKind: 'inventory', rows, actions,
+      cargoGrid:charter?undefined:loading?'Bag · Choose what to load':dock?'Hold · Choose cargo':'Hold · View only',
       message: rows.length ? undefined : loading ? 'Nothing to load.' : 'The hold is empty.',
       details: [formatWeight(hold.usedMg) + ' / ' + formatWeight(hold.capacityGrams * 1000) + ' · ' +
-        formatWeight(hold.freeMg) + ' free', charter ? BoatCharters.remaining(S,A.world,boatId) +
+        formatWeight(hold.freeMg) + ' free', !dock&&!charter?'Move cargo aboard, at your landing or at a boat seller.':'', charter ? BoatCharters.remaining(S,A.world,boatId) +
           ' of four casts left. Return to the Tallyport boat seller’s pier.' : ''].filter(Boolean).join('\n') };
   }
 
@@ -17065,7 +17076,8 @@
     let result;
     const committed=await castTransaction(()=>{
       const access=Scene.boatHoldAccess(quote.world,boatId);
-      if(access?.mode!=='dock' || access.dockId!==quote.dockId ||
+      if(!access||access.mode!==quote.mode||access.dockId!==quote.dockId||
+          access.mode==='aboard'&&(selling||fleetBusy()||BoatCharters.active(S,A.world,boatId))||
           selling && Scene.boatDock(access.region)?.id!==access.dockId)return null;
       const moving=BoatCargo.planTransfer(S,quote.world,proposal);
       if(!moving.ok){result=moving;return null;}

@@ -89,6 +89,7 @@ const PersonalBoats = (() => {
     if(!tile([x,y])||!Number.isInteger(heading)||heading<0||heading>7||!validTrip(next))return false;
     if(previous)stow(previous);
     Object.assign(boat,next);
+    delete boat.lastBank;
     return true;
   }
 

@@ -103,6 +103,8 @@
     if(!boat.charterId&&bankSafe(P.x,P.y)){
       const seller=nearbyBoatSeller(),site=seller&&boatDock(seller.r);
       if(site)return {mode:'dock',boatId,dockId:site.id,region:site.region};
+      if(boat.stowed&&boat.lastBank?.[0]===P.x&&boat.lastBank[1]===P.y)
+        return {mode:'dock',boatId,dockId:'bank-'+P.x+'-'+P.y};
       if(boat.stowed&&BoatRoutes.landings(world,boat.x,boat.y).some(([a,b])=>a===P.x&&b===P.y)&&
         BoatRoutes.suitableLanding(world,boat,mooringFleet(),[P.x,P.y]))
         return {mode:'dock',boatId,dockId:'bank-'+P.x+'-'+P.y};
@@ -137,7 +139,10 @@
   function endBoatTrip(boat,face){
     boat.land=face;
     seaNotice='';lastSounding=null;
-    if(!boat.charterId)PersonalBoats.stow(boat);
+    if(!boat.charterId){
+      PersonalBoats.stow(boat);
+      boat.lastBank=[...face];
+    }
     boatGuide=null;
     host.boatOccupy(null);
     boatPlace(...face,null);
@@ -629,6 +634,8 @@
           buttons.push([label,()=>host.openBoatHold(piloting())]);
         }
       }else{
+        const landed=host.openBoatHold&&allHulls().find(b=>b.stowed&&b.lastBank?.[0]===P.x&&b.lastBank[1]===P.y);
+        if(landed)buttons.push(['Hold · '+PersonalBoats.label(landed),()=>host.openBoatHold(landed.id)]);
         for(const boat of boatFleet()){
           // Landing faces are one cardinal step from the hull. A dock
           // hold also accepts the tile next to that face.

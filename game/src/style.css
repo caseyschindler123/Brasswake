@@ -4652,3 +4652,12 @@ aside.wildlife-sketch {pointer-events:none}
 }
 .field-atlas .cmap-continuous .field-pin {z-index:8;margin:-12px 0 0 13px}
 .field-study[data-book="birds"] .study-left figure {display:grid;place-items:center}
+.boat-offer {text-align:left;color:#432f1d;padding:.35rem .4rem .1rem;line-height:1.35}
+.boat-offer h3,.boat-offer dt {margin:0;font-size:.85em;letter-spacing:.06em;text-transform:uppercase;color:#705230}
+.boat-offer p {margin:.2rem 0 .1rem;font-weight:bold;font-size:1.15em}
+.boat-offer small {display:block;color:#744123}
+.boat-offer dl {margin:.9rem 0 .55rem;border-block:1px solid #88653d70;display:grid;grid-template-columns:1fr 1fr}
+.boat-offer dl div {padding:.65rem .15rem}
+.boat-offer dl div+div {border-left:1px solid #88653d70;padding-left:1rem}
+.boat-offer dd {margin:.15rem 0 0;font-weight:bold;font-size:1.2em}
+.boat-offer footer {display:flex;justify-content:space-between;gap:.4rem;flex-wrap:wrap;font-size:.94em}

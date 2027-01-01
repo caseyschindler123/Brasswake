@@ -33,15 +33,18 @@ const MenuActivityBoats = (() => {
     { id: 'boats.seller', title: 'Boat seller', family: 'merchant', entryPoints: ['boatseller'],
       states: ['ready', 'no-berth', 'unaffordable'], fixtures: ['boats.seller'],
       actions: [
-        { id: 'boats.buy', label: 'Buy boat', role: 'primary', command: 'boats.buy' },
+        { id: 'boats.reviewHull', label: 'Boat details', role: 'secondary', command: 'boats.reviewHull', destination:'boats.offer' },
         { id: 'boats.reviewCharter', label: 'View charter', role: 'secondary', command: 'boats.reviewCharter', destination: 'boats.charter' }
       ] },
+    { id:'boats.offer', title:'Boat details', family:'merchant', workspace:true, entryPoints:['boats.reviewHull'],
+      states:['ready','no-berth','unaffordable'], fixtures:['boats.offer'],
+      actions:[{id:'boats.buy',label:'Buy boat',role:'primary',command:'boats.buy'}] },
     { id: 'boats.charter', title: 'Charter a skiff', family: 'merchant', entryPoints: ['boats.reviewCharter'],
       states: ['ready', 'no-berth', 'unaffordable'], fixtures: ['boats.charter'],
       actions: [{ id: 'boats.startCharter', label: 'Charter', role: 'primary', command: 'boats.startCharter' }] }
   ];
 
-  function readOffer(pageId, { dock, gold, charterOffered, charterCompleted, countBerths, formatWeight }) {
+  function readOffer(pageId, { dock, hull, gold, payment, charterOffered, charterCompleted, countBerths, formatWeight }) {
     if (!dock) return null;
     const contextId = String(dock.id);
     const reason = (hull, price, fundsReason) => !countBerths(hull) ? 'No berth is free for this boat.'
@@ -55,24 +58,63 @@ const MenuActivityBoats = (() => {
         actions: [{ id: 'boats.startCharter', revision: Charters.fee, target: Boats.hull,
           reason: reason(Boats.hull, Charters.fee, 'You need ' + Charters.fee + ' carried gold.'), label: 'Charter for ' + Charters.fee + ' gold' }] };
     }
-    if (pageId !== 'boats.seller') return null;
     const models = Boats.offers(dock);
+    if(pageId==='boats.offer'){
+      const model=models.find(item=>item.id===hull);
+      if(!model)return null;
+      const split=payment?.(model.price);
+      const blocked=!countBerths(hull)?'No berth is free for this boat.':
+        (split?!split.affordable:gold<model.price)?'Not enough gold.':undefined;
+      return {contextId:JSON.stringify([contextId,hull]),title:model.name,balance,
+        workspaceId:JSON.stringify([contextId,hull,split]),vessel:{waters:Boats.watersFor[hull],
+          capacity:formatWeight(model.capacityGrams*1000),price:model.price.toLocaleString('en-US')+' gold',split,
+          caution:{canoe:'Avoid rapids and exposed seas.',riverboat:'Turn back before rough offshore water.',
+            'coastal-skiff':'Keep out of the outer swell.','fishing-lugger':'Avoid the outer swell and low bridges.',
+            'offshore-boat':'Needs a deep berth and room to turn.'}[hull]},
+        actions:[{id:'boats.buy',target:hull,revision:split?JSON.stringify(split):model.price,
+          label:'Buy for '+model.price.toLocaleString('en-US')+' gold',reason:blocked}]};
+    }
+    if (pageId !== 'boats.seller') return null;
     return {
       contextId, balance, listKind: 'catalogue',
-      rows: models.map(model => {
-        const type = model === Boats.riverboat ? ' · Shallow draft' : model === Boats.canoe ? ' · Quiet water' : '';
-        return {
-          label: model.name + type, accessibleLabel: 'Buy ' + model.name.toLowerCase() + type,
-          price: model.price, note: formatWeight(model.capacityGrams * 1000) + ' cargo',
-          action: { id: 'boats.buy', target: model.id, revision: model.price, reason: reason(model.id, model.price, 'Not enough gold.') }
-        };
-      }),
+      rows: models.map(model => ({label:model.name,
+        action:{id:'boats.reviewHull',target:model.id,revision:model.id}})),
       actions: charterOffered ? [{ id: 'boats.reviewCharter', target: Boats.hull, revision: Charters.fee,
         label: 'View charter · ' + Charters.fee + ' gold', reason: !countBerths(Boats.hull) ? 'No berth is free.' : undefined }] : []
     };
   }
 
-  return { pages, readOffer };
+  function offerCard(id,{vessel}){
+    let root;
+    return {id:'boat-offer:'+id,mount(slot){
+      const element=(tag,parent,text)=>{
+        const node=slot.ownerDocument.createElement(tag);
+        if(text)node.textContent=text;
+        parent.append(node);
+        return node;
+      };
+      root=element('section',slot);
+      root.className='boat-offer';
+      element('h3',root,'Best waters');
+      element('p',root,vessel.waters);
+      element('small',root,vessel.caution);
+      const values=element('dl',root);
+      for(const [key,value] of [['Hold capacity',vessel.capacity],['Price',vessel.price]]){
+        const pair=element('div',values);
+        element('dt',pair,key);
+        element('dd',pair,value);
+      }
+      if(vessel.split){
+        const {cash,bank,affordable,price,purse,saved}=vessel.split;
+        const line=element('footer',root);
+        if(affordable){
+          element('span',line,'Purse −'+cash);
+          element('span',line,'Bank −'+bank);
+        }else element('span',line,(price-purse-saved)+' more gold needed');
+      }
+    },dispose(){root?.remove();}};
+  }
+  return { pages, readOffer, offerCard };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityBoats;
