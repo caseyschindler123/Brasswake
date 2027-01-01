@@ -46,6 +46,12 @@ test('revised network retains drainage, protected mouths, crossing footprints an
     assert.equal(revised.trunkProgress(trunk.findIndex(([x,y])=>x===northern[i][0]&&y===northern[i][1]),1),
       i/(northern.length-1));
   }
+  for(const [x,y] of [[1030,1399],[1329,1450],[1333,1526],[1004,1528]]){
+    assert.equal(legacy(x,y)?.bodyId,'central-lake');
+    assert.equal(Geography.inlandWater(x,y),false);
+  }
+  assert.equal(Geography.inlandWater(1137,1615),false);
+  assert.equal(Geography.freshwaterAt(1137,1614)?.bodyId,'central-lake');
   for(let y=2008;y<=2036;y++)assert.ok(!Geography.inlandWater(1004,y),'west bank at '+y);
   const fitted=Geography.freshwaterAt;
   assert.equal(Geography.selectWaters(false),original);
