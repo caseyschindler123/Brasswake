@@ -3583,8 +3583,8 @@
   }
 
   function* generateWorld() {
-    // Re-select even when returning to a legacy household in the same tab.
-    const livingWaters=host.watersRevision?.()===1;
+    // Build the destination survey before checking any inherited positions.
+    const livingWaters=true;
     const waterAtlas=Geography.selectWaters(livingWaters);
     const n = WW * WH, m = { livingWaters, w: WW, h: WH, t: new Uint8Array(n), b: new Uint8Array(n), reg: new Uint8Array(n), solid: new Uint8Array(n), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: false, occ: new Map(), terr: [], chunks: new Map(), spots: {} };
     const X2 = { dw: '#8f8a80', df: '#77736c', mt: '#8d8a84' };
@@ -4184,11 +4184,11 @@
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     yield 0.9;
     fitBlackwake(m,fittedReachable);
-    if(livingWaters)LivingIslands.prepare(m);
-    const freshProfile=livingWaters?(x,y)=>{
+    LivingIslands.prepare(m);
+    const freshProfile=(x,y)=>{
       const island=LivingIslands.profile(m,x,y);
       return island?.bodyId==='cairn-lake'?island:Geography.freshwaterAt(x,y);
-    }:Geography.freshwaterAt;
+    };
     Hydrology.prepare(m,waterAtlas,freshProfile);
     BoatRoutes.prepare(m,m.roadScratch.queue);
     fitBlackwakePassages(m);
@@ -4196,10 +4196,8 @@
     const shore=WaterDepth.layers(m,true,true,true);
     m.shoreField=shore.field;
     m.inlandBanks=shore.inlandBanks;
-    if(livingWaters){
-      LivingChannels.fitBed(m);
-      LivingIslands.fitBed(m);
-    }
+    LivingChannels.fitBed(m);
+    LivingIslands.fitBed(m);
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
     // Initial gathering sites must respect the same reserved banks as respawns.
@@ -4928,6 +4926,10 @@
     (map!==world||P?.venueFloor||P?.underBridge||onWaterLevel()||bridgeFootClear(map,x,y,nx,ny,Movement.radius))&&
     landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor,map===world&&onWaterLevel(),true)&&householdStepClear(nx,ny,x,y)&&
     !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps,true);
+  function playerPathClear(nx,ny){
+    return !playerBlocked(nx,ny)&&Movement.segmentClear(P.fx,P.fy,nx,ny,playerMovementTile)&&
+      playerMovementClear(P.fx,P.fy,nx,ny);
+  }
   function playerMovementSlide(x,y,nx,ny){
     return buildingFloorHit(map,P.venueFloor,x,y,nx,ny,Movement.radius,false,P.venueSteps,true) ||
       landmarkStepSlide(map,x,y,nx,ny,!!P.venueFloor);
@@ -5492,7 +5494,7 @@
     const revealWaterTile = map === world ? (x,y) => host.revealSurface?.(x,y) : undefined;
     const movingActor = P;
     if(surfaceWaterStep(dt,manual,revealWaterTile)) {
-      if(P !== movingActor || host.swimDown?.())return;
+      if(P !== movingActor || host.swimDown?.() || crossDungeonDoor(fromX,fromY))return;
     } else if(manual) {
       const actor=P,[dx,dy]=manual;
       P.d8=D8(dx,dy);P.dir=dirOf(dx,dy);P.dg=null;
@@ -5509,7 +5511,7 @@
       }
     } else if (P.path.length) {
       const [nx, ny] = P.path[0];
-      if (playerBlocked(nx, ny)||!playerMovementClear(P.fx,P.fy,nx,ny)) stopManualStep();
+      if (!playerPathClear(nx,ny)) stopManualStep();
       else {
         const dx = nx - P.fx, dy = ny - P.fy, d = Math.hypot(dx, dy);
         const speed = (activeHumanPath ? 1.08 : 1) * (host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK), distance = speed * dt;
@@ -9533,7 +9535,7 @@
       venue: room && room.slot === 'tavern' || r===6 && kellGatheringMusic() ? 'tavern' : null };
   }
   function validFishingMigrationStance({slot,context,target,stance}){
-    if(!world||!Array.isArray(stance))return false;
+    if(!world||!Array.isArray(stance)||!Array.isArray(target))return false;
     const [x,y]=stance,boatId=context.access==="boat"?context.boatId:null;
     const fleet=PersonalBoats.boats(slot,slot.fishingCast?.world),boat=fleet.find(b=>b.id===boatId);
     // This check maps an already paid legacy cast; entitlement stays with

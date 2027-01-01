@@ -56,6 +56,8 @@ At Highwatch’s coastal arch (1220, 71), both the arch face and the base use th
 
 ## Decision log
 
+- 2027-01-01. Planned for integration. Sweep the traveler’s footprint past corners on a long shore tap and during automatic approach. At Split Shingle, check the solid ridge near (548, 1745) and the open path one tile south. Preserve the existing mountain art, passes, cave landings and behind-ridge paths.
+
 - 2026-12-31. Stop reducing Highwatch arches before display. Retain the original paintings and survey geometry across regions.
 
 - 2026-12-31. Extend the approved Tallyport, Highwatch and Cinderwick approach to all eight regions. Share the painted and solid back slope, reserve live routes first and retain the existing window budget.

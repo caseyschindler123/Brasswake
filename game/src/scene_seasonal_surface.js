@@ -25,10 +25,17 @@
       // On return, even on a rejected placement, the renderer keeps its old mask.
       world = preview;
       try {
-        const onLostIce = ([x,y]) => Hydrology.iceAt(current,x,y) === 'stable' &&
-          Hydrology.iceAt(preview,x,y) !== 'stable';
+        const upgrade = restoring && draft.watersRevision !== 1 && preview.livingWaters;
+        const needsBank = ([x,y],record) => {
+          if (Hydrology.iceAt(current,x,y) === 'stable' && Hydrology.iceAt(preview,x,y) !== 'stable') return true;
+          // A formerly dry square can now be a shallow stream. Keep genuine
+          // waders on their footing and protect surface returns and remains.
+          if (!upgrade || record.waterFooting || (record.prologue && Prologue.active(record.prologue))) return false;
+          const i = Math.round(y)*preview.w+Math.round(x);
+          return preview.t[i]===4 && !WaterLocomotion.sample(preview,x,y,waterTest)?.deck;
+        };
         const bank = (p, region) => dryRecoveryBank(p,region || Geography.region(...p));
-        if (!SeasonalSurface.recover(draft, onLostIce, bank)) return false;
+        if (!SeasonalSurface.recover(draft, needsBank, bank)) return false;
         for (const slot of draft.slots) {
           if (!slot) continue;
           const outcome = reconcileWater(slot);

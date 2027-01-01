@@ -24,6 +24,8 @@ const create=new Function('Companion','Movement','ActorRig','mode',`
   const blocked=new Set([1034,1035,1036].map(x=>2063*world.w+x)),walls=new Set(),visits=[];
   const playerBlocked=(x,y)=>blocked.has(y*world.w+x);
   const playerMovementClear=(x,y,nx,ny)=>!walls.has(ny*world.w+nx);
+  const playerMovementTile=playerBlocked;
+  ${scene.slice(scene.indexOf('function playerPathClear('),scene.indexOf('function playerMovementSlide('))}
   const host={},activeHumanPath=false,RUN=ActorRig.speed(true),WALK=ActorRig.speed(false);
   const crossDungeonDoor=()=>false,moveOnStairs=()=>{},D8=()=>0,advanceGait=ActorRig.advance;
   const stopManualStep=()=>Movement.stop(P),onTile=()=>visits.push([P.x,P.y]);

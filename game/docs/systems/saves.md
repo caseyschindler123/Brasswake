@@ -73,7 +73,9 @@ When the record is absent, migrate the original four learned bindings in place. 
 
 ## Map migration
 
-**Water survey.** A newly created household records `watersRevision` 1. An existing household without that explicit revision keeps the original channels and islands across restore, character selection and older progression conversions. The independent coordinate migration still uses `wv`. Creating a character in an existing household retains that household’s map. A pending cast keeps its recorded allowance and result. A relocated fishing station can require a new legal stance. Keep the same survey reader when preparing a forward repair. An older client cannot safely interpret new island positions or discovery receipts.
+**Water survey.** Generate Living Waters for every household. A new or unused household starts at `watersRevision` 1. An older household with a character or home keeps a pending 0 until it enters the field. The first shore arrival also runs this check. Keep this separate from the coordinate scale in `wv` and the earlier `surfaceRevision` check. An older export follows the same path as a local save.
+
+Before saving revision 1, fit the homes and update their occupied positions in a private household draft. Check all five slots against the final terrain, including hulls, remains and outdoor return points. Move a displaced walker to a reachable dry bank, preserve intentional swimming and wading where legal and retain legitimate bridge crossings. Keep the same character and world IDs, discoveries, possessions and fishing reservations. A paid cast retains its result and allowance. Only restore the original stance when the current bank or hull supports it. If a placement or device write fails, keep the prior household and try the upgrade on the next entry. A successful save installs the new coordinates and revision together. See the [transaction checks](../../qa/continuity/saves.test.cjs) and [world-slot-resume journey](../../qa/continuity/index.cjs).
 
 A stair cutaway follows the projected feet. Save the home floor independently using the original 55% crossing point. Public rooms retain their existing landing and ground returns. If a new fitting blocks a saved arrival, the normal surface or room check finds a clear position on load. The [door and stair guides](menus.md) use the local visibility preference and do not travel with an exported character.
 
@@ -111,6 +113,8 @@ The active worker first checks for a verified offline shell. Otherwise a control
 [Roster normalization](../../src/adventurers.js) accepts older worlds without active fights. Check the world seed, scene, participants, life, unique ownership and clock bounds before restoring an encounter. Keep spent mana, stamina, valid cooldowns, wounds and eligible remote quarry state. Ignore serialized in-flight actions, transient poses and live creature links. Reload cannot deliver their effects. Leaving the camera during continuous play keeps a human fight running. Closing the game grants no extra combat time. [Restore and export checks](../../qa/continuity/traveler-combat.test.cjs)
 
 ## Decision log
+
+- 2027-01-01. Planned for integration. Reconcile inherited positions on the completed Living Waters surface through the calendar restore transaction. Preserve the pre-update copy and keep an unfinished upgrade eligible for recovery.
 
 - 2027-01-01. Planned for integration. Keep the original gift ID across field guidance pauses, reloads and retired resale checkpoints.
 - 2027-01-01. Save unfinished SQL lessons on the character and commit the last step with the household introduction.

@@ -323,6 +323,25 @@ async function river(ctx) {
   assert.deepEqual(dry,[...lane.deck,true,false]);
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   await checkpoint(ctx,'bridge-deck');
+  // The full seven-tile swim tap fits in the desktop field of view.
+  // The endpoint is dry and clear, but a direct line cuts through the ridge.
+  if(ctx.profile==='desktop-chromium'){
+    await page.evaluate(()=>{
+      __bw.S.waterFooting='swim';
+      Scene.load([543,1747],4,true);
+    });
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    await steer(ctx,[550,1745]);
+    const proof=await page.waitForFunction(()=>{
+      const {P}=Scene.debug();
+      if(Math.abs(P.fy-1745)<.5+Movement.radius && P.fx>546.5-Movement.radius && P.fx<549.5+Movement.radius)
+        throw Error('Swim-to-shore tap crossed a solid ridge');
+      return !P.path.length&&!P.swim&&[P.x,P.y];
+    });
+    assert.deepEqual(await proof.jsonValue(),[550,1745]);
+    await proof.dispose();
+    await checkpoint(ctx,'split-shingle-bank');
+  }
 }
 
 // Observe the real scene's outgoing mix and the browser's gain envelopes.

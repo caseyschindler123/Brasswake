@@ -443,11 +443,18 @@
       },
       stage(draft) {
         if (restoring) {
+          const upgrading = draft.watersRevision !== 1;
+          if (upgrading) {
+            Scene.cartographyAtlas(null);
+            Scene.restoreHomes(draft.homes, (home,from,delta) =>
+              moveHouseholdWithHome(home,from,delta,draft.slots));
+          }
           if (!Scene.stageSurface(draft, true, A.world)) return false;
           const at = Math.max(now(), Number.isSafeInteger(A.at) ? A.at : 0);
           WorldExpansionSave.migrateFishing(draft, draft.slots[original.slot], original.slot,
             A.world, Scene.waterProfileAt, Scene.validFishingMigrationStance, at);
           FishingSupply.migrateWorld(draft, draft.slots, dayKey(), at, Hydrology.successor);
+          if (upgrading) draft.watersRevision = 1;
         }
         if (!WorldTransitions.stage(draft, events, calendarApplyEvent)) return false;
         draft.calendar = { ...candidateCalendar, claimed: draft.calendar.claimed };
@@ -8306,13 +8313,15 @@
   function restoreAccountScene(restoreHomes) {
     sceneOwner = null;
     if(boatActive()){Scene.enterShip(S,S.prologue.phase,S.prologue.pos);sceneOwner=S;return;}
-    const homesMoved = restoreHomes && homesUp();
     const household = calendarWorld();
-    if (S.path && A.cur >= 0 && (household.surfaceRevision !== 1 ||
+    const upgrading = household.watersRevision !== 1;
+    let homesMoved = restoreHomes && !upgrading && homesUp();
+    if (S.path && A.cur >= 0 && (upgrading || household.surfaceRevision !== 1 ||
         household.slots.some(slot => slot && slot.surfaceRevision !== 1))) {
       if (!calendarPersist(household.calendar, [], true))
         throw Error('Could not save safe travel positions. Check storage and try again.');
     }
+    if (restoreHomes && upgrading) homesMoved = homesUp();
     Scene.refreshIce(household);
     const saved = S.pos;
     CMap.restore();
@@ -8320,7 +8329,11 @@
     const activeCast=FishingCast.get(S,A.world);
     const castStance=activeCast?.context?.stance;
     let position=saved;
-    if(castStance&&!S.dungeon&&!S.interior&&!S.cave){
+    // A paid cast retains its original catch and charge even when a revised
+    // channel no longer supports that stance. Never move a repaired hull back.
+    if(castStance&&!S.dungeon&&!S.interior&&!S.cave&&Scene.validFishingMigrationStance({
+      slot:S,context:activeCast.context,target:activeCast.context.waterTile,stance:castStance
+    })){
       const boat=PersonalBoats.active(S,A.world);
       if(boat&&boat.id===activeCast.context.boatId){
         [boat.x,boat.y]=castStance;delete boat.land;
@@ -9342,6 +9355,9 @@
     },()=>{
       // Keep autosaves on the ship checkpoint until the dock is ready.
       sceneOwner=null;
+      const household=calendarWorld();
+      if(household.watersRevision!==1 && !calendarPersist(household.calendar,[],true))
+        throw Error('Could not save safe travel positions. Check storage and try again.');
       homesUp();
       Scene.load(null,'dock');
       restoreFishingSurvey();
@@ -15679,9 +15695,9 @@
   }
   // upgrades bought from inside the house
   const PAINT_C = 40, hCap = h => (estateStyle(h)?.chest||HOUSES[h.shape][4]) + 10 * ((h.xch || 0)+Math.min(5,HousingFurnishings.pieces(h).reduce((n,p)=>n+(p.payload?.store==='furniture'&&p.payload.key==='chest'?furnishingQuantity(p):0),0))), xchC = h => 400 * ((h.xch || 0) + 1), BED_C = 900, GARDEN_C = 700;
-  function moveHouseholdWithHome(home,[x,y],[dx,dy]) {
+  function moveHouseholdWithHome(home,[x,y],[dx,dy],actors=new Set([S,...A.worlds[A.world].slots])) {
     const shift=pos=>[pos[0]+dx,pos[1]+dy];
-    for(const actor of new Set([S,...A.worlds[A.world].slots])){
+    for(const actor of actors){
       if(!actor)continue;
       const p=actor.pos;
       if(p && p[0]>=x && p[0]<x+home.w && p[1]>=y && p[1]<y+home.h)actor.pos=shift(p);
@@ -17318,7 +17334,6 @@
     }, inspectService: inspectServiceLocation, ghostMoved: updateEstateGroundPreview, runMul: () => (gift('run') ? 1.15 : 1)*(mounted()?1:ActorRig.armorRunScale(CharacterIdentity.item(itemById(S.eq?.armor)))), keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
     tamsinArt: () => CharacterIdentity.tamsinArt(A),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => Dungeons.get(r)?.name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
-    watersRevision:()=>A?.worlds?.[A.world]?.watersRevision,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
     homeRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => HOMES[(r * 3 + k * 4) % HOMES.length]), roamRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => ROAMERS[(r + k) % ROAMERS.length]), settler: role => SETTLE[role], settlerName: (hid, role) => FIRST[hsh(hid) % FIRST.length] + ' the ' + SETTLE[role].n, stockName: t => STOCK[t] || 'Animal', place: pk => PLACES[pk],
     tpls: r => BOUNTIES.filter(b => b.r === r).map(b => b.id), habitat: t => HAB[t] || 'open', wild: (r, h) => (WILD[r] || []).filter(w => w[1] === h || (h === 'coast' && w[1] === 'water') || (h === 'water' && w[1] === 'coast')).map(w => w[0]), hunts: t => !!HUNT[t], cacheOpen: id => S.cache[id] === dayKey(),
