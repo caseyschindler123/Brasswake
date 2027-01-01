@@ -16,7 +16,7 @@ const MenuActivityCombat = (() => {
       fixtures: ['combat.live', 'combat.stealing'],
       actions: [
         button('combat.choose', 'Choose action', 'primary'), button('combat.utility','Support action'),
-        button('combat.backstab','Backstab'), button('combat.draught','Use healing draught'),
+        button('combat.backstab','Backstab'), button('combat.draught','Use Healing Potion'),
         button('combat.scroll','Toggle prepared scroll'), help, show, button('combat.assist','Assist'), submit,
         button('combat.flee', 'Flee', 'destructive'), button('combat.prize', 'Choose target'), finish] },
     { id: 'combat.help', title: 'Query help', family: 'fieldGuide', entryPoints: ['combat.help'],
@@ -127,8 +127,13 @@ const MenuActivityCombat = (() => {
 
   function queryWorkspace(id, session) {
     const Workbench = typeof module !== 'undefined' && module.exports ? require('./menu_sql_workbench') : MenuSqlWorkbench;
-    return Workbench.create('combat-query:' + id, {
-      ...session, className: 'activity-combat-query', label: 'Combat SQL workbench', submitAction: 'combat.submit'
+    // A practice action has its own guarded submit button, with the same
+    // editor, reference tabs, motion, keyboard and field as a combat turn.
+    const practice=!!session.submitControl;
+    return Workbench.create(practice?id:'combat-query:' + id, {
+      ...session, className:'activity-combat-query',
+      label:practice?session.label:'Combat SQL workbench',
+      submitAction:practice?undefined:'combat.submit'
     });
   }
 

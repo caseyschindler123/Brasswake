@@ -17,7 +17,7 @@ const PracticeScenarios = (() => {
         ])])]),
       scenario('reid','Reid’s outdoor lessons','Resume the chosen lesson at the place where you do the work.',[
         option('job','Lesson',[['fishing','Pier fishing'],['water','Water the nursery bed'],
-          ['oats','Wild oats'],['tonic','Brew a Healing Draught']])]),
+          ['oats','Wild oats'],['tonic','Brew a Healing Potion']])]),
       scenario('farm','Farming and nursery work','Start at an owned crop or a public practice job.',[
         option('job','Activity',[['harvest','Harvest ripe oats'],['care','Care for a planted row'],
           ['farming','Paid farming job'],['harvesting','Paid foraging job'],['taming','Paid taming job']])]),
@@ -49,7 +49,7 @@ const PracticeScenarios = (() => {
         option('job','Activity',[['read','Tallyport SQL projection'],['write','Aldermoot practice insert'],
           ['drill','Daily drill'],['rumor','Tavern rumor']])]),
       scenario('craft','Make something at a workbench','Use normal materials and the workshop’s SQL prompt.',[
-        option('trade','Trade',[['smith','Forge equipment'],['alchemy','Brew a Healing Draught'],
+        option('trade','Trade',[['smith','Forge equipment'],['alchemy','Brew a Healing Potion'],
           ['carpentry','Build a storage chest'],['inscription','Prepare a spell scroll']])]),
       scenario('curriculum','Profession SQL desk','Practice profession SQL with the real grader.',[
         option('mode','Activity',[['ordinary','Independent job'],['guided','Lesson'],['practical','Guided job']]),
@@ -63,7 +63,7 @@ const PracticeScenarios = (() => {
           ['animal','Observe an animal']])]),
       scenario('intro','First Steps SQL','Start at a real guide checkpoint.',[
         option('lesson','Checkpoint',[['cargo','Tamsin’s deck demonstration'],['dummy','Odalys’s first dummy'],
-          ['technique','Odalys’s guided technique training'],['ledger','First SQL lesson']])]),
+          ['technique','Odalys’s guided ability training'],['ledger','First SQL lesson']])]),
       scenario('dungeon','Bilge Vaults and field exercises','Start inside an existing dungeon with local objectives intact.',[
         option('job','Activity',[['docket','Set the ropewalk line'],['record','Try a dungeon SQL exercise'],
           ['lock','Open an optional chest'],['guardian','Fight a dungeon guardian']])])

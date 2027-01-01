@@ -77,18 +77,18 @@ test('An independent agent must clear the current script with new coverage and p
   const paths=['game/src/pilgrimage_campaign_text.js'];
   const diff={paths,live:'a'.repeat(40),inputs:'b'.repeat(64)};
   const templates=guides.suggest(paths);
-  const coverage='M-07 both privacy routes and a return to the chosen reply.';
+  const coverage='Tallyport landing, both walk routes and a return to the chosen reply.';
   const lookup=(file,old)=>file.endsWith('STORY_COVERAGE.md')?(old?'Earlier scene':coverage):read(file);
   const draft=dialogue.draft(diff,templates,lookup).dialogue;
   assert.match(draft.revision,/^[a-f0-9]{64}$/);
   const approved={...draft,writers:['writer-a','writer-b'],reviewer:'reader-c',verdict:'approved',
-    authority:'routine',coverage,reading:'Hesper admits uncertainty. Both answers preserve consent.',
-    play:'WebKit chose sealed and desktop chose named. Reopening retained both answers.'};
+    authority:'routine',coverage,reading:'Tamsin offers to lead. Both answers preserve the player’s choice.',
+    play:'WebKit chose alone and desktop chose together. Reopening retained both answers.'};
   const check=(edits={},scope=diff,source=lookup)=>dialogue.check(scope,{templates,dialogue:{...approved,...edits}},source);
   check();
   check({authority:'confirmed'});
   check({}, { ...diff, paths:['game/src/game.js'] });
-  const reflow=(f,old)=>old&&f.endsWith('STORY_COVERAGE.md')?coverage.replace('both privacy','both\n  privacy'):lookup(f,old);
+  const reflow=(f,old)=>old&&f.endsWith('STORY_COVERAGE.md')?coverage.replace('both walk','both\n  walk'):lookup(f,old);
   assert.throws(()=>check({},diff,reflow),/new scene/);
   assert.throws(()=>check({}, {...diff,inputs:'c'.repeat(64)}),/Stale/);
   assert.throws(()=>check({}, {...diff,live:'c'.repeat(40)}),/Stale/);

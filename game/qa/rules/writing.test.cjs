@@ -36,10 +36,10 @@ function crossing(startingClass, origin = 'Sunspire') {
     }
     return lines;
   }
-  function submit(action,value) {
+  function submit(action,value,assisted=false) {
     // Only the route is under test here. SQL grading is exercised with the engine in pilgrimage.test.cjs.
     const grade = (task,sql) => ({ok:task.sql===sql});
-    const result = campaign.submitLesson(p,w,ctx,{id:view().lessonId,revision:p.revision,action,value,sql:value},grade);
+    const result = campaign.submitLesson(p,w,ctx,{id:view().lessonId,revision:p.revision,action,value,sql:value,assisted},grade);
     save(result);
     return result;
   }
@@ -66,12 +66,18 @@ test('the rescue explains the crossing before asking about it on all four class 
     assert.ok(question>0);
     assert.match(deck[question-1].text,/Edda.*inside/);
     assert.match(deck[question+1].text,/aunt/);
-    assert.deepEqual(scene('M-03').filter(b=>b.action).map(b=>b.action),['map','bag','character','ledger']);
+    const menus = scene('M-03');
+    assert.deepEqual(menus.filter(b=>b.action).map(b=>b.action),['map','bag','character','ledger']);
+    assert.match(menus.find(b=>b.id==='line:97').text,/Healing Potion/);
+    assert.match(menus.find(b=>b.id==='line:105').text,/SQL lessons and progress/);
+    assert.match(deck.find(b=>b.id==='line:82').text,/Sunspire.*summer/);
     const rope = scene('M-04');
-    const read = rope.find(b=>b.cursor==='line:deck-16');
+    assert.doesNotMatch([...first,...deck,...menus,...rope].map(b=>b.text).join(' '),/letter|Odalys|Healing Draught|techniques/);
+    const read = lessons.view(rope.at(-1).lessonId);
     assert.equal(read.reference.orders.rows[0][0],101);
     assert.equal(read.reference.orders.columns[0],'order_id');
-    assert.equal(rope.find(b=>b.cursor==='line:deck-20').sql,'SELECT order_id FROM orders');
+    assert.equal(read.draft,'SELECT order_id FROM orders');
+    assert.equal(read.readOnly,true);
     assert.equal(rope.at(-1).lessonId,'L1');
     assert.equal(rope.filter(b=>b.action==='cleat').length,1);
   }
@@ -120,8 +126,8 @@ test('the writing rules agree and every individually cast speaker has a brief', 
   assert.doesNotMatch(reid,/chanterelle by the fence|rip some lip|sun happening|not in the fun fishing way/i);
 });
 
-test('the first successful lessons lead through both privacy choices and a resumable invitation', () => {
-  for (const privacy of ['named','sealed']) {
+test('both landing choices lead to control practice and automatic entry into The Pilgrimage', () => {
+  for (const together of [true,false]) {
     const run = crossing('mage');
     for (const id of ['M-01','M-02','M-03','M-04']) run.scene(id);
     const {submit,scene,ctx,view,status} = run;
@@ -132,39 +138,38 @@ test('the first successful lessons lead through both privacy choices and a resum
     assert.equal(view().cursor,'line:123');
     assert.equal(scene('M-04').at(-1).action,'land');
     ctx.place='pier';
-    const together=privacy==='named';
-    const pier=scene('landing',{'choice:149':'reply-2','choice:walk':together?'together':'alone'});
-    const consent=pier.find(beat=>beat.id==='line:147');
-    assert.match(consent.text,/Was that all right/);
-    assert.deepEqual(consent.responses.map(reply=>reply.label),['Of course. Thanks for arranging it.','Yes. Did she say when I could come?']);
+    const pier=scene('landing',{'choice:walk':together?'together':'alone'});
+    assert.deepEqual(pier.map(b=>b.speaker).slice(0,2),['Bram Tull','Tamsin']);
+    assert.equal(pier.filter(b=>b.kind==='choice').length,1);
     assert.deepEqual(pier.find(beat=>beat.id==='choice:walk').responses.map(reply=>reply.label),
       ['Show me around','I’ll meet her there']);
-    assert.match(pier.at(-1).text,together?/start at the pier/:/School Lane/);
+    assert.match(pier.at(-1).text,together?/start at the pier/:/practice room/);
     ctx.place='practice';
     const intro=scene('M-05');
-    assert.match(intro[0].text,/Mira/);
+    assert.match(intro[0].text,/Hello! I’m Odalys/);
     assert.equal(view().lessonId,'L2-assigned');
     submit('demonstrate');
     submit('row','104');
     submit('heading','order_date');
     assert.equal(submit('run','SELECT order_date FROM orders').passed,true);
-    const incident=scene('M-06',{'choice:212':'reply-3'});
+    const incident=scene('M-06');
     assert.equal(incident.filter(b=>b.action==='incident').length,1);
-    assert.ok(incident.some(b=>b.text?.includes('water') && b.speaker==='Odalys Brine'));
-    const offer=scene('M-07',{'choice:privacy':privacy,'choice:invitation':'defer'});
-    assert.equal(status().privacy,privacy);
-    const question=offer.findIndex(b=>b.id==='line:285');
-    assert.ok(question>0);
-    assert.equal(offer[question-1].id,'line:reply-privacy-'+privacy);
-    assert.equal(offer[question+1].id,'line:286');
-    assert.match(offer[question].text,/teach me/);
-    assert.match(offer[question+1].text,/Circle/);
-    assert.deepEqual(offer.filter(b=>b.action).map(b=>b.action),['tip-block','stop-block']);
+    assert.deepEqual(incident.filter(b=>b.id.startsWith('line:')).map(b=>b.id),
+      [178,184,188,190,191,192,194,195,196,199,200,202,206,208,209].map(n=>'line:'+n));
+    const offer=scene('M-07');
+    const words=offer.map(b=>b.text).join(' ');
+    assert.match(words,/shore beyond the red headland.*Sunspire/);
+    assert.match(words,/Mira wrote SQL.*before you found Mira.*night watch ceremony/);
+    assert.doesNotMatch(words,/letter|private|name out|Did you know I was coming/);
+    assert.equal(view().lessonId,'L2-assist');
     assert.equal(status().accepted,false);
+    assert.equal(submit('run','SELECT order_date FROM orders',true).passed,true);
     ctx.meeting = require('../../src/pilgrimage_competition').meeting({elapsedMs:0});
-    const returned=scene('invitation',{'choice:invitation':'accept'});
-    assert.match(returned[0].text,/next tournament is on Spring day 2, year 1/);
-    assert.match(returned.at(-1).text,/tournament on Spring day 2, year 1/);
+    const finish=scene('M-07');
+    assert.deepEqual(finish.filter(b=>b.action).map(b=>b.action),['tip-block','stop-block']);
+    assert.match(finish.map(b=>b.text).join(' '),/The Pilgrimage.*seven masters’ marks.*rank 45.*Bookseller/);
+    assert.match(finish.at(-1).text,/tournament on Spring day 2, year 1/);
+    assert.equal(campaign.open(status(),{},ctx,'invitation').ok,false);
     assert.equal(status().accepted,true);
     assert.equal(status().incident,'shown');
   }
@@ -184,7 +189,9 @@ test('Reid notices the fish you landed and responds once for each catch', () => 
     assert.equal(reid.reactToLanding(actor,receipt,599,100),null);
     const lines=reid.reactToLanding(actor,receipt,600,100);
     assert.match(lines.join(' '),detail);
-    assert.doesNotMatch(lines.join(' '),/GORKED|DUDE|first lesson/i);
+    if(sequence===1)assert.equal(lines[0],'WHOA! He absolutely GORKED it!!');
+    else assert.doesNotMatch(lines.join(' '),/GORKED/);
+    assert.doesNotMatch(lines.join(' '),/DUDE|first lesson/i);
     assert.equal(reid.reactToLanding(actor,receipt,601,100),null);
   }
 });
@@ -308,16 +315,16 @@ test('scripted speech appears as reading once on every class route and survives 
     assert.equal(old.show(old.answer(reply.id).personal).cursor,'line:51');
   }
   assert.equal(savedTurn('M-01','line:33').show().responses,undefined);
-  const table=savedTurn('M-04','line:deck-16',{completed:{'M-03':true}});
-  const number=table.show().reading;
-  assert.equal(number.text,'101.');
-  assert.equal(table.show().reference.orders.rows[0][0],101);
-  assert.match(table.show(table.answer(number.id).personal).sql,/SELECT order_id/);
+  for(const number of [16,18,20,24]){
+    const table=savedTurn('M-04','line:deck-'+number,{completed:{'M-03':true}});
+    assert.equal(table.show().lessonId,'L1');
+    assert.equal(table.answer('line:deck-18').ok,false);
+  }
 });
 
 test('after the query, questions and answers stay together without skipping an old position',()=>{
   const turn=cursor=>savedTurn('M-04',cursor,{completed:{'M-03':true},deckPassed:true});
-  for (const [question,answer,next] of [[123,125,127],[127,128,129],[129,130,131],[131,132,135]]) {
+  for (const [question,answer,next] of [[123,125,127],[127,128,131],[131,132,135]]) {
     const pair=turn('line:'+question);
     const beat=pair.show();
     assert.equal(beat.responses,undefined);
@@ -335,72 +342,61 @@ test('after the query, questions and answers stay together without skipping an o
 test('Hesper gives today’s tournament during registration, the next date at dusk, and a usable fallback',()=>{
   const calendar=require('../../src/world_calendar');
   const competition=require('../../src/pilgrimage_competition');
-  const returning=meeting=>savedTurn('invitation','line:317',
-    {heardOffer:true,completed:{'M-07':true}}, {place:'practice',meeting});
+  const returning=meeting=>savedTurn('M-07','line:311',
+    {completed:{'M-06':true}}, {place:'practice',meeting});
   for (const [phase,day] of [['day',2],['dusk',5]]) {
     const turn=returning(competition.meeting({elapsedMs:calendar.phaseStart(1,phase)}));
     assert.ok(turn.show().text.includes('Spring day '+day+', year 1.'));
-    assert.ok(turn.show(turn.answer('accept').personal).text.includes('Spring day '+day+', year 1.'));
+    assert.equal(turn.show().responses, undefined);
   }
-  const noDate=returning(null);
-  assert.match(noDate.show().text,/stadium board shows the next tournament date/);
-  assert.match(noDate.show(noDate.answer('accept').personal).text,/for the next tournament\./);
+  assert.match(returning(null).show().text,/for the next tournament\./);
 });
 
-test('questions show their real options immediately and only commit the selected response',()=>{
-  const ask=savedTurn('M-07','line:277',{completed:{'M-06':true}},{place:'practice'});
-  assert.deepEqual(ask.show().responses.map(o=>o.id),['named','sealed']);
-  assert.equal(ask.show().reading,undefined);
-  assert.deepEqual(ask.show().responses.map(o=>o.label),['You can use my name.','Please leave it out.']);
-  assert.equal(ask.answer('accept').ok,false);
-  for(const choice of ['named','sealed']){
-    const res=ask.answer(choice);
-    assert.equal(res.personal.privacy,choice);
-    assert.equal(res.personal.revision,1);
-    assert.equal(res.personal.scenes['M-07'].answers['choice:privacy'],choice);
-    assert.equal(ask.show(res.personal).cursor,'line:reply-privacy-'+choice);
-    assert.match(ask.show(res.personal).reading.text,/teach me/);
+test('a real walk choice survives interruption and old correspondence checkpoints resume without a question',()=>{
+  for (const cursor of ['line:143','choice:walk']) {
+    const ask=savedTurn('landing',cursor,{completed:{'M-04':true}},{place:'pier'});
+    assert.deepEqual(ask.show().responses.map(o=>o.id),['together','alone']);
+    assert.equal(ask.show().reading,undefined);
+    assert.match(ask.show().text,/show you around/);
+    assert.equal(ask.answer('accept').ok,false);
+    for(const choice of ['together','alone']){
+      const res=ask.answer(choice);
+      assert.equal(res.personal.revision,1);
+      assert.equal(res.personal.scenes.landing.answers['choice:walk'],choice);
+      assert.equal(ask.show(res.personal).cursor,'line:reply-walk-'+choice);
+      assert.equal(ask.answer(choice,res.personal).ok,false);
+    }
   }
-  assert.equal(ask.state.privacy,'');
-  const offer=savedTurn('M-07','line:306',{completed:{'M-06':true}},{place:'practice'});
-  assert.deepEqual(offer.show().responses.map(o=>o.id),['accept','defer']);
-  for (const cursor of ['line:305','line:306','choice:invitation']) {
+  for (const cursor of ['line:277','choice:privacy','line:reply-privacy-sealed','line:reply-privacy-named']) {
     const turn=savedTurn('M-07',cursor,{completed:{'M-06':true}},{place:'practice'});
-    assert.match(turn.show().text,/Would you like to try it/);
-    assert.equal(turn.show().aside.text,copy.main[306][0][1]);
-    assert.deepEqual(turn.show().responses,offer.show().responses);
-    assert.equal(turn.show().reading,undefined);
-    const res=turn.answer('defer');
-    assert.equal(res.personal.revision,1);
-    assert.equal(turn.show(res.personal).cursor,'line:reply-invitation-defer');
+    assert.equal(turn.show().reading.text,'How do I stop that from happening again?');
+    assert.equal(turn.answer('sealed').ok,false);
+    assert.equal(turn.show().responses,undefined);
   }
-  assert.ok(offer.answer('accept').personal.accepted);
-  const deferred=offer.answer('defer').personal;
-  assert.ok(deferred.heardOffer && !deferred.accepted);
-  assert.equal(offer.show(deferred).cursor,'line:reply-invitation-defer');
-  const side=savedTurn('M-07','choice:privacy',{completed:{'M-06':true}},{place:'practice'});
-  assert.deepEqual(side.show().responses,ask.show().responses);
-  assert.equal(side.show().text,ask.show().text);
-  assert.equal(side.show().speaker,ask.show().speaker);
-  assert.equal(side.show().reading,undefined);
+  for (const cursor of ['choice:invitation','line:reply-invitation-defer','line:reply-invitation-accept']) {
+    const turn=savedTurn('M-07',cursor,{completed:{'M-06':true}},{place:'practice'});
+    assert.equal(turn.show().cursor,'line:311');
+    assert.equal(turn.answer('defer').ok,false);
+  }
+  const deferred=savedTurn('invitation','line:317',{completed:{'M-07':true},heardOffer:true},{place:'practice'});
+  assert.equal(deferred.state.accepted,true);
+  assert.equal(deferred.state.active,'');
+  assert.equal(deferred.show(),null);
   const joined=savedTurn('M-06','line:190',{incident:'shown'},{place:'practice'});
   const reply=joined.show().reading;
   assert.equal(reply.text,'I don’t think so.\nDid I do that to the dummy?');
   assert.equal(joined.show(joined.answer(reply.id).personal).cursor,'line:194');
   const prompt=savedTurn('M-06','line:211',{incident:'shown'},{place:'practice'});
-  assert.equal(prompt.show().responses.length,3);
-  assert.match(prompt.show(prompt.answer('reply-3').personal).text,/water/);
+  assert.equal(prompt.show().cursor,'line:209');
+  assert.equal(prompt.answer('reply-3').ok,false);
 });
 
-test('inspection, disclosure, deferral, confirmation and back are still separate decisions',()=>{
+test('old anonymous checkpoints resume the mark while inspection, deferral, confirmation and back remain separate',()=>{
   const gate=savedTurn('M-09','choice:mark-reply',{slips:{'M-09':{eventId:'one'}},
     scenes:{'M-09':{cursor:'choice:mark-reply',variant:{anonymous:true}}}},{place:'practice-yard'});
-  const [tell,sealed,laterOption]=gate.show().responses;
-  assert.equal(tell.context,'Tell this teacher');
-  assert.match(tell.label,/Odalys asked you/);
-  assert.equal(gate.show(gate.answer(tell.id).personal).cursor,'line:private-reply');
-  assert.equal(gate.show(gate.answer(sealed.id).personal).cursor,'line:sealed');
-  assert.equal(gate.answer(laterOption.id).personal.active,'');
+  assert.equal(gate.show().cursor,'line:358');
+  assert.equal(gate.answer('sealed').ok,false);
+  assert.equal(gate.answer('tell').ok,false);
   const turn=cursor=>savedTurn('M-21',cursor,{completed:{'M-20':true}},{place:'berth'});
   const check=turn('line:830');
   const read=check.answer('frame');
@@ -446,22 +442,24 @@ test('Tamsin and Odalys teach the same magic on the crossing, ashore and in olde
     assert.match(text,/practice/);
     assert.doesNotMatch(text,/information from records|work with information/);
   }
-  assert.match(before,/order_id.*SELECT.*FROM.*orders/);
+  assert.match(before,/four order numbers.*practice table/);
+  assert.doesNotMatch(before,/Odalys/);
+  assert.match(after,/Where can I learn more.*friend Odalys/);
   assert.match(after,/rope went tight/);
   run.ctx.place='pier';
   run.scene('landing');
   run.ctx.place='practice';
   const arrived=run.scene('M-05').map(b=>b.text).join(' ');
-  const skipped=savedTurn('M-05','line:164',{arrival:'shore'},{place:'practice'});
+  const skipped=savedTurn('M-05','line:158',{arrival:'shore'},{place:'practice'});
   const welcome=skipped.show();
   const answer=skipped.show(skipped.answer(welcome.reading.id).personal);
-  for (const intro of [arrived,welcome.text+' '+answer.text]) {
+  for (const intro of [arrived,welcome.text+' '+welcome.reading.text+' '+answer.text]) {
     assert.match(intro,/SQL/);
-    assert.match(intro,/nobody knows why/i);
     assert.match(intro,/dummy/);
+    assert.doesNotMatch(intro,/Tamsin/);
   }
-  assert.match(welcome.text,/magical language/);
-  assert.match(host.split('function presentOdalys')[1].split('const invitation=')[0],/magical language/);
+  assert.match(savedTurn('M-05','line:164',{arrival:'shore'},{place:'practice'}).show().text,/magical language/);
+  assert.match(host.split('function presentOdalys')[1].split('const first=')[0],/magical language/);
   assert.match(host.split('function advanceOdalysStrike')[1].split('demo.result =')[0],/nobody knows why/i);
 });
 

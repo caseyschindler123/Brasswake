@@ -482,7 +482,7 @@ const PilgrimageStage=(()=>{
       g.save();g.translate(w/2,h/2);g.scale(scale,scale);g.translate(-192,f.sql?-94:-128);
       const waiting=[];
       const hasSet=setting(g,f,cast);
-      if(f.set==='hall'&&['M-05','M-06','M-07','invitation','R1'].includes(f.id)){
+      if(f.set==='hall'&&['M-05','M-06','M-07','R1'].includes(f.id)){
         PilgrimageCinema.drawRoom(g,paint,f.dummy==='wreck');
       }
       if(f.set==='hall'&&f.dummy==='wreck'&&!practice(g,f,cast))waiting.push('target');

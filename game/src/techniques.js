@@ -290,9 +290,9 @@ const Techniques = (() => {
 
   function eligibility(s, id, context = {}) {
     const def = get(id);
-    if (!def) return denied('Unknown technique.');
+    if (!def) return denied('Unknown ability.');
     if (id==='backstab' ? !Object.keys(s.pages||{}).some(k=>/^h[1-8]r?$/.test(k)&&s.pages[k]) :
-      def.source && !state(s).learned[id]) return denied('Learn this technique first.');
+      def.source && !state(s).learned[id]) return denied('Learn this ability first.');
     const progress=skillProgress(s,def);
     if (!progress.met) return denied(progress.current<progress.required?
       'Requires '+def.requirement+' '+labels[def.skill]+'.':'Requires '+def.also+' Stealth.');
@@ -320,11 +320,11 @@ const Techniques = (() => {
       if (s.hideSlot === slot) delete s.hideSlot;
       return ready;
     }
-    if (!get(id)?.source) return denied('Choose a learned technique.');
+    if (!get(id)?.source) return denied('Choose a learned ability.');
     const result = eligibility(s, id, context);
     if (!result.ok) return result;
     if (equipped.some((other, i) => i !== slot && other === id))
-      return denied('This technique is already equipped.');
+      return denied('This ability is already equipped.');
     equipped[slot] = id;
     if (s.hideSlot === slot) delete s.hideSlot;
     return ready;

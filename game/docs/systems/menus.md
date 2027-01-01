@@ -173,8 +173,15 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
+## Tutorial controls
+
+[The focus controller](../../src/interface/tutorial_focus.js) projects one step from game state. It attaches an outline to the live control or positions a marker over the projected world contact. Reduced motion keeps a steady outline. Each cue can identify allowed actions, a pause callback and an instruction. A target change clears the former marks and input restrictions. A missing target never traps input. The guard checks buttons before menu dispatch and leaves editing, settings and exits available. Rewards, destinations and saved progress belong to the gameplay owners. The marker follows movement only during an active world step.
+
+A first skill tome purchase guides the player from Bag through Show all and the ability detail. A known ability can be assigned to the quickbar. An unknown ability explains how to use a matching scroll. End dismisses the coaching.
+
 ## Decision log
 
+- 2027-01-01. Share one cue across creation, travel, purchases, equipment and learning.
 - 2027-01-01. Keep clickable guard and creature names clear of projected shop signs. The entire painted shop sign dismisses on tap. Let its header fill the board so the standard short menu header cannot clip the Close target. Verify the emblem, text and corners in town trade.
 
 - 2027-01-01. Give skills and attributes a shared point preview, let shop signs stand alone and keep one creature target label.

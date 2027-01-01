@@ -111,7 +111,7 @@ const ProfessionMerchantView = (() => {
     }
     if (role.tonic) {
       add('bandages', 'Five bandages', 'bandage', 3 * region, () => { actor.bandages = (actor.bandages ?? 0) + 5; });
-      add('draught', 'Healing Draught', 'draught', 7 * region, () => { actor.tonics++; });
+      add('draught', 'Healing Potion', 'draught', 7 * region, () => { actor.tonics++; });
     }
     if (role.mats) add('material', material, 'mat' + region, 6 * region, () => {
       actor.mats[region] = (actor.mats[region] ?? 0) + 1;
@@ -157,15 +157,17 @@ const ProfessionMerchantView = (() => {
       return {
         id:'tome:'+id, name, icon:'tome:'+id, stock:has?0:1, operation:'skill-tome',
         note:has?'In your Bag':rank<minimum?(id==='theft'?'Best rank ':'Rank ')+rank+' / '+minimum:'Blessed',
-        details:'Requires rank '+minimum+' in '+requirement+'. Open the book in your Bag to review your techniques or drag a matching scroll onto it. You keep it when you fall.',
+        details:'Requires rank '+minimum+' in '+requirement+'. Open the book in your Bag to review your abilities or drag a matching scroll onto it. You keep it when you fall.',
         quote:()=>({amount,available:!reason,reason,destination:'Bag',terms:[rank,has]}),
         apply() {
           const blocker=techniques.tomeEligibility(actor,id);
           if(blocker || !Number.isSafeInteger(actor.gold) || actor.gold<amount)
             return {status:'rejected',reason:blocker || 'You need more gold.'};
           actor.gold-=amount;
+          const first=!techniques.tomeIds.some(skill=>techniques.ownsTome(actor,skill));
+          if(first)actor.tomeLesson={skill:id};
           actor.tomeSkills={...actor.tomeSkills,[id]:true};
-          return {status:'committed',changes:['gold','tomeSkills'],receipt:{item:'tome:'+id,amount}};
+          return {status:'committed',changes:['gold','tomeSkills',...(first?['tomeLesson']:[])],receipt:{item:'tome:'+id,amount}};
         }
       };
     });

@@ -299,7 +299,8 @@ const CombatController = (() => {
       const result={version:2,casting:casting?{id:casting.id,total:casting.total,remaining:casting.remaining,targetId:casting.entity?.id||null}:null,active:!!pursuer,locked:!!pursuer||paused,worldPaused:paused,
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
           remaining:bank?.remaining,ceiling:enemy(e)?.config.opponent?.ceiling,reason:h.targetReason?.(e)||''}:null,
-        sequence:{eligible,remaining:bank?.remaining,assistTier:bank?.assistTier??sequence.assistTier,pending:!!pending,repeating,guided},recovery:LiveCombat.recoveryView(cooldown),healingRecovery:LiveCombat.recoveryView(healing),resources:{hp:s.hp,maxHp:h.maxHp(),mana:s.mana,maxMana:h.maxMana(),stamina:s.stamina,maxStamina:h.maxStamina()},
+        sequence:{eligible,remaining:bank?.remaining,assistTier:bank?.assistTier??sequence.assistTier,pending:!!pending,repeating,guided,
+          gullRemaining:guided ? sequence.pips : undefined},recovery:LiveCombat.recoveryView(cooldown),healingRecovery:LiveCombat.recoveryView(healing),resources:{hp:s.hp,maxHp:h.maxHp(),mana:s.mana,maxMana:h.maxMana(),stamina:s.stamina,maxStamina:h.maxStamina()},
         actions,loadout,supply:s.techniques.supply};
       if(catalog)result.techniques=Techniques.catalog.map(d=>({...describe(d.id),learned:!!s.techniques.learned[d.id],equipped:s.techniques.equipped.indexOf(d.id),source:d.source}));
       return result;

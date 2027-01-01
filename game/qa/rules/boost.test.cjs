@@ -343,6 +343,7 @@ for(const weapon of ['swords','magery']){
     const h=exercise(weapon,{guided:true});
     h.start();h.answer(true,{assistTier:2});
     assert.equal(h.actor.assistedAttackSequence.pips,4);
+    assert.equal(h.c.snapshot().sequence.gullRemaining,4);
     assert.equal(h.actor.offense.banks[0].remaining,0);
     assert.equal(h.c.snapshot().target.remaining,undefined);
     h.tick();

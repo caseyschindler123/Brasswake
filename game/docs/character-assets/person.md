@@ -610,6 +610,8 @@ The original 71 illustrated speaker files match the [named portrait hash receipt
 
 ## Tamsin
 
+**Companion appearance · 2027-01-01.** Preserve person/tamsin across all scenes. A female main character calls for a male deckhand with swept-back brown hair, a short beard and an open smile. Fit the matching painted work shirt, rope, strap, pouch and boots to the same five projections, 248 × 344 per view, 282 px figure to y = 335. Keep a 352 px square portrait. Check both versions at conversation and walking scale before release.
+
 **Town trade review · December 28, 2026.** Tamsin wears the same blue work shirt, shoulder rope and diagonal strap in the portrait and all five standing views. Keep the wavy honey-blonde ponytail, side part and open smile. The 352 × 352 portrait has SHA-256 `5f39c44f18c1f291485a419651fc01baca4060b9bb44fe6a4621cda02c309a62`. Each 248 × 344 standing frame uses a 282 px figure with a baseline at y = 335 in the sheet with SHA-256 `51b3ac2a824ecc051d05dc9a150ea95758d28cfae35e99679428e8b0cc99dfb1`. The walking rig carries the painted head and rope. Inspect the settled pose and walking transitions separately. Desktop and emulated phone review covered the conversation and harbour guide. See [art ownership](../ARTWORK.md) and [named conversations](../systems/menus.md#named-conversations) for the 80, 96 and 128 px frames. At ground scale compare the blonde hair and rope across eight headings. The [current proof](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html?item=named-portraits%3Atamsin) covers the painted turn and walk. The earlier portrait reviews and appearance palette remain historical.
 
 ```json

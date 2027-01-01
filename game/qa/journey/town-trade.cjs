@@ -89,6 +89,7 @@ async function run(ctx){
   const contact=page.locator('#world-contact[aria-label^="Armorer"]');
   await contact.waitFor();
   await use(contact);
+  await use('[data-tutorial-focus="gloves-offer"]');
   const review=page.locator('[data-menu-page="shop.offer"]:visible');
   await review.waitFor();
   const stall=page.locator('[data-menu-page="shop.stallkeeper"]');
@@ -113,6 +114,8 @@ async function run(ctx){
   await review.getByText(/Bought Leather gloves for 8 gold/i).waitFor();
   await use(review.locator('[data-menu-action="back"]'));
   await stall.waitFor({state:'visible'});
+  await use('[data-tutorial-pause]');
+  await page.waitForFunction(()=>__bw.S.walkAshore.paused && !document.querySelector('[data-tutorial-blocked]'));
   const tabs = stall.locator('button[data-menu-section]');
   const sections = await tabs.evaluateAll(nodes=>nodes.map(node=>node.dataset.menuSection));
   assert.deepEqual(sections,['buy','sell','services']);
@@ -151,7 +154,8 @@ async function run(ctx){
   await reloadField(page);
   await play();
   assert.deepEqual(await saved(),paid);
-  await use(button('I’ll go on alone'));
+  assert.ok(await page.evaluate(()=>__bw.S.walkAshore.paused));
+  assert.equal(await page.locator('[data-tutorial-focus]').count(),0);
   assert.deepEqual(await page.evaluate(require('./regional-shops.cjs').regionalHallSurvey),
     {ground:239,upper:29,cellars:7,galleries:7});
   // A travelling buyer uses the same retail surface and its own regional prices.

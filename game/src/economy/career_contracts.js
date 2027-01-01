@@ -27,14 +27,14 @@ const CareerContracts = (() => {
     smith: [['issued','Refit a broken tool','iron',2,'repaired tool'], ['issued','Fit and rivet an issued harness','rivets',3,'fitted harness'],
       ['issued','Repair an issued cuirass','iron',4,'repaired cuirass']],
     carpentry: [['issued','Join a storage chest','timber',6,'storage chest'], ['issued','Fit an archive shelf','timber',8,'archive shelf']],
-    alchemy: [['issued','Preserve the employer’s provisions','reagents',2,'preserved provisions'], ['issued','Brew a healing draught','reagents',3,'healing draught']],
+    alchemy: [['issued','Preserve the employer’s provisions','reagents',2,'preserved provisions'], ['issued','Brew a Healing Potion','reagents',3,'Healing Potion']],
     inscription: [['issued','Bind a prepared spell scroll','sigils',3,'prepared scroll'], ['issued','Inscribe the archive register','sigils',2,'inscribed register']],
     lockpicking: [['issued','Disarm and service the practice lock','fittings',2,'serviced lock'], ['recovery','Open an intact field lock']],
     stealing: [['issued','Audit an employer’s missing freight','manifest',1,'checked recovery manifest'], ['theft','Recover a fresh carrier’s goods']]
   };
   const madeGoods = {
     smith:['gear','Deliver newly forged equipment'], carpentry:['chest','Deliver a newly built chest'],
-    alchemy:['tonic','Deliver a newly brewed draught'], inscription:['spellscroll','Deliver a newly prepared scroll']
+    alchemy:['tonic','Deliver a newly brewed potion'], inscription:['spellscroll','Deliver a newly prepared scroll']
   };
   const deliveryInstructions = {
     crop:'Harvest a new plot and keep one unit of the crop for the buyer.',
@@ -43,7 +43,7 @@ const CareerContracts = (() => {
     fish:'Land an ordinary fish from the shore and keep it unpacked in your tackle.',
     gear:'Forge a new piece at a workbench and bring it unequipped.',
     chest:'Build a storage chest at a workbench and leave it uninstalled.',
-    tonic:'Brew a Healing Draught and keep it for delivery.',
+    tonic:'Brew a Healing Potion and keep it for delivery.',
     spellscroll:'Prepare a spell scroll at a workbench and keep it unused.',
     recovery:'Open and disarm a fresh field lock, then report to the employer.',
     theft:'Complete a clean lift on a fresh carrier, then return to report it.'

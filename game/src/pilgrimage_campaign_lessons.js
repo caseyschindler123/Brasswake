@@ -16,7 +16,7 @@ const PilgrimageCampaignLessons = (() => {
   const l2 = projection(words(64),'order_date',words(64,2));
   const l3 = projection(words(115),'order_total',words(115,1));
   const practice = {
-    L1:l1, L2:l2, 'L2-assigned':l2, 'L2-basics':l2,
+    L1:l1, 'L2-assist':{...l2,prompt:'Return the order dates again. Try Assist this time.'}, L2:l2, 'L2-assigned':l2, 'L2-basics':l2,
     L3:l3, 'L3-all':projection('Show every column in the orders table.','*', 'Use * after SELECT to get all the columns.')
   };
   const prereq = [null,'L4-1','L4-2','L4-3','L4-4','L4-5','L4-6','L4-7'];
@@ -56,6 +56,9 @@ const PilgrimageCampaignLessons = (() => {
         basics:prereq[circle - 1] || 'L2-basics', repeat:data.repeat
       } : {})
     };
+    if (id === 'L1') return {...display, draft:l1.example, readOnly:true};
+    if (id === 'L2-assist') return {...display, assisted:!!saved?.assisted};
+    if (id === 'L2-assigned' && step >= 3 && !display.draft) display.draft=l1.example;
     if (!guided(id) || step >= 3) return display;
     if (step === 0) return {...display, kind:'demonstration', example:'SELECT order_id FROM orders',
       prompt:words(54), narration:[...(!deckPassed ? [words(38)] : []),words(40),words(50),words(54)]};
@@ -82,6 +85,11 @@ const PilgrimageCampaignLessons = (() => {
     }
     const done = (extra = {}) => ({ok:true,draft,...extra});
     if (input.action === 'restart') return {ok:true,draft:{sql:'',step:0,passed:false}};
+    if (id === 'L2-assist') {
+      draft.assisted = !!draft.assisted || input.assisted === true;
+      if (input.action === 'run' && !draft.assisted)
+        return done({feedback:'Tap Assist, then confirm the help you want.'});
+    }
     if (input.action === 'draft') {
       if (current.kind !== 'query' || typeof input.sql !== 'string') return {ok:false,reason:'query-required'};
       draft.sql = input.sql.slice(0,8000);
@@ -99,7 +107,7 @@ const PilgrimageCampaignLessons = (() => {
     if (input.action === 'heading' && current.kind === 'heading') {
       const correct = input.value === 'order_date';
       if (correct) draft.step = 3;
-      return done({feedback:words(correct ? 60 : 62)});
+      return done({feedback:correct?undefined:words(62)});
     }
     if (input.action !== 'run' || current.kind !== 'query' || typeof input.sql !== 'string') return {ok:false,reason:'query-required'};
     const grade = grader || (typeof Engine === 'undefined' ? null : Engine.grade);
@@ -136,7 +144,7 @@ const PilgrimageCampaignLessons = (() => {
       speaker:'Odalys Brine', text:input.passed ? words(115,2) : words(113),
       choices:[
         option('practice','Keep practising',words(117)),
-        option('technique','Learn a technique',words(118)),
+        option('technique','Learn an ability',words(118)),
         ...(main && input.offered ? [option('walk','Take a walk',words(119))] : [])
       ]
     };

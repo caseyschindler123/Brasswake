@@ -11,7 +11,7 @@ const PilgrimageCampaign = (() => {
   const sites = ['practice-yard','raised-walk','sewing-bench','bridgehead','quench-trough','east-court','sheltered-bench','passage'];
   const masters = ['Hesper Coyle','Pell Rushing','Sela Marrow','Gus Harrow','Ness Corrigan','Aurel Dunn','Signe Vale','Sorrel Ashby'];
   const ledgerLines = [380, 418, 463, 503, 545, 594, 642, 772];
-  const order = ['M-06','M-07','invitation','M-01','M-02','M-03','M-04','landing','M-05',
+  const order = ['M-06','M-07','M-01','M-02','M-03','M-04','landing','M-05',
     'M-08',...slips.slice(0, 7),'M-16','M-17','M-17-private','M-18','M-19','M-20','M-21','M-22','M-23',
     'M-22-return','M-23-return','M-24','R1','R1-belief','R1-garden','R4-title','R4-A','R4-B','R4-support','R4-bunkhouse'];
   const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
@@ -29,6 +29,43 @@ const PilgrimageCampaign = (() => {
     }));
   }
   const flags = value => map(value, val => val === true ? true : undefined);
+
+  // Checkpoints persist on both sides of a saved answer. Move only retired
+  // passages, never replay a paid lesson, the strike or a completed walk.
+  const revised = {
+    'M-02': [[69,70,71,72],[80,81,82],[86,87]],
+    'M-03': [[102,103,'action:103']],
+    'M-04': [[115,116,117],[119,120],[129,130,131],[133,'action:121']],
+    landing: [[145,147,'choice:149','line:reply-149-reply-1','line:reply-149-reply-2',143]],
+    'M-05': [[166,170]],
+    'M-06': [[197,198,199],[210,211,'choice:212','line:reply-212-reply-1','line:reply-212-reply-2',
+      'line:reply-212-reply-3',223,209]],
+    'M-07': [[240,241,243],[253,257],[267,269,271],
+      [276,277,'choice:privacy','line:reply-privacy-named','line:reply-privacy-sealed',285],
+      [288,290,291],[294,296,298,300],['choice:invitation','line:reply-invitation-accept','line:reply-invitation-defer',311]],
+    R1: [[15,13]]
+  };
+  const passage = id => typeof id === 'number' ? 'line:' + id : id;
+  function checkpoint(row,id) {
+    if (!row || !order.includes(id)) return;
+    const answers = map(row.answers, v => safeKey(v) ? v : undefined);
+    const variant = flags(row.variant);
+    let cursor = safeKey(row.cursor) ? row.cursor : '';
+    delete variant.anonymous;
+    for (const key of ['choice:149','choice:212','choice:privacy','choice:invitation','choice:mark-reply']) delete answers[key];
+    for (const group of revised[id] || []) {
+      if (group.some(old => passage(old) === cursor)) cursor = passage(group.at(-1));
+    }
+    if (id === 'M-04' && cursor.startsWith('line:deck-')) cursor = 'action:121';
+    if (['choice:mark-reply','line:private-intro','line:private-reply','line:sealed'].includes(cursor)) {
+      // The old permission step followed any required earlier readings.
+      const first = [358,386,424,469,509,551,600];
+      const again = [358,414,459,499,541,590,638];
+      const page = (variant.returning ? again : first)[slips.indexOf(id)];
+      if (page || id === 'M-17-private') cursor = passage(page || 693);
+    }
+    return {cursor,answers,variant};
+  }
 
   function normalize(raw, legacy) {
     const phase = legacy?.prologue?.phase;
@@ -50,11 +87,10 @@ const PilgrimageCampaign = (() => {
     if (migrated['M-03'] && deckPassed) migrated['M-04'] = true;
     const converted = raw?.v === 1;
     if (!converted) raw = {};
-    const scenes = converted ? map(raw.scenes, (row, id) => order.includes(id) && row ? {
-      cursor: safeKey(row.cursor) ? row.cursor : '',
-      answers: map(row.answers, v => safeKey(v) ? v : undefined),
-      variant: flags(row.variant)
-    } : undefined) : checkpoints;
+    const scenes = converted ? map(raw.scenes, checkpoint) : checkpoints;
+    const completed = converted ? flags(raw.completed) : migrated;
+    // Earlier saves could leave the course undecided after hearing the offer.
+    const started = !!completed['M-07'] || !!raw.heardOffer && !scenes['M-07'];
     return {
       v: 1, revision: count(raw.revision), owner: safeKey(raw.owner) ? raw.owner : '',
       worldId: [0,1,2].includes(raw.worldId) ? raw.worldId : null,
@@ -62,9 +98,8 @@ const PilgrimageCampaign = (() => {
       introduction: converted ? !!raw.introduction : !!migrated['M-01'] || !!(phase === 'done' && seen['intro.cargo']),
       deckPassed: !!raw.deckPassed || deckPassed,
       firstPractice: !!raw.firstPractice || !!seen['intro.practice'] || !!seen['intro.earnedGold'] || !!legacy?.firstDay?.dojoReturn,
-      completed: converted ? flags(raw.completed) : migrated,
+      completed,
       scenes, active: has(scenes, raw.active) ? raw.active : '',
-      privacy: ['named','sealed'].includes(raw.privacy) ? raw.privacy : '', disclosures: flags(raw.disclosures),
       slips: map(raw.slips, (row, id) => slips.includes(id) && awardKey(row?.eventId) ? {
         eventId: row.eventId, day: count(row.day), read: !!row.read, visited: !!row.visited
       } : undefined),
@@ -72,13 +107,14 @@ const PilgrimageCampaign = (() => {
         delivered: !!row.delivered, opened: !!row.opened, received: !!row.received, day: count(row.day),
         reply: ['stool','bram','place'].includes(row.reply) ? row.reply : ''
       } : undefined),
-      drafts: converted ? map(raw.drafts, row => row && typeof row === 'object' ? {
+      drafts: converted ? map(raw.drafts, (row,id) => row && typeof row === 'object' ? {
         sql: string(row.sql, 8000), step: count(row.step), passed: !!row.passed,
+        ...(id === 'L2-assist' && row.assisted === true ? {assisted:true} : {}),
         ...(row.exerciseId ? {exerciseId:string(row.exerciseId,160)} : {}),
         ...(row.previousSql ? {previousSql:string(row.previousSql,8000)} : {})
       } : undefined) : migrateDrafts(seen),
       townSeen: flags(raw.townSeen), branch: branches.includes(raw.branch) ? raw.branch : '',
-      heardOffer: !!raw.heardOffer, accepted: !!raw.heardOffer && !!raw.accepted,
+      heardOffer: started, accepted: started,
       incident: ['pending','shown'].includes(raw.incident) ? raw.incident : '',
       personalTrack: !!raw.personalTrack, meetingTrack: !!raw.meetingTrack
     };
@@ -112,7 +148,6 @@ const PilgrimageCampaign = (() => {
   });
   const marks = p => slips.slice(0, 7).filter(id => has(p.slips, id)).length;
   const at = (ctx, region, ...places) => ctx.region === region && places.includes(ctx.place);
-  const canReadPrivate = (p, region) => region === 1 || p.privacy === 'named' || !!p.disclosures[region];
   const slipText = i => copy.road[8 + i][2].replace(/^“|”$/g, '');
   function available(p, w, ctx, id) {
     if (!validOwner(p, ctx) || !order.includes(id)) return false;
@@ -140,7 +175,6 @@ const PilgrimageCampaign = (() => {
         && (p.arrival === 'shore' || s.landing || s['M-04']);
       case 'M-06': return practice && !!p.incident;
       case 'M-07': return practice && s['M-06'];
-      case 'invitation': return practice && p.heardOffer && (!p.accepted || !!p.scenes.invitation) && s['M-07'];
       case 'R1': return practice && p.heardOffer && s['M-07'];
       case 'M-08': return at(ctx, 1, 'practice-yard') && p.heardOffer && !ctx.sorrelAtFinal && !title
         && (!ctx.entered || !!p.slips['M-09']);
@@ -176,7 +210,7 @@ const PilgrimageCampaign = (() => {
       .replaceAll('[tournament date]', date ? 'The next tournament is on ' + date + '.' : 'The stadium board shows the next tournament date.')
       .replaceAll(String.fromCharCode(96), '');
   }
-  const bodyFor = (p, w, ctx, id, row) => script(p, w, ctx, id, row, {slips, masters, marks, canReadPrivate, slipText});
+  const bodyFor = (p, w, ctx, id, row) => script(p, w, ctx, id, row, {slips, marks});
   const find = (body, cursor) => body.find(beat => beat.id === cursor);
 
   // A response may include a question, one explicit choice and the words the
@@ -187,7 +221,6 @@ const PilgrimageCampaign = (() => {
     const spoken = beat => beat?.kind === 'line' && beat.speaker === 'You' && !beat.observation;
     const plain = beat => ['line','letter'].includes(beat.kind) && !beat.action && !beat.label && !beat.closes;
     const following = plain(current) && !spoken(current) ? next(current) : null;
-    // Keep the invitation on screen through Tamsin’s aside.
     const aside=following?.aside && plain(following) ? following : null;
     const prompt=aside ? next(aside) : following;
     const question = current.kind === 'choice' ? current :
@@ -230,13 +263,6 @@ const PilgrimageCampaign = (() => {
     const visible = {...beat, sceneId: id, cursor: row.cursor, revision: p.revision,
       historical: !!(w.outcome && w.outcome.owner !== ctx.characterId && /^M-2[23]/.test(id))};
     if (beat.text) visible.text = render(beat.text, ctx);
-    // Show the actual practice data before Tamsin asks about the first row.
-    // The interactive lesson still starts only at its saved action.
-    if (beat.deckExample) {
-      const sample = lessons().view('L1');
-      visible.reference = sample.reference;
-      if (beat.deckExample >= 20) visible.sql = sample.example;
-    }
     if (beat.choices) visible.choices = beat.choices.map(({id, label}) => ({id, label: render(label, ctx)}));
     if (beat.entries) visible.entries = beat.entries.map(key => ({day: p.slips[key].day, text: render(slipText(slips.indexOf(key)), ctx)}));
     const turn = exchange(body, beat, ctx);
@@ -271,7 +297,6 @@ const PilgrimageCampaign = (() => {
     if (p.active && p.active !== id && available(p,w,ctx,p.active)) return denied('scene-in-progress');
     const row = p.scenes[id] || {cursor: '', answers: {}, variant: {
       returning: !!ctx.returning, recap: slips.slice(0, 7).some(key => !p.slips[key]?.read),
-      anonymous: !canReadPrivate(p, ctx.region),
       mayReply: !p.scenes['M-20'] && !p.completed['M-20'] && !p.letters['M-18']?.reply,
       acquainted: !!p.completed['M-08']
     }};
@@ -292,9 +317,9 @@ const PilgrimageCampaign = (() => {
   }
 
   function finish(p, id) {
-    if (!['R4-support','invitation','M-18'].includes(id)) p.completed[id] = true;
+    if (!['R4-support','M-18'].includes(id)) p.completed[id] = true;
     if (id === 'M-01') p.introduction = true;
-    if (id === 'M-07') p.heardOffer = true;
+    if (id === 'M-07') p.heardOffer = p.accepted = true;
     if (has(p.slips, id)) {
       p.slips[id].read = true;
       p.slips[id].visited = true;
@@ -350,12 +375,6 @@ const PilgrimageCampaign = (() => {
       row.answers[beat.id] = chosen.id;
       if (beat.id === 'choice:trace') row.answers['choice:trace-' + chosen.id] = 'shown';
       next = chosen.next ?? next;
-      if (beat.id === 'choice:privacy') p.privacy = chosen.id;
-      if (beat.id === 'choice:invitation') {
-        p.heardOffer = true;
-        p.accepted = chosen.id === 'accept';
-      }
-      if (beat.id === 'choice:mark-reply' && chosen.id === 'later') p.active = '';
       if (beat.id === 'choice:letter-reply' && chosen.id !== 'leave') {
         if (p.scenes['M-20'] || p.completed['M-20']) return denied('letter-closed');
         p.letters[id].reply = chosen.id;
@@ -377,11 +396,6 @@ const PilgrimageCampaign = (() => {
     if (beat.kind === 'performance' && beat.action !== 'incident') effects.push({kind: 'performance', cue: beat.cue});
     if (beat.action === 'tip-block' || beat.action === 'stop-block') effects.push({kind: beat.action});
     if (beat.action === 'read-prior') beat.entries.forEach(key => { p.slips[key].read = true; });
-    if (beat.id === 'line:private-reply') p.disclosures[ctx.region] = true;
-    if (beat.id === 'line:sealed') {
-      if (p.slips[id]) p.slips[id].read = true;
-      p.active = '';
-    }
     if (beat.id === 'line:choice-deferred') p.active = '';
     if (id === 'M-20' && ['line:787','line:789','line:791'].includes(beat.id)) p.letters['M-18'].received = true;
     if (beat.action === 'finish-berth-work' && !w.outcome) {
@@ -477,7 +491,6 @@ const PilgrimageCampaign = (() => {
         place:book.nextMeeting.region === 8 ? 'coliseum' : 'practice-yard',
         tournament:true, label:'Next ' + competition.tournamentName(book.nextMeeting.region, true)};
       else if (!p.heardOffer) objective = {region: 1, place: 'practice', label: 'Talk with Odalys in Tallyport'};
-      else if (!p.accepted) objective = {region: 1, place: 'practice', label: 'Discuss the invitation with Odalys in Tallyport'};
     }
     return {scenes, active: scenes.includes(p.active) ? p.active : null, objective, people:book.people || null, visit:book.visit || null,
       accepted: !!ctx.isMain && p.accepted, marks: ctx.isMain ? marks(p) : 0};
@@ -489,6 +502,8 @@ const PilgrimageCampaign = (() => {
     const row = p.scenes[p.active];
     if (id === 'L1' && (p.active !== 'M-04' || row?.cursor !== 'action:121' || ctx.place !== 'ship')) return null;
     if (id === 'L2-assigned' && (!ctx.isMain || p.active !== 'M-05' || row?.cursor !== 'action:172' ||
+        !at(ctx, 1, 'practice', 'monastery', 'practice-yard'))) return null;
+    if (id === 'L2-assist' && (!ctx.isMain || p.active !== 'M-07' || row?.cursor !== 'action:assist' ||
         !at(ctx, 1, 'practice', 'monastery', 'practice-yard'))) return null;
     if (id === 'L3' && ctx.isMain && !p.heardOffer) return null;
     const data = lessons().view(id, p.drafts[id], p.deckPassed);
@@ -504,6 +519,7 @@ const PilgrimageCampaign = (() => {
     if (!result.ok) return denied(result.reason);
     p.drafts[id] = result.draft;
     const effects = [];
+    if (result.passed && id === 'L2-assist') p.scenes['M-07'].cursor = 'action:tip';
     if (result.passed && id === 'L1') {
       p.deckPassed = true;
       p.scenes['M-04'].cursor = 'line:123';
@@ -535,21 +551,9 @@ const PilgrimageCampaign = (() => {
     if (!input || input.key !== move.key) return denied('unavailable');
     if (move.choice && !input.choices.some(choice => choice.id === move.choice)) return denied('unavailable');
     const effects = [];
-    if (input.key.startsWith('permission:')) {
-      if (move.choice === 'tell') {
-        p.disclosures[ctx.region] = true;
-        effects.push({kind:'private-introduction'});
-      }
-      if (move.choice === 'sealed') {
-        const id = slips[ctx.region - 1];
-        if (p.slips[id]) p.slips[id].read = true;
-        effects.push({kind:'sealed-account',region:ctx.region});
-      }
-    } else {
-      p.townSeen[input.key] = true;
-      const reply = input.choices.find(choice => choice.id === move.choice)?.reply;
-      if (reply) effects.push({kind:'town-reply',reply});
-    }
+    p.townSeen[input.key] = true;
+    const reply = input.choices.find(choice => choice.id === move.choice)?.reply;
+    if (reply) effects.push({kind:'town-reply',reply});
     return success(p, w, ctx, effects);
   }
 

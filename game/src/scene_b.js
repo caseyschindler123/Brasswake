@@ -3746,7 +3746,7 @@
       const nursery=[pitch,[mx+3,my+3],[mx-3,my+2],[mx-3,my+3]]
         .find(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
       if(nursery)E('farmnursery',...nursery,{name:'Town nursery',sub:'Supplied profession work',solid:0,ok:'pi_cabbage'});
-      const hk = pool.length ? pool[(r * 5 + 3) % pool.length] : null, hp = m.t[ix(cx - 13, cy + 9)] === 4 || m.solid[ix(cx - 13, cy + 9)] ? [cx - 5, cy + 4] : [cx - 13, cy + 9]; E('healer', hp[0], hp[1], { name: 'Healer', sub: 'Mends and sells draughts', ak: hk, spr: folkSprite(hk, 'heal' + r, { top: '#e6e0d0', apron: '#b04a3a' }) });
+      const hk = pool.length ? pool[(r * 5 + 3) % pool.length] : null, hp = m.t[ix(cx - 13, cy + 9)] === 4 || m.solid[ix(cx - 13, cy + 9)] ? [cx - 5, cy + 4] : [cx - 13, cy + 9]; E('healer', hp[0], hp[1], { name: 'Healer', sub: 'Mends and sells potions', ak: hk, spr: folkSprite(hk, 'heal' + r, { top: '#e6e0d0', apron: '#b04a3a' }) });
       { const bk = pool.length ? pool[(r * 3 + 5) % pool.length] : null, bin = inRm('bank', -1, -1), bp = bin[0] > 0 ? bin : [[cx + 12, cy + 9], [cx + 11, cy + 9], [cx + 13, cy + 9], [cx + 12, cy + 10]].find(([x, y]) => !m.solid[ix(x, y)] && m.t[ix(x, y)] !== 4 && !m.occ.has(ix(x, y))) || [cx + 8, cy + 8];
         { const sp = inRm('shop', -1, -1); if (sp[0] > 0) E('shopkeep', sp[0], sp[1], { name: 'Shopkeeper', sub: 'Buys and sells', ak: XA.stall, spr: folkSprite(XA.stall, 'shop' + r, { apron: '#6a5a3a' }) }); }
         E('banker', bp[0], bp[1], { name: 'Banker', sub: 'Your gold and goods, kept safe', ak: (AD && AD.chars.banker && AD.chars.banker[r]) || bk, pt: AD && AD.bankers ? AD.bankers[r] : undefined, spr: folkSprite(bk, 'bank' + r, { top: '#2e4a3a', hat: '#22302a' }) }); }
@@ -9018,26 +9018,30 @@
       e.lessonPlayerAtPier=false;
       return;
     }
-    const watering=host.reidWaterLesson?.()&&world.teachingNursery;
-    const escorting=host.reidEscorting?.()&&!watering;
-    const goal=watering?TallyportPlan.nursery.stand:escorting && !(atPier && distance<=7) ? [P.x,P.y] : atPier?pier:e.lessonHome;
+    const escorting=host.reidEscorting?.();
+    const goal=atPier && distance<=5 ? pier : escorting ? [P.x,P.y] : atPier?pier:e.lessonHome;
     e.atLessonPier=!!atPier && Math.hypot(e.fx-pier[0],e.fy-pier[1])<=3;
-    e.sub=watering?'Teaching beds':atPier?'Fishing lesson':escorting?'Walking with you':'Town nursery';
-    if(distance>3 || !atPier)delete e.lessonHint;
-    if(!e.busy && atPier && distance<=2.3)host.reidPierPrompt?.(e);
+    e.sub=atPier?'Fishing lesson':escorting?'Walking with you':'Town square';
     if(e.busy)return;
     if(e.tx==null){
-      const reach=watering?0:2;
-      if(Math.abs(e.x-goal[0])+Math.abs(e.y-goal[1])<=reach)return;
-      if((e.lessonRepath=(e.lessonRepath||0)-dt)>0)return;
-      e.lessonRepath=.4;
-      const [next]=Companion.route([e.x,e.y],goal,(x,y)=>!blocked(x,y,e),4096,reach);
-      if(!next)return;
-      const [x,y]=next;
+      const reach=escorting||atPier?2:0;
+      const gap=Math.abs(e.x-goal[0])+Math.abs(e.y-goal[1]);
+      if(gap<=reach){e.lessonPath=null;return;}
+      const free=(x,y)=>!blocked(x,y,e)&&world.t[y*world.w+x]!==4;
+      // Reuse the remaining route until the player moves or an obstacle changes.
+      if(!e.lessonPath?.length || !free(...e.lessonPath[0]) ||
+          Math.abs(goal[0]-e.lessonGoal[0])+Math.abs(goal[1]-e.lessonGoal[1])>2){
+        if((e.lessonRepath=(e.lessonRepath||0)-dt)>0)return;
+        e.lessonRepath=.4;
+        e.lessonGoal=goal;
+        e.lessonPath=Companion.route([e.x,e.y],goal,free,gap>30?16000:4096,reach,playerMovementClear);
+        if(!e.lessonPath.length)return;
+      }
+      const [x,y]=e.lessonPath.shift();
       faceActor(e,x-e.x,y-e.y);
       e.tx=x;e.ty=y;
     }
-    if(blocked(e.tx,e.ty,e)){e.tx=null;return;}
+    if(blocked(e.tx,e.ty,e)){e.lessonPath=null;e.tx=null;e.fx=e.x;e.fy=e.y;return;}
     const running=escorting&&Math.hypot(P.fx-e.fx,P.fy-e.fy)>4;
     const dx=e.tx-e.fx,dy=e.ty-e.fy,length=Math.hypot(dx,dy),speed=(running?5.4*RUN_SCALE:3.2*WALK_SCALE)*dt;
     advanceGait(e,Math.min(length,speed),running);
