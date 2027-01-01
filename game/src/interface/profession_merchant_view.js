@@ -146,6 +146,31 @@ const ProfessionMerchantView = (() => {
     return products;
   }
 
+  function skillTomeProducts(actor, techniques) {
+    const amount = techniques.tomePrice;
+    return techniques.tomeIds.map(id => {
+      const rank = techniques.tomeRank(actor,id);
+      const has = techniques.ownsTome(actor,id);
+      const reason = techniques.tomeEligibility(actor,id);
+      const name = techniques.labels[id] + ' Tome';
+      const requirement = id === 'theft' ? 'Stealth, Hiding, Snooping or Stealing' : techniques.labels[id];
+      return {
+        id:'tome:'+id, name, icon:'tome:'+id, stock:has?0:1, operation:'skill-tome',
+        note:has?'In your Bag':rank<50?(id==='theft'?'Best rank ':'Rank ')+rank+' / 50':'Blessed',
+        details:'Requires rank 50 in '+requirement+'. Open the book in your Bag to review your techniques or drag a matching scroll onto it. You keep it when you fall.',
+        quote:()=>({amount,available:!reason,reason,destination:'Bag',terms:[rank,has]}),
+        apply() {
+          const blocker=techniques.tomeEligibility(actor,id);
+          if(blocker || !Number.isSafeInteger(actor.gold) || actor.gold<amount)
+            return {status:'rejected',reason:blocker || 'You need more gold.'};
+          actor.gold-=amount;
+          actor.tomeSkills={...actor.tomeSkills,[id]:true};
+          return {status:'committed',changes:['gold','tomeSkills'],receipt:{item:'tome:'+id,amount}};
+        }
+      };
+    });
+  }
+
   function fieldBookProducts({ farm, journal, buy, icons }) {
     return Object.entries(journal.books).map(([id, name]) => ({
       id, name, icon: icons[id], stock: journal.owned(farm,id)?0:1, operation: 'field-book',
@@ -260,14 +285,9 @@ const ProfessionMerchantView = (() => {
         return { title: 'Field supplies', balance: purse, services,
           products: fieldSupplyProducts({ ...domain.field(live), actor }) };
       }
-      if (root === 'field.shop') {
-        const books = domain.books(live);
-        return { title: 'Field books', balance: purse, services,
-          products: fieldBookProducts(books) };
-      }
       return { balance: purse, services, products: [] };
     } };
   }
-  return {createCatalogueSource, catalogue, applyCatalogue, workshopProducts, fieldSupplyProducts, countryProducts, fieldBookProducts, renderProductList, renderProductDetail, purchaseBlockers, createOfferSession};
+  return {createCatalogueSource, catalogue, applyCatalogue, workshopProducts, fieldSupplyProducts, countryProducts, fieldBookProducts, skillTomeProducts, renderProductList, renderProductDetail, purchaseBlockers, createOfferSession};
 })();
 if (typeof module !== 'undefined') module.exports = ProfessionMerchantView;

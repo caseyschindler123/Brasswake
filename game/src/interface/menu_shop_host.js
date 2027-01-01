@@ -6,7 +6,7 @@ const MenuShopHost = (() => {
     'shop.travel': ['peddler'], 'shop.special-sales': ['stallkeep', 'peddler'], 'shop.resident': ['resident', 'townfolk'],
     'shop.specialist': ['specialist'], 'shop.workshop-supplies': ['stallkeep', 'shopkeep'],
     'shop.circle-pages': ['odalys', 'npc'],
-    'field.supplies': ['farmmarket', 'farmnursery'], 'field.shop': ['farmmarket', 'farmbookseller', 'farmnursery'],
+    'field.supplies': ['farmmarket', 'farmnursery'],
     'services.bank': ['banker'], 'services.stable': ['stablekeep']
   };
 

@@ -1,11 +1,13 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {enter,controls,checkpoint,reloadField}=require('./player.cjs');
-const {key}=require('../continuity/data.cjs');
+const {account,key}=require('../continuity/data.cjs');
 
 async function run(ctx){
   const {page,log}=ctx, {use}=controls(ctx);
-  const play=await enter(ctx,'Alder',{gold:5000,gscr:2});
+  const progression=account().worlds[0].slots[0].progression;
+  progression.xp=667; // The individual skill ceiling reaches 50 at level five.
+  const play=await enter(ctx,'Alder',{gold:5000,gscr:2,progression,sk:{swords:50,healing:30}});
   // Stage the lawful kill's cargo only. Use the real seller, settlement,
   // live specialist, physical buttons, inventory, device writer and reload.
   const posted=await page.evaluate(()=>{
@@ -38,13 +40,22 @@ async function run(ctx){
   }
   const row='exchange:buy:'+posted.serial;
   await visit('weaponsmith','Weaponsmith');
+  const filter=id=>stall.locator('[data-menu-action="stock-filter"][data-menu-target="'+id+'"]');
+  assert.equal(await filter('all').getAttribute('aria-pressed'),'true');
+  assert.doesNotMatch(await inspect(row).innerText(),/Secondhand|Rare finds/i);
+  await use(filter('shop'));
+  assert.equal(await inspect(row).count(),0);
+  await use(filter('traded'));
+  assert.equal(await stall.locator('[data-menu-action="inspect"]').count(),1);
   await use(inspect(row));
   await review.waitFor();
+  assert.match(await review.innerText(),/Traded by/);
   const clock=await page.evaluate(()=>__bw.A.worlds[0].worldMarket.time);
   assert.match(await review.innerText(),/Kingmaker Bow/);
   assert.match(await review.innerText(),/Insurance/);
   await checkpoint(ctx,'secondhand-bow');
   await use(review.locator('[data-menu-action="back"]'));
+  assert.equal(await filter('traded').getAttribute('aria-pressed'),'true');
   await use(inspect(row));
   assert.equal(await page.evaluate(()=>__bw.A.worlds[0].worldMarket.time),clock);
   // Fail exactly the first attempted transfer, leaving all other writes intact.
@@ -79,6 +90,55 @@ async function run(ctx){
   await play();
   assert.deepEqual(await live(),bought);
   await visit('bookseller','Bookseller');
+  assert.equal(await filter('all').getAttribute('aria-pressed'),'true');
+  await use(filter('traded'));
+  await stall.getByText('No traded goods available.').waitFor();
+  await use(filter('shop'));
+  const tome=id=>inspect('tome:'+id);
+  await checkpoint(ctx,'bookseller-tomes');
+  if(ctx.profile.startsWith('phone')){
+    const size=page.viewportSize();
+    await page.setViewportSize({width:844,height:390});
+    await checkpoint(ctx,'bookseller-landscape');
+    await use(filter('all'));
+    await page.setViewportSize(size);
+  }
+  await use(tome('axes'));
+  await review.waitFor();
+  assert.equal(await confirm.getAttribute('aria-disabled'),'true');
+  assert.match(await review.innerText(),/Requires rank 50/);
+  await use(review.locator('[data-menu-action="back"]'));
+  await use(tome('swords'));
+  await review.waitFor();
+  await page.evaluate(key=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,data){
+      if(k===key&&JSON.parse(data).worlds[0].slots[0].tomeSkills?.swords){
+        Storage.prototype.setItem=write;
+        throw new Error('Interrupted tome purchase');
+      }
+      return write.call(this,k,data);
+    };
+  },key);
+  await use(confirm);
+  await review.getByText(/save could not be written/i).waitFor();
+  assert.deepEqual(await page.evaluate(()=>[__bw.S.gold,!!__bw.S.tomeSkills?.swords]),[bought[0],false]);
+  await use(confirm);
+  await review.getByText('Bought Swordsmanship Tome for 1000 gold.').waitFor();
+  await use(review.locator('[data-menu-action="back"]'));
+  await use(tome('swords'));
+  assert.equal(await confirm.getAttribute('aria-disabled'),'true');
+  assert.match(await review.innerText(),/In your Bag/);
+  await use(review.locator('[data-menu-action="back"]'));
+  assert.deepEqual(await page.evaluate(key=>{
+    const hero=JSON.parse(localStorage.getItem(key)).worlds[0].slots[0];
+    return [hero.gold,hero.tomeSkills.swords];
+  },key),[bought[0]-1000,true]);
+  await use(stall.locator('[data-menu-section="services"]'));
+  await use(stall.locator('[data-menu-action="service"][data-menu-target="field.reports"]'));
+  const reports=page.locator('[data-menu-page="field.reports"]:visible');
+  await reports.waitFor();
+  await use(reports.locator('[data-menu-action="back"]'));
   await use(stall.locator('[data-menu-section="sell"]'));
   await use(inspect('exchange:sell:gscr:gscr'));
   await review.waitFor();
@@ -88,7 +148,7 @@ async function run(ctx){
   assert.deepEqual(await page.evaluate(key=>{
     const w=JSON.parse(localStorage.getItem(key)).worlds[0];
     return [w.slots[0].gold,w.slots[0].gscr,w.worldMarket.stock['1:scroll'].lot.store];
-  },key),[bought[0]+75,1,'gscr']);
+  },key),[bought[0]-1000+75,1,'gscr']);
 }
 
 module.exports={name:'secondhand-counter',localOnly:true,run,timeout:120000};

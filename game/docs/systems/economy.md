@@ -65,6 +65,10 @@ Vendor receipts contribute to spendable gold when the sale occurs. Equipped and 
 
 ### Secondhand counters
 
+**Stock filters.** Open Buy at a participating specialist. **All** includes normal inventory and purchases from players and travelers. **Shop Stock** shows the regular catalogue. **Traded Goods** shows only the original items other sellers delivered or listed. A plain scroll and an exceptional weapon follow the same rule. Open the item for its seller and time remaining. Return from review to keep the selected filter. A new visit opens All. Finish or clear a basket before hiding its contents. Filters never add stock, alter prices or change settlement.
+
+**Skill tomes.** Each public Bookseller keeps all seven [skill tomes](inventory.md) in Shop Stock alongside field guides and local pages. The price is 1,000 carried gold per tome once the matching skill reaches 50. Check the best of Stealth, Hiding, Snooping and Stealing for Thievery. Preview a gray book to see the requirement or previous ownership. A purchase binds one blessed copy to that character. A failed save restores the purse and the prior books. Advancement items and the monastery page counter remain separate.
+
 Every public town has four independent positions. One serial follows a listing everywhere it appears. Open **Buy** to review another seller’s offer and **Sell** to review immediate payment, list an item, withdraw it or collect the proceeds. The [registered merchant review](../guides/menus.md) retains the active counter and shows the terms for one item. A listing is never a new copy of the ordinary catalog. Regional stock also includes permanent sword, axe and mace choices at the same regional weapon price.
 
 | Position | Specialist | Shared access |
@@ -72,7 +76,7 @@ Every public town has four independent positions. One serial follows a listing e
 | Weapon | Weaponsmith, including staves | Fletcher for bows |
 | Armor | Armorer, including off-hands | Clothier for cloth and leather |
 | Scroll | Bookseller for unused studies, prepared scrolls, pages, techniques and advancement items | Monastery page counter for techniques and advancement |
-| Collectible | Jeweler’s rares service | Documented physical dungeon keepsakes and trophies only |
+| Collectible | Jeweler | Documented physical dungeon keepsakes and trophies only |
 
 **Custody.** One original must leave the seller’s bag. A traveler carries proof from its own monster kill through the normal route and sale stop. A successful dealer payment replaces that item's ordinary appraisal. Inspections, visits, rests, poker and leisure stops generate nothing. Stolen items cannot enter the exchange. The existing Wayfarer fence remains separate. Exclude worn or shortcut-bound items, protected starters, quest goods, insured or blessed equipment, charter units, personal awards and partly used charges. Returning a found item to storage preserves its identity. A purchased find gives no personal discovery credit.
 
@@ -160,6 +164,8 @@ The same first-home basket including skiff and tome was affordable in 194 runs w
 | Workshop and wages | With practiced SQL at rank 90, bought inputs left 1,914 on Circle I swords and a 10,731 loss on Circle VIII. Supplied orders at 170 gold and 203 XP, three per 12 movement minutes, modeled 1,894 gold and 2,262 XP. Master contracts returned 1,123 and 1,908 after failures | Test supplied orders without an item to resell. Preserve earned stages, contract limits and a single elapsed clock |
 
 ## Decision log
+
+- 2027-01-01. Sell blessed skill tomes at Booksellers. Filter [traded goods](../../qa/journey/secondhand.cjs) by the origin of the listing independently of item quality.
 
 - 2026-12-31. Use timed hunting with the existing source and settlement checks.
 

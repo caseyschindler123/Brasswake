@@ -43,7 +43,7 @@ Keep Attack and Recover fixed. The other eight slots accept any mix of learned a
 
 - In the field, tap an empty slot to choose a category and entry. To change a filled slot, tap the closed silver padlock between the fixed controls and the eight slots. The gold open padlock and **Editing** label mean you can replace, move, swap or remove assignments. Tap the open padlock to lock the bar again. A character change, combat entry or one minute without an edit also closes field editing. Only a deliberate padlock toggle plays the corresponding lock or unlock sound.
 - In landscape, Bag and Character use the same rail as the field. Assignment mode keeps field actions inert. Choose **Add to quickbar** and a destination, or drag a usable entry onto a slot. Moving an existing binding onto another swaps them. In portrait, drop directly on the bottom bar. The numbered picker also supports taps and keyboard input. The button press must still match the character, page, binding and edit state on release.
-- Skill tomes open to the learned index with requirement ranks. Available filters by training and Show all includes undiscovered techniques in this skill. Open the details with a tap. Drag a learned icon to assign it. Swipe the label to scroll the book. Use the normal slot picker for actions before a character claims the book. The basic attack stays fixed.
+- Skill tomes open to the learned index with requirement ranks. Available filters by training and Show all includes undiscovered techniques in this skill. Open the details with a tap. Drag a learned icon to assign it. Swipe the label to scroll the book. Use the normal slot picker for actions before a character owns the book. The basic attack stays fixed.
 - Snoop, Steal and Tame have individual icons on the Skills page. Select a target and use an assigned slot. Fishing and gathering still begin at their locations. Brace, Hide and Backstab also stay on assigned slots. Encounter-specific orders stay contextual.
 
 The ability grid, details and quickbar use the same painting for each action. The [character projection](../../src/interface/menu_quickbar.js) maps each ID to a fixed cell on one of four five-by-five [sheets](../../art/ability-icons/). Preserve the approved cells when sorting or changing slots. Register artwork in the [packed manifest](../../../arttools/packed_manifest.json). The radial shade clears from the center line toward every corner of a recovering button. It reads the combat controller's shared ability clock when active and the individual recovery otherwise. Reduced motion keeps a steady tint. The lock occupies its own row in landscape and a column in portrait.
@@ -105,6 +105,8 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 ## Registered menus
 
 **Retail shops.** Use [the shared stallkeeper](../guides/menus.md) for ordinary retail, including specialists, rural sellers and the Wayfarer. Keep the same counter when a seller changes stock or moves to another building. Show only supported sections in Buy, Sell, Services order. A single section opens directly. Keep Sell available to buyers even when the current bag contains nothing eligible.
+
+Specialists handling other sellers’ goods offer **All**, **Shop Stock** and **Traded Goods** on Buy. The [source filter](economy.md#secondhand-counters) persists across an item review. A new visit starts with All. Each Bookseller lists all seven skill tomes. Gray covers indicate a rank, ownership or payment restriction. Open one to check terms. Ask the Bookseller for a field report under Services.
 
 Use quantity controls for supplies. Inspect unique stock and compare gear through `shop.offer` from Buy. Review ordinary sales through `market.sale-review`. Catch and hide buyers keep their own settlement rules under Sell. Preserve service destinations, Back, Close, focus, prices and eligibility. Treatment, stabling and household trading retain their dedicated screens.
 
@@ -168,6 +170,8 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
 ## Decision log
+
+- 2027-01-01. Keep regular and traded stock in the same Buy list. Inspect a listed item to see who supplied it. Skill tome purchases use the same review.
 
 - 2026-12-31. Use painted field shortcuts, Bag count badges and hold details while preserving field locking and menu assignment.
 

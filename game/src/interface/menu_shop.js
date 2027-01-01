@@ -5,7 +5,6 @@ const MenuShop = (() => {
     'shop.circle-pages': ['Pages for sale', 'circle-pages'],
     'shop.workshop-supplies': ['Workshop supplies', 'workshop-supplies'],
     'field.supplies': ['Field supplies', 'field-supplies'],
-    'field.shop': ['Field guide shop', 'farmbookseller'],
     'services.stable': ['Stable', 'stablekeep'],
     'services.bank': ['Bank', 'banker']
   };
@@ -75,6 +74,8 @@ const MenuShop = (() => {
   }
 
   function create(host) {
+    const trade = typeof module !== 'undefined' && module.exports ? require('./menu_trade.js') : MenuTrade;
+    const stock = trade.stockFilters();
     const drafts = new Map(), running = new Set(), messages = new Map(), completed = new Set();
     const consume = (entry, operation) => {
       if (running.has(entry.instanceId)) return rejected('A transaction is pending.');
@@ -94,7 +95,8 @@ const MenuShop = (() => {
     const pages = [
       ...Object.entries(entries).map(([id, [title, entryPoint]]) => ({
         id, title, entryPoints: [entryPoint], sections: id === 'services.bank' ? bankSections : [],
-        actions: id === 'services.bank' ? bankActions : common
+        actions: id === 'services.bank' ? bankActions :
+          id === 'shop.circle-pages' ? [...common,action('stock-filter','Filter stock')] : common
       })),
       { id: bankGearPage, title: 'Bank item', entryPoints: ['bank-gear'], sections: [], actions: [] },
       { id: bankProtectionPage, title: 'Protection', entryPoints: ['bank-protection'], sections: [], actions: common },
@@ -138,13 +140,15 @@ const MenuShop = (() => {
           dock: { amount: current && Number.isSafeInteger(offer.price) ? { amount: offer.price, sign: offer.price ? offer.sign ?? '−' : undefined } : undefined,
             actions: [shown('confirm', offer?.intent ?? 'Buy', null, reason)] } };
       }
-      return {
+      const display = {
         ...base, subtitle: live.subtitle, note: live.note, balance: live.balance, listKind: 'trade',
         itemLabel: 'Item', countLabel: 'Stock', priceLabel: 'Each', actionLayout: 'list',
         rows: [...live.offers.map(item => ({ id: item.id, label: item.label, icon: item.icon,
-          count: item.count, price: item.price, note: item.note, actionId: 'inspect' })), ...(live.statusRows ?? [])],
+          count: item.count, price: item.price, note: item.note, actionId: 'inspect',
+          traded:item.operation==='exchange' && item.sign!=='+', forSale:item.sign==='+' })), ...(live.statusRows ?? [])],
         actions: serviceActions(live, entry)
       };
+      return entry.pageId==='shop.circle-pages' ? stock.view(entry,display) : display;
     }
 
     const bankGear = live => live.bank?.rows ?? [];
@@ -287,6 +291,7 @@ const MenuShop = (() => {
         const service = serviceActions(live, entry).find(item => item.targetId === target);
         return service?.enabled ? host.performService(entry, target) : rejected(service?.reason ?? 'Service unavailable.');
       }
+      if (id === 'stock-filter' && entry.pageId==='shop.circle-pages') return stock.set(entry,target);
       if (entry.pageId === 'services.bank') return bankCommand(id, target, entry, live);
       if (id === 'inspect' && entry.pageId !== reviewPage) {
         const offer = live.offers.find(item => item.id === target);
@@ -338,6 +343,7 @@ const MenuShop = (() => {
     }
 
     return { pages, view, dispatch, bankDrag, discard(entry) {
+      stock.discard(entry);
       drafts.delete(entry.instanceId);
       messages.delete(entry.instanceId);
       completed.delete(entry.instanceId);

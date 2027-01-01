@@ -10057,7 +10057,6 @@
       control('dojo.openTournament',PilgrimageCompetition.tournamentName(actor.r),'Dates, eligibility and your place in the draw'),
       control('dojo.learn','Learn and practice SQL','Free, untimed specialist lessons'),
       actor.r===1 && S.seen['intro.practice'] && control('dojo.replay','Watch a practice match'),
-      control('dojo.tomes','Skill tomes','Free at rank 50 in each skill'),
       control('dojo.advancement','Advancement goods and orders','Cap increases, scrolls and commissions')
     ].filter(Boolean)};
   }
@@ -11790,11 +11789,10 @@
     'fishmonger','clothier','carpenter','stonemason','jeweler','provisioner'];
   const marketSpecialty = e => e?.kind === 'specialist' && WorldServices.specialists[e.specialty];
   const tradeRole = e => e.tradeRole || (marketSpecialty(e) && specialistRoles[e.specialty]) ||
-    ({stallkeep:'stallkeeper',shopkeep:'provisioner',tavern:'innkeeper',peddler:'wayfarer',healer:'healer',
-      farmbookseller:'bookseller'}[e.kind] || e.role);
+    ({stallkeep:'stallkeeper',shopkeep:'provisioner',tavern:'innkeeper',peddler:'wayfarer',healer:'healer'}[e.kind] || e.role);
   const tradeTitle = e => e.tradeRole ? e.name : SETTLE[e.role]?.n || ({
     stallkeep:'Stallkeeper',shopkeep:'Provisioner',tavern:'Innkeeper',healer:'Healer',peddler:'Wayfarer',
-    farmbookseller:'Bookseller',farmmarket:'Farm Supplier',farmnursery:'Nursery Keeper'
+    farmmarket:'Farm Supplier',farmnursery:'Nursery Keeper'
   }[e.kind] || e.name);
   const shopRoles = new Set([...specialistRoles,'tools','stationer','printer','dye','innkeeper']);
   const tradeTown = e => e.tradeTown ?? e.r;
@@ -11898,11 +11896,9 @@
       const {row,action,details,amount,reason}=offer, lot=row.lot, item=lot?.item;
       const gear=item&&['weapon','armor'].includes(row.channel);
       const ticket=MarketCounter.ticket(c,offer);
-      const label=action==='buy'?'Secondhand':verbs[action];
-      const name=label+' · '+(lot?.name||row.name);
+      const name=(action==='buy'?'':verbs[action]+' · ')+(lot?.name||row.name);
       const destination=action==='consign'?'On consignment':offer.paid?'Purse':'Bag';
-      const status=action==='buy'?'From '+row.seller.name+' · '+Math.ceil((row.due-c.world.worldMarket.time)/60000)+' active min':
-        reason||details.split('\n')[0];
+      const status=action==='buy'?undefined:reason||details.split('\n')[0];
       const info=[details,lot?.description];
       if(lot?.store==='scr')info.push(owned(lot.key)?'Already learned. This is one spare copy.':
         scrollRequirement(pageById(lot.key))||'Read this scroll from your bag to learn it.');
@@ -12020,7 +12016,8 @@
     if (role==='weaponsmith' && town!==9 && typeof starterChoices==='function')
       for(const skill of starterChoices()) extra('starter-'+skill,'Free starter weapon · '+rpgName(skill),'w_'+skill+'_1');
     if (role==='bookseller') {
-      products.push(...registeredPageProducts(vendor.r,true),...ProfessionMerchantView.fieldBookProducts(domain.books()));
+      products.push(...ProfessionMerchantView.skillTomeProducts(S,Techniques),
+        ...ProfessionMerchantView.fieldBookProducts(domain.books()),...registeredPageProducts(vendor.r,true));
       extra('field.reports','Ask for a field report','scroll');
     }
     if (role==='apothecary' || role==='tools')
@@ -12034,13 +12031,13 @@
     if (role==='dye') products.push(...dyeProducts());
     if (role==='printer') for (const lesson of Learning.CONCEPTS)
       if (A.learning?.introduced?.[lesson.id]) extra('print-'+lesson.id,lesson.title,'scroll');
-    const note = role==='jeweler' ? 'Rares dealer · Sell dungeon keepsakes and trophies against funded orders.' :
-      role==='bookseller' ? 'Buy and sell one unused scroll at a time.' :
+    const note = role==='jeweler' ? 'Sell dungeon keepsakes and trophies against funded orders.' :
+      role==='bookseller' ? 'Skill tomes are blessed. Buy and sell unused scrolls here.' :
       role==='stationer' ? 'Field guides are at the Bookseller.' :
       role==='printer' ? 'Read study sheets from your unlocked lessons for free.' :
       role==='dye' ? 'Bring a vial to preview the color. Application is free.' : undefined;
     return {title:tradeTitle(vendor),balance:{label:'Purse',amount:S.gold},services,products,note,
-      buysHides:!!country?.hides};
+      tradesGoods:MarketCounter.tradesGoods(role,town),buysHides:!!country?.hides};
   }
   function fishingCalendar() {
     if (typeof calendarSnapshot !== 'function') return null;
@@ -14233,7 +14230,6 @@
       { id:'market.wild-preserver', label:'Preserver’s wild harvests', icon:'herbs', vendor:'farmmarket' },
       { id:'shop.wild-herbalist', label:'Herbal buyer’s wild harvests', icon:'herbs', vendor:'stallkeep' },
       { id:'market.field-supplies', label:'Field supplies', icon:'seed', vendor:'farmmarket', route:'field.supplies' },
-      { id:'market.bookseller', label:'Bookseller', icon:'scroll', vendor:'farmmarket', route:'field.shop' },
       { id:'market.practice', label:'Profession practice', icon:'scroll', vendor:'farmmarket', farm:'practice' },
       { id:'market.crop-delivery', label:'Crop deliveries', icon:'herbs', vendor:'farmmarket', farm:'deliveries' },
       { id:'shop.profession-stock', label:'Workshop supplies', icon:'hammer', vendor:'stallkeep', route:'shop.workshop-supplies' },
@@ -14336,7 +14332,6 @@
           } }),
         services(live) {
           return [...registeredPlaces.services(contact(live)),
-            ...(live.root==='field.shop'?[{id:'field.reports',label:'Ask for a field report',icon:'scroll'}]:[]),
             ...(live.root==='shop.travel'&&shopCharterOffers(live.vendor).length?
               [{id:'shop.scroll-sales',label:'Scrolls and charter goods',icon:'scroll'}]:[]),
             ...(live.root === 'shop.workshop-supplies' ? [{id:'merchant-chat',label:'Chat'}] : []),
@@ -14370,7 +14365,7 @@
         if (live.root === 'shop.workshop-supplies' && id === 'merchant-chat') {
           return presentMerchantChat(live.vendor, registeredPlaces.contactFields(live.entry));
         }
-        if((live.root==='field.shop'||live.root==='shop.specialist')&&id==='field.reports')return shop.farm.openChild(live.vendor,'reports',
+        if(live.root==='shop.specialist'&&tradeRole(live.vendor)==='bookseller'&&id==='field.reports')return shop.farm.openChild(live.vendor,'reports',
           registeredPlaces.contactFields(live.entry));
         if(live.root==='shop.travel'&&id==='shop.scroll-sales')return shop.push(live.vendor,'shop.special-sales',
           registeredPlaces.contactFields(live.entry));
@@ -15343,7 +15338,6 @@
       else if(floor>0)Scene.enterEstate(h,floor-1);
       else Scene.leaveEstate(h);
     },
-    farmbookseller:e=>openShopFeature(e,'field.shop'),
     farmnursery: presentNursery,
     farmplant:e=>{if(ensureFieldKit(e,'field'))return registeredResult(shopFeatureHost.harvest(e));},
     fieldcat:reidCat,
@@ -15673,8 +15667,6 @@
         'dojo.tournament': registeredTournament,
         'dojo.practice': readDojoPractice,
         'dojo.training': subject => readDojoActor(subject,'dojo.training'),
-        'dojo.tomes': subject => activeDojoActor(subject,'master')
-          ? MenuActivityDojo.readTomes(subject,S,Techniques.catalog,rpgName) : null,
         'dojo.dialogue': subject => readDojoActor(subject,'dojo.dialogue'),
         'dojo.note': subject => readDojoActor(subject,'dojo.note'),
         'dojo.rank': readRankedOffer,
@@ -16093,21 +16085,6 @@
           const close = registeredMenus.close();
           if (close.status !== 'ok') return close;
           startLessonSpar();
-          return menuOk();
-        },
-        'dojo.tomes': subject => openJActivity('dojo.tomes',subject,true),
-        'dojo.claimTome'(subject,_revision,skill) {
-          if(!activeDojoActor(subject,'master') || F || Q || DU || rankedBout || S.deathPending || activePursuit())
-            return menuRejected('Return to the monastery teacher.');
-          const saved=farmCommit(()=>{
-            const reason=MenuActivityDojo.tomeEligibility(S,skill,Techniques.catalog);
-            if(reason)return reason;
-            S.tomeSkills={...S.tomeSkills,[skill]:true};
-            return true;
-          });
-          if(saved!==true)return menuRejected(saved || 'The tome could not be saved.');
-          registeredMenus.refresh();
-          toast(Techniques.labels[skill]+' Tome added to your Bag.');
           return menuOk();
         },
         'dojo.advancement': () => openDojoAdvancement(),
@@ -18487,7 +18464,7 @@
       return best?(best.estimated?'≈ ':'')+formatFishWeight(id,best.mg):'';
     },
     report(hint,entity,clue){
-      if(!entity||!farmReach(entity)||!['farmbookseller','farmmarket'].includes(entity.kind))return;
+      if(!entity||!farmReach(entity)||(tradeRole(entity)!=='bookseller'&&entity.kind!=='farmmarket'))return;
       let text;
       const result=farmCommit(()=>{
         text=FieldTravelers.learn(S,{...hint,region:entity.r,speaker:entity.name,date:dayKey(),clue});
@@ -20991,7 +20968,6 @@
       case 'boatseller': return openBoatShop(entity.r);
       case 'farmmarket': return openRegisteredContact(entity);
       case 'bench': return openWorkbench(entity);
-      case 'farmbookseller': return openShopFeature(entity, 'field.shop');
       case 'farmnursery': return presentNursery(entity);
       case 'specialist': return presentSpecialist(entity);
       case 'peddler': return peddlerMenu(entity);
