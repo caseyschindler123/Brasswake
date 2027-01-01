@@ -1314,7 +1314,7 @@ test('town signs use whole, distinct paintings and advertise services without a 
     const bank=signs.inspect({type:'bank',r,name:'Bank · Harbour Counting House',roles:['Banker']});
     assert.deepEqual(bank.services,['Deposit and withdraw gold','Store belongings']);
     assert.equal(bank.name,'Harbor Counting House');
-    assert.ok(fs.existsSync('art/venues/'+bank.board+'.webp'));
+    assert.ok(fs.existsSync(require('node:path').join(process.env.BW_GAME_ASSETS||__dirname+'/../../art','venues',bank.board+'.webp')));
     boards.add(bank.board);
   }
   assert.equal(boards.size,8);

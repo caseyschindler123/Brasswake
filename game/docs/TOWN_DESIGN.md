@@ -32,6 +32,8 @@ Anchor a short rail in a solid pier or timber beside the entrance and hang a dou
 
 Mount the rail west of a south-facing door or north of an east-facing door, below the eave on the wall. Include the wall plate, support, hangers, board edge and reverse face. Leave a blank bay where the complete board would otherwise project over an opening. Place directions on a grounded timber post. Compose each set of headings as one projected post with thick arrow boards. Where both north and east pointers are needed, hang the north board below the east one. Give noticeboards and other interaction targets their own visible street space on a standing surface.
 
+Use the same 0.96 m square [painted face](ARTWORK.md#shop-signs) for each trade. Project the full tile onto the hanging board. Keep lettering and pictograms upright on either wall. A shared door has two adjacent full faces. The market uses the direction of the counter. Keep the projected corners as the tap boundary and leave the door free for entry.
+
 Reserve the bracket, board width, thickness and hanging height when laying out the door and windows. Leave clearance for the open door, shutters and passing characters. Check the projected silhouette from the street at playing scale so the sign reads from either approach and leaves the window and doorway legible. Use the same board vertices and depth for painting and tapping. Check sign, door and two-finger input separately at normal and pinched zoom.
 
 ### Stair transitions
@@ -287,6 +289,8 @@ For a home built outside its region use the blueprint style in both preview and 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
 ## Decision log
+
+- 2027-01-01. Give each business one complete square painting and share its emblem with the map.
 
 - 2026-12-30. Skip distant Tallyport exterior strips and retain the 16-unit cuts. Combining neighboring cuts changed nearest-neighbor sampling in WebKit and Chromium on high-contrast test patterns. Check both the field and actor overlay against individual draws at ⅓-unit camera phases and several viewport widths.
 

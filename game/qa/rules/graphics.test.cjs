@@ -1344,3 +1344,35 @@ test('the cloak donor clears its attachment mask between bodies and crop sizes',
   assert.ok(fitted(20,true)>1);
   assert.equal(made,2,'replace a lost donor before fitting');
 });
+
+test('each trade receives one full square on either wall, in the same left-to-right order',()=>{
+  const {signPanel}=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/scene_tallyport_architecture.js'),'utf8')+
+    '\nTallyportArchitecture',{TallyportPlan:{tileMetres:1.5},ServicePlaces:require('../../src/world/service_places')});
+  const pr=(x,y,z)=>[16*(x-y),8*(x+y)-13*z];
+  for(const [side,normal] of [['S',[0,1]],['E',[1,0]]])for(const paired of [false,true]){
+    const face=signPanel({x:1,y:2,levels:[{height:3}]},{side},[0,0],normal,pr,paired);
+    const [a,b,c]=face.polygon;
+    assert.ok(Math.abs((b[0]-a[0])*1.5/16-(paired?1.92:.96))<1e-8);
+    assert.ok(Math.abs((c[1]-b[1])/13-.96)<1e-8);
+    assert.equal(Math.sign(b[1]-a[1]),side==='S'?-1:1);
+  }
+});
+
+test('camera snap and an off-centre lesson keep the reveal on the elevated hero',()=>{
+  const world={w:100,h:100},P={fx:8.2,fy:4.1},noop=()=>{},host={};
+  const camera=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/scene_tallyport_view.js'),'utf8')+
+    '\n()=>{setTallyCamera(10,5,190,180);return tallyView}',{
+      world,map:world,P,host,T:16,TallyportPlan:{tileMetres:1.5},vw:380,vh:360,dpr:3,zoom:2.3,
+      lessonFrame:{building:1},currentDojo:()=>1,townWindowFrame:noop,regionalRoofFrame:noop,
+      onWaterLevel:()=>false,regionalElevation:(_,x)=>x===10?0:2,householdGroundElevation:()=>0,
+      FieldProjection:{screen:(x,y)=>({x:x+.2,y:y-.3,logicalX:.1,logicalY:-.15})}
+    });
+  for(const [swim,ride,height] of [[false,false,.9],[true,false,.4],[false,true,1.4]]){
+    P.swim=swim;host.mounted=()=>ride;
+    const v=camera(),[x,y]=v.project(P.fx+.5,P.fy+.5,2+height);
+    assert.ok(Math.abs(v.focus.x+v.snapX-x)<1e-8);
+    assert.ok(Math.abs(v.focus.y+v.snapY-y)<1e-8);
+  }
+  host.visibilitySettings=()=>({transparency:0});
+  assert.equal(camera().focus,null);
+});

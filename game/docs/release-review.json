@@ -1,190 +1,218 @@
 {
-  "live": "dd212646f9fdb74296ada0da39807dbe45de8c41",
-  "inputs": "af83c68789375c108d56ca2c65693169ff84ff15063827d51650cd6817dfd185",
+  "live": "0c0df742ab18801d6d3a1c0f6ca456e0e339e3c7",
+  "inputs": "a446f2a8e483223e2d435ef0179d4999319ad1a43c20815d543c336072fc4dea",
   "templates": [
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_components.css",
+      "reason": "Keep the registered Character, merchant filters and location workspace. The existing Close action covers the painted board and the rank detail uses the point draft."
+    },
+    {
+      "guide": "buildings",
+      "example": "game/src/tallyport_plan.js",
+      "reason": "Use the existing measured parcel, entrance and bracket projection to place the whole sign and keep door interaction separate."
+    },
     {
       "guide": "assets",
       "example": "game/docs/03_ART_STYLE.md",
-      "reason": "Use the existing packed landscape and object cuts. Check full painted stone beside a standing actor and preserve ground anchors."
-    },
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_quickbar.js",
-      "reason": "Retain the hold to inspect a patch and tap to act. Put signs on the existing inspection, map and Almanac surfaces."
+      "reason": "Reuse full painted emblem cells on the street and charts. Add authored shoreline strips and legible bank signs at the same scale within their class."
     }
   ],
   "dialogue": {
-    "revision": "39c3f2cec86ee6d58e2126db02ea8bf5911c4e6c86506bc8c27bf49b90194c49",
-    "unaffected": "The new words are map labels, habitat hints, seasonal notices and fishing records. No conversation, speaker, choice or scripted scene changes."
+    "revision": "51d06a1b08dc4834d80cd7b7fc6d881dcbad2a07fd83bd8c1d3988af9fd47609",
+    "unaffected": "All text changes concern sign lettering, commerce and character controls. Existing teacher and merchant conversations and scripted events are unchanged."
   },
   "changes": [
     {
       "paths": [
         "arttools/packed_manifest.json",
-        "game/art/"
+        "game/art/",
+        "game/src/interface/cartography_screen.js",
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_services.js",
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_tallyport_view.js",
+        "game/src/scene_trade.js",
+        "game/src/style.css",
+        "game/src/world/service_places.js"
       ],
-      "guide": "artwork/field.md",
+      "guide": "TOWN_DESIGN.md",
       "before": "",
-      "after": "about 3 MiB of decoded pixels together.",
-      "why": "Keep hashes for both paintings and identify packed derivatives."
+      "after": "Use the same 0.96 m square",
+      "why": "Paint whole emblems in one physical size across markets and doors, including paired storefronts."
     },
     {
       "paths": [
-        "game/src/bundle.json",
-        "game/src/scene_world.js"
+        "game/art/",
+        "game/src/game.js",
+        "game/src/interface/menu_travel.js",
+        "game/src/style.css",
+        "game/src/world/service_places.js"
       ],
-      "guide": "02_GAMEPLAY.md",
+      "guide": "systems/menus.md",
       "before": "",
-      "after": "Existing households keep their geography. Both surveys show bank height and underwater footing.",
-      "why": "Load water modules in the field and select a household map before surface preparation."
-    },
-    {
-      "paths": [
-        "game/src/geography.js",
-        "game/src/hydrology.js",
-        "game/src/world/living_channels.js",
-        "game/src/scene_routes.js"
-      ],
-      "guide": "world/living-channels.md",
-      "before": "",
-      "after": "assigns gravel to the inside shelf and a steep drop to the outer ledge",
-      "why": "Fit surveyed channel paths and preserve existing travel anchors, crossing heights and river flow."
-    },
-    {
-      "paths": [
-        "game/src/world/water_depth.js",
-        "game/src/player/water_locomotion.js",
-        "game/src/scene_water_locomotion.js",
-        "game/src/scene_regional_grade.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "A steep rock edge can enter swimming water in one step.",
-      "why": "Use the surveyed bed for grade, contact and current movement. Keep every stream wadeable."
-    },
-    {
-      "paths": [
-        "game/src/world/living_islands.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/boat_routes.js"
-      ],
-      "guide": "world/living-islands.md",
-      "before": "",
-      "after": "The island compass points to a suitable berth.",
-      "why": "Check hull and shore access at the destination without a blocking ocean path search."
-    },
-    {
-      "paths": [
-        "game/src/character_worlds.js",
-        "game/src/progression_reset.js",
-        "game/src/world_expansion_fishing.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "",
-      "after": "An existing household without that explicit revision keeps the original channels and islands",
-      "why": "Protect the survey through normalization, reset and reconciliation of old fishing reservations."
+      "after": "A second tap anywhere on the board closes it",
+      "why": "Keep trade, local name and services, with accessible descriptions of the complete bank paintings."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/interface/cartography_screen.js",
-        "game/src/scene_cartography.js",
-        "game/src/fishing_cast.js",
-        "game/src/boat_routes.js"
+        "game/src/interface/menu_character.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_input.js",
+        "game/src/interface/menu_quickbar.css"
       ],
-      "guide": "systems/fishing.md",
+      "guide": "systems/menus.md",
       "before": "",
-      "after": "The eight bank markers guide players to dry ground.",
-      "why": "Keep bank destinations separate from timed patches and verify a cast before reserving stock."
+      "after": "Use the minus and plus controls to change the proposal one point at a time",
+      "why": "Show derived benefits, equipment and rank thresholds without a second points flow."
     },
     {
       "paths": [
-        "game/src/economy/living_fisheries.js",
-        "game/src/fishing_catalog.js",
-        "game/src/fishing_habitats.js",
-        "game/src/game.js"
+        "game/src/scene_b.js",
+        "game/src/style.css"
       ],
-      "guide": "systems/living-fisheries.md",
-      "before": "",
-      "after": "An anonymous sign can help you prepare even if you lack the required skill.",
-      "why": "Use habitat, rig, season and location gates for local discoveries and bind assistance to settled casts."
+      "guide": "systems/menus.md",
+      "before": "Selection shades the nameplate red.",
+      "after": "the selected target gold",
+      "why": "Give an obscured creature no fallback caption and keep the selection distinct from hostility."
     },
     {
       "paths": [
-        "game/src/economy/fishing_seasons.js",
-        "game/src/game.js"
-      ],
-      "guide": "world/calendar.md",
-      "before": "",
-      "after": "Revised worlds give a water type to check beside each regional run in the Almanac.",
-      "why": "Tie forecasts to existing run dates and show the likely water during each part of the run."
-    },
-    {
-      "paths": [
-        "game/src/rendering/northern_biomes.js",
-        "game/src/rendering/terrain_edges.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js"
+        "game/src/scene_b.js",
+        "game/src/scene_tallyport_architecture.js",
+        "game/src/scene_tallyport_view.js"
       ],
       "guide": "artwork/field.md",
       "before": "",
-      "after": "The field texture repeats its 512 pixels over about three tiles at 28% linear scale.",
-      "why": "Fit leaves and ground materials to world scale, soften northern edges and align shore details across field chunks."
+      "after": "Share that focus with the building cutaway",
+      "why": "Keep hero projection and reveal together through movement and elevation changes."
     },
     {
       "paths": [
-        "game/src/scene_b.js"
+        "game/src/scene_controls.js"
       ],
-      "guide": "MOUNTAINS_AND_CAVES.md",
+      "guide": "world/movement.md",
       "before": "",
-      "after": "both the arch face and the base use the full 129 × 150 opening",
-      "why": "Use the original ridge sheet at Highwatch with the original arch as fallback."
+      "after": "Release it on matching window up or cancellation",
+      "why": "Only the owner releases a held joystick and interruptions clear stale movement."
     },
     {
       "paths": [
-        "game/src/scene_dungeon_diagonal.js"
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/hydrology.js",
+        "game/src/rendering/terrain_edges.js",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js",
+        "game/src/scene_world.js"
       ],
-      "guide": "world/dungeons.md",
-      "before": "",
-      "after": "Ground quadrants, raised stone, stairs and doorway trim share the opaque crop.",
-      "why": "Remove the transparent margin on the second floor sheet at every call site."
+      "guide": "artwork/field.md",
+      "before": "The scene image cache holds two 627 × 627 [packed paintings]",
+      "after": "The scene image cache holds two 627 × 627 sheets and a 627 × 240",
+      "why": "Choose low banks for ponds, lakes and small streams, emphasizing erosion on outer river bends."
     },
     {
       "paths": [
-        "game/src/scene_pilgrimage_stadium.js"
+        "game/src/rendering/terrain_edges.js",
+        "game/src/scene_a.js",
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_world.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "The minimap and local charts use the field’s fitted ground kind",
+      "why": "Match water and ground colours to the real material of each tile."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/farm_screen.js",
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_regional_towns.js",
+        "game/src/scene_tallyport_harbour.js",
+        "game/src/scene_tallyport_layout.js",
+        "game/src/scene_towns.js",
+        "game/src/scene_trade.js",
+        "game/src/scene_world.js",
+        "game/src/tallyport_plan.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "At a watch post, raise the field book board’s caption",
+      "after": "Keep a clear customer tile and an unobstructed diagonal view",
+      "why": "Restore open approaches, remove duplicate field book boards and keep direction posts off bridges."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/scene_tallyport_harbour.js",
+        "game/src/scene_world.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "",
+      "after": "Use the [harbour cargo contacts]",
+      "why": "Keep the dock passable around the visible base of each solid prop."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/interface/menu_trade.js",
+        "game/src/interface/profession_merchant_view.js",
+        "game/src/menu_activity_dojo.js",
+        "game/src/techniques.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "A master at any monastery offers a blessed tome",
+      "after": "Each public Bookseller sells blessed skill tomes",
+      "why": "Keep the skill requirement, existing grants and one protected copy while charging the listed price."
+    },
+    {
+      "paths": [
+        "game/src/menu_activity_dojo.js",
+        "game/src/techniques.js"
       ],
       "guide": "story/dojos.md",
-      "before": "",
-      "after": "Keep the entrance apron fitted to the gate.",
-      "why": "Apply the same texture sizing in the arena ground cache without changing the entrance."
+      "before": "A master at any monastery can issue the free",
+      "after": "Buy a [skill tome](../systems/inventory.md) from the Bookseller",
+      "why": "Keep the training hall separate from the book trade."
     },
     {
       "paths": [
-        "game/src/scene_routes.js",
-        "game/src/world/living_channels.js"
+        "game/src/economy/market_counter.js",
+        "game/src/game.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/interface/menu_trade.js",
+        "game/src/interface/profession_merchant_view.js"
       ],
-      "guide": "world/living-channels.md",
-      "before": "",
-      "after": "In revised worlds the woodland path north of Tallyport stays clear through the eastern fork",
-      "why": "Clear only tree and loose stone scatter on the protected walks after route fitting."
+      "guide": "systems/economy.md",
+      "before": "Jeweler’s rares service",
+      "after": "Each public Bookseller keeps all seven",
+      "why": "Combine store merchandise and secondhand goods without losing provenance or changing settlement."
     },
     {
       "paths": [
-        "game/src/world/water_depth.js"
+        "game/src/economy/market_counter.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/menu_shop_host.js",
+        "game/src/interface/menu_trade.js",
+        "game/src/interface/profession_merchant_view.js"
       ],
-      "guide": "world/movement.md",
+      "guide": "systems/menus.md",
       "before": "",
-      "after": "the deep channel continues across the first open water cell on either side",
-      "why": "Keep the actual swimming approach to a raised deck for both new and original survey records."
-    },
-    {
-      "paths": [
-        "game/src/scene_tallyport_view.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "Swimmers target the water surface even over a sloping bed.",
-      "why": "Match the surface used for display when picking swimming targets, including the approach to a raised bridge."
+      "after": "Specialists handling other sellers’ goods offer",
+      "why": "Retain basket protection and offer the same source filters in each affected merchant list."
     }
   ]
 }

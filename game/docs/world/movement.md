@@ -100,7 +100,11 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 **Traveler gait.** Fast road and dungeon steps use the run cycle from departure through landing. Slow town steps use the walk cycle. Existing speeds, mounts and route search allowances stay in place. Pursuit checks a new pursuit record to start its warning time independently of the movement animation. [Movement checks](../../qa/rules/traveler-scene.test.cjs)
 
+**Joystick release.** Keep one pointer owner. Release it on matching window up or cancellation, capture loss or the final touch ending. A second finger lifting during a held walk leaves the first contact active. Clear control state on blur. The [field motion journey](../../qa/journey/field-motion.cjs) exercises cancellation outside the control.
+
 ## Decision log
+
+- 2027-01-01. Recover an interrupted stick gesture without requiring a rotation or cancelling a second contact.
 
 - 2027-01-01. Read local map colours from the field material resolver so the original desert and shore codes cannot override visible grass. Preserve the regional survey and saved exploration.
 

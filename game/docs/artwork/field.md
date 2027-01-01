@@ -50,6 +50,8 @@ Butterflies are ivory or sulphur-yellow and only appear on open grass in the fou
 
 The [Tallyport renderer](../../src/scene_tallyport_architecture.js) and [regional renderer](../../src/scene_regional_diagonal.js) share the low barrier rule. On entry the roof lifts. The foreground, including the moving door, drops to a solid 0.48 m sill. Interior screens and courts drop to 0.64 m. Full rear walls support the windows, lamps and [fitted shelves](../ARTWORK.md#fitted-shop-art). Keep separate caches for full-height previews and exposed occupied ends. Outdoor occlusion still uses the foreground mask. During the harbour walk, a separate roof hiding Tamsin as she rounds a corner uses the same visibility settings. Give the player priority if both are behind that roof. [Households](../../src/scene_household_diagonal.js) keep their terrace guards visible. Collision still comes from the original floor and doorway measurements. The [grounds journey](../../qa/journey/grounds.cjs) checks both the closed edge and the open passage beside the dojo stairs.
 
+**Reveal centre.** In the diagonal camera, project the hero at the elevation of the current surface plus the body offset for standing, swimming or riding. Apply the camera snap correction once. Share that focus with the building cutaway even when a lesson moves the camera. A creature uses its interactive nameplate or stays unlabeled when obscured. Suppress the small red fallback caption to keep one visible target per creature.
+
 **Field labels.** Align the tracked task with the top of the minimap. A short geographic name below the map fades after ten seconds. Preserve the same timer across floors and shop entrances. Keep pursuit, danger and recommended skill visible independently. Reserve the centre banner for creature territory. The [field checks](../../qa/rules/field-hud.test.cjs) cover expiry and tournament countdowns across a new year.
 
 **Creature motion and attacks.** `creature_motion.js` and `creature_gaits.js` supply distance-driven directional gait and attack pose. `creature_attacks.js` assigns ordinary attacks by species or profile, with encounter-specific scripts retaining their authored behavior. `live_combat.js` owns attack timing and release. The scene advances released flights on active world time, using the same physical sight masks as the player. A flight can strike once, expire or stop at cover. Relocation clears flights. Use the visible movement and cover scenarios alongside the balance harness.
@@ -193,6 +195,8 @@ The scene image cache holds two 627 × 627 sheets and a 627 × 240 [inland paint
 **Ground scale.** Use [the field pattern table](../../src/scene_a.js) for the world and the tournament raster. Linear scales are 36% for beach, 48% for shingle, 66% for lush grass, 68% for marsh, 70% for meadow, 77% for trail and 52% for marble. Along the wet margin fit shell clusters to 4–6 field pixels. Retain the fitted cobbles and boards. A fallback swatch keeps its native scale. Test the large and small details against a standing player and watch for shimmer while moving. See the [second dungeon crop](../world/dungeons.md#decision-log).
 
 ## Decision log
+
+- 2027-01-01. Anchor the reveal to the projected player and keep creature lettering with the interactive plate.
 
 - 2027-01-01. Choose painted lips and aprons by water body and bend at terrain bake time. Keep the bank grade, bridge approaches and swimming contact independent of the selected artwork.
 
