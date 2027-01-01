@@ -22,6 +22,8 @@ The [casting checks](../../src/boat_routes.js) use the same surveyed bed as move
 
 A fishing pole includes the reel, line and bobber. Select a pole, a lure and optional bait. The pole occupies the weapon slot while equipped. Check its weight limit before casting. Read the actual water, shore or boat access, time and useful tackle. No depth selection is required. Starter, Angler’s and Master Angler’s boxes hold 10, 30 and 60 personal catches respectively. Boat cargo still uses weight. A full box lets the player release the new catch or exchange it for a carried catch. Either decision keeps one landing in the journal.
 
+**Bringing a catch to town.** Land on a safe bank and leave the fish in the boat. Go to a fish market on foot and open Catch. Look for the vessel name next to the weight. The ordinary market price and buyer budget apply. The sale removes that exact catch from the stowed hold and credits the seller once. The hold revision and the reviewed terms must still match. A pending catch, packed order or charter load cannot use this shortcut. Unload a fish before eating it or packing it for an order.
+
 The [skiff charter](../../src/boat_charters.js) charges a flat fee on successful launch. The owner takes a share only when you sell catches or finds from an older share-based charter.
 
 ## Timing and outcomes

@@ -1,5 +1,5 @@
   const allHulls=()=>host.boatFleet?.()||[];
-  const boatFleet=()=>allHulls().filter(b=>!b.stowed);
+  const boatFleet=(includeStowed=false)=>includeStowed?allHulls():allHulls().filter(b=>!b.stowed);
   const sailingFleet=()=>[...boatFleet(),...travelerFleet()];
   function mooringFleet(){
     const fleet=[...boatFleet(),...travelerFleet(true)], slip=host.charterSlip?.();
@@ -634,9 +634,15 @@
           buttons.push([label,()=>host.openBoatHold(piloting())]);
         }
       }else{
-        const landed=host.openBoatHold&&allHulls().find(b=>b.stowed&&b.lastBank?.[0]===P.x&&b.lastBank[1]===P.y);
-        if(landed)buttons.push(['Hold · '+PersonalBoats.label(landed),()=>host.openBoatHold(landed.id)]);
-        for(const boat of boatFleet()){
+        let shownLanding=false;
+        for(const boat of boatFleet(true)){
+          if(boat.stowed){
+            if(!shownLanding&&host.openBoatHold&&boat.lastBank?.[0]===P.x&&boat.lastBank[1]===P.y){
+              buttons.push(['Hold · '+PersonalBoats.label(boat),()=>host.openBoatHold(boat.id)]);
+              shownLanding=true;
+            }
+            continue;
+          }
           // Landing faces are one cardinal step from the hull. A dock
           // hold also accepts the tile next to that face.
           const distance=Math.abs(P.x-boat.x)+Math.abs(P.y-boat.y);

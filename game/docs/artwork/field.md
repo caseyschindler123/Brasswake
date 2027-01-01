@@ -200,6 +200,8 @@ The scene image cache holds two 627 × 627 sheets and a 627 × 240 [inland paint
 
 **Ground scale.** Use [the field pattern table](../../src/scene_a.js) for the world and the tournament raster. Linear scales are 36% for beach, 48% for shingle, 66% for lush grass, 68% for marsh, 70% for meadow, 77% for trail and 52% for marble. Along the wet margin fit shell clusters to 4–6 field pixels. Retain the fitted cobbles and boards. A fallback swatch keeps its native scale. Test the large and small details against a standing player and watch for shimmer while moving. See the [second dungeon crop](../world/dungeons.md#decision-log).
 
+**Boat seller.** Use the same transparent directional paintings as the field for the five small previews. Present the canoe in a shorter side view using the skiff painting. Keep capacity and water advice on the offer page.
+
 **Water movement.** The [river surface](../../src/rendering/river_surface.js) follows the shared current, with foam concentrated on rapid crests. In exposed seas, mix in more of the same authored riffle and foam sheet at the existing calm cadence. Do not add per-frame surveys, change drift or bypass reduced effects. The optional chart uses the same [water bands](../world/movement.md#water-and-boats).
 
 ## Decision log
