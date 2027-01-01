@@ -88,7 +88,7 @@
     delete character.dyeU;
   }
 
-  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8, carryVersion:o.carryVersion}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);CharacterLevels.migrateWeapons(s);Quickbar.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
+  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8, carryVersion:o.carryVersion}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.bank={...s.bank}; PokerSession.payOut(s); } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);CharacterLevels.migrateWeapons(s);Quickbar.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
 
   /* ---------- saving: this device first, then the player's Claude account when available ---------- */
   const Cloud = { ref: null, state: 'device', busy: false, dirty: false, timer: 0 };
@@ -11351,7 +11351,6 @@
   const STN = ['Before the flop', 'The flop', 'The turn', 'The river'];
   const cardHTML = (c, cls) => c == null ? `<span class="cd bk ${cls || ''}"></span>` : `<span class="cd s${Poker.SU(c)} ${cls || ''}">${Poker.RCH[Poker.R(c)].replace('T', '10')}<i>${Poker.SYM[Poker.SU(c)]}</i></span>`;
 
-  const cashOut = () => { if (S.casino) { S.gold += S.casino.stack; S.casino = null; } };
   const capitalOwner = () => A.world + ':' + S.uid;
   const atPokerFloor = () => Scene.venueState()?.id === 'casino-8';
   const capitalRecord = () => A.capitalPoker;
@@ -11546,17 +11545,18 @@
     if (!room || !S || !A || staleDevice() || table && CapitalPoker.weekend(new Date()) !== null) return null;
     const occupants = PokerRoom.lineup(A,r,table);
     const world = activeLearningWorld();
-    const revision = PokerSession.signature(world,occupants,room.bb);
+    const revision = JSON.stringify([PokerSession.signature(world,occupants,room.bb),S.gold,S.bank.gold]);
     const bb = room.bb;
     return {
       ...MenuActivityGames.entrySheet, contextId: JSON.stringify([menuScope(),r,table]), title: room.name || PK_TITLE,
       balance: { amount: S.gold, label: 'Purse' },
       details: 'No-limit Hold’em · ' + bb / 2 + '/' + bb + ' gold blinds · '+occupants.length+'/6 seated\n' +
         occupants.map(p=>p.name+' · '+PokerSession.visit(world,p,bb).stack).join('   ') +
-        '\nTap an opponent for SQL Read. One read per hand on your turn. Confidence can be misleading.',
-      actions: [20,50,100].map(multiplier => ({ id: 'games.pokerSit', target: multiplier * bb, revision,
-        label: multiplier * bb + ' gold · ' + multiplier + ' BB',
-        reason: S.gold < multiplier * bb ? 'You need more carried gold.' : undefined }))
+        '\nTap an opponent for SQL Read. One read per hand on your turn. Confidence can be misleading.\nBank · '+S.bank.gold+' gold. Top-ups use the same source. Cash out to bank.',
+      actions: ['Purse','Bank'].flatMap(source=>[20,50,100].map(multiplier => ({
+        id: 'games.pokerSit', target: source==='Bank'?'bank:'+multiplier*bb:multiplier*bb, revision,
+        label: source+' · '+multiplier * bb + ' gold · ' + multiplier + ' BB',
+        reason: (source==='Bank'?S.bank.gold:S.gold)<multiplier*bb?'Not enough gold in this account.':undefined })))
     };
   }
 
@@ -11577,24 +11577,22 @@
     const room = pkRoom(r,table);
     if (!room || PK || staleDevice() || table && CapitalPoker.weekend(new Date())!==null) return;
     const bb = room.bb;
-    if (![20,50,100].some(n=>buy===n*bb) || S.gold < buy) return;
+    const source=typeof buy==='string'&&buy.startsWith('bank:')?'bank':'purse';
+    if(source==='bank')buy=Number(buy.slice(5));
+    if (![20,50,100].some(n=>buy===n*bb) || (source==='bank'?S.bank.gold:S.gold)<buy) return;
     const rows=PokerRoom.lineup(A,r,table);
-    if (revision !== PokerSession.signature(activeLearningWorld(),rows,bb)) {
+    if (revision !== JSON.stringify([PokerSession.signature(activeLearningWorld(),rows,bb),S.gold,S.bank.gold])) {
       registeredMenus.refresh();
-      return toast('The seats changed. Check the table before buying in.');
+      return toast('The seats or funds changed. Check the table before buying in.');
     }
     coach('poker'); closeSay(); S.pk ||= { n:0, net:0 };
-    S.gold -= buy;
-    S.casino = { r, stack:buy };
-    if (!save()) {
-      S.gold+=buy;
-      S.casino=null;
+    if (!PokerSession.buyIn(S,r,buy,source,save)) {
       syncA();
       return toast('The table buy-in could not be saved.');
     }
     renderHud();
     PokerRoom.pin(A,r,table,rows);
-    PK = { r, room, table, bb, buy, stacks:[buy], btn:rint(0,5), n:0, handNo:rint(40,90),
+    PK = { r, room, table, bb, buy, source, stacks:[buy], btn:rint(0,5), n:0, handNo:rint(40,90),
       h:null, stake:room.name, sessionKey:rid(), rng:rid() };
     pkOpenTable();
     pkDeal(rows);
@@ -11781,7 +11779,8 @@
     const due=PokerSession.shortfall(session);
     if(!due)return;
     if(staleDevice()||!PokerSession.topUp(session,S,save)){
-      session.refillNote=S.gold<due?'Need '+due+' gold. You carry '+S.gold+'.':'Top-up could not be saved.';
+      const funds=session.source==='bank'?S.bank.gold:S.gold;
+      session.refillNote=funds<due?'Need '+due+' gold. Your '+session.source+' has '+funds+'.':'Top-up could not be saved.';
       session.autoRefill=false;
       syncA();
       return;
@@ -11816,7 +11815,15 @@
     render();
     renderHud();
   }
-  function pkClose() { const net = S.casino ? S.casino.stack - PK.buy : -PK.buy; cashOut(); save(); pkHide(); toast(`You leave the table ${net >= 0 ? 'up ' + net : 'down ' + -net} gold`); }
+  function pkClose() {
+    const amount=S.casino?.stack,buy=PK.buy;
+    if(staleDevice() || !PokerSession.payOut(S,save)) {
+      syncA();
+      return toast('Cash-out could not be saved. Your chips remain at the table.');
+    }
+    pkHide();
+    toast('Banked '+amount+' gold · Bought in for '+buy+' · Net '+(amount>=buy?'+':'')+(amount-buy));
+  }
   function pkWait(session) {
     return session.h.stack[0] ? 'Wait for your turn, or fold first.' : 'You’re all in. Wait for the hand to finish.';
   }
@@ -11851,7 +11858,7 @@
       else if (session.choice) lines.push('Read reserved for '+session.names[session.choice.seat]+'.');
       else if(canRead) lines.push('Confidence can be misleading.');
     }
-    const refill=seat===0&&!session.open?{due:PokerSession.shortfall(session),gold:S.gold,
+    const refill=seat===0&&!session.open?{due:PokerSession.shortfall(session),source:session.source,gold:session.source==='bank'?S.bank.gold:S.gold,
       ready:session.settled&&pkRevealed(),auto:!!session.autoRefill,requested:!!session.requestRefill,
       note:session.settled&&pkRevealed()?session.refillNote:''}:null;
     return {seat,name,refill,role:seat?(row?.role || 'Capital Open'):'Your stack',lines,canRead,
@@ -12188,7 +12195,10 @@
   const shopRoles = new Set([...specialistRoles,'tools','stationer','printer','dye','innkeeper']);
   const tradeTown = e => e.tradeTown ?? e.r;
   const tradeMarket = e => e.tradeMarket || !e.tradeRole && !!marketSpecialty(e);
-  const tradeSpace = () => Math.max(0,CarryLoad.stopMg - 1 - CarryLoad.stats(S).mg);
+  const tradeSpace = () => {
+    const load=CarryLoad.stats(S);
+    return Math.max(0,load.stopMg-1-load.mg);
+  };
   const canTradeHere = e => !e?.tradeRole || typeof tradeCounterAvailable!=='function' || tradeCounterAvailable(e);
   const protectedFromTrade = item => (typeof isStarterWeapon === 'function' && isStarterWeapon(item)) ||
     (typeof Quickbar!=='undefined' && Quickbar.bound(S,'weapon',item.id)) || item.ins || item.bless;
@@ -12214,12 +12224,32 @@
     return openShopFeature(e,'shop.resident');
   }
 
+  // Only personal proceeds add coins. Project after removing the goods so a
+  // sale can bring an overloaded character back below the movement limit.
+  function saleLoad(draft,net) {
+    const load=CarryLoad.stats(draft),mg=load.mg+net*8000;
+    const warning=mg>=load.stopMg?' · Cannot move':mg>load.normalMg?' · Slower movement':'';
+    return 'Bag after sale · Purse '+formatWeight(mg)+warning+' · Bank '+formatWeight(load.mg);
+  }
+  function salePreview(actor,order) {
+    const ids=new Set(order.lines.map(line=>line.id));
+    const hides=order.lines.find(line=>line.id==='hides')?.quantity??0;
+    const draft={...actor,inv:actor.inv.filter(item=>!ids.has(item.id)),mats:{...actor.mats}};
+    if(hides)draft.mats.hide-=hides;
+    return saleLoad(draft,order.total);
+  }
+  function catchSalePreview(item,net) {
+    const records=S.fishingRecords,local=records.worlds[A.world],stock={...local.stock};
+    delete stock[item.catchId];
+    const worlds={...records.worlds,[A.world]:{...local,stock}};
+    return saleLoad({...S,fishingRecords:{...records,worlds}},net);
+  }
   function tradeSupplies(vendor) {
     const role = tradeRole(vendor), town = tradeTown(vendor), day = TownTrade.day(), space = tradeSpace();
     const goods = TownTrade.goods(vendor.r,role,FOOD,MATS,tradeMarket(vendor),SETTLE[role]);
-    const rows = TownTrade.supplyRows(S,town,day,goods,space,ItemMass);
+    const rows = TownTrade.supplyRows(S,town,day,goods,space,ItemMass,8000);
     for (const row of rows) {
-      const weight = formatWeight(row.costs.bagSpace);
+      const weight = formatWeight(row.weight);
       row.details=[row.note,weight,row.reason].filter(Boolean).join(' · ');
     }
     return {rows,space,town,day};
@@ -12267,13 +12297,13 @@
   function exchangeContext(vendor,role) {
     const town=tradeTown(vendor);
     return {world:A.worlds[A.world],worldId:A.world,actor:S,role,town,worth,
-      reference:lot=>exchangeReference(town,lot),inventory:exchangeInventory,
+      trade:TownTrade,reference:lot=>exchangeReference(town,lot),inventory:exchangeInventory,
       level:progressionView()?.level||1,skill:rpgName,page:pageById,bound:protectedFromTrade,
       stackBound:store=>typeof Quickbar!=='undefined'&&Quickbar.bound(S,'item',store),
       chartered:key=>BoatCharters.scrollLots(S,A.world,key).length,
-      fits(lot,action){
+      fits(lot,action,price){
         const mass=ItemMass.measureMg(exchangeMass(lot,action));
-        return !!mass&&mass<=tradeSpace();
+        return !!mass&&mass<=tradeSpace()+Math.min(S.gold,price)*8000;
       }};
   }
   function exchangeProducts(vendor,role) {
@@ -12307,23 +12337,37 @@
       return {id:offer.id,name,icon,stock:1,operation:'exchange',intent:verbs[action],
         sign:action==='buy'?undefined:'+',note:status,details:info.filter(Boolean).join('\n'),
         weight:lot&&weightLabel(exchangeMass(lot,action)),equipmentComparison:gear&&GearScreen.inspect(item)?.comparison,
-        quote:()=>({amount,destination,terms:offer.terms,available:!reason,reason}),
+        salePreview:offer.paid?()=>saleLoad(action==='sell'?MarketCounter.afterSale(S,lot):S,amount):null,
+        quote:()=>({amount,payment:offer.payment,destination,terms:offer.terms,available:!reason,reason}),
         apply(){
           if(!registeredContactAllowed(vendor)||!canTradeHere(vendor))
             return MenuShopHost.failed('Return to the counter.');
           const result=MarketCounter.apply(exchangeContext(vendor,role),ticket);
           return result.reason?MenuShopHost.failed(result.reason):
-            MenuShopHost.committed(['worldMarket','gold',lot?.store||'gold'],result);
+            MenuShopHost.committed(['worldMarket','gold','bank.gold',lot?.store||'gold'],result);
         }};
     });
+  }
+  function backpackProduct(offer) {
+    const {tier,payment,price,name,strength}=offer;
+    const current=CarryLoad.capacity(S).normalMg,next=CarryLoad.capacity(S,tier).normalMg;
+    return {id:'backpack-'+tier,name,icon:'trade-backpack',operation:'backpack',
+      note:'Full speed to '+formatWeight(next),
+      details:'Your Bag · '+formatWeight(current)+' → '+formatWeight(next)+' (+'+formatWeight(next-current)+')\n'+
+        'Scales with Strength ('+strength+'). Keeps all contents.',
+      quote:()=>({amount:price,payment,terms:offer,available:!!payment,destination:'Permanent Bag upgrade'}),
+      apply:()=>TownTrade.upgradePack(S,offer)?
+        MenuShopHost.committed(['gold','bank.gold','backpackTier'],{item:name,amount:price}):
+        MenuShopHost.failed('Review the backpack upgrade again.')};
   }
   function gearProduct(vendor,row,day,space) {
     const {id,name,price,item,pool,pattern}=row;
     const town=tradeTown(vendor),level=equipmentRequirement(item);
     const sold=TownTrade.sold(S,town,day,pool);
+    const payment=TownTrade.payment(S,price);
     const mass=ItemMass.measureMg(gearMassRef(item));
     const reason = sold ? 'Sold today. Returns at local midnight.' :
-      !mass || space<mass ? 'Make room in your bag.' :
+      !mass || !payment || space+payment.cash*8000<mass ? 'Make room in your bag.' :
       progressionView().level<level ? 'Requires level '+level+'.' : null;
     const featured=pool ? 'Featured · '+(sold?'Sold':'One today')+' · Resets at local midnight' : null;
     const grade = EquipmentRules.QUALITY[item.equipment?.quality]?.name;
@@ -12334,31 +12378,31 @@
       details:[note,item.w&&rpgName(Techniques.family(item)||item.w),registeredGearStats(item.stats),
         'Insurance '+insFee(item)+' gold per fall'].filter(Boolean).join('\n'),
       weight:weightLabel(gearMassRef(item)),equipmentComparison:GearScreen.inspect(item)?.comparison,
-      quote:()=>({amount:price,available:!reason,reason,destination:'Bag',
+      quote:()=>({amount:price,payment:price>=100?payment:null,available:!reason,reason,destination:'Bag',
         terms:[item.name,item.tier,item.stats,item.equipment?.material,S.eq[item.slot]]}),
       apply(){
-        if(reason || !Number.isSafeInteger(S.gold) || S.gold<price || TownTrade.day()!==day ||
+        if(reason || !payment?.affordable || price<100 && S.gold<price || TownTrade.day()!==day ||
           !registeredContactAllowed(vendor)) return MenuShopHost.failed(reason || 'Review the current offer.');
         const bought={...item,id:'i'+rid()};
         if (itemById(bought.id) || !TownTrade.record(S,town,day,[{id,price,quantity:1,itemId:bought.id,pool}]))
           return MenuShopHost.failed('This item is unavailable.');
-        S.gold-=price;
+        if(!TownTrade.pay(S,payment))return MenuShopHost.failed('Review your funds.');
         give(bought);
         if (town===1 && tradeRole(vendor)==='armorer' && id===TownTrade.starterGloves.id && typeof recordTourPurchase==='function')
           recordTourPurchase(vendor,bought,price,id);
-        return MenuShopHost.committed(['gold','inv','tradeDays'],{item:bought.id,amount:price});
+        return MenuShopHost.committed(['gold','bank.gold','inv','tradeDays'],{item:bought.id,amount:price});
       }};
   }
   function stoneProduct(row,space) {
     const weight=ItemMass.measureMg({store:'houseGoods',key:row.key});
-    const available=weight && weight<=space && Object.values(S.houseGoods||{}).reduce((n,v)=>n+v,0)<60;
+    const payment=TownTrade.payment(S,row.price);
+    const available=weight && payment && weight<=space+payment.cash*8000 && Object.values(S.houseGoods||{}).reduce((n,v)=>n+v,0)<60;
     return {id:row.key,name:row.name,icon:row.icon,operation:'furnishing',weight:weightLabel({store:'houseGoods',key:row.key}),
-      quote:()=>({amount:row.price,destination:'Furnishings bag',available,reason:available?null:'Make room in your bag.'}),
+      quote:()=>({amount:row.price,payment:row.price>=100?payment:null,destination:'Furnishings bag',available,reason:available?null:'Make room in your bag.'}),
       apply(){
-        if(!available || S.gold<row.price || !HousingFurnishings.receive(S,{store:'houseGoods',key:row.key,quantity:1},100))
+        if(!available || row.price<100 && S.gold<row.price || !TownTrade.pay(S,payment) || !HousingFurnishings.receive(S,{store:'houseGoods',key:row.key,quantity:1},100))
           return MenuShopHost.failed('This furnishing is unavailable.');
-        S.gold-=row.price;
-        return MenuShopHost.committed(['gold','houseGoods'],{item:row.key,amount:row.price});
+        return MenuShopHost.committed(['gold','bank.gold','houseGoods'],{item:row.key,amount:row.price});
       }};
   }
   function dyeProducts() {
@@ -12393,17 +12437,19 @@
     // Supply quantities come from the stall basket. Keep distinct purchases
     // and their inspection, comparison and commitment here.
     const products = exchangeProducts(vendor,role);
+    const pack=role==='provisioner'&&TownTrade.backpack(S);
+    if(pack)products.unshift(backpackProduct(pack));
     const extra = (id,label,icon)=>services.push({id,label,icon});
     const country=live.root==='shop.resident' && SETTLE[role];
     if (country && country.hides) products.push(...ProfessionMerchantView.countryProducts({
-      actor:S,vendor,role:{hides:country.hides}
+      actor:S,vendor,role:{hides:country.hides},saleLoad
     }));
     if (['weaponsmith','armorer','jeweler','clothier','fletcher','trapper','miner','tinker','shepherd'].includes(role))
       products.push(...counterGear(vendor,day).map(row=>gearProduct(vendor,row,day,space)));
     if (role==='weaponsmith' && town!==9 && typeof starterChoices==='function')
       for(const skill of starterChoices()) extra('starter-'+skill,'Free starter weapon · '+rpgName(skill),'w_'+skill+'_1');
     if (role==='bookseller') {
-      products.push(...ProfessionMerchantView.skillTomeProducts(S,Techniques),
+      products.push(...ProfessionMerchantView.skillTomeProducts(S,Techniques,TownTrade),
         ...ProfessionMerchantView.fieldPageProducts(domain.books(),town,day),...registeredPageProducts(vendor.r,true));
       extra('field.reports','Ask for a field report','scroll');
     }
@@ -12733,14 +12779,15 @@
         const quote=ProfessionInventory.quote(live,intent(live));
         const replacement=replace&&ProfessionInventory.resolve(live,replace);
         const replacing=!!replacement&&quote.reason==='capacity';
-        return {amount,count:1,destination:replacing?'Tackle Box · '+(FishingTackle.get(replacement.ref.id)?.name || 'old pole')+' traded in':'Tackle Box',
+        return {amount,payment:amount>=100?TownTrade.payment(S,amount):null,count:1,destination:replacing?'Tackle Box · '+(FishingTackle.get(replacement.ref.id)?.name || 'old pole')+' traded in':'Tackle Box',
           available:quote.ok||quote.reason==='funds'||replacing,
           reason:quote.ok||quote.reason==='funds'||replacing?null:quote.reason==='capacity'?'Your Tackle Box needs more room.':
             quote.reason==='blocked'?'Finish your cast first.':'This offer is unavailable.',
           comparison:compare?.()};
       },
-      commit:()=>farmCommit(()=>{
+      commit:(payment)=>farmCommit(()=>{
         if (fishingCounter !== counter || CE !== vendor || !fishMarketReach()) return false;
+        if(amount>=100 && !TownTrade.fundPurchase(S,amount,payment))return false;
         const live=fishingKitContext();
         if(replace){
           // A reviewed trade-in is atomic with admission of the new pole.
@@ -12751,7 +12798,7 @@
           if(!surrender.ok||!ProfessionInventory.apply(live,surrender).ok)return false;
         }
         const quote=ProfessionInventory.quote(live,intent(live));
-        return quote.ok&&ProfessionInventory.apply(live,quote).ok;
+        return quote.ok&&quote.cost===amount&&ProfessionInventory.apply(live,quote).ok;
       })===true,
     });
     const {tier,rows}=ProfessionInventory.view(S,A.world,'fishing');
@@ -12795,7 +12842,7 @@
     }
     if(tier===1||tier===2)goods.push(product(tier===1?'Angler’s Tackle Box':'Master Angler’s Tackle Box',
       tier===1?750:5000,()=>({kind:'upgrade',kitId:'fishing',tier:tier+1}),
-      tier===1?'2 poles · 8 lure stacks · 30 catches':'4 poles · 15 lure stacks · 60 catches'));
+      (tier===1?'2 poles · 8 lure stacks':'4 poles · 15 lure stacks')+' · '+formatWeight(Math.round(ProfessionInventory.allowance('fishing',tier+1)*453592.37))+' catch allowance'));
     return goods;
   }
 
@@ -12836,6 +12883,18 @@
 
   function fishingCounterItem(subject) {
     const counter = liveFishingCounter(subject?.counter);
+    if(counter && subject.legacy){
+      const legacy=FishingRecords.legacyStock(S,A.world).find(row=>row.key===subject.id);
+      if(!legacy)return null;
+      const draft={...S,food:{...S.food},farmGoods:{...S.farmGoods}};
+      if(!FishingRecords.sellLegacy(draft,A.world,legacy.key))return null;
+      draft.gold=S.gold;
+      return {contextId:JSON.stringify([subject.counter,legacy.key,legacy.n]),title:legacy.name,
+        details:saleLoad(draft,legacy.quote),actions:[
+          {id:'fishing.counterSell',label:'Sell one · '+legacy.quote+' gold to purse',revision:legacy.quote},
+          {id:'fishing.counterSellBank',label:'Sell one · '+legacy.quote+' gold to bank',revision:legacy.quote}
+        ]};
+    }
     const item = counter && fishingCounterCatches().find(candidate => candidate.catchId === subject.id);
     if (!item) return null;
     const row = FishingCatalog.get(item.id);
@@ -12847,7 +12906,9 @@
       item.timed && !supportsTimedFishing() ? 'Open this save in a browser that supports timed fishing.' : undefined;
     const action = (id,label,revision) => ({ id, label, revision, reason });
     const actions = packed ? [action('fishing.counterUnpack','Unpack')] : [
-      quote && {...action('fishing.counterSell','Sell · '+quote.net+' gold',quote.review),
+      quote && {...action('fishing.counterSell','Sell · '+quote.net+' gold to purse',quote.review),
+        reason:reason ?? (quote.market?.max===0 ? 'This buyer has spent their current budget.' : undefined)},
+      quote && {...action('fishing.counterSellBank','Sell · '+quote.net+' gold to bank',quote.review),
         reason:reason ?? (quote.market?.max===0 ? 'This buyer has spent their current budget.' : undefined)},
       FishingRecords.contents(row.id) && (!item.consignment || FishingRecords.contents(row.id)?.effect) &&
         action('fishing.counterEat','Eat'),
@@ -12857,7 +12918,7 @@
     ].filter(Boolean);
     return { contextId:JSON.stringify([subject.counter,item.catchId]), title:row.name,
       details:[formatFishWeight(item.id,item.massMg), item.consignment && 'Dockside consignment',
-        packed && 'Packed for Watershed', quote?.market?.max===0 && 'The buyer has filled this order.', quote && item.charter && charterSaleText(quote)].filter(Boolean).join('\n'), actions };
+        quote && catchSalePreview(item,quote.net),packed && 'Packed for Watershed', quote?.market?.max===0 && 'The buyer has filled this order.', quote && item.charter && charterSaleText(quote)].filter(Boolean).join('\n'), actions };
   }
 
   function fishingTackleQuote(subject) {
@@ -12865,7 +12926,7 @@
     const product = counter && fishingGearStock(counter.vendor,counter).find(candidate => candidate.id === subject.id);
     if (!product) return null;
     const offer = product.offer();
-    return { product, offer, revision:JSON.stringify([offer.amount,offer.destination,offer.available,offer.comparison]) };
+    return { product, offer, revision:JSON.stringify([offer.amount,offer.destination,offer.available,offer.comparison,offer.payment]) };
   }
 
   function fishingLocker(section='catch') {
@@ -12994,15 +13055,16 @@
     return quote && {...quote, market, options, review:JSON.stringify([quote.revision,market.buyer,market.period,market.price])};
   }
 
-  async function settleFishingCounter(subject, action, revision) {
+  async function settleFishingCounter(subject, action, revision, toBank=false) {
     const counter = liveFishingCounter(subject?.counter);
     if (!counter || castingState()) return menuRejected('This fish market action is unavailable.');
     const id = subject.id;
     const commit = () => farmCommit(() => {
       if (!liveFishingCounter(subject.counter) || castingState()) return false;
-      if (action === 'sellLegacy') {
+      if (action==='sell' && subject.legacy) {
         const legacy = FishingRecords.legacyStock(S,A.world).find(entry => entry.key === id);
-        return legacy?.quote === revision && !!FishingRecords.sellLegacy(S,A.world,id);
+        const before=S.gold,result=legacy?.quote===revision&&FishingRecords.sellLegacy(S,A.world,id);
+        return !!result && (!toBank || TownTrade.bankProceeds(S,before,result.gold));
       }
       const item = fishingCounterCatches().find(entry => entry.catchId === id);
       if (!item || item.timed && !supportsTimedFishing()) return false;
@@ -13018,7 +13080,9 @@
           const markets=world.regionalMarkets ??= RegionalMarkets.fresh();
           if (!RegionalMarkets.charge(markets,quote.options,1,quote.market)) return false;
         }
+        const before=S.gold;
         result = FishingRecords.sell(S,A.world,id,quote.revision,quote.market?.price);
+        if(toBank && (!result || !TownTrade.bankProceeds(S,before,result.gold)))return false;
       } else if (action === 'eat') {
         result = FishingRecords.eat(S,A.world,id,now(),true);
         if (result?.heal) heal(result.heal);
@@ -13044,7 +13108,7 @@
     if (success !== true) return menuRejected(typeof success === 'string'?success:'That item is unavailable.');
     const page = registeredMenus.current();
     if (page?.pageId === 'fishing.counter.item' && page.params.subject?.counter === subject.counter &&
-        page.params.subject.id === id && !fishingCounterItem(subject)) registeredMenus.back();
+        page.params.subject.id === id && (subject.legacy || !fishingCounterItem(subject))) registeredMenus.back();
     return menuOk();
   }
 
@@ -14005,20 +14069,20 @@
   function registeredPageProducts(region, showLearned = false) {
     return PAGES.filter(page => page.c === region && !page.rare && ['craft', 'shadow'].includes(page.book) &&
       (showLearned || !owned(page.id))).map(page => {
-      const book = BOOKS[page.book], learned = owned(page.id);
+      const book = BOOKS[page.book], learned = owned(page.id),payment=page.price>=100?TownTrade.payment(S,page.price):null;
       return {
         id: page.id, name: page.name, icon: 'scroll_' + page.book,
         note: learned ? 'In your ' + book.name : book.name, details: book.what,
         stock: learned ? 0 : 1, operation: 'learn-page',
-        quote: () => ({ amount: learned ? undefined : page.price, available: !learned,
+        quote: () => ({ amount: learned ? undefined : page.price,payment, available: !learned,
           reason: learned ? 'You already know this page.' : undefined,
           destination: book.name, terms: [page.book, learned] }),
         apply() {
-          if (owned(page.id) || S.gold < page.price) return MenuShopHost.failed('This page is unavailable.');
-          S.gold -= page.price;
+          if (owned(page.id) || (payment?!TownTrade.pay(S,payment):S.gold<page.price)) return MenuShopHost.failed('This page is unavailable.');
+          if(!payment)S.gold-=page.price;
           S.pages[page.id] = 1;
           Techniques.normalize(S);
-          return MenuShopHost.committed(['gold', 'pages'], { item: page.id, amount: page.price });
+          return MenuShopHost.committed(['gold','bank.gold','pages'], { item: page.id, amount: page.price });
         }
       };
     });
@@ -14443,6 +14507,8 @@
       const terms=read();
       return {id:good.id,name:good.name,icon:good.icon,stock:1,operation:'special-sale',intent:'Sell',sign:'+',
         note:terms?.share?'Charter share '+terms.share+' gold':undefined,
+        salePreview:()=>saleLoad(good.item?{...S,inv:S.inv.filter(item=>item!==good.item)}:
+          {...S,scr:{...S.scr,[good.scroll.id]:S.scr[good.scroll.id]-1}},terms.net),
         quote:()=>({amount:terms?.net,available:Boolean(terms),destination:'Purse',terms,
           reason:!terms?'This sale is unavailable.':lines().some(line=>line.source)&&!supportsTimedFishing()?
             'This charter sale requires a saved session.':undefined}),
@@ -14646,6 +14712,7 @@
       { id:'shop.scroll-sales', label:'Scrolls and charter goods', icon:'scroll', vendor:'stallkeep', route:'shop.special-sales' }
     ];
     const shop = MenuShopHost.create({
+      townTrade:TownTrade,
       actor, vendor: () => CE, scope, navigation, form, canUse: registeredContactAllowed,
       residentTrade: e => Boolean(SETTLE[e.role]), tradeTitle, tradeDay:TownTrade.day,
       openRetail:(...args)=>registeredMarket.openRetail(...args),
@@ -14723,10 +14790,10 @@
             subtitle: CIRCLE[vendor.r] + ' Circle · ' + vendor.name,
             products: [...exchangeProducts(vendor,'monastery'),...registeredPageProducts(vendor.r, true)] } : null;
         },
-        workshop: () => ({ worldId: A.world, inventory: ProfessionInventory, workshop: WorkshopKits,
+        workshop: () => ({ worldId: A.world, inventory: ProfessionInventory, workshop: WorkshopKits, trade:TownTrade,formatWeight,
           context: kitId => workshopContext(kitId, null),
           grant:kit=>WorkshopKits.acquire({...workshopContext(kit,null),atBench:true},kit) }),
-        field: () => ({ worldId: A.world, inventory: ProfessionInventory, kits: ProfessionKitView.kits,
+        field: () => ({ worldId: A.world, inventory: ProfessionInventory, kits: ProfessionKitView.kits, trade:TownTrade,formatWeight,
           field: FarmField, context: inventoryContext,
           grant(kit, tool) {
             const context = fieldContext(kit);
@@ -14821,6 +14888,7 @@
   }
 
   function openEquipmentFeature(entity) {
+    if(tradeRole(entity)==='provisioner')return openShopFeature(entity,'shop.specialist');
     if (!registeredMarket || !registeredPlaces || !registeredContactAllowed(entity, 'shop.stallkeeper')) return false;
     return registeredResult(registeredMarket.open(entity, 'shop.stallkeeper', 'buy', registeredPlaces.beginContact(entity)));
   }
@@ -15939,12 +16007,14 @@
       const cargo = liveCargoItem(selection);
       if (!cargo) return null;
       if (cargoSelection?.key !== cargo.key) cargoSelection = { key: cargo.key, count: 1, max: cargo.entry.count };
+      const sale=cargo.product.value!=null,net=cargo.product.split?.net??cargo.product.value;
       return { contextId: cargo.key, title: cargoName(cargo.entry.ref),
-        details: [cargo.product.weight, cargo.product.split ? charterSaleText(cargo.product.split) : ''].filter(Boolean).join(' · '),
+        details: [cargo.product.weight, cargo.product.split ? charterSaleText(cargo.product.split) : '',sale&&saleLoad(S,net)].filter(Boolean).join(' · '),
         workspaceId: cargo.entry.count > 1 ? cargo.key : undefined,
-        actions: [{ id:'boats.cargoCommit', label:cargo.product.label, revision:cargo.hold.revision,
+        actions: [{ id:'boats.cargoCommit', label:cargo.product.label+(sale?' to purse':''), revision:cargo.hold.revision,
           target:cargoSelection.count, reason: !Number.isSafeInteger(cargoSelection.count) || cargoSelection.count < 1 ||
-            cargoSelection.count > cargo.entry.count ? 'Choose an available quantity.' : undefined }] };
+            cargoSelection.count > cargo.entry.count ? 'Choose an available quantity.' : undefined },
+          ...(sale?[{id:'boats.cargoBank',label:'Sell for '+net+' gold to bank',revision:cargo.hold.revision,target:1}]:[])] };
     }
     function cargoQuantity(key) {
       const selection = cargoSelection;
@@ -16115,7 +16185,7 @@
       const charterCompleted = charter && charter.frameId === entry?.instanceId &&
         !!BoatCharters.active(S, A.world, charter.boatId);
       return MenuActivityBoats.readOffer(pageId, {
-        dock, gold: S.gold, formatWeight, charterCompleted,
+        dock, gold: S.gold, payment:price=>TownTrade.payment(S,price), formatWeight, charterCompleted,
         charterOffered: supportsTimedFishing() && BoatCharters.offer(S, A.world, dock),
         countBerths: hull => Scene.boatBerths(regionId, hull).length
       });
@@ -16212,9 +16282,9 @@
           if (!quote) return null;
           const { product,offer,revision } = quote;
           return { contextId, title:product.name, balance:{ amount:S.gold,label:'Purse' }, detailAmount:offer.amount,
-            details:[product.meta,offer.destination,...(offer.comparison||[]).map(row=>row.label+' · '+row.current+' → '+row.candidate)].filter(Boolean).join('\n'),
+            details:[product.meta,offer.destination,offer.payment?.summary,...(offer.comparison||[]).map(row=>row.label+' · '+row.current+' → '+row.candidate)].filter(Boolean).join('\n'),
             actions:[{ id:'fishing.buyTackle', revision,
-              reason:offer.reason||(!offer.available?'This offer is unavailable.':S.gold<offer.amount?'You need '+offer.amount+' gold.':undefined) }]
+              reason:offer.reason||(!offer.available?'This offer is unavailable.':(offer.payment?!offer.payment.affordable:S.gold<offer.amount)?'You need '+offer.amount+' gold.':undefined) }]
           };
         },
         'fishing.records': fishingReport,
@@ -16430,6 +16500,11 @@
             return moveBoatCargo(cargo.quote,cargo.product.data,1);
           return openJActivity('boats.cargo.item', details, true);
         },
+        async 'boats.cargoBank'(selection,revision) {
+          const cargo=liveCargoItem(selection);
+          return cargo && cargo.product.value!=null && cargo.hold.revision===revision
+            ? moveBoatCargo(cargo.quote,cargo.product.data,1,true) : commandOutcome(false);
+        },
         async 'boats.cargoCommit'(selection, revision, count) {
           const cargo = liveCargoItem(selection);
           return cargo && cargo.hold.revision === revision
@@ -16443,7 +16518,7 @@
           toast('Waypoint set for Tallyport boat seller.');
           return registeredMenus.close();
         },
-        'boats.buy': (regionId, _price, hull) => buyCoastalSkiff(regionId, hull),
+        'boats.buy': (regionId, revision, hull) => buyCoastalSkiff(regionId, hull, revision),
         'boats.reviewCharter': regionId => openJActivity('boats.charter', regionId, true),
         'boats.startCharter': regionId => startBoatCharter(regionId),
         'combat.help': subject => openJActivity('combat.help', subject, true),
@@ -16637,7 +16712,7 @@
         },
         'fishing.buyTackle'(subject,revision) {
           const quote = fishingTackleQuote(subject);
-          if (!quote || quote.revision !== revision || S.gold < quote.offer.amount || !quote.product.commit())
+          if (!quote || quote.revision !== revision || (quote.offer.payment?!quote.offer.payment.affordable:S.gold < quote.offer.amount) || !quote.product.commit(quote.offer.payment))
             return menuRejected('This offer changed.');
           tacklePurchase = { contextId:JSON.stringify([subject.counter,subject.id]), review:subject.review,
             name:quote.product.name, equip:quote.product.equip };
@@ -16652,7 +16727,8 @@
           return menuOk();
         },
         'fishing.reviewCatch': (counter,_revision,id) => openJActivity('fishing.counter.item',{ counter,id },true),
-        'fishing.sellLegacyCatch': (counter,revision,id) => settleFishingCounter({ counter,id },'sellLegacy',revision),
+        'fishing.sellLegacyCatch': (counter,_revision,id) => openJActivity('fishing.counter.item',{counter,id,legacy:true},true),
+        'fishing.counterSellBank': (subject,revision) => settleFishingCounter(subject,'sell',revision,true),
         'fishing.counterSell': (subject,revision) => settleFishingCounter(subject,'sell',revision),
         'fishing.counterEat': subject => settleFishingCounter(subject,'eat'),
         'fishing.counterUnpack': subject => settleFishingCounter(subject,'unpack'),
@@ -16869,7 +16945,7 @@
     registeredMenus.invalidate();
     return menuOk();
   }
-  async function buyCoastalSkiff(regionId, hull) {
+  async function buyCoastalSkiff(regionId, hull, revision) {
     const quote=boatQuote,model=PersonalBoats.classOf(hull);
     const frameId = registeredMenus.current()?.instanceId;
     if (quote?.owner !== S || quote.world !== A.world || quote.regionId !== regionId || !model)
@@ -16878,13 +16954,14 @@
     const boat=await castTransaction(()=>{
       const dock=Scene.boatDock(quote.regionId);
       if(dock?.id!==quote.dockId)return null;
-      if(S.gold<model.price){problem='You need '+model.price+' carried gold.';return null;}
+      const quotePayment=TownTrade.payment(S,model.price);
+      if(!quotePayment?.affordable||revision!==JSON.stringify(quotePayment)){problem='Review your available funds.';return null;}
       const berth=Scene.boatBerths(quote.regionId,model.id)[0];
       if(!berth){problem='No berth fits at this dock.';return null;}
       const owned=PersonalBoats.purchase(S,A.world,dock,berth,model.id);
       if(!owned)return null;
       S.boats=owned;
-      S.gold-=model.price;
+      if(!TownTrade.pay(S,quotePayment))return null;
       return owned.fleet.at(-1);
     });
     if(!boat)return menuRejected(problem);
@@ -16988,7 +17065,7 @@
     return { ...cargo, entry, product, key: JSON.stringify([cargo.contextId,section,id,revision]) };
   }
 
-  async function moveBoatCargo(quote,d,count) {
+  async function moveBoatCargo(quote,d,count,toBank=false) {
     if(quote?.owner!==S||quote.world!==A.world||!Number.isSafeInteger(count)||count<1)
       return menuRejected('The cargo selection changed.');
     const {boatId,loading,revision}=quote;
@@ -17008,14 +17085,16 @@
           {id:item.catchId,consignment:item.consignment,fromHold:true});
         if(!capacity){result={ok:false,reason:'pack'};return null;}
       }
+      const before=S.gold;
       result=BoatCargo.applyTransfer(S,quote.world,proposal);
+      if(toBank&&(!selling||!result.ok||!TownTrade.bankProceeds(S,before,result.gold)))return null;
       if(result.ok)ProfessionInventory.reconcile(inventoryContext());
       return result.ok?result:null;
     });
     if(quote.owner!==S||quote.world!==A.world)return;
     const reasons={stale:'The hold changed. Review it and try again.',oversized:'This item is too heavy for this boat.',
       full:'There is not enough room by weight.',pack:'There is no room in your pack.',weight:'The weight of this cargo is unknown.'};
-    if(committed)toast(selling?'Sold for '+result.gold+' gold.':loading?'Loaded.':'Unloaded.');
+    if(committed)toast(selling?'Sold for '+result.gold+' gold · '+(toBank?'Bank':'Purse'):loading?'Loaded.':'Unloaded.');
     registeredMenus.invalidate();
     return committed ? menuOk() : menuRejected(reasons[result?.reason] || 'That transfer is unavailable.');
   }
@@ -18516,6 +18595,13 @@
 
   function renderShopFeatureArt(slot, key) {
     if (typeof key !== 'string') return false;
+    if (key==='trade-backpack') {
+      const image=slot.ownerDocument.createElement('img');
+      image.alt='';
+      image.src='art/ui/pack.webp';
+      slot.replaceChildren(image);
+      return true;
+    }
     if (key.startsWith('trade-gear:') && tradePreviews.has(key)) {
       return renderTradeGear(slot,key,tradePreviews.get(key));
     }
@@ -21696,7 +21782,7 @@
         if (target === 'primary' && visit.directory) {
           const fields = registeredPlaces.contactFields(entry);
           if (visit.vendor.kind === 'shopkeep') {
-            return registeredMarket.open(visit.vendor, 'shop.stallkeeper', 'buy', fields);
+            return shopFeatureHost.open(visit.vendor,'shop.specialist',fields);
           }
           if (visit.vendor.kind === 'bench') {
             if (PracticeBoot.active && visit.practiceCraft) {
@@ -24826,10 +24912,11 @@
       day: dayKey, saleVendor, itemIcon: marketItemArtKey, tradeTitle, tradeRole, accepts,
       sharedBuyer:vendor=>['stallkeeper','provisioner','armorer','weaponsmith'].includes(tradeRole(vendor)) ?
         'merchant:'+tradeTown(vendor)+':stallkeep' : null,
-      supplies:tradeSupplies,buySupplies,
+      supplies:tradeSupplies,buySupplies,salePreview,
       healerMerchant, bindHealerWounds,
       afterTrade(result) {
         if(result.receipt?.direction!=='Sold')Sound.sfx('coins');
+        else if(result.receipt.recipient)toast('Sold for '+result.receipt.total+' gold · '+result.receipt.recipient);
         renderHud();
       }
     });

@@ -101,7 +101,7 @@ const MenuShop = (() => {
       { id: bankGearPage, title: 'Bank item', entryPoints: ['bank-gear'], sections: [], actions: [] },
       { id: bankProtectionPage, title: 'Protection', entryPoints: ['bank-protection'], sections: [], actions: common },
       { id: reviewPage, title: 'Offer', entryPoints: ['merchant-offer'], sections: [],
-        actions: [action('confirm', 'Confirm', 'primary'), action('service', 'Open service')] }
+        actions: [action('confirm', 'Confirm', 'primary'),action('confirm-bank','Sell to bank'), action('service', 'Open service')] }
     ].map(page => ({
       ...page, owner: 'D-H', family: 'merchant', inputMode: page.id === reviewPage ? 'workspace' : 'menu',
       slots: page.id === reviewPage ? ['details', 'dock', 'workspace'] : ['details', 'dock'],
@@ -135,10 +135,11 @@ const MenuShop = (() => {
         const reason = running.has(entry.instanceId) ? 'A transaction is pending.' :
           !current ? 'The offer changed. Return to the shop to review it.' : offer.reason;
         return { ...base, title: entry.offerLabel, balance: live.balance, detailIcon: offer?.icon,
-          details: offer?.details ?? offer?.note, note: offer?.destination,
+          details: offer?.details ?? offer?.note, note: current && !reason && offer.salePreview ? offer.salePreview() : offer?.destination,
           workspace: current ? equipmentReview(entry, offer) : undefined,
           dock: { amount: current && Number.isSafeInteger(offer.price) ? { amount: offer.price, sign: offer.price ? offer.sign ?? '−' : undefined } : undefined,
-            actions: [shown('confirm', offer?.intent ?? 'Buy', null, reason)] } };
+            actions: offer?.salePreview ? [shown('confirm',offer.intent+' · Purse',null,reason),
+              shown('confirm-bank',offer.intent+' · Bank',null,reason)] : [shown('confirm', offer?.intent ?? 'Buy', null, reason)] } };
       }
       const display = {
         ...base, subtitle: live.subtitle, note: live.note, balance: live.balance, listKind: 'trade',
@@ -295,8 +296,8 @@ const MenuShop = (() => {
           sourceSection: entry.sourceSection ?? entry.section, offerId: offer.id, offerLabel: offer.label, quote: quoteTerms(offer) }) :
           rejected('That offer is unavailable.');
       }
-      if (id === 'confirm' && entry.pageId === reviewPage) return consume(
-        entry, () => host.confirmOffer(entry, quoteTerms)
+      if ((id === 'confirm'||id==='confirm-bank') && entry.pageId === reviewPage) return consume(
+        entry, () => host.confirmOffer(entry, quoteTerms,id==='confirm-bank')
       ).then(result => {
         if (result?.status !== 'committed') return result;
         const amount = result.receipt?.amount;
