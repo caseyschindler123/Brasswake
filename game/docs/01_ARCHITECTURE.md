@@ -183,6 +183,8 @@ Trial checkpoints retain the previous interval’s elapsed time and selected cou
 
 ## State and saves
 
+**Guided SQL lessons (planned).** A character can keep one unfinished step per concept. [Lesson bookmarks](systems/saves.md#backups-and-restore) use the current account format. The shared lesson record still belongs to the world.
+
 The [hero quickbar](../src/player/quickbar.js) owns eight references and session edit state. [Inventory lookup](../src/inventory/quickbar_inventory.js) checks current ownership. [Menu presentation](../src/interface/menu_quickbar.js) projects the live ability catalog and binding choices. Game integration passes actions to combat, inventory and equipment authorities. See [migration](systems/saves.md#supported-formats) and [interaction](systems/menus.md#quickbar-and-abilities).
 
 [Poker](systems/card-room.md) keeps up to 192 daily cash visits with stacks, paid buy-ins, limited reserves, breaks and mood in world.cardRooms and private observations in the character’s pokerBook. Each opponent remembers a few recent public observations in their mood. Older saves can omit these fields. Seat identities survive changes in the order of play. A cash interruption refunds only the saved stack once. The account’s Capital Open hand uses the existing owner checkpoint. Version 1 adds stable opponents, moods, read reservations and denomination counts. Older snapshots retain cards and spent reads while rebuilding missing display state. Fast Play and Auto Deal are local preferences. Temporary playback frames hold the last action, board and visible chip counts outside saves. Settlement runs once before the reveal. Resuming a paid Open hand shows the result without repeating the transfer.
@@ -263,6 +265,8 @@ The running version comes from the release ID in the loaded HTML. The roster and
 After seeded world construction, [measured plans](../src/tallyport_plan.js) and [regional parcels](../src/scene_regional_forms.js) establish doors and wall outlines. [Service placement](../src/scene_trade.js) then binds staff to their existing address. [Regional rooms](../src/scene_regional_shops.js) apply the local furniture and clear obsolete collision caches. Floor solids, contact and rendering read the same rectangles. Rebuild the rooms on entry to a world. Save owned furniture separately. [Layout 3 recovery](systems/saves.md) translates affected old locations once, independently of the account version. Keep rural site IDs separate from public services.
 
 ## Decision log
+
+- 2027-01-01. Keep each character’s guided reading position separate from household SQL evidence.
 
 - 2026-12-31. Preserve the latest page transitions independently of the fault throttle. Use the existing two-second samples for artwork pressure estimates and synchronous creature and mount timing peaks. Keep the original crash report columns and pad earlier artwork samples with null timings.
 

@@ -18,7 +18,7 @@ test('every lesson has a separate prediction, explanation and changed example in
     const note=Learning.notes[c.id], list=Learning.readingList([c.id]);
     assert.equal(list.at(-1),c.id);
     assert.equal(list.length,new Set(list).size);
-    for(const key of ['goal','syntax','predict','answer','next','difference']){
+    for(const key of ['goal','syntax','predict','answer','next','difference','recap']){
       assert.ok(note[key]?.trim(),c.id+' missing '+key);
       assert.doesNotMatch(note[key],/\b(?:Brasswake|Odalys|Tamsin|gulls?|mana|stamina|gold|XP)\b/i);
     }
@@ -57,6 +57,38 @@ test('every lesson has a separate prediction, explanation and changed example in
       assert.ok(Learning.CONCEPTS.find(c=>c.id===key).circle<=i+1,key+' premature in '+assignment.town);
     }
   }
+});
+
+test('guided and quick examples share real source, results and independent copies',()=>{
+  for(const lesson of Learning.CONCEPTS){
+    const id=lesson.id, steps=Learning.studySteps(id);
+    assert.equal(steps[0],'source',id);
+    assert.deepEqual(steps.slice(-5),['predict','answer','change','compare','finish'],id);
+    for(const step of steps){
+      const actor={v:1,steps:{[id]:step}};
+      const restored=Learning.studyBookmarks(JSON.parse(JSON.stringify(actor)));
+      assert.deepEqual(restored,actor,id);
+      assert.notEqual(restored.steps,actor.steps);
+    }
+    const source=Learning.studyData(SQL,lesson,'source');
+    assert.deepEqual(source.map(row=>row.name),lesson.tables,id);
+    for(const part of ['original','change']){
+      const tables=Learning.studyData(SQL,lesson,part);
+      assert.equal(tables.length,id==='transaction'?2:1,id);
+      assert.ok(tables.every(t=>t.columns.length&&t.values.length),id);
+    }
+    assert.deepEqual(Learning.studyData(SQL,lesson,'source'),source,id);
+  }
+  assert.ok(Learning.studySteps('join').length>Learning.studySteps('limit').length);
+  assert.deepEqual(Learning.studyBookmarks({v:1,steps:{retired:'finish',count:'change',join:'condition',filter:'answer'}}),
+    {v:1,steps:{filter:'answer'}});
+  for(const old of [undefined,{},null,{v:0,steps:{join:'answer'}},{v:1,steps:{select:'retired'}}]){
+    assert.deepEqual(Learning.studyBookmarks(old),{v:1,steps:{}});
+  }
+  let closed=false;
+  const Broken={Database:class { run(){throw Error('bad teaching data');} close(){closed=true;} }};
+  assert.throws(()=>Learning.studyData(Broken,Learning.CONCEPTS[0],'source'),/bad teaching data/);
+  assert.ok(closed);
 });
 
 test('worked examples prove the stated contrasts on the actual teaching copies',()=>{

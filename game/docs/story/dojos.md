@@ -30,7 +30,7 @@ The [official draw](../../src/pilgrimage_competition.js) records entry without s
 - **In every town:** sparring students, practice dummies, bouts you can watch, and lessons. Ambient partners face one another on adjacent tiles and trade controlled jabs. The defender recoils when the hand reaches the upper body, and both return to guard.
 - **Tournament board.** Check **Tournament** indoors (**Grand Tournament** in Aldermoot) for dates and eligibility. At the outdoor grounds, use **Watch a bout** during a tournament or **Practise on the field** to try an opponent. After winning at a venue, return for an exhibition. Entering the official draw costs no gold. [Board and actions](../../src/menu_activity_dojo.js) · [Registration and settlement](../../src/pilgrimage_competition.js)
 
-**Onboarding.** Each town's three named students now explain their Circle's techniques, show a worked example and offer repeatable practice. Masters offer mixed reviews. The three Tallyport topics are queues and missing values, combining conditions, and sorting with limits. The next region adds lists and ranges, text and distinct values, calculations and dates. Ledger → Lessons keeps introduced techniques available for review, with links to practice. Regional practice forms introduce the techniques they teach.
+**Onboarding.** Each town's three named students now explain their Circle's techniques, show a worked example and offer repeatable practice. Masters offer mixed reviews. The three Tallyport topics are queues and missing values, combining conditions, and sorting with limits. The next region adds lists and ranges, text and distinct values, calculations and dates. Ledger → Lessons keeps introduced techniques available for review, with links to practice. A correct practice query can demonstrate the techniques the player used.
 
 All eight dojos follow the foundations and doorways of their painted exteriors. The ground level has a central sparring ring, a practice lane with dummies and the tournament board, and seating by the side. An interior stair leads to a study gallery with shelves, a reading table and a named scribe who opens the Ledger to Lessons for review. Use the downstairs training area for lessons and sparring. Official Pilgrimage registration is outdoors.
 
@@ -71,7 +71,7 @@ The local masters have ranks 54, 61, 69, 76, 83, 89 and 96. Other entrants in th
 
 ### Planned lesson review
 
-The teaching preview uses the current eight towns and their existing assignments. It orders the reading list within each town. Earlier explanations are available on the lesson page. Free travel and direct practice stay available.
+The guided lessons use the current eight towns and their existing assignments. Read the worked examples in prerequisite order within each town. Earlier explanations are available on the lesson page. Free travel and direct practice stay available.
 
 | Town | Teaching sequence and assignment |
 | --- | --- |
@@ -87,6 +87,8 @@ The teaching preview uses the current eight towns and their existing assignments
 The advanced reports revisit earlier skills. Keep their existing placement and assessment rules.
 
 ## Decision log
+
+- 2027-01-01. Offer lessons from the Ledger and practice at the local monastery. Review missing topics before the first question.
 
 - 2027-01-01. Match the Bookseller’s skill gate to the first rank 45 techniques. Quiet Step still uses Stealth 25.
 - 2027-01-01. Map each town’s worked examples to its existing assignment.

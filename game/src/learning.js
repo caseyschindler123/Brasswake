@@ -21,9 +21,9 @@ const Learning = (() => {
     examples[id]={question,code,body,change,inspect,tables,practiceSetup};
   }
   demo('filter','Item','Which items are blocked?',
-    'SELECT [No.], Description FROM Item WHERE Blocked=1',
+    'SELECT [No.], Description\nFROM Item\nWHERE Blocked = 1',
     'Each row is one catalog item. Blocked stores 1 for yes and 0 for no. WHERE keeps rows that pass the test.',
-    ['Find unblocked items','Blocked=1','Blocked=0']);
+    ['Find unblocked items','Blocked = 1','Blocked = 0']);
   demo('null','Vendor Ledger Entry','Which entries lack a due date?',
     'SELECT [Entry No.], [Document Type] FROM [Vendor Ledger Entry] WHERE [Due Date] IS NULL',
     'NULL means there is no value. Test it with IS NULL. The brackets keep spaces and punctuation inside a single name.',
@@ -209,7 +209,7 @@ const Learning = (() => {
     "List the number and description of each blocked item.",
     "Each row is one item. In Blocked, 1 means blocked and 0 means unblocked. After FROM Item, write WHERE Blocked = 1 to keep only blocked items.",
     "Will you see a Blocked column in the result?",
-    "No. WHERE checks Blocked, but SELECT only asks for the item number and description. The wall display mount is the one blocked item.",
+    "No. WHERE checks Blocked. SELECT shows the item number and description.",
     "List the number and description of each unblocked item.",
     "Changing 1 to 0 picks the 17 unblocked items. The two columns stay the same.");
   explain('null',
@@ -507,6 +507,54 @@ const Learning = (() => {
     "Index status within each document.",
     "The index uses doc first and status second. This can help a search that specifies both values.");
 
+  const recap = {
+    select:'List the columns after SELECT and the table after FROM. Use a comma between column names.',
+    filter:'Use WHERE to choose rows. Use SELECT to choose columns.',
+    null:'Use IS NULL for missing values and IS NOT NULL for recorded values.',
+    boolean:'AND requires both tests to pass. OR requires at least one.',
+    sort:'ORDER BY sorts the rows. Give a second column to settle ties.',
+    limit:'Put LIMIT after ORDER BY to keep a specific number of rows from the sorted result.',
+    in:'Use IN to test whether a value matches any entry in a list.',
+    between:'BETWEEN includes the lower and upper values.',
+    like:'In a LIKE pattern, % matches any number of characters.',
+    distinct:'DISTINCT keeps one copy of each combination of values you show.',
+    text:'SUBSTR takes the text, the starting position and the number of characters.',
+    arithmetic:'Use parentheses around the part of a calculation you want SQL to do first.',
+    alias:'Use AS to give a result column a heading.',
+    date:'Use strftime with a format and a date to show the parts you need.',
+    agg:'COUNT(*) counts rows. MAX returns the largest value in a column.',
+    group:'GROUP BY gives each group its own result row.',
+    having:'WHERE tests rows before grouping. HAVING tests the groups.',
+    case:'CASE returns the result for the first test that passes.',
+    'safe-math':'Use NULLIF with zero to return NULL when the divisor is zero.',
+    rounding:'To round an average, put AVG inside ROUND.',
+    'relation-alias':'Use a short table name followed by a period to identify the source of a column.',
+    join:'Use ON to say which rows match. JOIN gives you a row for each matching pair.',
+    outer:'LEFT JOIN keeps every row from the left table, even if there is no match.',
+    self:'Give the same table two names to compare one row with another.',
+    sub:'A query in parentheses can supply a single value for a comparison.',
+    exists:'EXISTS checks whether the inner query finds at least one matching row.',
+    derived:'A query in parentheses after FROM supplies rows for the outer query.',
+    correlated:'Refer to the current outer row inside a subquery to change which rows it checks.',
+    cte:'WITH gives a query a name you can use in the rest of the statement.',
+    union:'UNION removes repeated rows. UNION ALL keeps them.',
+    coalesce:'COALESCE returns the first value that is not NULL.',
+    window:'OVER () lets you show a calculation across rows without losing the individual rows.',
+    partition:'PARTITION BY starts a separate calculation for each group.',
+    rank:'RANK leaves gaps after ties. DENSE_RANK keeps the ranks consecutive.',
+    lag:'LAG reads an earlier row and LEAD reads a later row in the order you specify.',
+    frame:'The start and end of a window frame determine which rows contribute to each total.',
+    create:'CREATE TABLE defines the columns. A primary key identifies each row.',
+    constraints:'UNIQUE prevents repeated values. NOT NULL requires a value.',
+    insert:'List the values in the same order as the columns in INSERT INTO.',
+    delete:'Check the rows with SELECT before using the same WHERE condition in DELETE.',
+    update:'SET gives the new value. WHERE chooses which rows to change.',
+    transaction:'ROLLBACK undoes changes in a transaction. COMMIT keeps them.',
+    view:'A view saves a query and reads the current data when you use it.',
+    index:'An index can help you look up rows using its leading columns.'
+  };
+  for(const [id,note] of Object.entries(notes))note.recap=recap[id];
+
   const CONCEPTS = [];
   function lesson(id, circle, title, prerequisites, commands) {
     const lesson = examples[id];
@@ -577,6 +625,38 @@ const Learning = (() => {
     }
     for(const id of ids)visit(id);
     return [...ordered];
+  }
+  // Result screens share the prediction's position. A saved answer always
+  // re-runs on a clean teaching copy and never goes through the grader.
+  function studySteps(id) {
+    if(!byId.has(id))return [];
+    return ['source', ...(id==='join'?['lookup']:[]), 'syntax',
+      ...(id==='filter'?['condition']:[]), 'predict','answer','change','compare','finish'];
+  }
+  function studyBookmarks(value) {
+    const steps={};
+    if(value?.v===1)for(const {id} of CONCEPTS){
+      const step=value.steps?.[id];
+      if(step&&studySteps(id).includes(step))steps[id]=step;
+    }
+    return {v:1,steps};
+  }
+  function studyCode(c,changed=false) {
+    const [,find,replace]=c.change;
+    return changed?c.code.replace(find,replace):c.code;
+  }
+  function studyData(SQL,c,part) {
+    const db=new SQL.Database();
+    try {
+      db.run(c.practiceSetup);
+      if(part==='source')return c.tables.map(name=>{
+        const [record]=db.exec('SELECT * FROM '+company.quote(name));
+        return {name,...record};
+      });
+      const result=db.exec(studyCode(c,part==='change'));
+      if(c.inspect)result.push(...db.exec(c.inspect));
+      return result;
+    } finally { db.close(); }
   }
   function practiceReading(id, concepts=[]) {
     const covered=new Set(readingList([id]));
@@ -1316,6 +1396,6 @@ const Learning = (() => {
     return task;
   }
 
-  return { notes, readingList, practiceReading, CONCEPTS, FAMILIES, company, business, businessById, practice, tokens, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
+  return { notes, studySteps, studyBookmarks, studyCode, studyData, readingList, practiceReading, CONCEPTS, FAMILIES, company, business, businessById, practice, tokens, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
 })();
 if (typeof module !== 'undefined') module.exports = Learning;

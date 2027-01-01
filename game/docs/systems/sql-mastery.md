@@ -133,13 +133,17 @@ Use [Learning.notes](../../src/learning.js) for the question, syntax explanation
 
 Use the teaching order for explanations only. Show foundational ideas before the lessons that depend on them. A reader can open review material without completing an exercise. Keep the practice pool, question selection, assistance and credit rules independent. Validate each town’s assignment against the concepts available through its Circle.
 
-### Planned preview
+### Planned guided course
 
-The trial covers 44 teaching entries. When a selected practice question combines topics, offer a review of the extra syntax on the lesson page. For instance, the sorting exercises can also require LIMIT. Work out the extra topics from this exercise, excluding what its lesson already covered. The learner can go straight to practice. The first topic in Tallyport uses four orders. The other reporting examples use Northline’s teaching extracts. Aldermoot uses fresh local tables to demonstrate writes. The public game remains separate until approval.
+The 44 examples use one source for Quick Reference and Guided Lesson. Browsing a reference, looking at earlier lessons, running either example or opening a question grants no introduction, Hint Key, assessment or mastery attempt. Finish the guide to introduce that concept to the household. Preserve earlier introductions and commands. Shared tokens such as AS cannot establish that a second lesson was taught. Actual submissions continue through the existing practice checker.
+
+When a selected practice question combines topics, offer a review of the extra syntax before entering the editor. For instance, the sorting exercises can also require LIMIT. Work out the extra topics from this exercise, excluding what its lesson already covered. The learner can go straight to practice. The first topic in Tallyport uses four orders. The other reporting examples use Northline’s teaching extracts. Aldermoot uses fresh local tables to demonstrate writes.
 
 For every example, run both versions against a fresh setup. When an exercise changes data, read the inspection result too. [Course checks](../../qa/rules/northline.test.cjs) verify the explanations against concrete values. The [reader journey](../../qa/journey/learner.cjs) checks a real lesson, reads the changed result and enters independent practice.
 
 ## Decision log
+
+- 2027-01-01. Give credit for finishing the demonstrated introduction once. Preserve the existing checker and independent evidence rules.
 
 - 2027-01-01. Document the presentation sequence and checks for teaching examples.
 
