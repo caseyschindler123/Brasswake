@@ -52,7 +52,7 @@ const MenuLedger = (() => {
     'ledger.progress.skills': { title: 'Character SQL skills', next: ['ledger.progress.skill'] },
     'ledger.progress.skill': { title: 'SQL skill details' },
     'ledger.lessons.intro': { title: 'First SQL lesson', parents: ['lessons'], workspace: 'first-sql-reference' },
-    'ledger.lessons.reader': { title: 'Lesson', parents: ['lessons'], next: ['ledger.lessons.practice', 'ledger.lessons.history'] },
+    'ledger.lessons.reader': { title: 'Lesson', parents: ['lessons'], workspace: 'lesson-reference', next: ['ledger.lessons.practice', 'ledger.lessons.history'] },
     'ledger.lessons.history': { title: 'Lesson history', next: ['ledger.lessons.history'] },
     'ledger.lessons.dojo': { title: 'Monastery training', entryPoints: ['dojo.learn'], parents: ['lessons'], next: ['ledger.lessons.specialist', 'ledger.lessons.reader'] },
     'ledger.lessons.specialist': { title: 'Specialist practice', entryPoints: ['student'], next: ['ledger.lessons.reader'] },

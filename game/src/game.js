@@ -1851,6 +1851,7 @@
       notice.innerHTML = art;
     }
     notice.append(text);
+    if (scope === 'study') notice.classList.add('study-notice');
     if (scope === 'world') notice.classList.add('world-tip');
     if (scope === 'errand') notice.classList.add('errand-accepted');
     notice.setAttribute('role', 'status');
@@ -2755,7 +2756,7 @@
   /* ---------- learned commands (world-wide): A.cmds[lesson] is 1 once the lesson is opened (its commands join the Commands panel) and 2 once a correct query has used one of them ---------- */
   const cmdTitle = k => k === 'intro' ? 'SELECT and FROM' : CMDS[k]?.map(token=>token.trim().replace(/\($/,'').trim()).join(' · ') || 'Business reports';
   const cmdSet = () => A.cmds || (A.cmds = {});
-  function cmdTeach(k) { if (!CMDS[k] || cmdSet()[k]) return; A.cmds[k] = 1; if (!CMDS.intro.every(x => CMDS[k].includes(x))) toast('New SQL concept · ' + cmdTitle(k)); }
+  function cmdTeach(k) { if (!CMDS[k] || cmdSet()[k]) return; A.cmds[k] = 1; if (!CMDS.intro.every(x => CMDS[k].includes(x))) toast('New SQL concept · ' + cmdTitle(k),'study'); }
   const cmdHas = label => Object.keys(cmdSet()).some(k => CMDS[k] && CMDS[k].includes(label)) || Learning.CONCEPTS.some(c=>learningState().introduced[c.id]&&c.commands.some(t=>t.toUpperCase()===label.toUpperCase()));
   function cmdUsed(label, tk) { const core = []; for (const t of SqlEd.tokens(label)) { if (t[0] === 'w') core.push(t[1].toUpperCase()); else if (t[0] !== 'ws') break; }
     if (!core.length) return tk.some(x => x[1] === label); const br = label.includes('(');
@@ -3561,8 +3562,9 @@
     const tokens=new Set(ids.flatMap(id=>concept(id)?.commands||[]));
     for(const id of Object.keys(CMDS))if(CMDS[id].length&&CMDS[id].every(t=>tokens.has(t)))cmdTeach(id);
   }
+  // Teaching only. The read-only example and its variation use a fresh copy on each visit.
   function lessonDemo(c,changed=false) {
-    const [,find,replace]=c.change;
+    const [,find,replace]=c.change, note=Learning.notes[c.id];
     const sql=changed?c.code.replace(find,replace):c.code;
     const db=new curriculumSQL.Database();
     try {
@@ -3571,22 +3573,72 @@
         const data=db.exec('SELECT * FROM '+Learning.company.quote(name))[0];
         if(!data)return '<p>'+esc(name)+' · No rows yet</p>';
         const guide=Learning.company.guide[name];
-        if(c.id==='select')return '<p>'+esc(guide?.row||name)+'</p><div class="receipt-source">'+
-          tableHTML({cols:data.columns,rows:data.values},3)+'</div>';
-        return '<details class="lesson"><summary>'+esc(name)+' · '+data.values.length+' rows</summary>'+
-          tableHTML({cols:data.columns,rows:data.values})+'</details>';
+        return '<details class="lesson study-source"><summary>'+esc(name)+' · '+data.values.length+' rows</summary>'+
+          (guide?.row?'<p>'+esc(guide.row)+'</p>':'')+
+          tableHTML({cols:data.columns,rows:data.values},data.values.length)+'</details>';
       }).join('');
       const results=db.exec(sql);
       if(c.inspect)results.push(...db.exec(c.inspect));
-      const output=results.map(({columns,values})=>tableHTML({cols:columns,rows:values})).join('')||'<p>No matching rows.</p>';
-      const note=changed ? c.change[0]+' Compare the columns, row count and values with the original result.' : c.body;
-      return `<div class="lesson-demo" data-demo="${c.id}">
-        <p class="lesson-question">${esc(c.question)}</p>${sources}
-        <pre class="code" data-lesson-example>${codeHL(sql)}</pre>
-        <p class="lab">${c.inspect?'Check the practice copy':'What it returns'}</p>${output}
-        <p>${esc(note)}</p>
+      const output=results.map(({columns,values},index)=>
+        (c.id==='transaction'?'<p class="lab">'+(index?'After the transaction':'Before the transaction ends')+'</p>':'')+
+        tableHTML({cols:columns,rows:values},values.length)).join('')||'<p>No matching rows.</p>';
+      const basics=c.id==='select'?'Put a comma between column names. List them in the order you want to see them. A space or line break before FROM works the same way. Use * for every column.':
+        c.circle===1?'Brackets keep a name with spaces or punctuation together. The period in [No.] belongs to the name. A comma separates columns. The sign = means equal, <> means different, and >= means at least.':'';
+      return `<div class="lesson-demo" data-demo="${c.id}" data-variation="${changed}">
+        <div class="study-example">
+          <p class="lesson-question">${esc(changed?note.next:note.goal)}</p>
+          ${c.inspect?'<p>Each example starts with a fresh practice copy.</p>':''}
+          <pre class="code" data-lesson-example>${codeHL(sql)}</pre>
+          ${basics?'<details class="lesson"><summary>How to read the symbols</summary><p>'+esc(basics)+'</p></details>':''}
+          ${sources}
+        </div>
+        <div class="study-reading">
+          ${changed?'<details class="lesson"><summary>Original example</summary><pre class="code">'+codeHL(c.code)+'</pre></details>':'<p>'+esc(note.syntax)+'</p>'}
+          ${changed?'':'<p class="study-predict">'+esc(note.predict)+'</p>'}
+          <details class="lesson study-answer"${changed?' open':''}>
+            <summary>${c.inspect?'Check the practice copy':'Check the result'}</summary>
+            <p>${esc(changed?note.difference:note.answer)}</p>${output}
+          </details>
+        </div>
       </div>`;
     } finally {db.close();}
+  }
+  function studyReview(id) {
+    const c=concept(id),note=Learning.notes[id];
+    return '<details class="lesson"><summary>'+esc(c.title)+'</summary><div class="lb"><p>'+
+      esc(note.goal)+'</p><pre class="code">'+codeHL(c.code)+'</pre><p>'+esc(note.syntax)+'</p></div></details>';
+  }
+  function revealStudyDetail(event) {
+    const panel=event.target;
+    if(!panel.open || !panel.isConnected || !panel.closest('.lesson-demo') ||
+        panel.closest('[hidden], [inert], [data-variation="true"]'))return;
+    panel.scrollIntoView({block:'nearest',behavior:'instant'});
+  }
+  function offerPracticeReview(el,ids) {
+    const question=Q, actor=S, world=A.world;
+    const main=el.querySelector('.study-page'), panel=document.createElement('div');
+    panel.className='q-body study-page';
+    panel.id='study-preview';
+    panel.hidden=true;
+    panel.innerHTML='<h2>Also in this exercise</h2>'+ids.map(studyReview).join('');
+    panel.querySelector('details').open=true;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='btn quiet';
+    const label=ids.length===1?'Review '+(concept(ids[0]).commands[0]?.replace(/\($/,'')||concept(ids[0]).title):'Review '+ids.length+' topics';
+    button.textContent=label;
+    button.setAttribute('aria-controls',panel.id);
+    button.setAttribute('aria-expanded','false');
+    button.addEventListener('click',()=>{
+      if(Q!==question || Q.step!=='learn' || actor!==S || world!==A.world ||
+         !button.isConnected || button.closest('[hidden], [inert]') || staleDevice())return;
+      main.hidden=!main.hidden;
+      panel.hidden=!main.hidden;
+      button.setAttribute('aria-expanded',String(main.hidden));
+      button.textContent=main.hidden?'Back to lesson':label;
+    });
+    main.after(panel);
+    el.querySelector('.q-foot').prepend(button);
   }
   function buildFirstReport(d) {
     if(Q?.step!=='learn'||Q.lesson?.id!=='select')return;
@@ -3625,10 +3677,14 @@
       view.innerHTML = lessonDemo(lesson, !changed);
       changed = !changed;
       button.textContent = changed ? 'Restore example' : lesson.change[0];
-      block.replaceChildren(...view.content.firstElementChild.childNodes, button);
+      block.dataset.variation = String(changed);
+      block.replaceChildren(...view.content.firstElementChild.childNodes);
+      block.querySelector('.study-example').append(button);
       button.focus({ preventScroll: true });
+      block.scrollIntoView({ block:'start', behavior:'instant' });
     });
-    block.append(button);
+    block.querySelector('.study-example').append(button);
+    block.addEventListener('toggle',revealStudyDetail,true);
   }
 
   function sqlTeacher(id) {
@@ -3913,12 +3969,15 @@
     if (Q.step === 'practice-result') { el.innerHTML = head('Result') + `<div class="q-body">${Q.result}${resultExplanation(Q)}</div><footer class="q-foot"><button class="btn solid big" data-a="introcontinue">Continue</button></footer>`; return; }
     if (Q.step === 'learn') {
       if (Q.kind==='learning' && Q.lesson?.change && ready) {
-        const c=Q.lesson, prior=Q.prerequisites||[];
-        el.innerHTML=head('Learn')+'<div class="q-body"><h2>'+esc(c.title)+'</h2>'+
-          (prior.length?'<details class="lesson"><summary>Review earlier concepts</summary>'+prior.map(id=>conceptHTML(id)).join('')+'</details>':'')+
-          lessonDemo(c)+'</div><footer class="q-foot">'+
+        const c=Q.lesson, prior=Learning.readingList([c.id]).slice(0,-1);
+        const extra=Learning.practiceReading(c.id,t.concepts);
+        el.innerHTML=head('Learn')+'<div class="q-body study-page"><h2>'+esc(c.title)+'</h2>'+
+          lessonDemo(c)+
+          (prior.length?'<details class="lesson"><summary>Review earlier concepts</summary>'+prior.map(studyReview).join('')+'</details>':'')+
+          '</div><footer class="q-foot">'+
           (c.id==='select'?'<button class="btn solid" data-a="buildreport" data-step="0">Build together</button><button class="btn quiet" data-a="qturn">Practice</button>':'<button class="btn solid big" data-a="qturn">Try it</button>')+'</footer>';
         bindNativeLessonExample(el.querySelector('.lesson-demo'), c);
+        if(extra.length)offerPracticeReview(el,extra);
         return;
       }
       const l = Q.lesson, parts = l.body.split(/(?<=[.!?])\s+(?=[A-Z])/), lead = parts.slice(0, 2).join(' '), rest = parts.slice(2).join(' '); let ex = null; if(ready&&t.curriculum)ex=ProfessionCurriculum.target(t,curriculumSQL);else if (ready && /^\s*(SELECT|WITH)\b/i.test(l.code)) { ex = l.practiceSetup ? Engine.readTask(l,l.code) : t.practiceSetup ? practiceRead(t.practiceSetup,l.code) : Engine.runRead(l.code); if (ex.err) ex = null; }
@@ -4087,8 +4146,7 @@
 
   function renderFirstSqlReference(target) {
     const description = [
-      'A table holds records. Each row is one record, and each column holds one kind of fact.',
-      'SELECT chooses columns. Put a comma between names, or use * for every column. FROM names the source table.'
+      'Each row is one order. Each column gives one detail about it. Find order 104 and read across to its total.'
     ];
     const examples = ready ? [0, 2, 3].map(index => {
       const task = FirstDay.tasks[index];
@@ -4122,13 +4180,24 @@
       target.append(scroll);
     };
     appendTable('orders · 4 rows',FirstDay.columns,FirstDay.rows,true);
-    for (const {sql,result} of examples) {
+    const instructions=[
+      'SELECT names the column to show. FROM names the table. A space or line break before FROM works the same way.',
+      'A comma separates the column names. List them in the order you want to see them. What total appears beside order 104?',
+      'Use * to show every column. How many rows do you expect?'
+    ];
+    for (const [index,{sql,result}] of examples.entries()) {
+      const prompt=doc.createElement('p');
+      prompt.textContent=instructions[index];
+      target.append(prompt);
       const code=doc.createElement('pre');
       code.className='code';
       code.textContent=sql;
       target.append(code);
       if (result?.cols?.length) appendTable(sql,result.cols,result.rows);
     }
+    const bridge=doc.createElement('p');
+    bridge.textContent='All three queries return four rows. In the business tables, square brackets keep a name together. In [No.] the period belongs to the column name.';
+    target.append(bridge);
   }
 
   function drawGuidedTechnique(el, head) {
@@ -17359,11 +17428,12 @@
       const ids=specialist?specialist.id==='1.0'?['select',...specialist.concepts]:specialist.concepts
         : regionId===1?['select',...Learning.regionConcepts(regionId)]:Learning.regionConcepts(regionId);
       const reason=Scene.inHall()&&Scene.region()===regionId?undefined:'Visit the dojo in '+tName(regionId)+' to practice.';
-      const commands=[{ id:'mixed', label:specialist?'Practice '+specialist.title:'Technique training · mixed bout',
+      const commands=[{ id:'mixed', label:specialist?'Practice '+specialist.title:'Mixed SQL practice',
         operation:'lesson.dojo', ref:{r:regionId,spec:specialist?.id}, reason, primary:true }];
       const marked=ids.includes(S.sqlLesson)?S.sqlLesson:null;
+      const reading=Learning.readingList(ids).filter(id=>ids.includes(id));
       const study=SqlMastery.studyTopics(activeLearningWorld(),ids);
-      const suggested=concept(marked ?? study.missing[0]);
+      const suggested=concept(marked ?? reading.find(id=>study.missing.includes(id)));
       if (suggested) {
         commands.unshift({ id:'suggested', label:'Begin lesson', operation:'lesson.practice',
           ref:{ id:suggested.id,regionId,specialistId:specialist?.id,review:true }, reason, primary:true });
@@ -17377,12 +17447,12 @@
       })));
       return {
         title:specialist?.title??tName(regionId)+' dojo SQL',
-        summary:'Northline Office Supply · '+study.name+' · '+study.covered+' of '+study.count+' practice topics covered.',
-        details:suggested?[marked?'Your marked lesson':'Next lesson',suggested.title,suggested.question].filter(Boolean).join(' · '):undefined,
+        summary:[suggested?(marked?'Marked lesson · ':'Next lesson · ')+suggested.title:null,
+          'Northline Office Supply · '+study.name+' · '+study.covered+' of '+study.count+' topics covered'].filter(Boolean).join(' · '),
         rows:[
           ...(!special?specialists.map(row=>({ id:row.id,label:row.title,group:'Specialists',
             params:{regionId},destination:'ledger.lessons.specialist' })):[]),
-          ...Array.from(new Set(ids)).flatMap(key=>{
+          ...reading.flatMap(key=>{
             const lesson=concept(key);
             return lesson?[{id:key,label:lesson.title,group:'Lessons',destination:'ledger.lessons.reader',
               params:{regionId,specialistId:specialist?.id}}]:[];
@@ -17400,7 +17470,8 @@
         (row.concepts.includes(id)||row.id==='1.0'&&workedReportConcepts.includes(id)));
       if (params.specialistId&&!specialist) return null;
       const introduced = !Learning.missing(learningState(),[lesson.id]).length;
-      const location = 'Visit the dojo in '+tName(regionId)+' to practice.';
+      const location = Scene.inHall() && Scene.region()===regionId ?
+        'Practice here in '+tName(regionId)+'.' : 'Visit the dojo in '+tName(regionId)+' to practice.';
       if (pageId === 'ledger.lessons.practice') {
         const ref = { id: lesson.id, regionId, specialistId: specialist?.id };
         const reason = Scene.inHall() && Scene.region() === regionId ? undefined : location;
@@ -17410,12 +17481,30 @@
           commands.push({ id: 'review', label: 'Review worked example', operation: 'lesson.practice',
             ref: { ...ref, review: true }, reason });
         }
-        return { title: lesson.title, workspace: false, summary: lesson.body, commands };
+        return { title: lesson.title, workspace: false, summary: Learning.notes[id].syntax, commands };
       }
-      const requires=prerequisiteIds(lesson.id).map(key=>concept(key)?.title).filter(Boolean);
+      const requires=Learning.readingList([lesson.id]).slice(0,-1).map(key=>concept(key).title);
       return {
         title:lesson.title, subtitle:'Circle '+masteryNumerals[lesson.circle],
-        details:[lesson.body, lesson.code, lesson.example, requires.length?'Earlier lessons · '+requires.join(', '):''].filter(Boolean).join('\n'),
+        workspace: ready,
+        details: ready ? undefined : [Learning.notes[id].goal, lesson.code, Learning.notes[id].syntax].join('\n'),
+        createWorkspace() {
+          const content=document.createElement('div');
+          content.className='study-reference';
+          content.innerHTML=lessonDemo(lesson);
+          content.addEventListener('toggle',revealStudyDetail,true);
+          const note=Learning.notes[id], [change,find,replace]=lesson.change;
+          content.querySelector('.study-reading').insertAdjacentHTML('beforeend',
+            '<details class="lesson study-variation"><summary>'+esc(change)+'</summary>'+
+            '<p>'+esc(note.next)+'</p><pre class="code">'+codeHL(lesson.code.replace(find,replace))+'</pre>'+
+            '<p>'+esc(note.difference)+'</p></details>');
+          if(requires.length){
+            const earlier=document.createElement('p');
+            earlier.textContent='Earlier lessons · '+requires.join(', ');
+            content.append(earlier);
+          }
+          return MenuPlayerHost.retainActivity(content);
+        },
         rows:[
           { id:'practice', recordId:lesson.id, label:'Guided practice', note:location,
             destination:'ledger.lessons.practice', params:{regionId,specialistId:specialist?.id} },
@@ -21744,11 +21833,9 @@
       if (visit.kind === 'lesson') {
         const lesson = concept(visit.lessonId);
         const demo = ready && Array.isArray(lesson.change);
-        const lines = visit.prerequisites.flatMap(id => {
-          const item = concept(id);
-          return item ? [item.title, item.body, item.code, item.example] : [];
-        });
-        if (!demo) lines.push(lesson.body, lesson.code, lesson.example);
+        const earlier=Learning.readingList([lesson.id]).slice(0,-1).filter(id=>visit.prerequisites.includes(id));
+        const lines=earlier.length?['Earlier lessons · '+earlier.map(id=>concept(id).title).join(', ')]:[];
+        if (!demo) lines.push(Learning.notes[lesson.id].goal, lesson.code, Learning.notes[lesson.id].syntax);
         return {
           title: lesson.title, details: [...lines, 'Visit the dojo in ' + tName(visit.regionId) +
             ' to practice with its specialists. These notes stay in Ledger → Lessons.'].filter(Boolean).join('\n'),

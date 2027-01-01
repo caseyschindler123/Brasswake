@@ -1,44 +1,38 @@
 {
-  "live": "6e3e74ceb7139be521ac81c679dd0cf0aca53a46",
-  "inputs": "ac9e7d52652f011d0891b11e2f993015e9fa9fdd734ebc3f08a49c6732e02338",
+  "live": "1b03c00a4158e70619abe1876a5e8ff8a97f0db3",
+  "inputs": "07a4f8aadf5addd43adb9f05dfae04c8b6a758415205fca11e5436f81e828468",
   "templates": [
     {
-      "guide": "buildings",
-      "example": "game/src/scene_tallyport_layout.js",
-      "reason": "Keep the Harbour Training Hall and its original parcel, entrances and layer order as the reference for selecting nearby buildings."
-    },
-    {
-      "guide": "assets",
-      "example": "game/docs/03_ART_STYLE.md",
-      "reason": "Use the existing registered prop, landscape and shore images at their authored sizes with unchanged warmup and reveal."
+      "example": "game/src/interface/menu_ledger.js",
+      "guide": "menus",
+      "reason": "Reuse the First SQL lesson reference in the Ledger reader and the current lesson layout in the monastery. Keep the real practice action and editor unchanged."
     }
   ],
   "dialogue": {
-    "revision": "cfa2ddc59827d46d6987d50295bb0b0a7a230c6e22d5e2300827010db9ab651d",
-    "unaffected": "Only repeated field lookups and draw preparation change. Merchant speech, competitions, dialogue and scripted events keep their existing triggers and text."
+    "revision": "61ff51e70088ee325bb7a7a5d888095cc3b6a9ed78fce4cbf24d24f65e03bb7f",
+    "unaffected": "The writing is explanatory copy on teaching pages. No conversations, character lines, scripted choices or cutscenes change."
   },
   "changes": [
     {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_environment.js",
-        "game/src/scene_landscape.js",
-        "game/src/scene_pilgrimage.js"
-      ],
-      "guide": "artwork/field.md",
+      "after": "Use the Ledger reader and the monastery lesson page for teaching.",
+      "guide": "systems/menus.md",
       "before": "",
-      "after": "one ordered window of existing prop and building references per world",
-      "why": "Bound walking work by nearby references while keeping home transitions, moving ships, terrain, weather and match signals current."
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_input.js",
+        "game/src/interface/menu_ledger.js",
+        "game/src/style.css"
+      ],
+      "why": "Use the lesson surface to compare the query and the observed result. Opening a worked example never requires input in the SQL editor."
     },
     {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_personal_boats.js"
-      ],
-      "guide": "world/movement.md",
+      "after": "Keep the practice pool, question selection, assistance and credit rules independent.",
+      "guide": "systems/sql-mastery.md",
       "before": "",
-      "after": "Within two tiles on both axes, check the current roster in order",
-      "why": "Keep live boat reach, pursuit and tracking rules while eliminating duplicate searches when nothing can qualify."
+      "paths": [
+        "game/src/learning.js"
+      ],
+      "why": "Separate the prerequisite reading order and worked examples from the unchanged mastery and practice logic."
     }
   ]
 }

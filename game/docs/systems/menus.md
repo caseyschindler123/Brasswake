@@ -173,7 +173,17 @@ Choose **Compare interiors** for five two-minute walks on the same Tallyport rou
 
 The first order is P, S, R, T, Q. Pick any one from **Performance tests** to isolate a case. These switches never apply to a personal save. In the draft, auto means the previous walk started this one. The final columns show the [last interval](../01_ARCHITECTURE.md#interior-comparison-and-last-interval), including repeated character images, building work and canvas requests.
 
+## Lesson presentation
+
+Use the Ledger reader and the monastery lesson page for teaching. Keep the question and worked SQL beside the explanation on wide screens. Stack them in reading order on narrow screens. Keep the existing editor separate from the lesson layout. The result disclosure belongs to the current reader and must work with keyboard, mouse and touch.
+
+### Planned preview
+
+The reader offers source tables, a prediction, a result and a changed example. Inside the monastery a learner can switch between both queries, reveal the comparison and choose independent practice. Preserve the existing activity host, Back, close and practice controls. Limit the disclosure handler to the lesson subtree on the reader and reference pages. Use the existing first SQL reference as the activity template. Run SQL only when a teaching page mounts or its worked example changes. Read from the temporary copy and close the database after rendering.
+
 ## Decision log
+
+- 2027-01-01. Separate the worked example from the SQL input controls.
 
 - 2027-01-01. Give skills and attributes a shared point preview, let shop signs stand alone and keep one creature target label.
 
