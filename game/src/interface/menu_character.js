@@ -167,14 +167,22 @@ const MenuCharacter = (() => {
         if(!rank.moves.length)return;
         add(body,'strong',rank.after===rank.count?'Progression':'Progression with staged points');
         for(const move of rank.moves){
-          const fold=add(body,'details'),summary=add(fold,'summary');
+          const fold=add(body,'div'),summary=add(fold,'button');
+          fold.className='rank-step';
+          summary.type='button';
+          summary.setAttribute('aria-expanded','false');
           const art=add(summary,'span');
           if(move.tome)MenuInventory.paintKitArt(art,'tome:'+move.tome);
           else MenuQuickbar.paintAction(art,MenuQuickbar.actionIcon(move.id));
           add(summary,'b',move.rank);
           add(summary,'span',move.name);
           add(summary,'small',move.status);
-          add(fold,'div',move.description);
+          const description=add(fold,'div',move.description);
+          description.hidden=true;
+          summary.addEventListener('click',()=>{
+            description.hidden=!description.hidden;
+            summary.setAttribute('aria-expanded',String(!description.hidden));
+          });
         }
       };
     }

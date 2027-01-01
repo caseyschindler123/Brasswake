@@ -302,9 +302,14 @@
 .rank-effects small {color:#34562d}
 .rank-guide .rank-allocation {display:flex;gap:10px;align-items:center;justify-content:space-between}
 .rank-guide .rank-allocation input {width:5em;min-height:40px}
-.rank-guide details>summary {display:grid;align-items:center;grid-template-columns:34px 3ch 1fr auto;gap:7px;padding:5px 0}
-.rank-guide summary>span:first-child {width:34px;height:34px}
-.rank-guide summary .ability-icon {mix-blend-mode:normal}
-.rank-guide summary small {font-weight:500;color:#62401e}
-.rank-guide summary b {text-align:right;color:#71451b}
-.rank-guide details>div {padding:0 5px 10px 41px}
+.rank-step {border-bottom:1px solid #a57b48}
+.rank-guide .rank-step>button {appearance:none;cursor:pointer;background:none;color:inherit;border:none;box-shadow:none;font:600 16px/1.2 var(--body);text-shadow:none;text-align:left;width:100%;min-height:44px;display:grid;align-items:center;grid-template-columns:34px 3ch 1fr auto;gap:7px;padding:5px 0}
+.rank-guide .rank-step button>span:first-child {width:34px;height:34px}
+.rank-guide .rank-step button .ability-icon {mix-blend-mode:normal}
+.rank-guide .rank-step button small {font-weight:500;color:#62401e}
+.rank-guide .rank-step button small::after {content:" ▸"}
+.rank-guide .rank-step button[aria-expanded=true] small::after {content:" ▾"}
+.rank-guide .rank-step button[aria-expanded=true] {color:#643415}
+.rank-guide input {background:#f9edcf;border:1px solid #9d743d;border-radius:4px;text-align:center;color:#38230d}
+.rank-guide .rank-step button b {text-align:right;color:#71451b}
+.rank-guide .rank-step>div {padding:0 5px 10px 41px}

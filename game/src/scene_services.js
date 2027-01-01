@@ -13,8 +13,8 @@
         const [u,v]=ServicePlaces.cell(kind)||ServicePlaces.cell('shop');
         g.drawImage(sheet.im,u*112,v*112,112,112,x,pair?17:0,w,pair?52:86);
       };
-      if(pair)g.drawImage(sheet.im,560,560,112,112,0,0,108,86);
-      draw(type,0,pair?54:108);
+      g.drawImage(sheet.im,560,560,112,112,0,0,108,86);
+      draw(type,pair?0:11,pair?54:86);
       if(pair)draw(other,54,54);
     }
     SERVICE_SIGNS.set(key,c);

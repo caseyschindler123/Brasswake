@@ -82,8 +82,8 @@ async function run(ctx) {
     await detail.locator('.rank-guide progress').waitFor();
   };
   await inspect(skills,'swords');
-  const cross=detail.locator('details').filter({has:page.locator('summary [data-action-art="swords.cross-cut"]')}).last();
-  await use(cross.locator('summary'));
+  const cross=detail.locator('.rank-step button').filter({has:page.locator('[data-action-art="swords.cross-cut"]')});
+  await use(cross);
   await detail.getByText(/Frequent burst/).waitFor();
   assert.ok(await detail.locator('[data-painted-book="tome:swords"]').count());
   await checkpoint(ctx,'sword-ranks');

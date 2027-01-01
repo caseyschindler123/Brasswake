@@ -22775,10 +22775,10 @@
       const theft=['stealth','stealing','snooping','hiding'].includes(id);
       const tome=theft?'theft':id;
       if(Techniques.tomeIds.includes(tome)){
-        const owned=Techniques.ownsTome(S,tome), rank=theft?Math.max(...['stealth','stealing','snooping','hiding'].map(k=>actor.sk[k]||0)):after;
+        const owned=Techniques.ownsTome(S,tome), rank=Techniques.tomeRank(actor,tome);
         moves.push({name:Techniques.labels[tome]+' Tome',rank:50,tome,
           status:owned?'Owned':rank>=50?'Eligible':'Locked',
-          description:owned?'Open this blessed book in your bag.':'Bookseller · 1,000 gold'+(theft?' · Requires 50 in Stealth, Stealing, Snooping or Hiding.':'')});
+          description:owned?'Open this blessed book in your bag.':'Bookseller · '+Techniques.tomePrice.toLocaleString('en-US')+' gold'+(theft?' · Requires 50 in Stealth, Stealing, Snooping or Hiding.':'')});
         for(const move of Techniques.tomeMoves(tome)){
           if(move.skill!==id && !(move.also&&id==='stealth'))continue;
           const learned=!!S.techniques?.learned?.[move.id],met=Techniques.skillProgress(actor,move).met;
@@ -22935,7 +22935,7 @@
         const skill = skillId && MenuQuickbar.skill(S,skillId,context);
         if (skill?.binding) actions.unshift(...skill.actions);
         const inspecting=entry.pageId==='character.detail'&&entry.params?.recordId===id;
-        const room=reason?0:charge?Math.min(charge.chargeBefore,Math.max(0,count-(stat?budget?.floor??10:0)))-staged:
+        const room=!inspecting||reason?0:charge?Math.min(charge.chargeBefore,Math.max(0,count-(stat?budget?.floor??10:0)))-staged:
           Math.min(budget.unspent-allocated,Math.floor(cap-count-staged));
         return { id, label, count, actions,
           rankDetail:inspecting?rankDetail(id,stat,[details,skill?.details,skill?.note].filter(Boolean).join(' '),count,cap,staged,!!charge,room):undefined,

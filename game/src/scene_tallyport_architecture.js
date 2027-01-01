@@ -583,7 +583,7 @@
     }
     function signPanel(b,d,anchor,normal,pr){
       const tangent=[normal[1],-normal[0]],wallTop=b.levels[0].height;
-      const rail=wallTop-.23,hi=rail-.145,lo=hi-.76;
+      const rail=wallTop-.23,hi=rail-.145,lo=hi-1.08;
       const a=shift(anchor,normal,.21),e=shift(anchor,normal,1.36);
       const backA=shift(a,tangent,.108),backE=shift(e,tangent,.108);
       const front=pr(...a,hi)[0]>pr(...e,hi)[0]?[backE,backA]:[a,e];
