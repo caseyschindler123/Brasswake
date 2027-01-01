@@ -20,7 +20,7 @@
   }
   function tallyPlayerElevation(){
     if (map.ship?.phase === 'rescue') return shipHeroElevation();
-    if (map===world&&(P?.boatId||onWaterLevel()&&world.steppedBridgeWater?.has(P.y*world.w+P.x))) return 0;
+    if (map===world&&(P?.boatId||P?.underBridge||onWaterLevel()&&world.steppedBridgeWater?.has(P.y*world.w+P.x))) return 0;
     const step=P?.venueSteps;
     const grade=map===world?regionalElevation(map,P.fx,P.fy):0;
     if(!step)return grade+(P?.venueFloor?tallyElevation(P.venueFloor):householdGroundElevation(P));
@@ -104,7 +104,9 @@
     if(elevation!=null)return sceneGroundPoint(x,y,elevation).map(v=>v*zoom);
     if(!tallyView)return sceneGroundPoint(x,y,venueLift()/TALLY_METRE).map(v=>v*zoom);
     const surface=map===world&&!P?.venueFloor;
-    const underBridge=surface&&(P?.boatId||onWaterLevel())&&world.bridgeWater?.has(Math.floor(y)*world.w+Math.floor(x));
+    const cell=surface&&Math.floor(y)*world.w+Math.floor(x);
+    const underBridge=surface&&(P.underBridge&&world.bridgePassages.get(cell)===P.underBridge||
+      (P.boatId||onWaterLevel())&&world.bridgeWater?.has(cell));
     if(underBridge)return sceneGroundPoint(x,y).map(v=>v*zoom);
     const grade=surface?regionalElevation(map,x-.5,y-.5):tallyPlayerElevation();
     return sceneGroundPoint(x,y,grade).map(v=>v*zoom);
@@ -139,7 +141,7 @@
       // Match projectWater even where the bed slopes below the swimmer.
       if(map===world&&P.swim&&!P.venueFloor)return tallyView.unproject(px/zoom,py/zoom,0);
       const at=tallyView.unproject(px/zoom,py/zoom,tallyPlayerElevation());
-      if(map!==world||P.venueFloor||P.boatId||
+      if(map!==world||P.venueFloor||P.boatId||P.underBridge||
           onWaterLevel()&&world.steppedBridgeWater?.has(Math.floor(at[1])*world.w+Math.floor(at[0])))return at;
       const elevations=new Set([0,tallyPlayerElevation()]);
       for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
@@ -254,7 +256,7 @@
       : lessonLunge(e);
     const groundX=x+dx,groundY=y+dy;
     const oldX=x*T,oldY=e.pool?y*T:(e.fy+(e.ay||0))*T+15-legacyLift;
-    const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : 1;
+    const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : e.kind==='fieldcat'?.45:1;
     const upper=me?revealedVenue():e.venueFloor;
     const deckOrder=upper?.type==='estate'?200:0;
     for(let i=start;i<list.length;i++){
