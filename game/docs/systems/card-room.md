@@ -95,7 +95,7 @@ The device-local Saturday identifies the weekend. Finish or forfeit an older ent
 
 ## Decision log
 
-- 2027-01-01. Planned personal purse or bank funding for the visit, with direct bank payout on exit and recovery. Keep Capital Open and opponent budgets separate.
+- 2027-01-01. Let the player choose a purse or personal bank for the visit. Pay out to the personal bank on exit or recovery. Keep Capital Open and opponent budgets separate.
 
 - 2027-01-01. Use pot-after-call sizes on every street. Top-ups settle against carried gold between hands. Keep relief seats distinct from visitors and tournament entries.
 
