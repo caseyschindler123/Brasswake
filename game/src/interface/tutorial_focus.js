@@ -1,6 +1,6 @@
 /* A step describes the current action. Only the host's gameplay can complete it. */
 const TutorialFocus = (() => {
-  const exits = '[data-tutorial-pause],.story-secondary,[data-a="skipguide"],.boat-menu button,'+
+  const exits = '[data-tutorial-pause],[data-a="charactersettings"],.story-secondary,[data-a="skipguide"],.boat-menu button,'+
     '[data-menu-action="back"],[data-menu-action="close"],[data-a="settings"],[data-a="pause"],'+
     '[data-a="qleave"],[data-a="reset"],[data-t="settings"],[aria-label="Close"],[aria-label="Back"]';
   function visible(element) {
@@ -76,7 +76,7 @@ const TutorialFocus = (() => {
           parent.append(marker);
           follow();
         }else{
-          if(focus.closest('.menu-ui-host,.sql-workbench,.conversation-replies'))
+          if(focus.closest('.menu-ui-host,.sql-workbench,.conversation-replies,.study-reference'))
             focus.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
           if(step.lock)for(const node of parent.querySelectorAll('button,summary,[role=button]')){
             if(!allowed(node)){

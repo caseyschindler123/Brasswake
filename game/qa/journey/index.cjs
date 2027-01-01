@@ -469,6 +469,7 @@ module.exports = [
   require('./secondhand.cjs'),
   {name:'new-arrival', run:arrival, hosted:true, timeout:150000},
   {name:'deck-menus', run:arrival.deckMenus, localOnly:true},
+  {name:'first-sql', run:arrival.firstSql, localOnly:true, timeout:120000},
   practice('query-retry', exercise, {hosted:true}),
   practice('combat-miss', battle, {hosted:true}),
   practice('combat-display-recovery', battleDisplayRecovery, {localOnly:true}),

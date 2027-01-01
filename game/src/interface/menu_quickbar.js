@@ -95,7 +95,7 @@ const MenuQuickbar = (() => {
       assigned >= 0 ? 'Slot '+(assigned+1) : 'Known';
     const eligible = c.eligibility(s,d);
     const source = d.id === 'backstab' ? 'Read a shadow scroll in your Bag or inscribe it in the Thievery Tome.' :
-      [d.source?.dojo ? 'Train at the monastery in '+c.town(d.source.dojo)+'.' : 'Find a technique scroll.',
+      [d.source?.dojo ? 'Train at the monastery in '+c.town(d.source.dojo)+'.' : 'Find an ability scroll.',
         d.source?.discovery?.length ? 'Dropped by '+d.source.discovery.join(', ')+'.' : ''].filter(Boolean).join(' ');
     const discipline = d.skill ? c.skillName(d.skill) : d.id === 'backstab' ? 'Stealth' : group;
     const target = d.target === 'self' ? 'Self' : 'Enemy';

@@ -14,6 +14,12 @@
     try { return action(); }
     finally { menuLauncher = previous; }
   }
+  const tutorialFocus=TutorialFocus.install(introductionStep,entity=>{
+    if(!sceneUp || tab!=='world' || entity.hidden || entity.dead)return null;
+    const [x,y]=Scene.projectGround((entity.fx??entity.x)+.5,(entity.fy??entity.y)+.5);
+    const stage=$('#stage').getBoundingClientRect();
+    return x>=0 && y>=0 && x<=stage.width && y<=stage.height?{x:stage.x+x,y:stage.y+y}:null;
+  });
   // Install capture listeners before scene, menu and SQL handlers.
   MenuInput.attach({
     document, host: registeredHost,
@@ -1944,7 +1950,7 @@
     if(!page.technique){S.pages[id]=1;for(const learned of Techniques.legacyIds(id))Techniques.learn(S,learned);}
     return true;
   }
-  const scrollBook = p => p.technique?'Technique Book':BOOKS[p.book].name;
+  const scrollBook = p => p.technique ? Techniques.scrollTomes(p).map(id=>Techniques.labels[id]+' Tome').join(' / ') || 'Skill tome' : BOOKS[p.book].name;
   const scrollHTML = (p,count=1) => {
     const d=p.technique&&Techniques.get(p.technique);
     const label=d?(d.rare?'Rare technique':'Technique')+' · '+scrollRank(d):
@@ -3686,7 +3692,7 @@
     const task = guidedTechnique ? FirstDay.techniqueRound(score[0]) :
       selection.circle>8 ? AdvancedSQL.next(selection.circle,rid()) : Learning.practice(activeLearningWorld(),learningState(),{...selection,seed:rid()});
     if(!task)return toast('No practice question is available for that SQL concept.');
-    openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:prepareLearning(task),title:guidedTechnique?'First technique training':sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed dojo practice',step:guidedTechnique && score[0]===2 && !old?.sortTaught?'sort-demo':'turn',sortTaught:guidedTechnique && score[0]===2,practiceScore:score,guidedTechnique,assisted:false,first:true});
+    openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:prepareLearning(task),title:guidedTechnique?'First ability training':sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed dojo practice',step:guidedTechnique && score[0]===2 && !old?.sortTaught?'sort-demo':'turn',sortTaught:guidedTechnique && score[0]===2,practiceScore:score,guidedTechnique,assisted:false,first:true});
   }
   function learnConcept(d) {
     if(F||DU||Q&&Q.kind!=='learning')return toast('Leave the current activity first. Your lesson will remain in Ledger → Lessons.');
@@ -7691,8 +7697,13 @@
   function changeQuickbar(slot,ref,from) {
     const blocked = actionSlotReason(combatView({catalog:false}));
     if (blocked) return menuRejected(blocked);
-    const saved = farmCommit(() => from == null ? Quickbar.change(S,slot,ref,bindingAvailable) :
-      Quickbar.same(quickSlots()[from],ref) && Quickbar.swap(S,from,slot));
+    const saved = farmCommit(() => {
+      const changed=from == null ? Quickbar.change(S,slot,ref,bindingAvailable) :
+        Quickbar.same(quickSlots()[from],ref) && Quickbar.swap(S,from,slot);
+      if(changed===true && S.tomeLesson && ref?.kind==='action' &&
+          Techniques.tomeMoves(S.tomeLesson.skill).some(move=>move.id===ref.id))delete S.tomeLesson;
+      return changed;
+    });
     if (saved !== true) return menuRejected(typeof saved === 'string' ? saved : 'The shortcut is unavailable.');
     renderCombatUI(true);
     toast(ref ? 'Assigned to slot '+(slot+1) : 'Cleared slot '+(slot+1));
@@ -9094,10 +9105,18 @@
       const story=S.pilgrimage.campaign;
       story.arrival='shore';
       story.active='';
-      if(skip)gSkip();else{
-        S.gd=gix('odalys'); FirstDay.begin(S).stage='dojo'; save();gEnter();render();
-        openPilgrimageAt(1,'pier',null,'landing');
+      if(skip){
+        // Keep the original arrival allowance, but leave Tamsin's gull reward
+        // for the hunt. The same receipt prevents a second lesson payment.
+        HarbourWalk.begin(S,false);
+        if(!S.met['1.0']){
+          S.met['1.0']=1;
+          S.gold+=25;
+        }
+        S.tut=3;
       }
+      S.gd=gix('odalys'); FirstDay.begin(S).stage='dojo'; save();gEnter();render();
+      if(!skip)openPilgrimageAt(1,'pier',null,'landing');
     },()=>{
       // Keep autosaves on the ship checkpoint until the dock is ready.
       sceneOwner=null;
@@ -10838,7 +10857,7 @@
   function journalTasks(add,entrances) {
     for(let r=1;r<=8;r++){
       const dojo={kind:'master',region:r};
-      if(S.techniques?.dojo?.[r] || (!gOn() || S.tut>=3) && (r===S.region || S.been?.[r]))add('techniques.'+r,'Technique training','Complete free technique training at '+tName(r),dojo,
+      if(S.techniques?.dojo?.[r] || (!gOn() || S.tut>=3) && (r===S.region || S.been?.[r]))add('techniques.'+r,'Ability training','Complete free ability training at '+tName(r),dojo,
         S.techniques?.dojo?.[r]?'complete':'available');
     }
   }
@@ -14573,9 +14592,12 @@
         }
         if (result.passed && input.id==='L2-assigned' && player.firstDay?.stage==='dojo') {
           player.firstDay.stage='done';
-          player.firstDay.guideOffered=true;
           player.gd=GD.length;
           player.tut=3;
+        }
+        if (beat.sceneId==='M-07' && result.personal.completed['M-07']) {
+          const day=FirstDay.begin(player);
+          if(!day.gulls && !day.vaultIntro) day.guideOffered=true;
         }
         return result;
       });
@@ -14594,12 +14616,16 @@
       if (method!=='close' && (result.passed && input.id==='L2-assigned' || beat.sceneId==='M-06')) {
         if (openPilgrimageAt(ctx.region,ctx.place,null,undefined,result.rows)) return;
       }
+      if (method!=='close' && beat.sceneId==='M-07' && S.firstDay?.guideOffered &&
+          S.pilgrimage.campaign.completed['M-07'] && offerPilgrimageGuide(tamsin())) return;
       if (S.firstDay?.stage==='hunt') gEnter();
       render();
     }
     const options=[];
     const add=(t,run,extra)=>options.push({t,run,...extra});
-    const body=[feedback,studyRows(rows??(beat.action==='read-results'?beat.rows:null)),beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.cue==='first-lesson'?null:beat.sql,beat.entries?.map(e=>e.text).join('\n')];
+    const output=lesson?.kind==='row' && rows?.length?'Order numbers returned · '+rows.flat().join(', '):
+      studyRows(rows??(beat.action==='read-results'?beat.rows:null));
+    const body=[feedback,output,beat.historical && 'An earlier account',!beat.speaking && beat.text,beat.cue==='first-lesson'?null:beat.sql,beat.entries?.map(e=>e.text).join('\n')];
     if (lesson) {
       studyActions(lesson,body,add,submit);
     } else if (beat.reading) {
@@ -14634,7 +14660,7 @@
       replies.forEach((button,i)=>{button.hidden=(i>=first)!==show;});
       if (focus) replies[show?first:first-1].focus({preventScroll:true});
     }
-    storyCards([{who:beat.speaker || (lesson?'Practice':'Pilgrimage'),t:body.filter(Boolean).join('\n\n'),
+    storyCards([{who:beat.speaker || (lesson?'Practice':'The Pilgrimage'),t:body.filter(Boolean).join('\n\n'),
       reading:beat.reading,playerFirst:beat.speaking,aside:beat.aside,
       opts:options,journey:true,performance:{beat,impact,region:ctx.region}}],null,'pilgrimage');
     if (ctx.place==='ship') confirmSkip(false,false);
@@ -14675,7 +14701,10 @@
         table.createCaption().textContent=name;
         table.parentElement.tabIndex=0;
         // Keep the practice data above the player's scripted answer.
-        text.insertBefore(sample,text.querySelector('.dialogue-speaker'));
+        if(lesson.choices && lesson.id==='L2-assigned'){
+          sample.classList.add('tutorial-orders');
+          text.prepend(sample);
+        }else text.insertBefore(sample,text.querySelector('.dialogue-speaker'));
       }
       if (lesson.kind==='query') {
         const slot=document.createElement('div');
@@ -14694,10 +14723,9 @@
           const study=storyScene.tutorialStudy={lesson,slot,editor,session};
           if(lesson.id==='L2-assigned'){
             const selectColumn=()=>{
-              if(study.selected || editor.value!==FirstDay.deckTask.sql)return;
+              if(editor.value!==FirstDay.deckTask.sql)return;
               const start=editor.value.indexOf('order_id');
               editor.setSelectionRange(start,start+'order_id'.length);
-              study.selected=true;
               editor.dispatchEvent(new Event('select'));
             };
             editor.addEventListener('click',selectColumn);
@@ -17451,7 +17479,7 @@
       const ids=specialist?specialist.id==='1.0'?['select',...specialist.concepts]:specialist.concepts
         : regionId===1?['select',...Learning.regionConcepts(regionId)]:Learning.regionConcepts(regionId);
       const reason=Scene.inHall()&&Scene.region()===regionId?undefined:'Visit the dojo in '+tName(regionId)+' to practice.';
-      const commands=[{ id:'mixed', label:specialist?'Practice '+specialist.title:'Technique training · mixed bout',
+      const commands=[{ id:'mixed', label:specialist?'Practice '+specialist.title:'Ability training · mixed bout',
         operation:'lesson.dojo', ref:{r:regionId,spec:specialist?.id}, reason, primary:true }];
       const marked=ids.includes(S.sqlLesson)?S.sqlLesson:null;
       const study=SqlMastery.studyTopics(activeLearningWorld(),ids);
@@ -20395,10 +20423,9 @@
         return menuOk();
       }
       case 'firstdayranks': return explainMeetings();
-      case 'roadstay':
-      case 'roadinvite': {
+      case 'roadstay': {
         const actor=CE;
-        const visit = option.a==='roadstay' ? 'R1' : 'invitation';
+        const visit = 'R1';
         if (actor?.kind!=='odalys' || availableVisit(actor)!==visit) return menuRejected('Return to Odalys.');
         registeredMenus.invalidate();
         return openPilgrimageAt(1,'practice',actor,visit)?menuOk():menuRejected('Return to Odalys.');
@@ -20481,7 +20508,7 @@
     return menuOk();
   }
 
-  const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'roadinvite','roadstay', 'roadtopic', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
+  const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'roadstay', 'roadtopic', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
     'cargostep', 'fieldask', 'reidpicker', 'reidgo', 'reidlesson', 'reidfarewell', 'reidreply', 'reidtackle', 'letter', 'ctrade', 'eroffer', 'eraccept', 'erdefer', 'song', 'start', 'tab', 'ilvavisit', 'townaccept', 'townwork', 'townclaim',
     'sponsoroffer', 'sponsoraccept', 'sponsordefer', 'varrickinfo', 'lichsentinel', 'trialbriefing', 'ask', 'circlenovice', 'circlelesson', 'circleonward', 'circleorder', 'circlerobes', 'pages', 'back', 'talk', 'closesheet']);
 
@@ -20754,17 +20781,15 @@
 
   function presentOdalys(e, contactTarget) {
       const visit=gid()==='page' && !S.firstDay ? null : availableVisit(e);
-      if (visit && visit!=='invitation' && visit!=='R1' && openPilgrimageAt(1,'practice',e,visit)) return;
-      if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn four techniques. We’ll practise choosing columns and sorting rows.”',
-        [{t:'Begin technique training',a:'learnpractice'}]);
+      if (visit && visit!=='R1' && openPilgrimageAt(1,'practice',e,visit)) return;
+      if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn new abilities. We’ll practise choosing columns and sorting rows.”',
+        [{t:'Begin ability training',a:'learnpractice'}]);
       if(gid()==='odalys'&&!S.seen['intro.practice']){
         if(S.met['1.0'])return presentPlaceSpeech(e,'“The practice dummy is ready whenever you are.”',[{t:'Try the dummy',a:'intropractice'}],{contactTarget});
         S.met['intro.odalys']=1;save();
-        return presentPlaceSpeech(e,[...(S.seen['intro.cargo']?['Tamsin says, “Odalys, this is the person we found in the water three days ago. I told them you’d help.”']:[]),
-          '“Welcome to Tallyport. I’m Odalys. SQL is a magical language. Watch how hard I can hit the dummy when I use it.”'],
+        return presentPlaceSpeech(e,['“I’m Odalys. SQL is a magical language. Watch how hard I can hit the dummy when I use it.”'],
           [{t:'Watch Odalys',a:'odx',d:{n:1}}],{contactTarget});
       }
-      const invitation=isMain() && availableVisit(e)==='invitation';
       const first=!S.met['1.0'];
       if(first||S.odp===1){
         S.met['1.0']=1;
@@ -20772,9 +20797,9 @@
         save();
       }
       const line=pilgrimageGreeting(e,true) || '“Let’s see what you remember. Take your time.”';
-      return presentPlaceSpeech(e,line,[invitation&&{t:'Discuss the invitation',a:'roadinvite'},
+      return presentPlaceSpeech(e,line,[
         visit==='R1'&&{t:'Could I stay a little longer?',a:'roadstay'},
-        {t:'How do tournaments work?',a:'firstdayranks'},{t:'Free technique training',a:'learnpractice',d:{r:1}},...circleReplies(e),
+        {t:'How do tournaments work?',a:'firstdayranks'},{t:'Free ability training',a:'learnpractice',d:{r:1}},...circleReplies(e),
         {t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Learn and practice SQL',a:'learninghub',d:{r:1}},S.seen['intro.practice']&&{t:'Replay the match',a:'sparreplay'},
         {t:'This place',a:'ask',d:{k:'place'}},bye]);
     }
@@ -24049,7 +24074,7 @@
   function campaignContext(region,place,actor,player=S,world=calendarWorld()) {
     const clock=WorldCalendar.snapshot(world.calendar);
     return {worldId:A.world,characterId:player.uid,isMain:world.cur===world.main,region,place,
-      actor:actor?.name,name:player.name,startingClass:player.path,origin:Prologue.home(player.prologue||{}),
+      actor:actor?.name,name:player.name,startingClass:player.path,origin:Prologue.home(player.prologue||Prologue.fresh()),
       day:clock.absoluteDay,phase:clock.phase,entered:!!player.pilgrimage.competition.draw,
       meeting:PilgrimageCompetition.meeting(world.calendar)};
   }
@@ -25301,7 +25326,7 @@
     const stop=()=>{if(S.tomeLesson===lesson){delete S.tomeLesson;save();}};
     const cue=(id,target,text)=>({id:'tome-'+id,speaker:'Bookseller',text,target,pause:stop,pauseLabel:'End'});
     if(page==='character.loadout' && entry.params?.binding){
-      return cue('slot','#combat-bar [data-slot]:not([data-id]),#combat-bar [data-slot][data-id=""]',
+      return cue('slot',$('#combat-bar [data-slot]:not([data-id]),#combat-bar [data-slot][data-id=""]') || $('#combat-bar .combat-techniques'),
         'Choose a slot. A filled slot replaces its shortcut.');
     }
     if(page==='character.detail' && entry.params?.tomeSkill===skill){
@@ -25329,6 +25354,7 @@
     const run=storyScene.querySelector('.conversation-replies [data-i="0"]');
     const cue=(id,target,text,lock=true)=>({id,target,text,lock,speaker:lesson.id==='L1'?'Tamsin':'Odalys',
       allow:'.sql-workbench,.combat-query-instructions,.story-secondary,.conversation-head button'});
+    if(run.hidden)return null;
     if(lesson.id==='L1')return {...cue('rope',run,'Tap Run Query to pull the rope tight.'),allow:'.story-secondary'};
     if(lesson.id==='L2-assist' && !lesson.assisted && !session.assisted){
       const confirm=slot.querySelector('.sql-workbench-help:not([hidden]) .sql-workbench-help-actions button:not([hidden])');
@@ -25343,6 +25369,17 @@
       if(tables.getAttribute('aria-pressed')!=='true')return cue('tables',tables,'Tap Tables to see column names.');
       const column=slot.querySelector('[aria-label="Insert column order_date"]');
       if(column && !column.closest('details:not([open])'))return cue('insert-date',column,'Tap order_date to replace order_id.');
+    }
+    if(lesson.id==='L2-assist' && sql.includes('⟦')){
+      const gap=editor.value.slice(editor.selectionStart,editor.selectionEnd);
+      const field=gap==='⟦columns⟧'?'column order_date':gap==='⟦table⟧'?'table orders':null;
+      if(!field)return cue('select-gap',editor,'Tap a highlighted gap to fill it.');
+      const insert=slot.querySelector('[aria-label="Insert '+field+'"]');
+      if(insert?.getClientRects().length)return cue('fill-'+field.split(' ')[0],insert,
+        gap==='⟦columns⟧'?'Tap order_date to fill the column gap.':'Tap orders to fill the table gap.');
+      const tables=slot.querySelector('[data-sql-reference="tables"]');
+      if(tables.getAttribute('aria-pressed')!=='true')return cue('find-gap',tables,'Tap Tables to find the missing name.');
+      return cue('expand-gap',slot.querySelector('[aria-label="Tables and columns"] summary'),'Open orders to see its columns.');
     }
     if(!sql || /[⟦⟧]/.test(sql) || !/\bfrom\b\s+\S+/i.test(sql))
       return cue('write-dates',editor,'Fill in order_date after SELECT and orders after FROM.');
@@ -25382,7 +25419,7 @@
       const step={id:beat.sceneId+'-'+beat.cursor,target:replies.length===1?replies[0]:null};
       if(beat.lessonId==='L2-assigned' && replies.length>1)return {...step,speaker:'Odalys',
         target:storyScene.querySelector('.study-reference'),text:replies[0].textContent==='101'?
-          'In orders, find the highest order_total. Tap its order_id.':'Column names are at the top. Tap the date column.'};
+          'Tap the order with the highest total.':'Tap the heading for dates.'};
       if(beat.sceneId==='M-06' && beat.cursor==='line:178')return {...step,speaker:'Odalys',text:'The result shows four dates. Now push the dummy.'};
       return step.target?step:null;
     }
@@ -25408,12 +25445,6 @@
     if(typeof fieldTutorialStep==='function')return fieldTutorialStep();
     return null;
   }
-  const tutorialFocus=TutorialFocus.install(introductionStep,entity=>{
-    if(!sceneUp || tab!=='world' || entity.hidden || entity.dead)return null;
-    const [x,y]=Scene.projectGround((entity.fx??entity.x)+.5,(entity.fy??entity.y)+.5);
-    const stage=$('#stage').getBoundingClientRect();
-    return x>=0 && y>=0 && x<=stage.width && y<=stage.height?{x:stage.x+x,y:stage.y+y}:null;
-  });
   setInterval(calendarTick, 250);
   try { startCrashLog(); } catch { /* Diagnostics are optional. */ }
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});

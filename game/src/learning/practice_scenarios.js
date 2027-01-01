@@ -63,7 +63,7 @@ const PracticeScenarios = (() => {
           ['animal','Observe an animal']])]),
       scenario('intro','First Steps SQL','Start at a real guide checkpoint.',[
         option('lesson','Checkpoint',[['cargo','Tamsin’s deck demonstration'],['dummy','Odalys’s first dummy'],
-          ['technique','Odalys’s guided technique training'],['ledger','First SQL lesson']])]),
+          ['technique','Odalys’s guided ability training'],['ledger','First SQL lesson']])]),
       scenario('dungeon','Bilge Vaults and field exercises','Start inside an existing dungeon with local objectives intact.',[
         option('job','Activity',[['docket','Set the ropewalk line'],['record','Try a dungeon SQL exercise'],
           ['lock','Open an optional chest'],['guardian','Fight a dungeon guardian']])])
