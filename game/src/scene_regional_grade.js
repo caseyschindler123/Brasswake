@@ -158,6 +158,7 @@
       const [left,top,right,bottom]=district.box;
       for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++)ward.set(at(x,y),district.name);
     }
+    m.bridgePassages=new Map();
     for(const bridge of m.raisedBridges||[]){
       const {knots,width,moving,bridgeTreads,supports}=bridge;
       const lane={knots,width,treads:0,raised:true,moving,bridgeTreads,supports};
@@ -167,6 +168,21 @@
       }
     }
     fitPlankGrades(m,wallBetween);
+    // The last high stair bay on each bank has room for a transverse
+    // footway. Keep the adjoining abutment and the water channel intact.
+    for(const {knots,width,bridgeTreads,supports} of m.raisedBridges||[]){
+      if(!bridgeTreads||!supports)continue;
+      const vertical=knots[0][0]===knots.at(-1)[0],edge=knots[0][vertical?0:1];
+      for(const along of [supports.banks[0]-2,supports.banks[1]+1]){
+        const cell=d=>vertical?at(edge+d,along):at(along,edge+d);
+        const ends=[cell(-1),cell(width)],span=Array.from({length:width},(_,d)=>cell(d));
+        if(ends.some(i=>m.t[i]===4||m.solid[i]||grade.get(i)||lanes.has(i))||
+          span.some(i=>lanes.get(i)?.knots!==knots||grade.get(i)<2.75||wet.has(i)))continue;
+        const opening={along,vertical,ends};
+        for(const i of span)m.bridgePassages.set(i,opening);
+        for(const i of ends)m.keep[i]=1;
+      }
+    }
     for(const i of grade.keys())gradeCells.add(i);
     m.regionalWaterUnder=new Set([...wet].filter(i=>decks.has(i)));
     for(const i of m.bridgeWater?.keys()||[])m.regionalWaterUnder.add(i);
@@ -267,10 +283,20 @@
     return next>=Math.min(side,edge+radius)&&next<=Math.max(side,edge+lane.width-radius);
   }
 
-  function regionalGradeClear(m,x,y,nx,ny,waterLevel=false){
+  function regionalGradeClear(m,x,y,nx,ny,waterLevel=false,walker=null){
     if(!regionalPartitionClear(m,x,y,nx,ny))return false;
     if(!m?.regionalGrade)return true;
     const i=Math.round(x)+Math.round(y)*m.w,j=Math.round(nx)+Math.round(ny)*m.w;
+    if(walker&&!waterLevel&&m.bridgePassages){
+      const below=walker.underBridge&&walker.underBridge===m.bridgePassages.get(i);
+      const passage=below?walker.underBridge:m.bridgePassages.get(j);
+      if(passage&&(below||passage.ends.includes(i))){
+        const {along,vertical,ends}=passage;
+        // A body below the stairs can only walk between the two mouths.
+        return Math.abs((vertical?ny:nx)-along)<=.5-Movement.radius&&
+          (m.bridgePassages.get(j)===passage||ends.includes(j));
+      }
+    }
     if(i===j)return true;
     if(Math.round(x)!==Math.round(nx)&&Math.round(y)!==Math.round(ny))
       return regionalGradeClear(m,x,y,nx,y,waterLevel)&&regionalGradeClear(m,nx,y,nx,ny,waterLevel)&&
@@ -729,6 +755,7 @@
     const along=axis?y:x,side=axis?x:y,edge=knots[0][1-axis],height=knots[1][2];
     const [low,landingStart,landingEnd,high]=knots.map(point=>point[axis]+.5);
     const [start,end]=supports.banks;
+    const opening=map.bridgePassages?.has(y*map.w+x)?2.2:0;
     const point=(u,v,z)=>axis?pr(v,u,z):pr(u,v,z);
     const corners=[along,along+1].flatMap(u=>[side,side+1].flatMap(v=>[point(u,v,0),point(u,v,height+.65)]));
     const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
@@ -752,9 +779,10 @@
         point(u,side,next),'#8a8173',.29,[.5,Math.max(.18,Math.abs(z-next)*.75)]);
       const stoneSide=(a,b,z)=>{
         regionalFace(g,rubble,point(a,groundSide,z),point(b,groundSide,z),
-          point(a,groundSide,0),'#8a8173',.21,[(b-a)*.68,z*.64],[a*.68,0]);
-        bridgeMoss(g,a,b,z,groundSide,(u,v)=>point(u,groundSide,v));
+          point(a,groundSide,opening),'#8a8173',.21,[(b-a)*.68,(z-opening)*.64],[a*.68,0]);
+        if(!opening)bridgeMoss(g,a,b,z,groundSide,(u,v)=>point(u,groundSide,v));
       };
+      if(opening)riser(along,opening,0);
       const nosing=(u,z)=>harbourLine(g,[point(u,side,z),point(u,groundSide,z)],'#c5b39574',.66);
       const rise=height/bridgeTreads;
       for(const [a,b,ascending] of [[low,landingStart,true],[landingEnd,high,false]]){
@@ -814,7 +842,11 @@
         bridgeTimberRail(g,point,timber,a,b,rail,height);
       }
     };
-    list.push([x+y-.045,null,regionalSurfacePaint(map,'stone-bridge:'+x+':'+y,box,paint)]);
+    const draw=regionalSurfacePaint(map,'stone-bridge:'+x+':'+y,box,paint);
+    const focus=tallyView.focus;
+    const reveal=focus&&x+y-.045>=focus.depth&&(P.underBridge||onWaterLevel()||
+      map.regionalLanes.get(P.y*map.w+P.x)!==lane);
+    list.push([x+y-.045,null,reveal?g=>TallyportArchitecture.reveal(g,draw,focus,box):draw]);
   }
 
   function bridgeTimberRail(g,point,timber,a,b,rail,z){

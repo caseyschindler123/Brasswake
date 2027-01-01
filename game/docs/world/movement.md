@@ -106,6 +106,10 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 **Joystick release.** Keep one pointer owner. Release it on matching window up or cancellation, capture loss or the final touch ending. A second finger lifting during a held walk leaves the first contact active. Clear control state on blur. The [field motion journey](../../qa/journey/field-motion.cjs) exercises cancellation outside the control.
 
+## Dry bridge passages
+
+**Planned for the quay update.** Enter the opening beneath the high fixed stairs from a dry bank. Continue straight to the other side or turn back. The stairs still lead onto the deck. The moving Market Bridge and river channels keep their existing rules. The movement check uses a separate ground route only between two open mouths. Restore a saved `waterFooting` of `underpass` only on the surveyed passage cells and clear it on departure. An older save on the same tile stays on the stairs.
+
 ## Decision log
 
 - 2027-01-01. Reject distant seller and vessel queries early, and preserve live reach, pursuit and minimap rules on every eligible frame.
@@ -116,6 +120,7 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 - 2026-12-31. Use the same surface for projecting water and interpreting swimmer taps. At North Street a one-pixel offset could otherwise redirect a swimmer to the next cell.
 - 2026-12-31. Preserve the deep channel beside bridge decks even when a nearby bank stencil suggests wading. North Street combines a walkable deck with a two-way swim underneath. Use bank distance on the older atlas as well as explicitly named river types.
 
+- 2027-01-01. Planned. Separate pedestrian bank passages from stair and channel movement on fixed bridges. Keep player visibility tied to the same obstruction setting as buildings.
 - 2026-12-31. Skip unnecessary bridge and rail lookups and check the generated rail endpoints.
 
 - 2026-12-31. Use a shared underwater profile for natural shores. Preserve authored water identities and the dry outline. Use the existing four-tile shore stencil to fit exposure, bed material and depth at generation. Reuse the near-shore byte grid for the fitted bed, about 6.8 MiB retained per surface world. The [shore tests](../../qa/rules/shore-bed.test.cjs) cover distinct beach and ledge footing, continuous immersion, ice, decks and lava.
