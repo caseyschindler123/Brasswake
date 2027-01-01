@@ -175,6 +175,8 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
+- 2027-01-01. The entire painted shop sign dismisses on tap. Let its header fill the board so the standard short menu header cannot clip the Close target. Verify the emblem, text and corners in town trade.
+
 - 2027-01-01. Give skills and attributes a shared point preview, let shop signs stand alone and keep one creature target label.
 
 - 2027-01-01. Keep regular and traded stock in the same Buy list. Inspect a listed item to see who supplied it. Skill tome purchases use the same review.

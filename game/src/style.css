@@ -4511,11 +4511,11 @@ aside.wildlife-sketch {pointer-events:none}
   position:relative;place-self:center;inline-size:min(96%, 132dvh, 480px);block-size:auto;
   border:none;padding:0;background:none;filter:drop-shadow(0 6px 8px #170e08bb);box-shadow:none;
 }
-[data-menu-page="map.location"]:has(.shop-placard) .menu-ui-header {
-  position:absolute;inset:0;z-index:1;box-shadow:none;border:none;padding:0;background:none;
+#app [data-menu-page="map.location"]:has(.shop-placard) > .menu-ui-header {
+  position:absolute;inset:0;block-size:auto;margin:0;z-index:1;box-shadow:none;border:none;padding:0;background:none;
 }
 [data-menu-page="map.location"]:has(.shop-placard) .menu-ui-heading {position:absolute;clip-path:inset(50%);width:1px;height:1px}
-[data-menu-page="map.location"]:has(.shop-placard) [data-menu-action="close"] {
+#app [data-menu-page="map.location"]:has(.shop-placard) [data-menu-action="close"] {
   position:absolute;inset:0;margin:0;inline-size:100%;block-size:100%;border-radius:0;background:none;box-shadow:none;
 }
 [data-menu-page="map.location"]:has(.shop-placard) [data-menu-action="close"]::before {display:none}

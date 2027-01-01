@@ -175,7 +175,19 @@ async function run(ctx){
   assert.equal(await board.evaluate(img=>img.naturalWidth),768);
   assert.equal(await sign.innerText(),'');
   await checkpoint(ctx,'bank-sign');
-  await use(page.locator('[data-menu-page="map.location"] [data-menu-action="close"]'));
+  // Aim at the visible board. A control locator alone can still hit a collapsed header.
+  const close=page.locator('[data-menu-page="map.location"] [data-menu-action="close"]');
+  await close.waitFor();
+  const hit=await sign.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return [[.08,.12],[.92,.12],[.5,.5],[.08,.88],[.92,.88]].map(([x,y])=>
+      document.elementFromPoint(r.x+x*r.width,r.y+y*r.height)?.closest('button')?.dataset.menuAction);
+  });
+  assert.deepEqual(hit,Array(5).fill('close'),'The entire painted sign must dismiss');
+  const rect=await sign.boundingBox();
+  const textPoint=[rect.x+rect.width/2,rect.y+rect.height*.8];
+  if(ctx.profile.startsWith('phone'))await page.touchscreen.tap(...textPoint);
+  else await page.mouse.click(...textPoint);
   await sign.waitFor({state:'hidden'});
 }
 module.exports={name:'town-trade',localOnly:true,run,timeout:120000};
