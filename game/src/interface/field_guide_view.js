@@ -130,7 +130,7 @@ const FieldGuideView = (() => {
     return bar;
   }
 
-  function spreadView(doc,{book,name,rank,image,lines,facts,stats}) {
+  function spreadView(doc,{book,name,rank,image,facts,stats,note}) {
     const root=doc.createElement('div');
     const add=(parent,tag,copy,css)=>{
       const e=doc.createElement(tag);
@@ -149,6 +149,11 @@ const FieldGuideView = (() => {
     add(left,'em',rank);
     const right=add(sheet,'div',null,'study-right');
     add(right,'h4',{creatures:'Field notes',plants:'Plant notes',fishing:'Fishing notes'}[book]);
+    if (note) {
+      // An identification can precede the first sighting. Keep the range private.
+      for (const text of note) add(right,'div',text,'study-identification');
+      return root;
+    }
     const list=add(right,'dl');
     for (const [key,value] of facts) {
       add(list,'dt',key);
@@ -159,12 +164,6 @@ const FieldGuideView = (() => {
       const record=add(counts,'div');
       add(record,'strong',value);
       add(record,'span',key);
-    }
-    if (lines.length) {
-      const extra=add(root,'details');
-      add(extra,'summary','More notes');
-      const ul=add(extra,'ul');
-      for(const line of lines)add(ul,'li',line);
     }
     return root;
   }

@@ -2,7 +2,7 @@
 
 ## Guide handoffs, January 1, 2027
 
-Tamsin points out the Bookseller and the market stallkeeper. Reid introduces the guide inside each kit, distinguishes blessed books from loose tools and acknowledges meeting the cat without assuming trust. Phone WebKit covered the Bookseller doorway, first and repeated workshop and nursery visits, the cat introduction and the banked pole refusal followed by a successful kit handoff. Prepared saves isolate the stops. The independent review includes the Stationer’s offer in Aldermoot. Physical phone untested.
+Tamsin points out the Bookseller and the market stallkeeper. Reid introduces the guide inside each kit, distinguishes blessed books from loose tools and acknowledges meeting the cat without assuming trust. Phone WebKit covered the Bookseller doorway, first and repeated workshop and nursery visits, the cat introduction and the banked pole refusal followed by a successful kit handoff. Prepared saves isolate the stops. The independent review includes the Stationer’s offer in Aldermoot. With identification and no sighting, opening Liberty Cap from the Field Satchel showed Nell’s note, duration and effect limit without a range or location. Chromium covered 390×720, 568×320 and 844×390. Physical phone untested.
 
 Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-scene), [story bible](STORY_BIBLE.md) and [Pilgrimage coverage](#pilgrimage-coverage). The December 25–26 reviews cover the adaptation. Source review, SQL execution and an observed player journey establish different facts.
 

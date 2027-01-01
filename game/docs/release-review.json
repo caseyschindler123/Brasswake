@@ -1,6 +1,6 @@
 {
   "live": "1b03c00a4158e70619abe1876a5e8ff8a97f0db3",
-  "inputs": "190d4cf89f51e852bb69153cd75f8dd5815b7538cb516b76e65f4366621364d8",
+  "inputs": "4316043eed1518ad6499877160df5ccc78c169d37ee855bd75ee5a256289bfff",
   "templates": [
     {
       "guide": "menus",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "50a584018171beb0ebedf037377eca9b15bc3720a14fafba92e56d9db8dc8a4d",
+    "revision": "bd7027c1c11753589d8d054d4d4ce650a836798a5cf5dcebab0ad1da14ae5fe8",
     "writers": [
       "quay-editor"
     ],
@@ -27,8 +27,8 @@
     "verdict": "approved",
     "authority": "routine",
     "coverage": "Tamsin points out the Bookseller and the market stallkeeper. Reid introduces the guide inside each kit, distinguishes blessed books from loose tools and acknowledges meeting the cat without assuming trust.",
-    "reading": "Independent review in play order separated market directions from page purchases and clarified the meeting-only cat response. The revised text keeps the kit grant distinct from tools that can be lost.",
-    "play": "Phone Chromium covered Tamsin at the Bookseller, the Stationer, the interrupted armorer gift, first and repeat nursery lessons and the banked pole recovery. The new Tackle Box opened Fishing Waters at zero discoveries. Desktop Chromium confirmed inspection alone gave no trust. Synthetic saves, no physical phone."
+    "reading": "Independent review in play order separated market directions from page purchases and clarified the meeting-only cat response. Nell’s identification appears on the uncharted page with no habitat. The revised text keeps the kit grant distinct from tools that can be lost.",
+    "play": "Phone Chromium covered Tamsin at the Bookseller, the Stationer, the interrupted armorer gift, first and repeat nursery lessons and the banked pole recovery. The new Tackle Box opened Fishing Waters at zero discoveries. Chromium confirmed Nell’s Liberty Cap note on the page at three sizes. Desktop Chromium confirmed inspection alone gave no trust. Synthetic saves, no physical phone."
   },
   "changes": [
     {
@@ -171,6 +171,18 @@
       "before": "",
       "after": "A street counter occupies its own cell even when the attendant uses a human sprite.",
       "why": "Vendor bodies need a solid footprint with a reachable approach. Preserve the quay and the Dock Cat walking lane."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/field_guide_view.js",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_inventory.css"
+      ],
+      "guide": "systems/professions.md",
+      "before": "",
+      "after": "View map sits on the page below the counts.",
+      "why": "Keep the entire spread visible on short phones and move supplemental observations into the range chart."
     }
   ]
 }

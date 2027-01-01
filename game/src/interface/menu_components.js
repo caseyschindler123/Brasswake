@@ -1196,7 +1196,8 @@ const MenuComponents = (() => {
     state.dock.hidden = state.dockInfo.hidden && state.dockActions.hidden;
     if (!workbench) updateWorkspace(state, view.workspace, view.workspaceLabel);
     const tableSide = tableHeader ? state.workspace.querySelector('.tally-side') : null;
-    const dockParent = tableSide ?? root;
+    const bookPage = page.id === 'bag.guide.entry' ? state.workspace.querySelector('.study-right') : null;
+    const dockParent = bookPage ?? tableSide ?? root;
     const filters = page.id === 'character' && view.section === 'techniques';
     if (filters && !state.topFilters) root.insertBefore(state.dock,content);
     else if (!filters && (state.topFilters || state.dock.parentNode !== dockParent)) dockParent.append(state.dock);

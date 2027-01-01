@@ -78,6 +78,19 @@ test('a researched page charges once and becomes a report only after binding in 
   assert.equal(journal.page({uid:'other'},page.book,page.id).status,'unrecorded');
 });
 
+test('an identification can show Nell’s note without leaking a sealed habitat',()=>{
+  const view=require('../../src/interface/field_guide_view');
+  const doc={createElement:()=>({children:[],dataset:{},append(node){this.children.push(node);}})};
+  const note=require('../../src/story/kell_archive').facts({detail:'Identification result',durationMs:3600000});
+  const sheet=view.spreadView(doc,{book:'plants',name:'Liberty Cap',rank:'Identified by Nell Vesper',
+    note,facts:[['Habitat','Hidden marsh']],stats:[['Gathered',0]]});
+  const read=node=>[node.textContent,...node.children.flatMap(read)].filter(Boolean);
+  const text=read(sheet);
+  assert.ok(text.includes('Identified by Nell Vesper'));
+  assert.ok(note.length>0&&note.every(line=>text.includes(line)));
+  assert.ok(!text.includes('Hidden marsh'));
+});
+
 test('guide index keeps sealed names hidden and limits each spread to eight sketches',()=>{
   const view=require('../../src/interface/field_guide_view');
   const rows=Array.from({length:11},(_,id)=>({id,label:id===10?'Unknown':'Trout '+id,known:id<10,confirmed:id<8}));

@@ -52,7 +52,7 @@ The Hoe tills and plants through field taps on eligible plots. At the farmhouse,
 
 **Field guides.** The Tamer’s Kit includes the Field Guide to Creatures, the Field Satchel includes the Herbalist’s Atlas and the Tackle Box includes Fishing Waters. This applies to existing kits too. Open the illustrated book inside the kit. The Dock Cat keeps her introductory entry.
 
-**Reading.** Discovered lists personal observations, identified specimens and reports. Only personal observations count toward the discovery total. Show all adds faint unknowns. Search or turn a spread to find an entry. Tap its sketch for the main facts and personal counts. More notes shows additional observations and reports. Turn to adjacent known entries or go Back to the same search and spread.
+**Reading.** Discovered lists personal observations, identified specimens and reports. Only personal observations count toward the discovery total. Show all adds faint unknowns. Search or turn a spread to find an entry. Tap its sketch for the main facts and personal counts. View map sits on the page below the counts. The range map also holds detailed reports and earlier sightings. Turn to adjacent known entries or go Back to the same search and spread.
 
 **Loose pages.** Regional Booksellers rotate a researched page for each guide each market day. A page costs 100 carried gold and requires the corresponding kit. Pages already known, carried, bound or awaiting recovery cannot be bought again. Drag a loose page onto its book in the kit or choose Add to Book. Binding grants a report without counting a personal encounter. Bound pages survive death.
 
@@ -85,6 +85,8 @@ Regional taming stores a versioned paid-attempt payload inside each relevant sig
 At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, Soothe spends one serving to restore up to 30 Patience without advancing the turn or awarding skill. A spook or confirmed abandonment releases the reservation for a two-active-minute retreat.
 
 ## Decision log
+
+- 2027-01-01. Keep the full illustration, compact facts, records and View map together on the open guide. An identification before the first sighting shows Nell’s note directly without revealing a sealed range. The companion chart holds extended observations.
 
 - 2027-01-01. Include field guides in existing and new kits, share the tome layout and sell individual reports as bindable pages.
 

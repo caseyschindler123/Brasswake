@@ -111,11 +111,17 @@ async function sketchTame(ctx) {
   const detail='[data-menu-page="bag.guide.entry"]:visible';
   await see(detail+' .study-left',/Harbor Gull/);
   await see(detail+' .study-right',/Sightings/);
-  const notes=page.locator(detail+' .field-study summary');
-  await use(notes);
-  await see(detail,/Discovered\s*·\s*1/);
-  await see(detail,/Taming\s*·\s*Beginner/);
-  await use(notes);
+  const mapButton=page.locator(detail+' .study-book [data-menu-action="guide.map"]');
+  assert.equal(await page.locator(detail+' .field-study summary').count(),0);
+  assert.ok(await mapButton.evaluate(button=>{
+    const content=button.closest('.menu-ui-content'),book=button.closest('.study-book');
+    const bounds=book.getBoundingClientRect(),box=button.getBoundingClientRect();
+    return content.scrollHeight<=content.clientHeight+1&&box.bottom<=bounds.bottom&&box.top>=bounds.top;
+  }),'The complete guide and map button fit on the page');
+  await use(mapButton);
+  await see('.field-atlas .field-records',/Discovered\s*·\s*1/);
+  await see('.field-atlas .field-records',/Taming\s*·\s*Beginner/);
+  await use(page.locator('[data-menu-page="bag.guide.map"]:visible [data-menu-action="back"]'));
   const sketch=page.locator(detail+' figure.creature-paper img[alt="Harbor Gull illustration"]');
   await sketch.waitFor();
   assert.match(await sketch.getAttribute('src'),/creature-sketches\/b102\.webp$/);

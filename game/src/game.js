@@ -23320,6 +23320,7 @@
             registeredMenus.refresh();
             focusRegisteredControl('guide.waypoint', '0');
           });
+          mountGuideRecords(root,bookId,entryId);
           model.root = root;
           slot.append(root);
           if (facts.center) CMap.centerField(chart, ...facts.center);
@@ -23334,26 +23335,10 @@
       registeredGuideAtlasFrames.set(entry.instanceId, model);
       return model;
     }
-    function view(entry) {
-      const { bookId } = entry.params, entryId=selection(entry);
-      if (entry.pageId === map) {
-        const model = atlasFrame(entry);
-        if (!model) return { message: 'This map is unavailable.' };
-        return {
-          title: model.facts.entry.name,
-          details: 'Blue · You\nGold · Known range\nGreen · Catch, harvest or tame\nWhite · Sighting',
-          message: model.facts.mask ? undefined : 'Gather a lead or make a discovery to chart a range.',
-          workspace: model.workspace,
-          rows: (model.facts.clusters[model.selection] ?? []).map((event, index) => ({
-            id: String(index), label: 'Set waypoint', note: fieldRecordText(entryId, event), actionId: 'guide.waypoint'
-          })),
-          dock: { actions: [
-            { id: 'guide.range', label: model.range ? 'Hide known range' : 'Show known range' },
-            { id: 'guide.pins', label: model.pins ? 'Hide personal records' : 'Show personal records' }
-          ] }
-        };
-      }
-      if(entry.pageId===directory)return bookIndex(entry,bookId);
+    // Keep the illustrated page to one spread. The companion chart carries
+    // historical sightings, identification notes and detailed field records.
+    function mountGuideRecords(slot,bookId,entryId) {
+      const doc=slot.ownerDocument;
       const species = FieldJournal.species(bookId, entryId), info = FieldJournal.knowledge(S, bookId, entryId);
       const lines = [info.total ? info.rank + ' · ' + info.total : info.rank];
       const profile=bookId==='creatures'&&WildernessSpecies.get(entryId);
@@ -23367,8 +23352,6 @@
         lines.push('Taming · '+profile.rating);
       }
       if (info.status !== 'unrecorded' && species.habitat) lines.push(species.habitat);
-      if (Number.isFinite(species.gate)) lines.push(
-        { plants: 'Required Foraging', creatures: 'Required Animal Taming', fishing: 'Required Fishing' }[bookId] + ' ' + species.gate);
       const circle = species.sqlCircle ?? species.circle;
       if (circle != null) lines.push('SQL Circle ' + (CIRCLE[circle] ?? circle));
       if (bookId === 'fishing') {
@@ -23399,6 +23382,67 @@
       const speciesId = FieldJournal.speciesId(bookId, entryId);
       const identification = kellIdentification(bookId, speciesId);
       if (identification) lines.push('Identified by Nell Vesper', ...KellArchive.facts(identification));
+      const records=doc.createElement('ul');
+      records.className='field-records';
+      for(const line of new Set(lines)){
+        const item=doc.createElement('li');
+        item.textContent=line;
+        records.append(item);
+      }
+      slot.append(records);
+      const earlier = info.cells.filter(cell => cell.space==='earlier-map' && cell.x < 768 && cell.y < 1152);
+      if (earlier.length) {
+        const history = doc.createElement('details');
+        history.className = 'field-map-section';
+        const summary = doc.createElement('summary');
+        summary.className = 'menu-ui-workspace-label';
+        summary.textContent = 'Earlier map sightings';
+        const chart = doc.createElement('div');
+        chart.className = 'field-map';
+        const mapImage = doc.createElement('img');
+        mapImage.className = 'farm-range';
+        mapImage.alt = 'Earlier world map';
+        mapImage.src = Scene.farmRange([...new Set(earlier.map(cell => cell.region))], true);
+        const marks = doc.createElement('div');
+        marks.className = 'field-map-marks';
+        for (const {x, y, count} of earlier) {
+          const mark = doc.createElement('span');
+          mark.className = 'field-heat field-heat-' + Math.min(count, 3);
+          mark.style.left = (x + 12) / 768 * 100 + '%';
+          mark.style.top = (y + 12) / 1152 * 100 + '%';
+          mark.textContent = String(count);
+          marks.append(mark);
+        }
+        chart.append(mapImage, marks);
+        history.append(summary, chart);
+        slot.append(history);
+      }
+
+    }
+    function view(entry) {
+      const { bookId } = entry.params, entryId=selection(entry);
+      if (entry.pageId === map) {
+        const model = atlasFrame(entry);
+        if (!model) return { message: 'This map is unavailable.' };
+        return {
+          title: model.facts.entry.name,
+          details: 'Blue · You\nGold · Known range\nGreen · Catch, harvest or tame\nWhite · Sighting',
+          message: model.facts.mask ? undefined : 'Gather a lead or make a discovery to chart a range.',
+          workspace: model.workspace,
+          rows: (model.facts.clusters[model.selection] ?? []).map((event, index) => ({
+            id: String(index), label: 'Set waypoint', note: fieldRecordText(entryId, event), actionId: 'guide.waypoint'
+          })),
+          dock: { actions: [
+            { id: 'guide.range', label: model.range ? 'Hide known range' : 'Show known range' },
+            { id: 'guide.pins', label: model.pins ? 'Hide personal records' : 'Show personal records' }
+          ] }
+        };
+      }
+      if(entry.pageId===directory)return bookIndex(entry,bookId);
+      const species = FieldJournal.species(bookId, entryId), info = FieldJournal.knowledge(S, bookId, entryId);
+      const profile=bookId==='creatures'&&WildernessSpecies.get(entryId);
+      const speciesId = FieldJournal.speciesId(bookId, entryId);
+      const identification = kellIdentification(bookId, speciesId);
       const compact=value=>value?.split(/ \/ |\. /)[0]?.replace(/\.$/,'');
       const skill=Number.isFinite(species.gate)?String(species.gate):'—';
       const habitat=compact(species.habitat);
@@ -23424,8 +23468,7 @@
       const art = FieldGuideArt.illustration(bookId, speciesId);
       const src = art?.image;
       const label = species.name + ' illustration';
-      const earlier = info.cells.filter(cell => cell.space==='earlier-map' && cell.x < 768 && cell.y < 1152);
-      let image, history, paper, unlisten;
+      let image, paper, unlisten;
       const workspace = { id: 'guide-detail-' + entry.instanceId + '-' + speciesId,
         mount(slot) {
           const doc=slot.ownerDocument;
@@ -23435,38 +23478,13 @@
             image.alt=label;
             image.className='field-plate'+(bookId==='creatures'?' creature-study':'');
           } else if (identification) image=KellArchive.sketch(speciesId.slice('fungus.'.length),doc);
+          const note=identification&&info.status==='unrecorded'?KellArchive.facts(identification):null;
           paper=FieldGuideView.spreadView(doc,{book:bookId,name:species.name,
-            rank:identification&&info.status==='unrecorded'?'Identified':info.rank,image,lines,facts,stats});
+            rank:note?'Identified by Nell Vesper':info.rank,image,facts,stats,note});
           slot.append(paper);
           unlisten=FieldGuideView.swipe(slot.closest('[data-menu-page]'));
-          if (earlier.length) {
-            history = doc.createElement('details');
-            history.className = 'field-map-section';
-            const summary = doc.createElement('summary');
-            summary.className = 'menu-ui-workspace-label';
-            summary.textContent = 'Earlier map sightings';
-            const chart = doc.createElement('div');
-            chart.className = 'field-map';
-            const mapImage = doc.createElement('img');
-            mapImage.className = 'farm-range';
-            mapImage.alt = 'Earlier world map';
-            mapImage.src = Scene.farmRange([...new Set(earlier.map(cell => cell.region))], true);
-            const marks = doc.createElement('div');
-            marks.className = 'field-map-marks';
-            for (const {x, y, count} of earlier) {
-              const mark = doc.createElement('span');
-              mark.className = 'field-heat field-heat-' + Math.min(count, 3);
-              mark.style.left = (x + 12) / 768 * 100 + '%';
-              mark.style.top = (y + 12) / 1152 * 100 + '%';
-              mark.textContent = String(count);
-              marks.append(mark);
-            }
-            chart.append(mapImage, marks);
-            history.append(summary, chart);
-            slot.append(history);
-          }
         },
-        dispose() { unlisten?.(); paper?.remove(); history?.remove(); }
+        dispose() { unlisten?.(); paper?.remove(); }
       };
       const {position,order}=detailFrame;
       return {title:FieldJournal.books[bookId], workspace,
