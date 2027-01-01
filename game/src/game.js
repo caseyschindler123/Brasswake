@@ -4497,7 +4497,7 @@
     }
     else if (k === 'intro') { const first = !S.met['1.0']; S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; o.gold = first ? 25 : 0; S.tut = Math.max(1, S.tut); S.seen['intro.rep.' + (REPS.length - 1)] = 1; if (gOn() && S.gd <= gix('odalys')) { S.gd = gix('odalys'); gEnter(); } head = 'First lesson done'; note = 'You used the same SQL on two practice tables. You can revisit the examples in Lessons.'; Q.then = introAfter; }
     const g = grant(o), clean = Q.tries === 0 && Q.hint === 0 && k !== 'intro' && k !== 'firstpractice' ? '<p><span class="pill ok">first try, no hints +20%</span></p>' : ''; tick(); save(); renderHud();
-    Q.result = `<p class="eyebrow">Result</p><h2 class="good">${esc(head)}</h2>${practiceGradeCaption(res)}${note ? `<p class="story">${esc(note)}</p>` : ''}${k==='firstpractice'&&!S.dj?.[1]?.ranked?'<details class="lesson"><summary>Later · Ranked bouts and Hint Keys</summary><p>Your first bout is open. Ask Hesper Coyle in the monastery when you’re ready. A win opens the next town’s bout. You can always practise here for free.</p><p>A Hint Key pays for a hint where a price is shown.</p></details>':''}${clean}${spoilsHTML(g)}${res && res.got && Q.task.kind !== 'dml' ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 8) : ''}`; Q.step = 'result'; drawQ();
+    Q.result = `<p class="eyebrow">Result</p><h2 class="good">${esc(head)}</h2>${practiceGradeCaption(res)}${note ? `<p class="story">${esc(note)}</p>` : ''}${k==='firstpractice'&&S.pilgrimage?'<details class="lesson"><summary>More practice and tournaments</summary><p>Practise here for free. To enter a tournament, visit the board at the outdoor stadium.</p></details>':k==='firstpractice'&&!S.dj?.[1]?.ranked?'<details class="lesson"><summary>Later · Ranked bouts and Hint Keys</summary><p>Your first bout is open. Ask Hesper Coyle in the monastery when you’re ready. A win opens the next town’s bout. You can always practise here for free.</p><p>A Hint Key pays for a hint where a price is shown.</p></details>':''}${clean}${spoilsHTML(g)}${res && res.got && Q.task.kind !== 'dml' ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 8) : ''}`; Q.step = 'result'; drawQ();
   }
   function craftRoll(res) {
     if(Q.work)return finishSkillWork(res);
@@ -16256,7 +16256,7 @@
         'combat.readiness': readCombatReadiness,
         'dojo.controls': subject => {
           if (!S || !A || staleDevice() || !liveService('dojo') || jMenuId(CE) !== subject) return null;
-          return { contextId:subject, title:tName(CE.r)+' Monastery', details:'Walk through the doorway to enter the monastery. Inside, use a training dummy, talk to the master, or enter the tournament at the board.',
+          return { contextId:subject, title:tName(CE.r)+' Monastery', details:'Walk through the doorway to enter the monastery. Inside, use a training dummy or talk to the master. Enter tournaments at the outdoor stadium board.',
             actions:[{ id:'dojo.readLessons', target:CE.r }] };
         },
         'dungeon.entrance': dungeonEntranceFacts,

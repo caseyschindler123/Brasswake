@@ -42,6 +42,33 @@ test('Hides use one physical stack and a packed cost, even after banking and res
   assert.equal(actor.mats.hide,3);assert.equal(load.stats(actor).mg,0);
   assert.ok(!inv.restore(ctx,bank.payload,1).ok);
 });
+test('Relief preserves coins in an older loaded purse and cannot be renewed by reopening',()=>{
+  const actor=player();
+  actor.gold=8000;actor.carryVersion=1;
+  assert.ok(load.migrate(actor));assert.ok(load.relief(actor));
+  assert.equal(load.stats(actor).factor,0);
+  assert.ok(load.store(actor,'gold:gold',4000));
+  assert.equal(actor.gold,4000);
+  const reopened=JSON.parse(JSON.stringify(actor));
+  assert.equal(load.migrate(reopened),false);
+  const [pile]=load.piles(reopened,'bank',0);
+  assert.equal(pile.items[0].count,4000);
+  assert.ok(load.take(reopened,pile.id,pile.items[0].id,4000,0));
+  assert.equal(reopened.gold,8000);
+  assert.equal(load.relief(reopened),false);
+  assert.equal(load.take(reopened,pile.id,pile.items[0].id,4000,0),false);
+});
+test('Large bandage collections survive normalization and individual custody changes',()=>{
+  const actor=player(),ctx={actor,worldId:2};
+  actor.bandages=1200;
+  require('../../src/progression').normalize(actor);
+  assert.equal(actor.bandages,1200);
+  const part=inv.extract(ctx,{store:'bandages',id:'bandages'},1001);
+  assert.ok(part.ok);
+  assert.equal(actor.bandages,199);
+  assert.ok(inv.restore(ctx,part.payload,1001).ok);
+  assert.equal(actor.bandages,1200);
+});
 test('Purse has mass, bank does not, and strength changes the movement threshold',()=>{
   const actor=player();
   actor.gold=5000;actor.bank={gold:30000};

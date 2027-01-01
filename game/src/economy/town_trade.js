@@ -268,7 +268,7 @@ const TownTrade = (() => {
       const used = sold(actor,town,ordinal,good.pool);
       const weight = good.parts.reduce((mg,part)=>mg + (mass.measureMg(part,part.n) ?? Infinity),0);
       const bandage = good.parts[0].store === 'bandages';
-      const room = bandage ? Math.floor((999-(actor.bandages || 0))/5) : Number.MAX_SAFE_INTEGER;
+      const room = bandage ? Math.floor((Number.MAX_SAFE_INTEGER-(actor.bandages || 0))/5) : Number.MAX_SAFE_INTEGER;
       const added=Math.max(0,weight-good.price*coinMg);
       const max = used ? 0 : Math.max(0,Math.min(good.pool?1:room,added?Math.floor(space/added):room));
       const reason = used ? 'Sold today. Returns at local midnight.' :
@@ -295,7 +295,7 @@ const TownTrade = (() => {
     for (const line of lines) for (const {store,key,n} of line.parts) {
       const k = store+'/'+key;
       const count = (updates.get(k)?.count ?? (key?actor[store]?.[key]:actor[store]) ?? 0) + n*line.quantity;
-      if (!Number.isSafeInteger(count) || count<1 || store==='bandages' && count>999) return false;
+      if (!Number.isSafeInteger(count) || count<1) return false;
       updates.set(k,{store,key,count});
     }
     if (!record(actor,town,ordinal,lines)) return false;

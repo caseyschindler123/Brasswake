@@ -128,8 +128,8 @@ const MenuBank = (() => {
         if ((!atlas && row.owner !== actor.uid) || row.worldId !== worldId) {
           return invalid('This item belongs to another character or world.');
         }
-        if (row.ref?.store === 'bandages' && (actor.bandages ?? 0) + count > 999) {
-          return invalid('You can carry up to 999 bandages.');
+        if (row.ref?.store === 'bandages' && !whole((actor.bandages ?? 0) + count)) {
+          return invalid('Choose a smaller quantity.');
         }
         const moved = custody?.restore?.(context, row.payload, count);
         if (!moved?.ok) return invalid(moved?.reason || 'This item cannot return to your bag.');
