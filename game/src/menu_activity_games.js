@@ -477,7 +477,7 @@ const MenuActivityGames = (() => {
     }
   }
 
-  function pokerWorkspace(id, { read, setSize, portrait, toggleFast, toggleAuto, pause, selectSeat, closeProfile, readSeat, saveNote }) {
+  function pokerWorkspace(id, { read, setSize, portrait, toggleFast, toggleAuto, refill, pause, selectSeat, closeProfile, readSeat, saveNote }) {
     let root, table, sizing, range, amount, caption, presets, decrease, increase, turnLabel, speed, auto, signal, profileBox;
     function showProfile(profile, chips, hand, unit) {
       const doc = root.ownerDocument;
@@ -531,6 +531,17 @@ const MenuActivityGames = (() => {
       breakdown('Stack', chips.stacks[seat]);
       if (!hand.over && hand.in[seat]) breakdown('Bet', chips.wagers[seat]);
       if (seat === 0 && inventory.total(chips.center)) breakdown('Collected', chips.center);
+      if (profile.refill) {
+        const info=profile.refill;
+        add(profileBox,'p','',info.note||('Carried gold · '+info.gold+' · Top-ups apply between hands.'));
+        if(info.ready&&info.due>info.gold)add(profileBox,'p','','You need '+info.due+' gold. You can cash out instead.');
+        if (!info.auto && (!info.ready || info.due)) {
+          const label=info.ready?'Top up to 100 BB · '+info.due+' gold':info.requested?'Cancel top-up':'Top up to 100 BB after hand';
+          button(profileBox,label,()=>refill(false),'primary').disabled=info.ready&&info.due>info.gold;
+        }
+        button(profileBox,'Auto top-up to 100 BB · '+(info.auto?'On':'Off'),()=>refill(true))
+          .setAttribute('aria-pressed',String(info.auto));
+      }
       if (seat !== 0 && readLabel) {
         const action = button(profileBox, readLabel, () => readSeat(seat), 'primary');
         action.disabled = !canRead;

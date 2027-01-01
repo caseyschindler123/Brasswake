@@ -186,11 +186,13 @@ test('simultaneous busts leave a playable table with funded seats and unique ide
   for(let i=1;i<s.ids.length;i++){s.stacks[i]=0;s.pockets[i].reserve=0;}
   S.storeCash(s,world);
   S.lineUp(s,room.next(world,1,0,s.rows),world,[]);
-  assert.equal(s.rows.length,2);
-  assert.equal(new Set(s.positions).size,3);
-  assert.equal(new Set(s.ids).size,3);
+  assert.equal(s.rows.length,5);
+  assert.equal(new Set(s.positions).size,6);
+  assert.equal(new Set(s.ids).size,6);
   assert.ok(s.stacks.every(v=>v>=40));
-  assert.ok(s.pockets.slice(1).every(p=>p.trip===1));
+  assert.ok(s.pockets.slice(1).every(p=>p.trip===0));
+  assert.ok(s.rows.every(p=>p.id.startsWith('reserve-')));
+  assert.equal(Object.values(world.cardRooms).filter(p=>p.rest>0).length,5);
 });
 test('a traveler has a capped stake and a returning winner can protect their profits',()=>{
   const world={calendar:{seed:1}}, s=cash(world);

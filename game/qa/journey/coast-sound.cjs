@@ -238,6 +238,8 @@ async function fieldRecordings(ctx,near,audio) {
   if (audio==='running') {
     await page.waitForFunction(()=>[...liveLoops].some(n=>Math.abs(n.loopEnd-n.loopStart-FieldClips.field_rain_water)<.001));
     await page.waitForFunction(()=>/^field_(curlew|oystercatcher)_/.test(window.shoreCall));
+    await page.waitForFunction(()=>Object.values(__bw.S.habitatMap?.heard||{})
+      .some(areas=>areas.some(area=>area.last.clip===window.shoreCall)));
     log('Recorded coastal bird and rain loop played '+await page.evaluate(()=>window.shoreCall));
   }
   await use('#nav .settings-gear:visible');
@@ -300,6 +302,7 @@ async function dawnLake(ctx,audio) {
   await checkpoint(ctx,'central-lake-dawn');
   if (audio==='running') {
     await page.waitForFunction(()=>window.lakeCall);
+    await page.waitForFunction(()=>__bw.S.habitatMap?.heard?.loon?.some(a=>a.region===4&&a.count===1));
     log('Central Lake dawn one-shot '+await page.evaluate(()=>window.lakeCall));
   }
 }

@@ -1,5 +1,9 @@
 # Story coverage register
 
+## Minstrel and saved pages, January 1, 2027
+
+In desktop Chromium, Silas the Minstrel offered A song. Selecting it charged three gold once, restored twelve health and gave the advice about three seals and the deep boss. Finish conversation was the only reply. A synthetic Pilgrimage character with no entries saw no old pages. With pages 2 and 6, Unusual Findings listed Brackwater before Kell and opened Pell’s boat entry. The champion view kept Carry on without directing players to roadside pages. Checked that view with synthetic result data, without replaying the eight Trials.
+
 ## Crossing and classroom, January 1, 2027
 
 The Marigold sleeve, rope and landing use the same Tamsin script with either portrait. In landscape WebKit a new female Mage met the dark-haired companion, walked to the rail, followed the menu prompts, ran the supplied query and chose the guided tour. A new Warrior met the original companion. Chromium at 780 × 390 showed “I’m Rin” with the request to learn SQL on the solo monastery route. On a prepared workshop visit the player opened the kit, equipped the tool, chose the recipe and submitted the Customer query. Reid celebrated the colour of the potion. The reaction works for a returning brewer.
@@ -129,11 +133,13 @@ Total 84 contract premises and 63 attached lesson explanations revised. Optional
 
 ## Story and local life
 
+2027-01-01 — Retire weathered journal posts and the related collection hint. Keep the reading rooms, archival scene and historical journal records.
+
 | Source or stable family | Speaker and trigger | Purpose, editorial decision, and review evidence |
 |---|---|---|
 | `quests.js` `REGIONS`, `TALK.m`, `TALK.s`, `TALK.praise`, `TALK.again` | Guildhall masters and two locals per town. First contact, repeat, task completion, or exhausted task list. | Eight first and repeat arcs, 16 secondary introductions, and 24 presenter-specific reactions. Roles match the stories or have a stated connection to company records. New dialogue assumes no earlier visit to other towns. Reviewed the arrays at source, including out-of-order entry and company context. |
 | `quests.js` `BOSSES` `boss1–boss8` | Seven ring examiners then Council. The Audit requires the earlier seven marks. | Rewrote introduction and win for all eight. Quiet and speaking examiners each have a way to present their questions. Kept modular SQL phase functions and mark/drop IDs. The Council gives an eighth mark. Source reviewed against phase counts, continuity test covers roles. |
-| `quests.js` `JOURNAL` pages 1–8 and `SAY` witness groups by town | Ilva's journal is found at regional markers. Ask three locals in each region for their own accounts. | All eight entries and 24 witness lines revised. The pages work as entries even out of order. Separate official omissions, Ilva's act, rescue evidence, and the council's modern response. Source read in region order and checked against `Deep` rows. |
+| `quests.js` `JOURNAL` pages 1–8 and `SAY` witness groups by town | Reading tables in the first seven regions add Ilva's entries. The eighth table opens the archive. Previously collected pages remain readable. Ask three locals in each region for their own accounts. | All eight entries and 24 witness lines revised. The pages work as entries even out of order. Separate official omissions, Ilva's act, rescue evidence, and the council's modern response. Source read in region order and checked against `Deep` rows. |
 | Historic lost-table notes and SQL story tasks | Earlier public release coverage. The planned rewrite replaces this path with character-owned progress through skills and lessons. | Verify prerequisites, both arrival orders, alternative builds, one-time completion and restored saves without recording final prose. |
 | `dojo.js` `SAY` and `NOTES`, `sorrelLine` | First visit, optional bracket, master win, next dojo after a prior final win. | Rewrote eight introductions and individual win responses, 16 memories and seven notes. Masters' past claims are their own memories. Sorrel avoids a win or loss claim without a stored result and only invokes the complete circuit when all wins exist. Tested the selector for first visit, repeat, local win and loss, out-of-order final win, and complete circuit. |
 | `quests.js` `RIVALS`, `TALK.rival` | Optional roadside duel, one per region. | Eight invitations revised around identity and motives. A prior player encounter is unnecessary. Prize/odds/attack response lives in the game controller. Source-reviewed. |

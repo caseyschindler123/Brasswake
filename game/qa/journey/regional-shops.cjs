@@ -191,6 +191,7 @@ function regionalHallSurvey(){
   const {world:m,movementClear,movementTile,townSolids}=Scene.debug();
   const venues=[...m.venues.values()].filter(v=>v.r>1&&v.type!=='estate');
   let ground=0,upper=0,cellars=0,galleries=0;
+  const rural={ground:[],upper:[],cellars:[]};
   const overlap=(f,g)=>f.x<g.x+g.w&&g.x<f.x+f.w&&f.y<g.y+g.h&&g.y<f.y+f.h;
   const steps=[[0,1],[1,0],[-1,0],[0,-1]];
   const walk=(x,y,u,v)=>Movement.advanceOnFoot({x,y,fx:x,fy:y},u,v,1,movementTile,undefined,movementClear)>.999;
@@ -210,7 +211,8 @@ function regionalHallSurvey(){
          props.length!==1||props[0].kind!=='dj_gong'||b.furniture.filter(f=>f.p==='venue_training_mat').length!==2)
         throw Error('Equipment or training mat drift in '+b.plan.id);
     }
-    ground++;
+    if(b.ruralSite)rural.ground.push(b.ruralSite.id);
+    else ground++;
   }
   for(const v of venues){
     const b=v.building,check=(ok,msg)=>{if(!ok)throw Error(v.id+' '+msg);};
@@ -254,9 +256,11 @@ function regionalHallSurvey(){
     }
     for(const e of a.ents)if(!e.venueSeated)
       check(steps.some(([dx,dy])=>seen.has(at(e.x+dx,e.y+dy))),'unreachable '+e.name);
-    if(v.floor<0)cellars++;
+    if(b.ruralSite)rural[v.floor<0?'cellars':'upper'].push(v.id);
+    else if(v.floor<0)cellars++;
     else upper++;
   }
-  return {ground,upper,cellars,galleries};
+  for(const ids of Object.values(rural))ids.sort();
+  return {ground,upper,cellars,galleries,rural};
 }
 module.exports={regionalShopSurvey,regionalHallSurvey};

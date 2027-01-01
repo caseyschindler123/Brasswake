@@ -15,6 +15,27 @@ const {account} = require('../continuity/data.cjs');
 
 Guide.installWilderness(Species);
 
+test('deliberate attacks share the current outdoor sighting with taming and protect reserved lives',()=>{
+  const Dungeons=require('../../src/dungeons');
+  for(const species of ['a2','courser','marsh-boar']){
+    const e={species,kind:'farmwild',farmEntity:true,x:3,y:2,life:4};
+    const sight={life:4,pos:[3,2],until:80};
+    const farm={time:5,sightings:{[species]:sight},draws:{}};
+    assert.ok(Field.huntable(farm,e));
+    const profile=Dungeons.combatProfile({kind:'mon',inst:{tpl:species,wilderness:true},fieldHunt:species,r:2});
+    assert.equal(profile.wildlife,true);
+    for(const changes of [{life:2},{paid:true},{x:4},{owner:'guest'},{caveId:'chapel'},{kind:'fieldcat'},{kind:'estateanimal'},{kind:'stock'},{storyVisitor:true}]){
+      assert.equal(Field.huntable(farm,{...e,...changes}),false);
+    }
+    sight.attempt={owner:'other'};
+    assert.equal(Field.huntable(farm,e),false);
+    delete sight.attempt;
+    Field.retire(farm,species);
+    assert.equal(Field.huntable(farm,e),false);
+    assert.equal(farm.draws[species].next,farm.time+Farm.day);
+  }
+});
+
 test('all 226 guide entries have obtainable offerings and populated taming exercises',async()=>{
   const Tasks=require('../../src/farm_tasks');
   const SQL=await require('sql.js/dist/sql-asm.js')();

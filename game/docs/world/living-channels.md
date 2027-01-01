@@ -2,7 +2,7 @@
 
 [All topics](../README.md#current-game-references) · [Modules](../MODULES.md#living-channels) · [Movement](movement.md) · [Fishing](../systems/fishing.md)
 
-New surveys carry water around broad bends in the meadow, beside roots in the woods and through narrow rock controls in the uplands. On a bend, cross the gravel shelf or look down the steeper outer bank into the run. Streams stay wadeable across their full width, including their sheltered fishing pockets. Existing saves keep their original terrain.
+Water winds around broad bends in the meadow, beside roots in the woods and through narrow rock controls in the uplands. On a bend, cross the gravel shelf or look down the steeper outer bank into the run. Streams stay wadeable across their full width, including their sheltered fishing pockets. [Returning characters](../systems/saves.md) keep their current worlds and gain the same channels.
 
 **Code**  [living_channels.js](../../src/world/living_channels.js) · [geography.js](../../src/geography.js) · [hydrology.js](../../src/hydrology.js) · [water_depth.js](../../src/world/water_depth.js)
 
@@ -10,7 +10,7 @@ New surveys carry water around broad bends in the meadow, beside roots in the wo
 
 ## Select the survey
 
-Select the active world’s revision before surface generation. Only an explicit true value passed to `Geography.selectWaters` selects revised channels. A missing or legacy choice uses the original atlas. Use the returned atlas, also available through `Geography.waterAtlas()`, for currents and river rendering. Existing hydrology maps retain their own profile function during a switch. Never assign a revision using a character’s position.
+Every surface generation starts with `Geography.selectWaters(true)`. Use the returned atlas, also available through `Geography.waterAtlas()`, for currents and river rendering. The original atlas remains available for comparison checks. On the earlier atlas, (946, 1986) was dry ground. Check that a walker there reaches the new stream bank when another character in the same world enters play.
 
 Hand-authored controls run downstream. Reverse the first seven tributaries for fitting and return them to source order for the normal geography pass. Preserve original stream widths and Highwatch width stations through curve subdivision. Retain the existing receiver search, terminal pool brush and one-cell diagonal corner rule. Keep the Haverly bridge tangent, Kell rock spur and receiving water at tributary mouths intact. If a shape change moves a crossing or splits a reach, pin the approach and fit the curve again. Check the running channel independently from the terminal pool.
 
@@ -23,6 +23,8 @@ Apply `LivingChannels.fitBed` after the base bed and shore colors exist. The fit
 Only the sheltered side pockets of streams 01, 05, 18, 24, 26, 38 and 39 have a fishing exception. Add the East Tarn stair and Four Fords pool tail to the same sparse landing index. Each profile requires the correct water body, connected wet cover and a clear surface. An ice-covered landing returns to the usual ice rules. The ordinary line, gear, timing, stock and patch checks still apply. A wet tile alone never proves that a cast is available.
 
 ## Decision log
+
+- 2027-01-01. Build the destination survey before validating anyone's saved position, including in worlds with the earlier surface stamp.
 
 - 2026-12-31. Keep the Tallyport fork open when changes in the water outline shift the woodland scatter. Check both turns and the adjacent crossing on foot.
 

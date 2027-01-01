@@ -167,6 +167,8 @@ Kell keeps its pale birch and older mushroom art alongside two additional giant 
 
 ### Static seasonal vegetation
 
+Use stable mainland transition patches for ground, tree families and map palettes. The two nearest mainland anchors define a band whose width varies across the world. Elevation, moisture and two scales of landscape noise break up the boundary. Preserve the surveyed region for rules and encounters, the existing northern climate, riverbank treatment, water, island identities and all physical footprints.
+
 The [placement module](../src/rendering/landscape.js) chooses a habitat at each planted foot. It uses the northern transition through pale birch to mature Kell caps, favors willow and alder along fresh water and keeps apple rows on existing accessible farm trunks. Dry snags and stunted ridge conifers retain their original obstacle cells. In Haverly, alternate sparse deadwood with thorn, cactus and sandstone at the same foot. Rocky patches favor weathered stone. Lowland soil loses green as autumn advances and takes a cool tint under settled snow. Every decorative plant, including fallen fruit, is scenery. Only the existing physical trees, bushes and solid props block travel. Gathering belongs to the separate resource layer.
 
 Each row identifies one packed sheet. The first species occupies `tree0` through `tree3` and the second occupies `tree4` through `tree7`, in sapling, young, mature and veteran order. Detail names follow their numeric IDs from left to right. The generated register above gives each exact source rectangle and foot in pixels at three samples per logical pixel. Packed cost belongs to the whole shared sheet.
@@ -423,6 +425,8 @@ The original frontal paintings used these materials. For the packed registration
 The approved study used three 1024 × 512 plates for the reed bank, willow wood and tidal inlet, with a 73 × 78 hart layer. The encounter uses the 410 × 440 profile art/f/F12_2.webp. [Habitat framing](../src/taming_habitats.js) owns all 24 views and pose contacts.
 
 ## Decision log
+
+- 2027-01-01. Blend mainland survey edges in world space. Keep the original landscape descriptors outside transition patches.
 
 - 2026-12-31. Require authored artwork for every in-game image. This supersedes earlier permission to draw details and effects in code.
 

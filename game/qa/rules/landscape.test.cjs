@@ -4,6 +4,26 @@ const assert=require('node:assert/strict');
 const {sourcePath}=require('../source.cjs');
 const Landscape=require(sourcePath('landscape')),env=require(sourcePath('seasonal_environment'));
 
+test('mainland joins cross both sides of the survey line consistently and leave islands alone',()=>{
+  const biomes=require(sourcePath('northern_biomes'));
+  const anchors={1:[45,95],3:[145,95],4:[500,230],6:[500,400],7:[200,450],8:[30,400]};
+  const make=()=>biomes.create(192,192,anchors,{moisture:()=>.45,altitude:()=>.68});
+  const a=make(),b=make(),mix=new Set();
+  for(let y=0;y<192;y++){
+    assert.equal(a.border(1,y,1),0);
+    assert.equal(a.border(188,y,3),0);
+    for(let x=88;x<=102;x++){
+      const id=x<95?1:3,style=a.border(x,y,id);
+      assert.ok(style===1||style===3);
+      assert.equal(style,b.border(x,y,id));
+      assert.equal(a.border(x,y,2),0);
+      assert.equal(a.border(x,y,5),0);
+      if(id!==style)mix.add(id);
+    }
+  }
+  assert.equal(mix.size,2);
+});
+
 function fixture(habitat,moisture=.62){
   const w=72,h=72,grid=value=>new Uint8Array(w*h).fill(value);
   const m={w,h,t:grid(0),reg:grid(4),b:grid(4),o:grid(0),keep:grid(0),solid:grid(0),

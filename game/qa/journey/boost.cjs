@@ -191,7 +191,7 @@ async function boostAvailability(ctx){
   await page.waitForFunction(()=>__bw.F?.st!=='prompt');
   const shown=await state();
   assert.equal(shown.remaining,0);
-  assert.equal(shown.repeating,false);
+  assert.equal(shown.repeating,true);
   assert.equal(shown.position,2);
   assert.deepEqual(await saved(),{remaining:0,legacy:false});
 }

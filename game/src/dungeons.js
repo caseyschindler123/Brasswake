@@ -279,7 +279,7 @@ const Dungeons = (() => {
   function combatProfile(enemy) {
     const inst=enemy?.inst || {}, id=enemy?.species || inst.lk || inst.art || inst.tpl || '';
     const wild=wildlifeCatalog.get(inst.tpl);
-    if((wild?.surface||wild?.site) && (!enemy.kind || enemy.kind==='mon') && !enemy.tutorial && !enemy.rankedOpponent &&
+    if((wild?.surface||wild?.site||wild&&enemy?.fieldHunt===wild.id) && (!enemy.kind || enemy.kind==='mon') && !enemy.tutorial && !enemy.rankedOpponent &&
        !enemy.mastery && !enemy.deepBoss && !enemy.lieutenant && !enemy.challengeBoss &&
        !inst.lair && !inst.dungeon && !inst.elite && !inst.lead && !enemy.species &&
        (inst.wilderness || enemy.terr?.type==='animal' && enemy.terr.wilderness ||

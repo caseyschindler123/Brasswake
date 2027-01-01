@@ -13,6 +13,74 @@ const NpcAppearance=require('../../src/npc_appearance');
 const LandmarkFootprints=require('../../src/landmark_footprints');
 const Buildings=require(sourcePath('buildings'));
 const Movement=require(sourcePath('movement'));
+const Poker=require('../../src/poker');
+test('presets price the pot after matching the bet and respect stack and reopening',()=>{
+  for(let limps=0;limps<=3;limps++){
+    const hand=Poker.deal(2,Array(6).fill(200),0);
+    for(let i=0;i<limps;i++)Poker.act(hand,'call');
+    assert.equal(PokerSession.wager(hand,1),7+2*limps);
+  }
+  const h=Poker.deal(2,Array(6).fill(200),0);
+  Poker.act(h,'raise',6);
+  assert.equal(PokerSession.wager(h,1),21);
+  Poker.act(h,'call');
+  assert.equal(PokerSession.wager(h,1),27);
+  while(h.to!==h.sbp)Poker.act(h,'fold');
+  assert.equal(PokerSession.wager(h,1),26);
+  Poker.act(h,'call');
+  assert.equal(PokerSession.wager(h,1),30);
+  Poker.act(h,'call');
+  assert.equal(h.street,1);
+  assert.equal(PokerSession.wager(h,1.25),30);
+  assert.equal(PokerSession.wager(h,1.5),36);
+  h.stack[h.to]=9;
+  assert.equal(PokerSession.wager(h,1.5),9);
+  h.open[h.to]=false;
+  assert.equal(PokerSession.wager(h,1),null);
+});
+
+test('cash top-ups debit once at settlement and protect a failed save, short purse and Open',()=>{
+  for(const stack of [160,0]){
+    const session={r:1,bb:2,h:{over:true},settled:true,stacks:[stack],buy:200};
+    const actor={gold:500,casino:{r:1,stack}};
+    const start=structuredClone({session,actor});
+    for(const change of [{open:true},{settled:false},{h:{over:false}}])
+      assert.equal(PokerSession.topUp({...session,...change},actor,()=>true),false);
+    assert.equal(PokerSession.topUp(session,{...actor,gold:0},()=>true),false);
+    assert.equal(PokerSession.topUp(session,actor,()=>false),false);
+    assert.deepEqual({session,actor},start);
+    let snapshot;
+    assert.ok(PokerSession.topUp(session,actor,()=>{snapshot=structuredClone(actor);return true;}));
+    assert.deepEqual(actor,snapshot);
+    assert.equal(actor.gold+actor.casino.stack,500+stack);
+    assert.equal(session.buy,400-stack);
+    assert.equal(session.stacks[0],200);
+    assert.equal(PokerSession.topUp(session,actor,()=>true),false);
+    assert.equal(PokerSession.shortfall({...session,stacks:[230]}),0);
+  }
+});
+
+test('hourly full table rates and multiple empty seats use live eligible lineups',()=>{
+  for(const [hour,percent] of [[0,65],[5,50],[9,75],[17,90],[20,95]]){
+    const totals=Array.from({length:100},(_,i)=>PokerRoom.attendance(hour,i));
+    assert.equal(totals.filter(n=>n===5).length,percent);
+  }
+  for (let day=0;day<60;day++){
+    const world=at(24*day+21);
+    const before=seats(world);
+    world.cardRooms=Object.fromEntries(before.flatMap(rows=>rows.slice(0,2).map(row=>['p:'+row.id,{day,rest:8}])));
+    const after=seats(world);
+    assert.deepEqual(after.map(rows=>rows.length),before.map(rows=>rows.length));
+    assert.ok(after.flat().every(row=>!PokerSession.breakLeft(world,row.id)));
+    assert.equal(new Set(after.flat().map(p=>p.name)).size,after.flat().length);
+  }
+  const world=at(21),rows=PokerRoom.lineup(world,1);
+  const next=PokerRoom.next(world,1,0,[rows[2]]);
+  assert.equal(next.length,5);
+  assert.equal(next[2].id,rows[2].id);
+  assert.deepEqual(next.map(r=>r.seat),[1,2,3,4,5]);
+});
+
 const at=hour=>({calendar:{elapsedMs:hour*Clock.DAY/24,seed:2752}});
 const seats=world=>Array.from({length:12},(_,i)=>PokerRoom.lineup(world,Math.min(8,i+1),Math.max(0,i-7)));
 
@@ -24,8 +92,7 @@ test('all twelve weekday games can fill sixty chairs without borrowing a player 
   for(const table of tables)assert.deepEqual(table.map(row=>row.seat),[1,2,3,4,5]);
   for(let hour=0;hour<24;hour++){
     for(const rows of seats(at(hour))){
-      assert.ok(rows.length>=2 && rows.length<=5);
-      if(hour===7)assert.ok(rows.length<=3);
+      assert.ok(rows.length>=(hour<9?3:4) && rows.length<=5);
       if(hour===21)assert.ok(rows.length>=4);
     }
   }
@@ -33,7 +100,7 @@ test('all twelve weekday games can fill sixty chairs without borrowing a player 
 });
 
 test('the same people retain their chairs across an in-hand clock jump and leave one at a time',()=>{
-  const world=at(21),account={worlds:[world,at(7)],world:0};
+  const world=at(21),account={worlds:[world,at(5)],world:0};
   const rows=PokerRoom.lineup(account,1);
   PokerRoom.pin(account,1,0,rows);
   world.calendar.elapsedMs+=Clock.DAY*10/24;
@@ -142,7 +209,7 @@ test('a funded arrival claims one visible cash seat using the same identity on t
 });
 
 test('visitors take turns without displacing the first regular, borrowing a gallery identity or filling the player seat',()=>{
-  const {world,chairs,beginPokerVisit,endPokerVisit,pokerSeated}=cashVisit(7);
+  const {world,chairs,beginPokerVisit,endPokerVisit,pokerSeated}=cashVisit(5);
   const original=PokerRoom.lineup(world,1);
   const group=[3,1,2,4].map(id=>Object.assign(world.adventurers.people[id],
     {at:[9,8],wait:120,purse:40,bank:0}));

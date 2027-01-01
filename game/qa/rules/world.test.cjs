@@ -251,6 +251,48 @@ test('continuous movement respects a furnished entry, solid walls and a newly oc
   assert.ok(actor.fy>3);
 });
 
+test('an off-centre path checks the entire hero footprint even when both endpoints are clear',()=>{
+  const Movement=require(sourcePath('movement'));
+  const rock=(x,y)=>x===1&&y===1;
+  for(const [a,b] of [[[.2,.48],[1,0]],[[.33,.37],[.37,.33]],[[0,1],[2,1]]]){
+    assert(Movement.clear(...a,rock)&&Movement.clear(...b,rock));
+    assert(!Movement.segmentClear(...a,...b,rock));
+    assert(!Movement.segmentClear(...b,...a,rock));
+    assert(Movement.segmentClear(...a,0,0,rock));
+    assert(Movement.segmentClear(0,0,b[0],0,rock));
+    assert(Movement.segmentClear(b[0],0,...b,rock));
+  }
+  assert(Movement.segmentClear(0,.339,2,.339,rock));
+  assert(!Movement.segmentClear(0,.341,2,.341,rock));
+  const shingle=(x,y)=>y===1745&&x>=547&&x<=549;
+  assert(!Movement.segmentClear(543,1747,550,1745,shingle));
+  assert(Movement.segmentClear(543,1747,550,1746,shingle));
+});
+
+test('all eight dungeon footprints stop at the shoulders and crest but admit the open sill',()=>{
+  const {runInNewContext}=require('node:vm'),{readFileSync}=require('node:fs');
+  const radius=require(sourcePath('movement')).radius;
+  const doors=runInNewContext(readFileSync(require.resolve('../../src/world/dungeon_surface_entrances'),'utf8')+'\nDungeonSurfaceEntrances',
+    {LandmarkFootprints:require('../../src/landmark_footprints')});
+  assert.equal(doors.records.length,8);
+  const ridge=[74,42,52,58,65,43,64,45];
+  for(const [i,site] of doors.records.entries()){
+    const [ax,ay]=site.anchor, [left,right]=site.open;
+    const rear=(ridge[i]-ay)/48;
+    assert(!doors.clear(site,rear,rear,rear,rear,radius),site.id+' crest');
+    assert(doors.clear(site,1,1,0,0,radius),site.id+' mouth');
+    assert(doors.crossing(site,1,1,0,0,radius),site.id+' inward');
+    assert(!doors.crossing(site,0,0,1,1,radius),site.id+' outward');
+    assert(doors.clear(site,-5,-5,-4,-4,radius),site.id+' behind');
+    for(const u of [left-.25,right+.25]){
+      assert(!doors.crossing(site,1+u/2,1-u/2,u/2,-u/2,radius));
+      // Crystal's right side slopes away behind the plane of the sill.
+      assert(!doors.clear(site,1+u/2,1-u/2,u/2-.5,-u/2-.5,radius),site.id+' jamb');
+    }
+    if(site.id==='sealed-stacks')assert(!doors.tap(site,(299-ax)/48,0),'closed grille');
+  }
+});
+
 test('joined ridges share overlapping stamps, preserve regional borders and bound the working set', () => {
   const {ridgeGroups,indexRanges,visibleRanges}=require(sourcePath('mountain_terrain'));
   const stride=192, rock=(r,x,n)=>({r,cells:Array.from({length:n},(_,i)=>stride*21+x+i)});
