@@ -8,6 +8,38 @@ const {resolve} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const Adventurers = require('../../src/adventurers');
 const BoatRoutes = require('../../src/boat_routes');
+
+test('Distant docks avoid roster and berth searches, preserving the two-tile hold reach',()=>{
+  const source=readFileSync(sourcePath('scene_personal_boats'),'utf8');
+  const PersonalBoats=require(sourcePath('personal_boats'));
+  for(const dock of PersonalBoats.launchDocks)assert.equal(Math.abs(dock.dx)+Math.abs(dock.dy),1);
+  const world={w:20,ents:[],seen:Array(400).fill(true),occ:new Map()};
+  const P={x:1,y:1};
+  const boat={x:10,y:10};
+  let scans=0,holds=0,boards=0;
+  const context={map:world,world,P,PersonalBoats:{launchDocks:[{id:'s',x:10,y:11,dx:0,dy:1,region:4}],label:()=>''},
+    BoatRoutes:{dry:()=>true,berths:()=>[]},boatFleet:()=>[boat],canBoard:()=>{boards++;return false},
+    boatHoldAccess:()=>{holds++;return null},boatControls:{dataset:{},replaceChildren(){}},document:{createElement:()=>({addEventListener(){}})},
+    piloting:()=>false,interactionAvailable:()=>true,interactionDistance:()=>1,host:{openBoatHold(){},boatWorld:()=>1},
+    AD:{chars:{extra:{}}},regionalGradeClear:()=>true,landmarkStepClear:()=>true,folkSprite:()=>0,
+    addEnt(m,e){m.ents.push(e);return e}};
+  runInNewContext(source.slice(source.indexOf('  function placeBoatSellers('),source.indexOf('  function tapBoatSeller('))+
+    source.slice(source.indexOf('  function updateBoatControls('),source.indexOf('  function boatPaintLayer(')),context);
+  context.placeBoatSellers(world);
+  const seller=world.ents[0];
+  assert(seller);
+  world.ents.find=function(cb){scans++;return Array.prototype.find.call(this,cb)};
+  context.updateBoatControls();
+  assert.deepEqual([scans,boards,holds],[0,0,0]);
+  P.x=8;P.y=10;context.updateBoatControls();
+  assert.equal(holds,1);
+  P.x=9;context.updateBoatControls();
+  assert.equal(boards,1);assert.equal(holds,2);
+  assert.equal(context.nearbyBoatSeller(4),seller);
+  assert.equal(context.nearbyBoatSeller(5),undefined);
+  world.ents=[];
+  assert.equal(context.nearbyBoatSeller(),undefined);
+});
 const Navigation = require(sourcePath('navigation'));
 const PersonalBoats = require('../../src/personal_boats');
 
