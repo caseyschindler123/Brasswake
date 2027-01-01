@@ -64,6 +64,8 @@ A canoe is safest in sheltered water. It loses stability in fast currents or exp
   - All eight regions have a marked boat seller. The [boat register](../../src/personal_boats.js) lists the price in carried gold and the hold capacity for each hull. A skiff costs 600 gold and carries 50 kg, a riverboat 2,400 gold and 100 kg, a fishing lugger 6,000 gold and 150 kg, and an offshore boat 14,000 gold and 800 kg. A canoe costs 250 gold and carries 25 kg. Open Boats beside Bag to choose a boat at a suitable launch. A stowed hull stays with its owner and does not occupy a berth. Steer with the usual movement controls, land on a reachable permanent shore, and use an equipped rod to fish the local water.
   - A [Tallyport skiff charter](../systems/fishing.md#timing-and-outcomes) costs 15 gold for up to four casts. Each reserved cast uses one of the four, even if you miss the fish. Finish the active cast, empty the hold, disembark and return the skiff at the issuing pier before booking another trip. Shore fishing and the starter rod are free.
 
+At a marked fishing bank with a pole equipped, a quiet spot can show a short hint to move along the bank. The hint does not create fish or refresh spent water.
+
 The [field controls](../../src/scene_personal_boats.js) use the fixed seller locations to skip a distant search. Within two tiles on both axes, check the current roster in order and apply the original reach and region rules. Boarding needs a cardinal neighbour of the hull. Keep hold access eligible for a player one step beyond the landing face. The [boat checks](../../qa/rules/traveler-boats.test.cjs) cover these different ranges.
 
 ## Maps and waypoints

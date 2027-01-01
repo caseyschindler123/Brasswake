@@ -6667,8 +6667,14 @@
     const fishingTargets=localFishingTargets(now).filter(target=>!cast?.patch||String(cast.patch.cell)!==String(target.patchCell)), fishingFocused=fishingInput(fishingTargets);
     const rangeOrigin=map===world&&host.fishingEnabled?.()&&!GHOST&&sceneFishingOrigin();
     drawFieldPlots(g);
+    let bankTip='';
     if(rangeOrigin){
       const distant=distantFishingTargets(now,[x0,y0,x1,y1],rangeOrigin);
+      if(!fishingTargets.length&&!P.boatId&&!P.moving){
+        const at=world.fishingBanks?.get(curReg);
+        if(at&&Math.abs(at[0]-P.x)+Math.abs(at[1]-P.y)<=2)
+          bankTip=distant.length?'Follow the bank toward green water.':'No bites here yet. Try the next bend.';
+      }
       fishingRangeLayer(g,ox0,oy0,now);
       fishingPatchLayers(g,[...fishingTargets,...distant.filter(target=>!cast?.patch||
         String(cast.patch.cell)!==String(target.patchCell))],fishingFocused,ox0,oy0);
@@ -6676,7 +6682,7 @@
     const fishingMeal=rangeOrigin&&host.fishingMeal?.();
     const distantFishing=fishingMealTargets(fishingMeal,now);
     if(fishingMeal?.id==='find-freshwater'&&distantFishing.length)fishingPatchLayers(g,distantFishing,false,ox0,oy0);
-    const habitatNote=fishingHabitatText(fishingMeal,fishingChoice,distantFishing);
+    const habitatNote=fishingHabitatText(fishingMeal,fishingChoice,distantFishing)||bankTip;
     if(habitatNote!==fishingHabitatNote.textContent)fishingHabitatNote.textContent=habitatNote;
     const hideHabitat=!habitatNote||!!cast;
     if(fishingHabitatNote.hidden!==hideHabitat)fishingHabitatNote.hidden=hideHabitat;
