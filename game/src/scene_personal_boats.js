@@ -398,6 +398,17 @@
     const docks=PersonalBoats.launchDocks.map(d=>({id:'boat-dock:'+(d.bodyId?d.id:d.region),kind:'boatdock',
       name:d.bodyId?'Central Lake launch':host.regionName(d.region)+' boat seller',r:d.region,x:d.x,y:d.y}));
     docks.push(...(world.waterLandmarks||[]));
+    // A walker follows the bank waypoint. A pilot uses its surveyed wet
+    // neighbour, including on the upstream face of a narrow channel.
+    if(typeof LivingChannels!=='undefined'&&LivingChannels.gorges){
+      for(const [i,gate] of LivingChannels.gorges.entries()){
+        for(const side of ['upper','lower']){
+          const [x,y]=gate[side],reach=WaterPassages.sites[i];
+          docks.push({id:'gorge-bank:'+i+':'+side,kind:'sailingsite',name:reach.name+' · '+side+' launch',
+            r:world.reg[y*world.w+x]||Geography.region(x,y),x,y,berth:gate[side+'Berth']});
+        }
+      }
+    }
     for(const site of world.livingIslands?.sites||[]){
       const [x,y]=site.landing;
       const lead=site.id.startsWith('R')?world.livingIslands.sites.find(s=>s.id==='O'+site.region):null;
@@ -447,7 +458,7 @@
     if(cursor==null){
       if(boatGuide?.key===key&&boatGuide.failed===index(start))return null;
       const island=site.kind==='sailingsite'?islandLandingGoals(site):[];
-      const goals=island.length?island:site.boatId===piloting()||!site.boatId&&!pilotBlocked(site.x,site.y)?[[site.x,site.y]]:
+      const goals=site.berth?[site.berth]:island.length?island:site.boatId===piloting()||!site.boatId&&!pilotBlocked(site.x,site.y)?[[site.x,site.y]]:
         [[site.x+1,site.y],[site.x-1,site.y],[site.x,site.y+1],[site.x,site.y-1]];
       let path;
       for(const goal of goals){
