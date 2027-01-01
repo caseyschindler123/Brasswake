@@ -39,6 +39,8 @@ Physical goods have a unit weight. Equipment weight comes from the original shap
 
 Weight-limited storage accepts a load at exactly its limit. An unrecognized item keeps its original ownership and uses. Its weight is unknown, so it cannot enter weight-limited storage. An unknown item keeps its place in the Bag and adds no weight until its weight is known. Gear details, owned stacks, trades, loot and storage rows show the weight of the item or stack on offer. Settings → Weight units changes all item, catch, personal best and cargo labels together. The default is pounds and ounces. Grams and kilograms are available as a device preference. A practice activity starts with the device choice and keeps any override inside that activity.
 
+The slim gauge under Bag fills to 80 lb. Green shifts to yellow near 60 lb and red at the limit. The exact carried weight remains available in Bag and on the button description. A slowdown or STOP still has its separate badge.
+
 **Carrying and dropping items.** You can carry 80 lb at full speed. Each extra pound slows walking and running by two percentage points. At 100 lb you move at 60% speed. At 120 lb you stop. The Bag still opens so you can lighten the load. Extra gear no longer triggers an automatic sale.
 
 Worn and spare equipment, tools, food, carried fish, supplies, materials and furniture add weight. A stack selected in two profession kits counts once. Purse gold, knowledge, quest documents, bank deposits, household storage and cargo aboard a boat stay out of this total. A dockside consignment stays at the dock. Kit limits still apply.
@@ -111,6 +113,8 @@ NPC scavenging and wildlife eating dropped food remain deferred pending separate
 **Traveler loot.** A scroll that stays in overflow keeps its source with it. A traveler can carry the original for sale without learning it. Human winners leave the defeated traveler's possessions to the existing corpse and recovery rules. [Custody checks](../../qa/continuity/traveler-combat.test.cjs)
 
 ## Decision log
+
+- 2027-01-01. Show the normal carrying limit under Bag with the same measured weight as the movement penalty.
 
 - 2027-01-01. Issue one activity kit at a time. Choose a tool through the Bag. Use Healing Potion for the existing tonic stack.
 - 2027-01-01. All seven skill tomes cost 500 carried gold at rank 45. Keep existing grants, including legacy Thievery books.

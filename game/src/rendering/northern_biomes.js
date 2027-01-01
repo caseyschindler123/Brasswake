@@ -1,4 +1,4 @@
-/* Northern presentation uses the surveyed borders without owning any terrain. */
+/* Presentation only. Never change a region, habitat, or physical footprint. */
 const NorthernBiomes = (() => {
   const landscape=typeof Landscape==='undefined'?require('./landscape'):Landscape;
   const regions=[8,7,6], period=4;
@@ -9,7 +9,56 @@ const NorthernBiomes = (() => {
   const mix=(a,b,t)=>a+(b-a)*t;
   const northern=r=>r>=6&&r<=8;
 
-  function create(w,h,anchors) {
+  // For southern mainland joins, use the same ground patch for the field,
+  // trees and both chart scales. Keep only eight-tile blocks near a join.
+  // The gap between the closest two anchors changes by at most twice the
+  // travel distance. A coarse pass can exclude entire blocks cheaply.
+  function mainland(w,h,anchors,atlas){
+    const ids=[1,3,4,6,7,8],cols=Math.ceil(w/8),rows=Math.ceil(h/8);
+    const cells=new Uint16Array(cols*rows),patches=[];
+    if(ids.some(id=>!anchors[id]))return {cells,patches};
+    const distances=new Float64Array(9),weights=new Float64Array(9);
+    for(let v=0;v<rows;v++)for(let u=0;u<cols;u++){
+      const x=u*8+4,y=v*8+4;
+      let first=Infinity,second=Infinity,south=Infinity;
+      for(const id of ids){
+        const dx=x-anchors[id][0],dy=y-anchors[id][1],d=Math.sqrt(dx*dx+dy*dy);
+        if(id<6&&d<south)south=d;
+        if(d<first){second=first;first=d;}else if(d<second)second=d;
+      }
+      if(second-first>104||south-first>104)continue;
+      const patch=new Uint8Array(64);
+      let active=false;
+      for(let i=0;i<64;i++){
+        const a=x-4+(i&7),b=y-4+(i>>3);
+        let best=Infinity;
+        for(const id of ids){
+          const dx=a-anchors[id][0],dy=b-anchors[id][1];
+          distances[id]=Math.sqrt(dx*dx+dy*dy);
+          best=Math.min(best,distances[id]);
+        }
+        const spread=40+40*landscape.field(a/37,b/37,825);
+        let total=0,low=0,count=0;
+        for(const id of ids){
+          const k=smooth(1-(distances[id]-best)/spread);
+          weights[id]=k;
+          if(k>0){total+=k;count++;if(id<6)low+=k;}
+        }
+        if(count<2||!low)continue;
+        const wet=atlas?.moisture(a,b)??.5,height=atlas?.altitude(a,b)??.5;
+        const grove=landscape.field(a/8,b/8,826),detail=landscape.field(a/3,b/3,827);
+        const roll=clamp(.5+(grove-.5)*1.14+(detail-.5)*.65+(wet-.5)*.21+(height-.5)*.15);
+        let point=roll*total;
+        for(const id of ids)if(weights[id]&&(point-=weights[id])<=1e-8){
+          patch[i]=id;active=true;break;
+        }
+      }
+      if(active){patches.push(patch);cells[v*cols+u]=patches.length;}
+    }
+    return {cells,patches};
+  }
+
+  function create(w,h,anchors,atlas) {
     const cols=Math.ceil(w/period)+1, rows=Math.ceil(h/period)+1;
     const cache=new Uint32Array(cols*rows);
     const boundaries=regions.map(r=>regions.filter(s=>s!==r).map(s=>{
@@ -49,12 +98,19 @@ const NorthernBiomes = (() => {
       out.evergreen=read(16);out.snow=read(24);
       return out;
     }
-    return {at,cacheBytes:cache.byteLength};
+    const {cells,patches}=mainland(w,h,anchors,atlas), stride=Math.ceil(w/8);
+    function border(x,y,reg){
+      if(!reg||reg===2||reg===5)return 0;
+      const block=cells[(y>>3)*stride+(x>>3)];
+      return block?patches[block-1][(y&7)*8+(x&7)]:0;
+    }
+    return {at,border,cacheBytes:cache.byteLength+cells.byteLength+patches.length*64};
   }
 
   function natural(m,i) {
     const t=m.t[i];
-    if(!northern(m.reg[i]))return false;
+    const family=m.north?.border?.(i%m.w,Math.floor(i/m.w),m.reg[i])||m.reg[i];
+    if(!northern(family))return false;
     if(t<2||t===9)return true;
     if(t!==5||m.surface?.[i])return false;
     const w=m.w, x=i%w;

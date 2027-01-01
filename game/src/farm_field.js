@@ -529,11 +529,21 @@ const FarmField = (() => {
     }
     return {extra,message:quality>=.7?'The animal is growing calmer around you.':'The animal is startled. Your taming progress holds.',next,bars};
   }
+  // Only an ordinary, still-current outdoor sighting can be challenged.
+  // The same saved life backs either a tame or a defeat.
+  function huntable(f,e){
+    if(e?.kind!=='farmwild'||!e.farmEntity||e.dead||e.dying!=null||e.caveId||e.paid||
+       e.storyVisitor||e.owner||e.species==='a11'||!animals[e.species])return false;
+    const sight=f.sightings[e.species];
+    return !!sight&&e.life===sight.life&&!sight.attempt&&!(sight.retreat>f.time)&&
+      (!sight.space||sight.space==='world')&&!(sight.until<=f.time)&&
+      sight.pos[0]===e.x&&sight.pos[1]===e.y;
+  }
   function retire(f,species) {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {careers,sightingKey,populate,populateCave,populateCaveForage,populateLessonOats,lessonOatsKey,job,taskRequest,workComponent,resolve,retire,tameState,soothe,abandon,visibleLimit,
+  return {careers,huntable,sightingKey,populate,populateCave,populateCaveForage,populateLessonOats,lessonOatsKey,job,taskRequest,workComponent,resolve,retire,tameState,soothe,abandon,visibleLimit,
     tools,hasTool,tameBars,harvestBatch,resolveBatch,workPlot,claimPlot};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

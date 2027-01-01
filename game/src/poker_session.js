@@ -187,7 +187,33 @@ const PokerSession = (() => {
       bot.p.reaction==='impatient' ? 'Come on. Deal.' : 'There goes half my evening.';
     return gesture+' “'+line+'”';
   }
-  return {visit,breakLeft,signature,lineUp,storeCash,observe,note,lines,spent,eligible,target,startStreet,choose,resolve,
+  function wager(hand,fraction) {
+    const legal=P.legal(hand);
+    if(!legal.canRaise)return null;
+    const total=hand.cur+Math.ceil((hand.pot+legal.call)*fraction);
+    return Math.max(legal.minTo,Math.min(legal.maxTo,total));
+  }
+  function shortfall(session) {
+    return session.open ? 0 : Math.max(0,100*session.bb-session.stacks[0]);
+  }
+  // The hand record and chip playback remain a receipt for the settled pot.
+  // Newly purchased chips enter the next deal through session.stacks.
+  function topUp(session,actor,save) {
+    const due=shortfall(session),cash=actor.casino;
+    if(!due||!session.settled||!session.h?.over||!cash||cash.stack!==session.stacks[0]||
+       cash.r!==session.r||actor.gold<due)return false;
+    actor.gold-=due;
+    cash.stack+=due;
+    if(!save()){
+      actor.gold+=due;
+      cash.stack-=due;
+      return false;
+    }
+    session.stacks[0]=cash.stack;
+    session.buy+=due;
+    return true;
+  }
+  return {wager,shortfall,topUp,visit,breakLeft,signature,lineUp,storeCash,observe,note,lines,spent,eligible,target,startStreet,choose,resolve,
     reaction,numeral:i=>units[i],savedNote:(actor,id)=>actor.pokerBook?.[key(id)]?.note || ''};
 })();
 if(typeof module!=='undefined')module.exports=PokerSession;

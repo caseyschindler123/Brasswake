@@ -4205,8 +4205,8 @@
     // Initial gathering sites must respect the same reserved banks as respawns.
     for (const t of m.terr) if (!t.stray) spawnNode(m, t);
     fitWorldRouteLedger(m);
-    m.north=NorthernBiomes.create(m.w,m.h,Geography.regionAnchors);
     const atlas=HabitatAtlas.create(m,Geography,Landscape);
+    m.north=NorthernBiomes.create(m.w,m.h,Geography.regionAnchors,atlas);
     m.chartSource=regionalWorldMini(m,atlas);
     fitTradeCounters(m,fittedReachable);
     cartographySetup(m,fittedReachable);
@@ -4522,9 +4522,12 @@
     if(m.ecology&&ground<5){
       const cell=ground<3&&m.t[j]<2?j:i;
       palette=m.ecology.palette(cell)||palette;
+      const border=m.north?.border(cell%m.w,Math.floor(cell/m.w),m.reg[cell]);
       if(ground<3){
         const zone=m.ecology.habitat(cell%m.w,Math.floor(cell/m.w));
-        if(zone==='forest')ground=2;
+        if(border&&zone!=='river'&&zone!=='lake'&&zone!=='marsh'&&zone!=='coast'&&zone!=='desert'){
+          ground=m.fo[cell]?2:border===4?1:border===3?0:m.t[cell];
+        }else if(zone==='forest')ground=2;
         else if(zone==='marsh'||zone==='meadow'&&palette===3)ground=1;
         else if(zone==='scrub')ground=0;
       }
@@ -5393,6 +5396,11 @@
     if(isSwimming())return;
     if(host.combatEnabled?.()&&combatEntity(e)&&!humanNameplate(e)&&e.kind!=='boss'&&sight(e))return combatTarget(e);
     if (!interactionAvailable() || !sceneEntities().includes(e) || !visibleTarget(e) || e.empty) return;
+    if(e.kind==='farmwild'&&host.combatEnabled?.()&&sight(e)&&
+      (e.tameFlight||!Number.isFinite(interactionDistance(e)))){
+      host.selectContact?.(e);
+      return;
+    }
     if (interactionDistance(e) === Infinity) { if(e.entrance)return;host.selectContact?.(e); if (host.moveCloser) host.moveCloser(); return; }
     selectedNpc=null;
     if(host.beforeInteract)host.beforeInteract(e);
@@ -7366,7 +7374,7 @@
       const lessonImpact = frame?.roles && frame.actors.includes(e);
       const [x,y]=tallyEffectPoint(e.fx,e.fy,f.xp ? 48 : lessonImpact ? 10 : 26,ox0,oy0);
       const sx=x*z+(lessonImpact?0:f.dx)*dpr,sy=y*z-age*(lessonImpact?15:34)*dpr;
-      o.globalAlpha = Math.min(1, (1 - age) * 2.2); o.lineWidth = 4 * dpr; o.strokeStyle = 'rgba(8,10,12,.9)';
+      o.globalAlpha = Math.min(1, (1 - age) * (f.xp ? 4 : 2.2)); o.lineWidth = 4 * dpr; o.strokeStyle = 'rgba(8,10,12,.9)';
       if(f.note){
         const width=Math.min(o.canvas.width-14*dpr,o.measureText(f.txt).width);
         const cx=clamp(sx,width/2+6*dpr,o.canvas.width-width/2-6*dpr);
@@ -7803,7 +7811,7 @@
     map.ents=map.ents.filter(e=>{
       if(!e.farmEntity||!regions.has(e.r))return true;
       const spec=byLife.get(e.life);
-      if(!spec||e.x!==spec.pos[0]||e.y!==spec.pos[1]){
+      if(!spec||!e.fieldHunt&&(e.x!==spec.pos[0]||e.y!==spec.pos[1])){
         if(e.kind==='farmplant'){
           e.depleted=true;
           const town=map.adventurerRegions?.[e.r];
@@ -9059,7 +9067,11 @@
     if (CreatureLoot.identity(e) !== 'b102' && Effects.leavesMark(e))
       slashes.push({ x: e.x, y: e.y, t: 0, groundMark: true, d: .32 });
     { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.solid = 0; e.kind = 'corpse'; e.dead = 1; e.fallenAt=performance.now();e.wander = 0; e.busy = 0; e.alert = 0; e.agg = 0; e.hunt = 0; e.tx = null; e.fx = e.x; e.fy = e.y; e.loot = loot; e.decay = 300; e.sub = 'Body'; e.name += ', dead'; e.flash = 0; e.ax = e.ay = 0;
-    if(e.terr){
+    if(e.fieldHunt){
+      // The farm's existing draw timer owns replacement, never a second spawn.
+      e.farmEntity=false;
+      host.surfaceBody?.(e,0);
+    }else if(e.terr){
       const delay=respT(e.terr);
       (map.respawn ||= []).push({t:delay,node:false,terr:e.terr,slot:e.slot});
       if(e.lifeKey)host.surfaceBody?.(e,delay);
@@ -9449,7 +9461,7 @@
       if (!P || !Number.isSafeInteger(amount) || amount <= 0) return;
       const now = performance.now();
       const visible = floats.find(f => f.xp && now - f.born < f.duration * 1000);
-      const award = visible || {e:'me',xp:0,duration:2,dx:0,col:'#ffe9a0'};
+      const award = visible || {e:'me',xp:0,duration:4,dx:0,col:'#ffe9a0'};
       award.xp += amount;
       Object.assign(award,{txt:'+'+award.xp+' XP',born:now,t:0});
       if (!visible) floats.push(award);

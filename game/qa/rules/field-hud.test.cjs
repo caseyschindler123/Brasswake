@@ -7,6 +7,34 @@ const Tracking=require(sourcePath('task_tracking'));
 const Competition=require(sourcePath('pilgrimage_competition'));
 const Calendar=require(sourcePath('world_calendar'));
 
+test('Bag fills against normal carrying weight while penalties and the STOP badge remain distinct',()=>{
+  const game=fs.readFileSync(sourcePath('game'),'utf8');
+  const style={},button={style:{setProperty:(key,val)=>style[key]=val},dataset:{},setAttribute(){}};
+  let mg=0;
+  const render=new Function('$','S','carried','CarryLoad','carryLabel',
+    game.slice(game.indexOf('  function showLoadBadge('),game.indexOf('  function renderNav('))+';return showLoadBadge')(
+      ()=>button,{path:'mage'},()=>({mg,factor:mg>120?0:mg>80?.5:1}),{normalMg:80},String);
+  for(const [weight,load,hue,badge] of [[0,0,109],[60,75,54],[80,100,0],[105,100,0,'−50%'],[130,100,0,'STOP'],[20,25,109]]){
+    mg=weight;render();
+    assert.equal(style['--bag-load'],load.toFixed(2)+'%');
+    assert.equal(style['--bag-tone'],'hsl('+hue+' 62% 53%)');
+    assert.equal(button.dataset.carry,badge);
+  }
+});
+
+test('kill XP merges and stays for four seconds from the latest award',()=>{
+  const code=fs.readFileSync(sourcePath('scene_b'),'utf8'),floats=[];
+  let now=0;
+  const award=new Function('P','floats','performance','return ({'+
+    code.slice(code.indexOf('    killXP(amount)'),code.indexOf('    fall() {',code.indexOf('    killXP(amount)')))+'}).killXP')({},floats,{now:()=>now});
+  award(12);now=3600;award(7);award(-1);
+  assert.equal(floats.length,1);
+  assert.equal(floats[0].txt,'+19 XP');
+  assert.equal(floats[0].duration,4);
+  assert.equal(floats[0].born,3600);
+  now=7600;award(3);assert.equal(floats[1].xp,3);
+});
+
 test('Walking keeps ordered nearby scenery, distant exceptions, and live house references',()=>{
   const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const start=src.indexOf('  function nearbyScenery(');

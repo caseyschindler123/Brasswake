@@ -335,8 +335,9 @@ for(const weapon of ['swords','magery']){
       assert.deepEqual(h.strikes,Array(count).fill(100-5*tier));
       assert.equal(LiveCombat.killXpShare(h.target.combat),LiveCombat.assistXpShare(tier));
       h.tick();
-      assert.equal(h.sequence().repeating,tier!==3);
-      assert.equal(h.questions.length,tier===3?1:2);
+      assert.equal(h.sequence().repeating,true);
+      assert.equal(h.questions.length,2);
+      assert.notEqual(h.questions[0].sql,h.questions[1].sql);
     }
   });
   test(weapon+' guided gulls remain separate from ordinary banks',()=>{
@@ -470,17 +471,47 @@ test('support uses separate healing, supply and recovery without opening SQL or 
   assert.ok(h.c.request('supply'));
   assert.equal(h.actor.bandages,0);
 });
-test('partial and wrong answers commit only once, stop and never refill',()=>{
+test('two failed answers each commit once and keep an active attack without a refill',()=>{
   for(const partial of [0,.6]){
     const h=exercise('swords');
-    h.start();h.answer(false,{partial});
+    const first=h.start();
+    h.setDraft('SELECT 73');
+    h.answer(false,{partial});
+    assert.equal(h.sequence().remaining,0);
+    assert.equal(h.questions.length,1);
+    h.tick();
+    assert.equal(h.sequence().repeating,true);
+    assert.equal(h.questions.length,2);
+    assert.equal(h.current().decision.receipt,first.decision.receipt);
+    assert.equal(h.current().drafts[first.task.sql],'SELECT 73');
+    assert.deepEqual(h.strikes,partial?[60]:[]);
+    h.answer(false,{partial:partial?0:.4});
     assert.equal(h.sequence().remaining,0);
     h.tick();
-    assert.equal(h.sequence().repeating,false);
-    assert.equal(h.questions.length,1);
-    assert.deepEqual(h.strikes,partial?[60]:[]);
+    assert.notEqual(h.current().decision.receipt,first.decision.receipt);
+    assert.notEqual(h.current().task.sql,first.task.sql);
+    assert.deepEqual(h.strikes,partial?[60]:[40]);
   }
 });
+test('a retry restores the draft and help, but never restarts a loop on reload',()=>{
+  const h=exercise('swords'),first=h.start();
+  h.setDraft('SELECT 73');
+  h.answer(false,{partial:.4,assistTier:2,historyAttempt:1});
+  h.tick();
+  assert.equal(h.c.cancel(),true);
+  const restored=exercise('swords',{restore:structuredClone(h.actor)});
+  restored.tick();
+  assert.equal(restored.sequence().repeating,false);
+  const retry=restored.start();
+  assert.equal(retry.decision.receipt,first.decision.receipt);
+  assert.equal(retry.assistTier,2);
+  assert.equal(retry.historyAttempt,1);
+  assert.equal(retry.drafts[first.task.sql],'SELECT 73');
+  restored.answer(true);
+  assert.equal(restored.sequence().remaining,4);
+  assert.deepEqual(restored.strikes,[90]);
+});
+
 test('a stale character, changed world or canceled question cannot commit a required attack',()=>{
   for(const stale of ['actor','world','canceled']){
     const h=exercise('swords',{required:true});

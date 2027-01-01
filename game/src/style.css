@@ -770,6 +770,7 @@ table.demo-t .hc { background: rgba(36, 102, 173, .16); } table.demo-t tr.hr td 
 .query-pair .query-solution { border-color: #35745a; background: #e6efdd; }
 .query-pair b { font: 700 12px var(--body); }
 .query-pair pre { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.35 var(--mono); color: #332b24; }
+.query-pair .query-insertion { display:inline-block; height:1em; border-left:2px solid #a3381e; vertical-align:text-bottom; }
 .query-pair mark { color: inherit; background: #f5c0a3; text-decoration: underline; text-underline-offset: 3px; border-radius: 2px; }
 .query-solution mark { background: #b9d8ab; }
 .query-feedback .btn { align-self: flex-start; min-height: 34px; }

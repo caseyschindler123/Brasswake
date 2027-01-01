@@ -5993,6 +5993,7 @@
   }
   function storeSurfaceBody(e,seconds) {
     const life=combatLife(e);
+    if(e.fieldHunt&&farmState().sightings[e.fieldSpecies]?.life===e.life)FarmField.retire(farmState(),e.fieldSpecies);
     const key='wild:'+WildernessSpecies.canonical(e.inst?.tpl);
     const visit=farmState().sightings[key];
     if(visit?.wildKey===e.lifeKey&&visit?.wildGeneration===e.lifeGeneration)delete farmState().sightings[key];
@@ -6365,11 +6366,14 @@
     const eligible=Combat.commitEligibility();if(!eligible.ok)return toast(eligible.reason);
     const sql=provided ?? fightDraft();if(!sql.trim())return toast('Write a query first.');
     if(incompleteSql(sql))return;
-    const res=Engine.grade(F.task,sql);rememberSqlResult(F,sql,res);if(!F.ent?.rankedOpponent)S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
-    if(!F.ent?.rankedOpponent&&!F.guidedGull)recordAttempt(F,F.task,res,sql,{
+    const verdict=Engine.grade(F.task,sql);
+    const res=F.decision?.kind==='ordinary'?QueryFeedback.combatGrade(F.task,sql,verdict):verdict;
+    F.submission=sql;
+    rememberSqlResult(F,sql,res);if(!F.ent?.rankedOpponent)S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
+    if(!F.ent?.rankedOpponent&&!F.guidedGull)recordAttempt(F,F.task,verdict,sql,{
       assisted:!!F.assistTier||!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,profession:'combat',
       masteryCircle:F.kc,masteryReceipt:F.decision?.receipt,
-      masteryExcluded:guidedCombat(F.ent)||!!F.boss||!!F.opponent?.trial||!!F.ent?.deepBoss||F.ent?.kind==='guard'
+      masteryExcluded:!!F.retryFeedback||guidedCombat(F.ent)||!!F.boss||!!F.opponent?.trial||!!F.ent?.deepBoss||F.ent?.kind==='guard'
     });
     if(res.err&&!F.fixed){F.fixed=1;F.syntaxError=true;Combat.rememberQuestion();save();return drawFightRepair();}
     const result=res.err?{ok:false,grade:'wrong',quality:0,share:0,used:[],msg:res.err}:res;
@@ -6903,7 +6907,7 @@
   }
 
   function fightQueryHints(fight, task) {
-    return [fight.readinessHelp ? task?.tip : '',
+    return [fight.retryFeedback,fight.readinessHelp ? task?.tip : '',
       fight.shown ? task.sql : fight.hint > 1
         ? 'Query shape · ' + skeleton(task.sql).replace(/\s+/g, ' ') : fight.hint
           ? task.hint || clauseHint(task.sql) : ''
@@ -6979,7 +6983,7 @@
       shownAnswer: fight.noHint || fight.act !== 'fight' || fight.shown || assistAvailable ||
         !!(fight.ent?.rankedOpponent || fight.opponent?.trial),
       answerRevealed: !!fight.shown,
-      answerConsequence: fight.decision?'One action at 85% damage. Attack stops and the next offensive action requires SQL.':(fight.utility ? 'This demonstration gives no useful support effect.' : 'This attack will have only 5% power.') +
+      answerConsequence: fight.decision?'One action at 85% damage. Your next attack requires a fresh query.':(fight.utility ? 'This demonstration gives no useful support effect.' : 'This attack will have only 5% power.') +
         ' It grants no skill or attribute practice. The penalty lasts for this exchange, including if you change actions.',
       result: fight.activityResult || (fight.res ? (GRADE_N[fight.res.grade] ?? 'Action resolved') : ''),
       feedbackId: fight.res && !fight.kick ? subject : undefined, finishLabel: fight.kick ? 'Wake up' : fight.over ? 'Continue' : fight.live ? 'Continue moving' : 'Choose next action'
@@ -7563,11 +7567,33 @@
   function combatView(options){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot(options):null;}
   function wildTameTarget(){
     if(F||Q||rankedBout||!sceneUp||tab!=='world'||!S?.path||S.tut<1||boatActive()||activePursuit())return null;
-    if (CE?.kind==='farmwild' && Combat.contactIs(CE) && !CE.dead && farmReach(CE)) return CE;
+    const contact=Combat.contactEntity();
+    if (contact?.kind==='farmwild' && !contact.dead && farmReach(contact)) return contact;
     const e=Combat.targetEntity();
-    if(e?.kind!=='mon'||!Scene.ents().includes(e)||e.dead||e.dying!=null||e.terr?.lair||e.terr?.camp||!e.lifeKey||e.npcHunter||
+    if(e?.kind!=='mon'||e.fieldHunt||!Scene.ents().includes(e)||e.dead||e.dying!=null||e.terr?.lair||e.terr?.camp||!e.lifeKey||e.npcHunter||
        !Scene.farmOfferReach(e)||!Scene.sight(e)||!(WildernessSpecies.get(e.inst.tpl)?.surface||WildernessSpecies.get(e.inst.tpl)?.site&&e.terr?.wildSite))return null;
     return e;
+  }
+  function huntContact(){
+    const e=Combat.contactEntity();
+    if(e?.kind!=='farmwild'||F||Q||rankedBout||!sceneUp||tab!=='world'||!S?.path||S.tut<1||
+       boatActive()||activePursuit()||!FarmField.huntable(farmState(),e)||hasInspection(e)||
+       !Scene.ents().includes(e)||!Scene.sight(e))return null;
+    return WildernessSpecies.get(e.species)?e:null;
+  }
+  function attackContact(e,id){
+    // Keep the same actor, position, art and life. The normal Attack request
+    // below still checks approach, weapon, recovery, SQL and resources.
+    const row=WildernessSpecies.get(e.species);
+    // A startled animal may already be several steps from its sighting.
+    // Start pursuit at the visible end of its flight.
+    if(e.tameFlight){
+      e.x=e.tameFlight.x;e.y=e.tameFlight.y;e.tameFlight=null;
+    }
+    Object.assign(e,{fieldHunt:row.id,fieldSpecies:e.species,kind:'mon',species:undefined,
+      lifeKey:'sighting:'+e.species,lifeGeneration:e.life,inst:{tpl:row.id,wilderness:true,elite:false,nm:e.name},
+      home:[e.x,e.y],wander:0,alert:0,agg:false,pocketsEmpty:true});
+    if(Combat.selectTarget(e))Combat.request(id);
   }
   function tameAction(){
     const animal=wildTameTarget();
@@ -7645,9 +7671,9 @@
       if(button.getAttribute('aria-disabled')!==disabled)button.setAttribute('aria-disabled',disabled);
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
     });
-    const bindings=bindingContext();
+    const bindings=bindingContext(),hunt=huntContact();
     const actions=[...view.actions.filter(a=>a.id.startsWith('basic.')||a.id==='recover')
-      .map(a=>({...a,slot:null})),...slots.map((ref,slot)=>quickAction(ref,slot,view,bindings))];
+      .map(a=>hunt&&a.id.startsWith('basic.')?{...a,slot:null,eligible:true,ready:true,reason:''}:{...a,slot:null}),...slots.map((ref,slot)=>quickAction(ref,slot,view,bindings))];
     const key=JSON.stringify(actions.map(a=>[a.id,a.name,a.slot,a.quickIcon,slots[a.slot]?.kind,a.stock!=null]));
     if(bar.dataset.layout!==key){
       cancelRailHold();
@@ -8069,9 +8095,16 @@
     const button=$('#nav [data-t="bag"]');
     if(!button||!S?.path)return;
     const {mg,factor}=carried();
+    if(button.carryMg===mg)return;
+    button.carryMg=mg;
     if(factor===1)delete button.dataset.carry;
     else button.dataset.carry=factor?'−'+Math.max(1,Math.round(100*(1-factor)))+'%':'STOP';
-    button.title=factor===1?'Bag':'Bag · '+carryLabel(mg);
+    const load=Math.min(1,mg/CarryLoad.normalMg);
+    const hue=load<.5?109:load<.75?109-(load-.5)*220:54*(1-load)*4;
+    button.style.setProperty('--bag-load',(load*100).toFixed(2)+'%');
+    button.style.setProperty('--bag-tone','hsl('+hue+' 62% 53%)');
+    button.title='Bag · '+carryLabel(mg);
+    button.setAttribute('aria-description',carryLabel(mg));
   }
   function renderNav() {
     const aboard=boatActive(), rescue=aboard&&!Prologue.toolsAvailable(S.prologue), n=$('#nav');
@@ -11570,7 +11603,7 @@
     pokerPaused=false;
   }
   function pkFinished(session) {
-    return session.finish || (!session.open && session.h.stack[0]<session.bb);
+    return session.finish || (!session.open && session.stacks[0]<session.bb);
   }
   function pkRevealed() {
     return !pokerFrames.length || ['showdown','award'].includes(pokerFrames[0].phase);
@@ -11714,13 +11747,31 @@
     PK.reaction=remarks[0]||'';
     if (remarks.length) PK.log.unshift(...remarks);
   }
+  function pkRefill(session) {
+    const due=PokerSession.shortfall(session);
+    if(!due)return;
+    if(staleDevice()||!PokerSession.topUp(session,S,save)){
+      session.refillNote=S.gold<due?'Need '+due+' gold. You carry '+S.gold+'.':'Top-up could not be saved.';
+      session.autoRefill=false;
+      syncA();
+      return;
+    }
+    session.refillNote='Added '+due+' gold. Next stack '+session.stacks[0]+'.';
+    renderHud();
+  }
   function pkEnd() {
     if (PK.open) {
       if (!PK.settled) return capitalEnd();
       PK.busy=false; PK.reading=false; pkDraw(); return;
     }
     const h = PK.h; if (!PK.settled) { PK.settled = true; const d = h.stack[0] - h.start[0]; PK.stacks = h.stack.slice(); S.casino.stack = h.stack[0]; S.pk.n++; S.pk.net += d; PK.n++; pkAfterHand();
-      save();
+      const saved=save();
+      PK.refillNote='';
+      if(PK.autoRefill||PK.requestRefill){
+        if(saved)pkRefill(PK);
+        else {PK.autoRefill=false;PK.refillNote='Could not save this hand. Top-up paused.';}
+        PK.requestRefill=false;
+      }
       const ws = []; h.won.forEach((v, i) => { if (v > 0) ws.push(`${PK.names[i]} win${i ? 's' : ''} ${v}${h.shown ? ' with ' + Poker.CAT[Poker.catOf(h.score[i])] : ''}`); });
       PK.result = ws.join('. ') + '. ' + (d >= 0 ? '+' : '') + d + ' gold this hand'; }
     PK.busy = false; PK.reading = false; pkDraw();
@@ -11770,7 +11821,10 @@
       else if (session.choice) lines.push('Read reserved for '+session.names[session.choice.seat]+'.');
       else if(canRead) lines.push('Confidence can be misleading.');
     }
-    return {seat,name,role:seat?(row?.role || 'Capital Open'):'Your stack',lines,canRead,
+    const refill=seat===0&&!session.open?{due:PokerSession.shortfall(session),gold:S.gold,
+      ready:session.settled&&pkRevealed(),auto:!!session.autoRefill,requested:!!session.requestRefill,
+      note:session.settled&&pkRevealed()?session.refillNote:''}:null;
+    return {seat,name,refill,role:seat?(row?.role || 'Capital Open'):'Your stack',lines,canRead,
       readLabel:(session.choice?.seat===seat?'Continue SQL Read':'SQL Read')+' · Circle '+circle,
       note:seat?PokerSession.savedNote(S,id):'',
       people:session.names.map((n,i)=>({seat:i,name:n,circle:PokerSession.numeral(session.circles?.[i]),
@@ -11840,7 +11894,7 @@
     const open = session.open && capitalRun();
     const field = open ? CapitalPoker.tables(open) : null;
     const tableNote = field ? field.flat().length + ' left · ' + field.length + ' tables · 6 paid · Table ' + session.tableNumber
-      : 'Session ' + ((hand.over ? hand.stack[0] : hand.start[0]) - session.buy) + ' gold';
+      : 'Session ' + ((session.settled ? session.stacks[0] : hand.start[0]) - session.buy) + ' gold';
     const facts = MenuActivityGames.readPoker({
       contextId: subject, revision: JSON.stringify([session.handNo, session.log.length, session.size, Boolean(session.reading)]),
       title: session.open ? 'Capital Open' : session.stake || PK_TITLE, hand, phase:frame?.phase, number: session.handNo,
@@ -11907,6 +11961,17 @@
         pokerPaused=value;
         pkSchedule();
       },
+      refill(auto) {
+        if(!valid()||session.open||session.profileSeat!==0||staleDevice())return;
+        const ready=session.settled&&pkRevealed();
+        if(auto){
+          session.autoRefill=!session.autoRefill;
+          session.requestRefill=false;
+          if(session.autoRefill&&ready)pkRefill(session);
+        } else if(ready)pkRefill(session);
+        else if(!session.settled)session.requestRefill=!session.requestRefill;
+        pkDraw();
+      },
       toggleAuto() {
         if(!valid())return;
         autoPoker=!autoPoker;
@@ -11944,14 +12009,20 @@
         if(!save())toast('Could not save your note.');
       },
       read() {
-        const frame=pokerFrames[0], h=frame?.hand||session.h;
+        const frame=pokerFrames[0], receipt=frame?.hand||session.h;
+        const updated=session.settled&&!session.open&&(!frame||frame.phase==='award')&&session.stacks[0]!==receipt.stack[0];
+        const h=updated?{...receipt,stack:[session.stacks[0],...receipt.stack.slice(1)]}:receipt;
+        const original=frame?.chips||session.chips;
+        const chips=updated?{...original,stacks:[PokerChips.buyIn(session.stacks[0],session.bb),...original.stacks.slice(1)]}:original;
         const legal = !h.over && !session.busy && h.to === 0 ? Poker.legal(h) : null;
         const opening = h.street === 0 && h.raises === 0;
-        const shortcuts = opening ? [['2 BB',2],['2½ BB',2.5],['3 BB',3]].map(([label,multiple]) =>
-          [label, () => Math.ceil(multiple * session.bb)]) : [['⅓',1/3],['½',.5],['⅔',2/3],['Pot',1]].map(([label,fraction]) =>
-          [label, () => pkPreset(Poker.legal(session.h),fraction)]);
+        const small = opening ? [['2 BB',2],['2½ BB',2.5],['3 BB',3]].map(([label,multiple]) =>
+          [label, () => Math.ceil(multiple * session.bb)]) : [['⅓',1/3],['½',.5],['⅔',2/3]].map(([label,fraction]) =>
+          [label, () => PokerSession.wager(session.h,fraction)]);
+        const shortcuts=small.concat([['Pot',1],['1.25×',1.25],['1.5×',1.5]].map(([label,fraction])=>
+          [label,()=>PokerSession.wager(session.h,fraction)]));
         return { hand:h,names:session.names,last:frame?.last||session.last,unit:capitalUnit(),legal,size:session.size,
-          phase:frame?.phase,autoDeal:autoPoker,fast:fastPoker,chips:frame?.chips||session.chips,positions:session.positions,
+          phase:frame?.phase,autoDeal:autoPoker,fast:fastPoker,chips,positions:session.positions,
           profile:pkProfile(session),reaction:h.over?session.reaction||'':'',
           shortcuts: [...shortcuts, ['All in', () => Poker.legal(session.h).maxTo]] };
       },
@@ -19625,6 +19696,11 @@
     combatbegin:d=>{
       if(d.id==='humanpursue')beginHumanPursuit(Combat.targetEntity());
       else if(d.id==='stophumanpursuit')stopHumanPursuit();
+      else if(d.id?.startsWith('basic.')&&Combat.contactEntity()?.kind==='farmwild'){
+        const e=huntContact();
+        if(e)attackContact(e,d.id);
+        else toast('This animal is unavailable for hunting.');
+      }
       else if(d.id&&combatView())Combat.request(d.id);
       renderCombatUI(true);
     },
