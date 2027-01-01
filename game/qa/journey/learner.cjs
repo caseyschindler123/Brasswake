@@ -87,4 +87,63 @@ async function learner(ctx){
   assert.equal(mastery.summary(practiced,1).attempts,26);
   await checkpoint(ctx,'personal-practice');
 }
-module.exports={name:'ledger-learner',run:learner,localOnly:true,timeout:120000};
+async function conceptReader(ctx){
+  const {page,profile}=ctx,{use}=controls(ctx);
+  const {enter}=require('./player.cjs');
+  if(profile.startsWith('phone'))await page.setViewportSize({width:740,height:360});
+  await enter(ctx,'Nova',{gd:-1,tut:3,firstDay:null,prologue:{v:1,phase:'done',named:true}});
+  await page.evaluate(()=>{
+    if(!Scene.enterHall(1))throw Error('Missing training hall');
+    const e=Scene.find(actor=>actor.kind==='master'&&actor.r===1);
+    for(const [x,y]of [[0,1],[0,-1],[1,0],[-1,0]]){
+      Scene.hop(e.x+x,e.y+y);
+      if(Scene.farmReach(e))break;
+    }
+    if(!Scene.farmReach(e))throw Error('Cannot approach the teacher');
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await page.evaluate(()=>__bw.HOST.interact(Scene.find(actor=>actor.kind==='master'&&actor.r===1)));
+  const target=id=>page.locator('[data-menu-target="'+id+'"]:visible').first();
+  await use(target('primary'));
+  await use('[data-menu-action="dojo.learn"]:visible');
+  const score=()=>page.evaluate(()=>JSON.stringify(__bw.A.worlds[0].sqlMastery));
+  const before=await score();
+  await use(target('filter'));
+  const reader=page.locator('.study-reference .lesson-demo[data-demo="filter"]:visible');
+  await reader.waitFor();
+  assert.match(await target('practice').innerText(),/Practice here in Tallyport/);
+  const read=async box=>{
+    assert.equal(await box.locator('.study-answer table').isVisible(),false);
+    assert.match(await box.locator('.study-predict').innerText(),/Blocked/);
+    await use(box.locator('.study-answer > summary'));
+    const result=box.locator('.study-answer table');
+    await result.waitFor();
+    assert.equal(await result.locator('tbody tr').count(),1);
+    assert.match(await result.innerText(),/IT0018/);
+    assert.ok(await box.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+  };
+  await read(reader);
+  await use(reader.locator('.study-variation > summary'));
+  await reader.locator('.study-variation[open]').waitFor();
+  assert.match(await reader.locator('.study-variation pre').textContent(),/Blocked\s*=\s*0/);
+  assert.equal(await score(),before);
+  await checkpoint(ctx,'read-filter');
+  await use(target('practice'));
+  await page.locator('[data-menu-page="ledger.lessons.practice"]:visible').waitFor();
+  await use(target('practice'));
+  const demo=page.locator('#enc .lesson-demo[data-demo="filter"]');
+  await demo.waitFor();
+  await read(demo);
+  await use(demo.locator('.study-example button'));
+  await page.locator('#enc [data-variation="true"]').waitFor();
+  assert.equal(await demo.locator('.study-answer tbody tr').count(),17);
+  assert.ok(!await demo.getByText('IT0018',{exact:true}).isVisible());
+  await checkpoint(ctx,'unblocked');
+  await use(demo.locator('.study-example button'));
+  await page.locator('#enc [data-variation="false"]').waitFor();
+  assert.equal(await demo.locator('.study-answer[open]').count(),0);
+  await use('#enc [data-a="qturn"]');
+  await page.getByRole('textbox',{name:'SQL query'}).waitFor();
+  assert.equal(await page.locator('.lesson-demo:visible').count(),0);
+}
+module.exports={name:'ledger-learner',run:learner,localOnly:true,timeout:120000,conceptReader};

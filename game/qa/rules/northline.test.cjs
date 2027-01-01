@@ -11,6 +11,79 @@ before(async()=>{
   Engine.init(SQL,World);
 });
 
+test('every lesson has a separate prediction, explanation and changed example in reading order',()=>{
+  const ids=Learning.CONCEPTS.map(c=>c.id);
+  assert.deepEqual(Object.keys(Learning.notes).sort(),[...ids].sort());
+  for(const c of Learning.CONCEPTS){
+    const note=Learning.notes[c.id], list=Learning.readingList([c.id]);
+    assert.equal(list.at(-1),c.id);
+    assert.equal(list.length,new Set(list).size);
+    for(const key of ['goal','syntax','predict','answer','next','difference']){
+      assert.ok(note[key]?.trim(),c.id+' missing '+key);
+      assert.doesNotMatch(note[key],/\b(?:Brasswake|Odalys|Tamsin|gulls?|mana|stamina|gold|XP)\b/i);
+    }
+    assert.match(note.predict,/\?$/);
+    assert.notEqual(note.goal,note.next);
+    assert.notEqual(note.answer,note.difference);
+    for(const prior of c.prerequisites)assert.ok(list.indexOf(prior)>=0 && list.indexOf(prior)<list.length-1);
+    for(const key of list)assert.ok(Learning.CONCEPTS.find(x=>x.id===key).circle<=c.circle);
+  }
+  const before=(first,later)=>{
+    const order=Learning.readingList([later]);
+    assert.ok(order.includes(first)&&order.indexOf(first)<order.indexOf(later));
+  };
+  before('relation-alias','derived');
+  before('boolean','self');
+  before('correlated','exists');
+  before('update','view');
+  before('group','having');
+  before('agg','sub');
+  assert.deepEqual(Learning.practiceReading('sort',['select','sort','limit']),['limit']);
+  assert.deepEqual(Learning.practiceReading('limit',['select','sort','limit']),[]);
+  for(const c of Learning.CONCEPTS){
+    for(const task of Learning.pool(c.circle).filter(t=>t.concepts.includes(c.id))){
+      const steps=[...Learning.readingList([c.id]),...Learning.practiceReading(c.id,task.concepts)];
+      assert.equal(new Set(steps).size,steps.length);
+      assert.ok(task.concepts.every(t=>steps.includes(t)));
+    }
+  }
+  const {circles}=require('../../src/pilgrimage_campaign_text');
+  const {TOWN}=require('../../src/dojo');
+  for(const [i,assignment] of circles.entries()){
+    const task=Learning.businessById(assignment.taskId);
+    assert.equal(assignment.town,TOWN[i]);
+    assert.equal(task.r,i+1);
+    for(const key of Learning.readingList(task.concepts)){
+      assert.ok(Learning.CONCEPTS.find(c=>c.id===key).circle<=i+1,key+' premature in '+assignment.town);
+    }
+  }
+});
+
+test('worked examples prove the stated contrasts on the actual teaching copies',()=>{
+  const rows=(id,changed=false)=>{
+    const c=Learning.CONCEPTS.find(c=>c.id===id),db=new SQL.Database();
+    try{
+      db.run(c.practiceSetup);
+      const sql=changed?c.code.replace(c.change[1],c.change[2]):c.code;
+      return db.exec(sql).concat(c.inspect?db.exec(c.inspect):[]).flatMap(table=>table.values);
+    }finally{db.close();}
+  };
+  assert.deepEqual(rows('filter'),[['IT0018','Wall display mount']]);
+  assert.equal(rows('filter',true).length,17);
+  assert.equal(rows('select',true).find(([id])=>id===104)[1],850);
+  assert.equal(rows('distinct').filter(([city])=>city==='Seattle').length,1);
+  assert.equal(rows('distinct',true).filter(([city])=>city==='Seattle').length,9);
+  assert.equal(rows('group').find(([city])=>city==='Austin')[1],8);
+  assert.equal(rows('group',true).find(([city])=>city==='Austin')[1],123000);
+  assert.equal(rows('join').filter(([item,vendor])=>['Adjustable monitor arm','Acoustic divider'].includes(item)&&vendor==='Summit Components').length,2);
+  assert.ok(rows('sub').some(([item])=>item==='Acoustic divider'));
+  assert.ok(!rows('sub').some(([item])=>item==='Adjustable monitor arm'));
+  for(const changed of [false,true]){
+    assert.equal(rows('rank',changed).find(([item])=>item==='Office air filter')[2],changed?3:4);
+    assert.deepEqual(rows('transaction',changed),changed?[[7],[7]]:[[7],[5]]);
+  }
+});
+
 function reportingFixture(){
   const open=new Set();
   let prepared=0,rows=1;

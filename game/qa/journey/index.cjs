@@ -464,6 +464,7 @@ module.exports = [
   ...require('./fishing-feedback.cjs'),
   ...require('./boost.cjs'),
   require('./learner.cjs'),
+  {name:'concept-reader',run:require('./learner.cjs').conceptReader,localOnly:true,timeout:120000},
   ...require('./walk-ashore.cjs'),
   require('./town-trade.cjs'),
   require('./secondhand.cjs'),
