@@ -150,7 +150,7 @@ test('only the Armorer receipt and the exact equipped pair advance the glove les
   for(const row of Walk.stops.slice(0,5)) Walk.arrive(actor,row.role);
   assert.doesNotMatch(Walk.advice(actor),/rope/);
   actor.pilgrimage={campaign:{deckPassed:true}};
-  assert.match(Walk.advice(actor),/Edda.*Armorer for 8 gold/);
+  assert.match(Walk.advice(actor),/Edda bought me my first sailing boots.*Armorer for 8 gold/);
   const e={tradeTown:1,tradeRole:'armorer'};
   const item={id:'bought',slot:'hands'},other={...item,id:'already-owned'};
   actor.inv.push(item,other);

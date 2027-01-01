@@ -20,7 +20,7 @@ Tamsin stays on the Marigold’s deck while you talk about the sleeve and try to
 
 Tamsin checks each crossing against the player's walking rules. On the way to the infirmary, follow her around the foot of the bridge stairs.
 
-**Planned for integration.** On the pier, choose the walk or go straight to Odalys. Skipping the crossing takes you straight to land. Visiting Odalys early ends the walk. Tamsin returns to the ship before the lesson.
+On the pier, choose the walk or go straight to Odalys. Skipping the crossing takes you straight to land. Visiting Odalys early ends the walk. Tamsin returns to the ship before the lesson.
 
 Follow Tamsin past the fish and tackle sellers, Carpenter and tools, Bookseller and bank to the Harbour Workshop. She waits if you fall behind. Talk to her to resume after pausing or to leave the walk. The remaining stops are the Provisioner, Infirmary, Stables, Jeweler and monastery.
 
@@ -28,17 +28,13 @@ At the anvil, Tamsin passes on Edda’s kindness with a single gift covering the
 
 ### Opening conversations and lesson notes
 
-In the writing revision, a new arrival gives their name and homeland aboard the Marigold. Tamsin recognizes the player’s class and hears when they left home. The next conversation introduces Edda’s name before the player asks about it. Open Map, Bag, Character and Ledger in turn. Loading a save during a conversation brings back the ship and the current line. The crossing can still be skipped.
+The ship preserves Sunspire, the rescue, the class background, Edda and the sleeve. Tamsin offers summer passage. The player has nobody left at home. She offers a meal after a pause. Visit Map, Bag, Character and Ledger in order. Only a successful visit and return advances each checkpoint. Reopen the same tool after a reload.
 
-Closing the requested menu takes you straight to Tamsin’s next line. You can look in a different menu without losing your place. If you reload after opening a menu but before closing it, you can use **Continue** to finish that step.
+After the rope slips, Tamsin explains that SQL is a magical language. Run the complete `SELECT order_id FROM orders` without typing. The player sees the rope tighten, asks about learning more and first hears Odalys’s name. Loading the crossing or declining the skip confirmation keeps this query intact.
 
-In the SQL dialogue, Tamsin uses SQL to tighten a rope. A player who skips the crossing first hears about the magical language from Odalys. Both routes use the same practice data. The teachers can explain how to control a push and what each part of the query does. Nobody knows why the magic works.
+Odalys demonstrates a push with and without SQL. Skipping the ship adds the essential explanation. Read the same four orders, identify order 104 and choose the date heading. Tap the query, choose Tables and replace `order_id` with `order_date`. The four dates are the evidence. The first success pays 25 gold once. The involuntary query and destroyed dummy are a separate story event. On the straw block, open Assist, confirm it and fill both gaps before running the query. [The Pilgrimage](pilgrimage.md) starts automatically. Tamsin offers further guidance at the monastery.
 
-Tamsin shows the four practice orders before asking for the first order number. She shows `SELECT order_id FROM orders` before the player uses **Run query**. In the monastery Odalys demonstrates selecting order numbers, asks which order has the highest total and has the player select the dates. You identify order 104, choose `order_date` and write the dates query. The first success shows the dates and pays 25 gold once. The next scene is a story event, separate from grading. A player arriving without the deck lesson gets the introductory explanation.
-
-On a 390-pixel phone, all four practice columns fit across the screen. **Scroll for more** appears while there is more lesson content below. Each regional Circle exercise has expandable **Lesson notes** with the teachers’ explanations and SQL examples. Reading a note leaves the current draft, result and progress alone. The editor’s **Show example** action still opens the example for the assigned query.
-
-In the writing update, the ship hands off to the campaign after the player gives their name and homeland. On the marked deck lines, `PilgrimageCampaign.view` reads the practice orders and example from the same lesson the player will run. Only the lesson action starts the editor. If a conversation opens over a newly loaded ship or pier, finish the entry fade before pausing the world. Leave the loading screen in place while scene assets are pending. Keep saved scene IDs, choice keys, cursors and lesson actions stable. The two noticeboard copies have their own text so the journal can reopen either saved entry without changing the original record.
+The battle editor owns the instructions, reference keys, SQL, Run and keyboard. The short cue occupies the instruction header. Query help opens practice options including Save draft and any available lesson notes and examples. The close control returns to play or confirms skipping the crossing. Reading a note leaves the draft intact.
 
 During the deck tour, a successful visit to the requested menu records a temporary return for the current session, character, world, saved position and revision. Closing the menu consumes that return once. Recheck the current step before using the existing ship transaction. Opening another menu alone, invalidating the session or restoring an old list of visited tools cannot advance the conversation. Preserve an explicit way to continue an interrupted visit.
 
@@ -46,11 +42,11 @@ During the deck tour, a successful visit to the requested menu records a tempora
 
 **Current crossing.** [Pilgrimage integration](../story/pilgrimage.md) owns conversation progress and the deck orders lesson. [The ship adapter](../../src/game.js) rechecks the M-03 tool before advancing and commits the M-04 landing action before leaving the ship. The Character menu remains available during rescue. New arrivals use Sunspire. Read existing origins and pending name entries from the saved checkpoint.
 
-**Earlier checkpoints.** Preserve the separate cargo editor, its draft and result, and the acknowledgement that unlocks arrival. An endpoint save resumes one step short of the gangplank exit. See [earlier first-day routes](../story/arrival.md#earlier-first-day-routes) for the guide and reward receipts.
+**Earlier checkpoints.** Preserve the cargo checkpoint, its prefilled query and result, and the acknowledgement that unlocks arrival. An endpoint save resumes one step short of the gangplank exit. See [earlier first-day routes](../story/arrival.md#earlier-first-day-routes) for the guide and reward receipts.
 
 ## Automatic first-day conversations
 
-For a new character, follow [Opening conversations and lesson notes](../story/arrival.md#opening-conversations-and-lesson-notes). After the crossing, meet Odalys at the monastery. If you decide to wait, return to Odalys and choose **Discuss the invitation**.
+For a new character, follow [Opening conversations and lesson notes](../story/arrival.md#opening-conversations-and-lesson-notes). After the crossing, meet Odalys at the monastery. You can travel and train before entering a tournament.
 
 ### Earlier first-day routes
 
@@ -81,6 +77,8 @@ The existing prologue phase and first-day facts identify eligible conversations.
 Meet Reid Wagner in the town square after the monastery, with or without Tamsin’s tour. He accompanies each [profession lesson](../systems/professions.md#learning-with-reid). Finish any one to unlock Tamsin’s farewell. Choose the remaining activities in any order, then say goodbye to Reid to begin his travels. His later meetings preserve their existing conditions.
 
 ## Decision log
+
+- 2027-01-01. Teach the first projection in three visits to the battle editor and begin The Pilgrimage after control practice.
 
 - 2027-01-01. Start Reid’s six optional lessons in the square. Preserve previously completed lessons and departure.
 - 2027-01-01. Planned for integration. Follow live shop and Bag actions through a required purchase within the optional tour. Begin the optional hunt at the monastery and lead to Reid in the square. Retire further sale instructions.

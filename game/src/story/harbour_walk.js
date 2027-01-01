@@ -90,7 +90,7 @@ const HarbourWalk = (() => {
     if (actor.gold<gloves().price) return 'You’ll need '+gloves().price+' gold for gloves. I’ll wait here.';
     const tip='Buy the '+gloves().name.toLowerCase()+' from the Armorer for '+gloves().price+' gold.';
     if (s.visited) return tip;
-    return 'My aunt Edda gave me money for gloves when I came here. Now it’s your turn. '+tip+
+    return 'My aunt Edda bought me my first sailing boots. Let me get you some gloves. '+tip+
       '\n\n+'+s.gift.gold+' gold   ·   Purse '+s.gift.purse+' gold';
   }
   function action(id) {

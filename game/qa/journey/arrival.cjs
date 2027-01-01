@@ -204,6 +204,29 @@ module.exports.deckMenus = async function deckMenus(ctx) {
     await checkpoint(tour, 'after-'+tool);
     assert.doesNotMatch(await page.locator(story).innerText(),/Odalys/);
   }
+  const answer=page.locator('dialog .conversation-replies button:visible');
+  async function progressUntil(found,forbidden){
+    for(let i=0;i<18;i++){
+      if(await found.isVisible())return;
+      const current=page.locator('dialog[open]');
+      await current.waitFor();
+      if(forbidden)assert.doesNotMatch(await current.innerText(),forbidden);
+      const revision=await page.evaluate(()=>__bw.S.pilgrimage.campaign.revision);
+      await use(answer);
+      await page.waitForFunction(r=>__bw.S.pilgrimage.campaign.revision!==r,revision);
+    }
+    assert.fail('Missing crossing interaction '+found);
+  }
+  await progressUntil(button('Pull the rope tight'),/Odalys/);
+  await progressUntil(page.locator('dialog textarea'),/Odalys/);
+  const editor=page.locator('dialog textarea');
+  assert.equal(await editor.inputValue(),'SELECT order_id FROM orders');
+  assert.equal(await editor.isEditable(),false);
+  await use(button('Skip the crossing'));
+  await use(button('Keep learning'));
+  await use(page.locator('dialog [data-tutorial-focus="rope"]'));
+  await see(story,/rope went tight/i);
+  await progressUntil(page.locator(story).filter({hasText:/friend Odalys/}));
 };
 
 // Enter at the first demonstration. All choices, edits, submissions and scene

@@ -2495,7 +2495,10 @@
       help.addEventListener('click', () => {
         if (!live()) return;
         const keepFocus = document.activeElement === input;
-        queryHelpForNative();
+        if(lesson && !activity && question.kind==='learning' && KB.list!=='help'){
+          KB.practiceAnswer=false;
+          kbView('help');
+        }else queryHelpForNative();
         if (keepFocus && input.isConnected) input.focus({ preventScroll: true });
       });
       if (spar || cargo) tools.inert = true;
@@ -2582,7 +2585,7 @@
       return `<section class="query-table"><h3>${esc(n)}</h3><div class="ret">${(t.columns?.[n] || COLS[n] || data?.cols || []).map(x=>`<code>${esc(x)}</code>`).join('')}</div>${data ? tableHTML(data,12) : ''}</section>`;
     }).join('') || '<p>This action has no source tables.</p>';
     if (Q?.kind === 'intro') return `<h3>Your first query</h3><p>SELECT chooses columns. FROM identifies the table.</p>${t.tip ? `<p>${esc(t.tip)}</p>` : ''}<details class="lesson"><summary>Study one answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`;
-    if (Q?.kind === 'learning') return `<h3>Practice help</h3><p>This attempt counts as assisted practice. Help costs no resources.</p>${KB.practiceAnswer?`<pre class="code">${codeHL(t.sql)}</pre>`:(t.concepts||[]).map(id=>conceptHTML(id,false)).join('')}<button class="btn sm" data-a="learnshow">Study one answer</button>`;
+    if (Q?.kind === 'learning') return `<h3>Practice help</h3><p>${KB.practiceAnswer?'This attempt counts as assisted practice.':'Reading concepts is free. Showing the answer counts as assisted practice.'}</p>${KB.practiceAnswer?`<pre class="code">${codeHL(t.sql)}</pre>`:(t.concepts||[]).map(id=>conceptHTML(id,false)).join('')}<button class="btn sm" data-a="learnshow">Study one answer</button>`;
     if (Q?.kind === 'town-quest') return '<h3>SQL exercise</h3><p>Open Tables to inspect the samples for this query.</p>';
     if(!c)return '<h3>Write a query</h3><p>Choose a command or a table to add it to your query.</p>';
     const hint = c?.hint || 0, max = c?.noHint ? 0 : Q?.kind === 'contract' ? 3 : 1, level = hint+1, cost = hintCost(level,c?.r || here());
@@ -4177,8 +4180,8 @@
 
   const deckLines = {
     pull: ['You pull, but the rope slips loose. “Here, try using a simple SQL query to pull it tight.”', 'What’s SQL?', 'comfort'],
-    comfort: ['“It’s a magical language. This query gets four order numbers. Hold the rope and run it.”', 'Hold the rope', 'turn'],
-    holds: ['The rope tightens around the cleat. “You got all four order numbers. I just tied the knot.”', 'Where can I learn more?', 'laugh'],
+    comfort: ['“It’s a magical language. This query gets four order numbers from a practice table. Hold the rope and run it.”', 'Hold the rope', 'turn'],
+    holds: ['The rope tightens around the cleat. “Nobody knows why it works. I just tied the knot.”', 'Where can I learn more?', 'laugh'],
     question: ['“Do you mean what I wrote?”', 'Yes. I didn’t understand any of it.', 'answer'],
     answer: ['“It’s called SQL. Have you used it before?”', 'I’ve never seen it before in my life.', 'laugh'],
     laugh: ['“My friend Odalys teaches SQL at the monastery in Tallyport.”', 'Back to the deck', 'done']
@@ -25401,7 +25404,7 @@
     const {slot,editor,lesson,session}=study;
     const run=slot.querySelector('.legacy-sql-run');
     const cue=(id,target,text,lock=true)=>({id,target,text,lock,speaker:lesson.id==='L1'?'Tamsin':'Odalys',
-      allow:'.sql-workbench,.combat-query-instructions,.story-secondary'});
+      allow:'.combat-query-key,.combat-query-reference,.combat-query-instructions,.story-secondary,.sql-inline-help,.sql-assist-key'});
     if(run.hidden)return null;
     if(lesson.id==='L1')return {...cue('rope',run,'Tap Run to pull the rope tight.'),allow:'.story-secondary'};
     if(lesson.id==='L2-assist' && !lesson.assisted && !session.assisted){
