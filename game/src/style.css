@@ -2968,6 +2968,13 @@ body.ui .taming-actions .btn { border-image:none; }
 .boat-controls:empty,
 #app:has(#enc:not([hidden]),#fight:not([hidden]),#view:not([hidden]),#title:not([hidden]),#sheet:not([hidden]),#coach:not([hidden])) .boat-controls { display:none; }
 .boat-controls button { min-height:44px; }
+@media (orientation:portrait), (max-width:559px) {
+  .boat-controls { bottom:calc(var(--action-gap,6px) + var(--combat-bar-height,130px) + 64px); }
+}
+@media (orientation:landscape) and (min-width:560px) {
+  .boat-controls { right:calc(var(--rail-width,144px) + var(--rail-edge,0px) + 16px); bottom:68px; max-width:48%; }
+}
+#app:has(> #registered-menu:not([hidden])) .boat-controls { visibility:hidden; }
 .cmap-dot.personalboat { color:#fff4ce;background:#265d70;border:1px solid #f8d98b;width:16px;height:16px;font-size:11px;line-height:14px; }
 
 /* Hosted practice uses the title's parchment and the ordinary game layout. */

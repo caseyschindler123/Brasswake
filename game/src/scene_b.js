@@ -8486,11 +8486,17 @@
     const resume=restorePilot&&host.activeBoat?.();
     if(resume&&BoatRoutes.boatPosition(world,resume))go(world,resume.x,resume.y,resume);
     else{
-      if(resume){host.boatOccupy(null);boatsMoved=true;}
+      if(resume){
+        if(resume.trip&&!resume.charterId){
+          pos=recoveryBank(resume);
+          PersonalBoats.stow(resume);
+        }
+        host.boatOccupy(null);boatsMoved=true;
+      }
       const savedIsland=restorePilot&&pos&&Geography.lakeIslandAt(...pos);
       // A v10 character saved on the old mainland can now overlap an island.
       // A real visitor has an inland skiff tied to the same island.
-      const islandVisit=savedIsland&&fleet.some(boat=>boat.bodyId==='central-lake'&&
+      const islandVisit=savedIsland&&allHulls().some(boat=>boat.bodyId==='central-lake'&&
         BoatRoutes.landings(world,boat.x,boat.y).some(at=>Geography.lakeIslandAt(...at)===savedIsland));
       const footing = restorePilot && host.savedWaterFooting?.();
       if(restorePilot&&Array.isArray(pos)&&!host.blackwakeKnown?.()&&(resume||footing)){
@@ -9669,6 +9675,7 @@
     },
     piloting, advanceBoatFromDock, riverPracticeStarts, ownedBoatSites, fishableWater:sceneFishableWater, projectWater:(x,y)=>projectGround(x,y,0), fishingPatchAt, fishingAttemptAt, fishingInspectableAt, fishingEncounterAt, fishingAugerTarget, fishingPracticeSite, fishingPracticeNear, practiceFishableWater,
     fishingTargets:settling=>localFishingTargets(performance.now(),settling),
+    fleetOffer,fleetHint,takeFleetHelm,syncFleetHelm,
     boatDock, boatHoldAccess, boatBerths:(r,hull)=>{const dock=boatDock(r);return dock?BoatRoutes.availableBerths(world,dock,mooringFleet(),hull):[];},
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, interactionDistance, taskDestination, taskHeading, validateFieldClaim,
     inBlackwake:()=>!!blackwakeAt(), blackwakeMarks, blackwakePassages, blackwakePassageArrival,

@@ -124,7 +124,29 @@ const BoatCargo = (() => {
   function write(boat) {
     if(!boat.cargo)boat.cargo={revision:0,serial:0,entries:[]};
     boat.cargo.revision=atRevision(boat)+1;
+    if(boat.trip)boat.trip.revision=boat.cargo.revision;
     return boat.cargo;
+  }
+
+  // Retain physical lots and claims. Only the destination hold's local row
+  // keys change. Fish stay in their one stock record, keyed by catch ID.
+  function switchProblem(actor,world,from,to){
+    if(!from||!to||from===to||from.charterId||to.charterId||from!==boats.active(actor,world)||
+      to!==getHold(actor,world,to.id)||!boats.validTrip(from))return 'Finish this voyage before switching.';
+    if(casts().get?.(actor,world)||casts().pendingLanding?.(actor,world))return 'Finish fishing before switching.';
+    const source=view(actor,world,from.id), target=view(actor,world,to.id);
+    if(source.usedMg==null||target.freeMg==null||source.usedMg>target.freeMg)return 'The combined cargo is too heavy.';
+    if(source.entries.some(entry=>entry.ref.item?.packedFor||entry.ref.item?.pending))return 'Collect the waiting catch first.';
+    if([from,to].some(b=>b.cargo&&(!whole(b.cargo.serial)||!whole(b.cargo.revision)||
+      !Array.isArray(b.cargo.entries)||!whole(b.cargo.serial+source.entries.length)||!whole(b.cargo.revision+1))))return 'Check the holds first.';
+  }
+  function switchCargo(actor,world,from,to,revision,targetRevision){
+    if(switchProblem(actor,world,from,to)||atRevision(from)!==revision||atRevision(to)!==targetRevision)return false;
+    const source=write(from),target=write(to);
+    for(const entry of source.entries)target.entries.push({...entry,id:'cargo-'+(++target.serial)});
+    source.entries=[];
+    for(const item of Object.values(stock(actor,world)))if(item.boatId===from.id)item.boatId=to.id;
+    return true;
   }
 
   // Origin is a trusted descriptor supplied by the settlement or dock
@@ -313,7 +335,7 @@ const BoatCargo = (() => {
     return {...checked,revision:atRevision(getHold(actor,world,checked.boatId))};
   }
 
-  return Object.freeze({originKinds,lookup,view,pending,quoteLoad,admitExact,isHeldCatch,packSources,
+  return Object.freeze({originKinds,lookup,view,pending,quoteLoad,admitExact,isHeldCatch,packSources,switchProblem,switchCargo,
     planTransfer,applyTransfer,resolvePending,applyReleasePlan,salvagePrice});
 })();
 if(typeof module!=='undefined')module.exports=BoatCargo;

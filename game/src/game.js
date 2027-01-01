@@ -16183,6 +16183,8 @@
             ...(reward.scrolls ?? []).map(id => pageById(id)?.name ?? id), notice.details
           ].filter(Boolean).join('\n') };
         },
+        'boats.fleet': readFleet,
+        'boats.vessel': readVessel,
         'boats.seller': regionId => boatOffer('boats.seller', regionId),
         'boats.charter': (regionId, entry) => boatOffer('boats.charter', regionId, entry),
         'boats.cargo': (boatId, entry) => readBoatHold('boats.cargo', boatId, entry),
@@ -16443,6 +16445,9 @@
           toast('Waypoint set for Tallyport boat seller.');
           return registeredMenus.close();
         },
+        'boats.select': (_,revision,id) => openJActivity('boats.vessel',id,true),
+        'boats.openHold': id => openBoatHold(id),
+        'boats.embark': (id,revision,quote) => changeHull(id,revision,quote),
         'boats.buy': (regionId, _price, hull) => buyCoastalSkiff(regionId, hull),
         'boats.reviewCharter': regionId => openJActivity('boats.charter', regionId, true),
         'boats.startCharter': regionId => startBoatCharter(regionId),
@@ -16925,9 +16930,71 @@
       data:{id:entry.id,revision:split?.revision??0,sale:value===null?'no':'yes'}};
   }
 
+  const fleetBusy=()=>!!(castingState()||FishingCast.pendingLanding(S,A.world));
+  function readFleet(){
+    if(!S||!A||staleDevice()||boatActive())return null;
+    const active=PersonalBoats.active(S,A.world);
+    const rows=PersonalBoats.boats(S,A.world).filter(b=>!b.charterId).map(boat=>{
+      const hold=BoatCargo.view(S,A.world,boat.id);
+      return {label:PersonalBoats.label(boat)+(boat===active?' · Aboard':''),
+        note:PersonalBoats.watersFor[boat.hull]+' · '+formatWeight(hold.usedMg)+' / '+formatWeight(hold.capacityGrams*1000),
+        action:{id:'boats.select',target:boat.id,revision:hold.revision}};
+    });
+    return {contextId:JSON.stringify(menuScope()),listKind:'inventory',rows,
+      message:rows.length?undefined:'A boat seller at a coastal pier or Central Lake can get you afloat.'};
+  }
+  function fleetQuote(boat){
+    const active=PersonalBoats.active(S,A.world);
+    const reason=fleetBusy()?'Finish fishing and collect waiting catches first.':
+      active&&BoatCargo.switchProblem(S,A.world,active,boat);
+    const site=reason?{reason}:Scene.fleetOffer(boat);
+    return {active,site,target:{from:active?.id,revision:active?.cargo?.revision??0,site}};
+  }
+  function readVessel(id){
+    if(!S||!A||staleDevice()||boatActive())return null;
+    const boat=PersonalBoats.owned(S,A.world,id);
+    if(!boat||boat.charterId)return null;
+    const hold=BoatCargo.view(S,A.world,id);
+    const {active,site,target}=fleetQuote(boat);
+    const hint=site.reason&&!active&&!fleetBusy()?Scene.fleetHint(boat):'';
+    const actions=[{id:'boats.openHold',label:'Hold · '+formatWeight(hold.usedMg)+' / '+formatWeight(hold.capacityGrams*1000),
+      revision:hold.revision}];
+    if(active!==boat)actions.push({id:'boats.embark',label:active?'Switch boats':'Launch',
+      target,revision:hold.revision,reason:site.reason});
+    return {contextId:JSON.stringify([menuScope(),id]),title:PersonalBoats.label(boat),actions,
+      details:[PersonalBoats.watersFor[boat.hull],active===boat?'You are aboard.':site.reason||
+        (active?'Transfer cargo and keep the original launch point.':'Launch here and return here if capsized.'),
+        hint&&'Try '+hint].filter(Boolean).join('\n')};
+  }
+  async function changeHull(id,revision,quote){
+    const owner=S,world=A.world,frame=registeredMenus.current()?.instanceId;
+    let applied=false;
+    const committed=await castTransaction(()=>{
+      const boat=PersonalBoats.owned(S,world,id);
+      if(frame!==registeredMenus.current()?.instanceId||!boat||boat.charterId||
+        (boat.cargo?.revision??0)!==revision||fleetBusy())return null;
+      const {active,site,target}=fleetQuote(boat);
+      if(site.reason||JSON.stringify(target)!==JSON.stringify(quote))return null;
+      if(active&&!BoatCargo.switchCargo(S,world,active,boat,quote.revision,revision))return null;
+      applied=Scene.takeFleetHelm(boat,site,active);
+      return applied;
+    });
+    if(owner!==S||world!==A.world)return menuRejected('The fleet changed.');
+    if(!committed){
+      if(applied||PersonalBoats.active(S,world))Scene.syncFleetHelm(quote.site.land);
+      return menuRejected('The boat could not launch. Check the water and your holds.');
+    }
+    requestAnimationFrame(()=>{
+      if(frame===registeredMenus.current()?.instanceId)registeredMenus.close();
+    });
+    return menuOk();
+  }
+
   function liveBoatHold(boatId, section) {
     if (!S || !A || staleDevice()) return null;
-    const access = Scene.boatHoldAccess(A.world,boatId), hold = BoatCargo.view(S,A.world,boatId);
+    const hold = BoatCargo.view(S,A.world,boatId);
+    const access = Scene.boatHoldAccess(A.world,boatId)||
+      (hold&&!BoatCharters.active(S,A.world,boatId)?{mode:'inspect',boatId}:null);
     if (!access || !hold) return null;
     const charter = BoatCharters.active(S,A.world,boatId);
     const dock = access.mode === 'dock', tabbed = dock && !charter, loading = tabbed && section === 'load';
@@ -17154,6 +17221,7 @@
         if(animal)queueFieldNotice('New creature · '+animal.name,event.id);
       }
     },
+    fleetBusy,
     boatFleet:()=>PersonalBoats.boats(S,A.world),
     charterSlip:()=>BoatCharters.returnSlip(S,A.world),
     charterCasts:boatId=>BoatCharters.remaining(S,A.world,boatId),
@@ -17194,7 +17262,7 @@
           slot?.pos && Math.floor(slot.pos[0])===target.x && Math.floor(slot.pos[1])===target.y)) return false;
         if ([S,...world.slots.filter(slot=>slot && slot.uid!==S.uid)].some(slot=>
           PersonalBoats.boats(slot,A.world).some(boat=>
-            Math.abs(boat.x-target.x)<=2 && Math.abs(boat.y-target.y)<=2))) return false;
+            !boat.stowed&&Math.abs(boat.x-target.x)<=2 && Math.abs(boat.y-target.y)<=2))) return false;
         return FishingIce.addHole(world,index);
       });
       if (actor!==S || account!==A || worldId!==A.world) return;
@@ -23385,7 +23453,8 @@
       inlinePoints: Boolean(budget?.unspent || allocated), retraining: Boolean(charge),
       summary: (charge ? (charge.chargeAfter ?? 0) + ' reclaimable' : (Math.max(0, (budget?.unspent ?? 0) - allocated)) +
         (stat ? ' unspent attribute points' : ' unspent skill points')) + (allocated ? ' · ' + allocated + ' staged' : ''),
-      actions: allocated ? [{ id: 'reset-points', label: 'Reset', operation: 'points.reset' }] : [],
+      actions: allocated ? [{ id: 'reset-points', label: 'Reset', operation: 'points.reset' }] :
+        stat&&!charge&&!boatActive()?[{id:'bag',label:'Bag',operation:'bag.open'},{id:'boats',label:'Boats',operation:'boats.open'}]:[],
       review: characterReviewForEntry(draft, kind, entry),
       message: draft && draft.kind!==kind ? 'Confirm or reset your '+(stat?'skill':'attribute')+' changes first.' :
         entry.params?.development && S.seen?.firstLevelCue && !S.seen.firstPointInvested &&
@@ -23444,6 +23513,8 @@
 
   function registeredCharacterCommand(intent, entry) {
     const { operation, section, ref } = intent;
+    if(operation==='bag.open')return registeredMenus.push({pageId:'bag.items'});
+    if(operation==='boats.open')return openJActivity('boats.fleet',S.uid,true);
     if (operation === 'mount.toggle') {
       if (!['attributes','stats'].includes(section) || !S.horse?.owned) return menuRejected('Buy a horse from a stable first.');
       const before = mounted();

@@ -1,4 +1,5 @@
-  const boatFleet=()=>host.boatFleet?.()||[];
+  const allHulls=()=>host.boatFleet?.()||[];
+  const boatFleet=()=>allHulls().filter(b=>!b.stowed);
   const sailingFleet=()=>[...boatFleet(),...travelerFleet()];
   function mooringFleet(){
     const fleet=[...boatFleet(),...travelerFleet(true)], slip=host.charterSlip?.();
@@ -95,19 +96,122 @@
 
   function boatHoldAccess(worldId,boatId) {
     if(map!==world||!P||P.venueFloor||P.venueSteps||worldId!==host.boatWorld())return null;
-    const boat=boatFleet().find(entry=>entry.id===boatId);
+    const boat=allHulls().find(entry=>entry.id===boatId);
     if(!boat)return null;
     if(piloting())return piloting()===boatId?{mode:'aboard',boatId}:null;
+    if(!boat.charterId&&bankSafe(P.x,P.y)){
+      const seller=nearbyBoatSeller(),site=seller&&boatDock(seller.r);
+      if(site)return {mode:'dock',boatId,dockId:site.id,region:site.region};
+      if(boat.stowed&&BoatRoutes.landings(world,boat.x,boat.y).some(([a,b])=>a===P.x&&b===P.y)&&
+        BoatRoutes.suitableLanding(world,boat,mooringFleet(),[P.x,P.y]))
+        return {mode:'dock',boatId,dockId:'bank-'+P.x+'-'+P.y};
+    }
+    if(boat.stowed)return null;
     const dock=PersonalBoats.launchDocks.find(site=>BoatRoutes.berths(world,site,boat.hull)
       .some(([x,y,a,b])=>x===boat.x&&y===boat.y&&Math.abs(a-P.x)+Math.abs(b-P.y)<=1&&
         playerMovementClear(P.x,P.y,a,b)&&landmarkStepClear(world,P.x,P.y,a,b)));
     return dock?{mode:'dock',boatId,dockId:dock.id,region:dock.region}:null;
   }
 
+  function bankSafe(x,y){
+    return BoatRoutes.landingGround(world,x,y)&&!playerBlocked(x,y)&&
+      landmarkStepClear(world,x,y,x,y)&&playerMovementClear(x,y,x,y);
+  }
+  function bankFallback(x,y){
+    for(const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]])
+      if(bankSafe(a,b)&&playerMovementClear(x,y,a,b)&&landmarkStepClear(world,x,y,a,b))return [a,b];
+    return [x,y];
+  }
+  function recoveryBank(boat){
+    if(PersonalBoats.validTrip(boat)){
+      const {launch,fallback}=boat.trip;
+      const safe=([x,y])=>typeof map!=='undefined'&&map!==world?
+        BoatRoutes.landingGround(world,x,y)&&landmarkStepClear(world,x,y,x,y)&&!world.occ.has(y*world.w+x):bankSafe(x,y);
+      if(safe(launch))return launch;
+      if(safe(fallback))return fallback;
+    }
+    const home=PersonalBoats.docks.find(d=>d.region===boat.dock)||PersonalBoats.docks[0];
+    return safePosition([home.x,home.y],home.region,false,true);
+  }
+  function endBoatTrip(boat,face){
+    boat.land=face;
+    if(!boat.charterId)PersonalBoats.stow(boat);
+    boatGuide=null;
+    host.boatOccupy(null);
+    boatPlace(...face,null);
+    P.moving=false;
+    P.riverGroundingAt=null;
+  }
+  function recoverCapsizedBoat(boat){
+    if(!boat||boat!==ownedHull()||boat.charterId)return false;
+    const bank=recoveryBank(boat);
+    if(!bank)return false;
+    endBoatTrip(boat,bank);
+    host.boatSave();
+    return true;
+  }
+  function fleetOffer(boat){
+    if(!boat||boat.charterId||map!==world||!P||P.venueFloor||P.venueSteps||P.underBridge||isSwimming())
+      return {reason:'Stand on an outdoor bank or board your boat.'};
+    if(host.mounted?.())return {reason:'Dismount before launching.'};
+    const from=ownedHull();
+    if(from){
+      if(from.charterId||!PersonalBoats.validTrip(from))return {reason:'Land before changing boats.'};
+      if(from===boat)return {reason:'You are aboard.'};
+      // A calm switching site can still have a fading warning. Embark
+      // preserves both meters until they recover under normal simulation.
+      return BoatRoutes.swapSite(world,from,boat,mooringFleet());
+    }
+    const {x,y}=P;
+    if(!bankSafe(x,y))return {reason:'Stand on a dry bank.'};
+    const trial=BoatRoutes.bankLaunch(world,boat,[x,y],mooringFleet());
+    if(!trial.reason)trial.fallback=bankFallback(x,y);
+    return trial;
+  }
+  function fleetHint(boat){
+    if(!P||map!==world||P.boatId)return '';
+    const fleet=mooringFleet(), candidates=[];
+    // Test nearby banks and the working slips. Rank by distance before
+    // running the more costly two-way clearance check.
+    for(let y=P.y-8;y<=P.y+8;y++)for(let x=P.x-8;x<=P.x+8;x++){
+      if((x!==P.x||y!==P.y)&&BoatRoutes.landingGround(world,x,y)&&
+        [1,-1,world.w,-world.w].some(d=>world.t[y*world.w+x+d]===4))candidates.push([x,y]);
+    }
+    for(const dock of PersonalBoats.launchDocks)
+      for(const [,,x,y] of BoatRoutes.berths(world,dock,boat.hull))candidates.push([x,y,dock]);
+    const distance=([x,y])=>Math.hypot(x-P.x,y-P.y);
+    candidates.sort((a,b)=>distance(a)-distance(b));
+    for(const [x,y,dock] of candidates){
+      if(!bankSafe(x,y)||BoatRoutes.bankLaunch(world,boat,[x,y],fleet).reason)continue;
+      return (dock?dock.bodyId?'Central Lake':host.regionName(dock.region):'Nearby bank')+' · '+x+', '+y;
+    }
+    return '';
+  }
+  function takeFleetHelm(boat,site,from){
+    if(!PersonalBoats.embark(boat,site,from))return false;
+    host.boatOccupy(boat.id);
+    syncFleetHelm(site.land);
+    return true;
+  }
+  function syncFleetHelm(bank){
+    const active=host.activeBoat?.();
+    boatGuide=null;
+    if(active){
+      boatPlace(active.x,active.y,active.id);
+      P.d8=active.heading;
+    }else if(bank)boatPlace(...bank,null);
+  }
+
   function boardBoat(id) {
     if(map!==world||!P||P.boatId||!inputAvailable()||host.mounted?.()||P.venueFloor)return false;
     const boat=boatFleet().find(b=>b.id===id);
     if(!boat||!canBoard(boat))return false;
+    if(!boat.charterId){
+      if(host.fleetBusy?.())return false;
+      const trial=fleetOffer(boat);
+      if(trial.reason){host.boatMessage?.(trial.reason);return false;}
+      return takeFleetHelm(boat,trial);
+    }
     host.boatOccupy(id);
     boat.land=[P.x,P.y];
     P.d8=boat.heading;
@@ -118,9 +222,8 @@
   function landBoat() {
     const boat=ownedHull(),face=boat&&boatFace(boat.x,boat.y,boat);
     if(!face||!inputAvailable())return false;
-    boat.land=face;
-    host.boatOccupy(null);
-    boatPlace(...face,null);
+    if(!boat.charterId&&host.fleetBusy?.()){host.boatMessage?.('Finish fishing before landing.');return false;}
+    endBoatTrip(boat,face);
     return true;
   }
 
@@ -231,7 +334,7 @@
       return;
     }
     if(manual)P.path=[];
-    const drive=riverboat?(river?model.riverSpeed:model.seaSpeed):PersonalBoats.seaSpeed;
+    const drive=river?model.riverSpeed:model.seaSpeed||PersonalBoats.seaSpeed;
     const [vx,vy]=drifting?[flow.x,flow.y]:
       WaterLocomotion.steer(dx,dy,drive,hasPhysicalCurrent?flow:{x:0,y:0},!!target);
     const velocity=Math.hypot(vx,vy);
@@ -259,6 +362,7 @@
       if(Math.round(x)!==Math.round(nx)&&Math.round(y)!==Math.round(ny)&&
         (pilotBlocked(Math.round(nx),Math.round(y))||pilotBlocked(Math.round(x),Math.round(ny))))return false;
       const fits=BoatRoutes.sailingSkiff(world,boat,nx,ny,heading,fleet);
+      if(fits&&boat.trip&&!BoatRoutes.navigableStep(world,boat,x,y,nx,ny,heading,fleet))return false;
       if(nearBridge&&fits) {
         if(marketHullTouches(bridge,fits,.65))bridge.requested=true;
         if(!MarketDrawbridge.open(bridge)&&marketHullTouches(bridge,fits)) {
@@ -301,7 +405,7 @@
     },{diagonal:true,edgeCost:WaterLocomotion.hasQueries() ? (x,y,nx,ny,length)=>{
       const model=PersonalBoats.classOf(boat.hull);
       const speed=model===PersonalBoats.riverboat&&BoatRoutes.riverAt(world,x,y) ? model.riverSpeed :
-        model===PersonalBoats.riverboat ? model.seaSpeed : PersonalBoats.seaSpeed;
+        model.seaSpeed||PersonalBoats.seaSpeed;
       const flow=hullFlow((x+nx)/2,(y+ny)/2,model,routeFlow);
       const dx=nx-x,dy=ny-y,n=Math.hypot(dx,dy);
       const [vx,vy]=WaterLocomotion.steer(dx,dy,speed,flow,true);
@@ -372,7 +476,7 @@
       const name=site.id.split('-').map(part=>part[0].toUpperCase()+part.slice(1)).join(' ');
       docks.push({id:site.id,kind:'sailingsite',name,r:site.region,x:site.x,y:site.y});
     }
-    const places=boatFleet().map(boat=>{
+    const places=boatFleet().filter(boat=>boat.id===piloting()||boat.charterId).map(boat=>{
       const approach=boat.land||BoatRoutes.landings(world,boat.x,boat.y)[0];
       const shoreRegion=approach&&world.reg[approach[1]*world.w+approach[0]];
       const waterRegion=BoatRoutes.fishableWater(world,{x:boat.x,y:boat.y,boatId:boat.id},boat)?.region;
@@ -380,6 +484,12 @@
         boatId:boat.id,x:boat.x,y:boat.y,r:shoreRegion||waterRegion||boat.dock,approach,
         ...(boat.charterId?{charter:true}:{})};
     });
+    const boat=ownedHull();
+    if(PersonalBoats.validTrip(boat)){
+      const [x,y]=boat.trip.launch;
+      places.push({id:'personal-launch:'+boat.id,kind:'personalboat',name:'Launch · '+PersonalBoats.label(boat),
+        boatId:boat.id,x,y,r:world.reg[y*world.w+x]||boat.dock,approach:[x,y]});
+    }
     return docks.concat(places);
   }
 
@@ -508,7 +618,7 @@
     riverboat:[104,66,52,38],
   });
   function hullPaintPath(hull,heading){
-    return hull===PersonalBoats.hull?'skiff/'+skiffBearings[heading]:'workboats/'+hull+'-'+heading;
+    return hull===PersonalBoats.hull||hull===PersonalBoats.canoe.id?'skiff/'+skiffBearings[heading]:'workboats/'+hull+'-'+heading;
   }
   function requestHullPaint(hull){
     if(paintedHullRequests.has(hull))return;
@@ -554,7 +664,7 @@
     const source=img(name+'.png',false,false);
     const coverage=img(name+'-mask.png',false,false);
     if(!source.ok||!coverage.ok)return null;
-    const skiff=hull===PersonalBoats.hull;
+    const skiff=hull===PersonalBoats.hull||hull===PersonalBoats.canoe.id;
     const [width,height,ox,oy]=skiff?[76,56,38,31]:workboatPaintSizes[hull];
     const left=-ox,top=-oy;
     const full=mk(width*K,height*K),cut=mk(full.width,full.height);
@@ -639,8 +749,9 @@
       if(!view)continue;
       const {full,back,front,left:ox,top:oy,width,height}=view;
       const [px,py]=sceneGroundPoint(cx,cy);
-      const atX=layerPixel(px)+ox,atY=layerPixel(py)+oy;
-      const draw=image=>g=>g.drawImage(image,atX,atY,width,height);
+      const scale=boat.hull===PersonalBoats.canoe.id?PersonalBoats.canoe.length/PersonalBoats.skiff.length:1;
+      const atX=layerPixel(px)+ox*scale,atY=layerPixel(py)+oy*scale;
+      const draw=image=>g=>g.drawImage(image,atX,atY,width*scale,height*scale);
       const depth=tallyView?x+y+1:aboard?heroDepth:y*T+15;
       boatPaintLayer(list,aboard?depth-.01:depth,draw(aboard?back:full));
       if(aboard)boatPaintLayer(list,depth+.01,draw(front));
