@@ -201,24 +201,6 @@ async function run(ctx){
   await page.waitForFunction(()=>Scene.viewSettled());
   assert.deepEqual(await page.evaluate(()=>Scene.pos()),[1023,pathY]);
   await junction(page);
-  if(phone){
-    // A release can be redirected after another overlay acquires capture.
-    const stick=page.locator('#movement-joystick');
-    const r=await stick.boundingBox();
-    await page.mouse.move(r.x+r.width*.76,r.y+r.height/2);
-    await page.mouse.down();
-    try{
-      assert.notEqual(await stick.getAttribute('data-mode'),'rest');
-      await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:98765})));
-      assert.notEqual(await stick.getAttribute('data-mode'),'rest','unrelated contact');
-      await stick.evaluate(el=>{
-        el.addEventListener('pointermove',e=>document.body.dispatchEvent(
-          new PointerEvent('pointercancel',{pointerId:e.pointerId,bubbles:true})),{once:true});
-      });
-      await page.mouse.move(r.x+r.width*.78,r.y+r.height/2);
-      assert.equal(await stick.getAttribute('data-mode'),'rest','cancel outside the joystick');
-    }finally{await page.mouse.up();}
-  }
   for(const sign of [1,-1]){
     const sample=await walk(page,phone,sign);
     checkBudgets(sample);
@@ -252,6 +234,24 @@ async function run(ctx){
   assert.ok(town.steps>=3&&Math.abs(town.fx-town.fy+1143)<.05);
   await scene(page);
   await capture('field-town');
+  if(phone){
+    // A release can be redirected after another overlay acquires capture.
+    const stick=page.locator('#movement-joystick');
+    const r=await stick.boundingBox();
+    await page.mouse.move(r.x+r.width*.76,r.y+r.height/2);
+    await page.mouse.down();
+    try{
+      assert.notEqual(await stick.getAttribute('data-mode'),'rest');
+      await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:98765})));
+      assert.notEqual(await stick.getAttribute('data-mode'),'rest','unrelated contact');
+      await stick.evaluate(el=>{
+        el.addEventListener('pointermove',e=>document.body.dispatchEvent(
+          new PointerEvent('pointercancel',{pointerId:e.pointerId,bubbles:true})),{once:true});
+      });
+      await page.mouse.move(r.x+r.width*.78,r.y+r.height/2);
+      assert.equal(await stick.getAttribute('data-mode'),'rest','cancel outside the joystick');
+    }finally{await page.mouse.up();}
+  }
 }
 
 function summary({steps,scale,zoom,fx,fy,world,overlay,bank,npc,town}){
