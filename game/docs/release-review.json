@@ -1,6 +1,6 @@
 {
   "live": "110125742e7a01bb755486509bb48501b1e6c0b3",
-  "inputs": "dc2894dec3294ca197c1760f4106eca07654fa6dd782d0b2b2432b1389b310e4",
+  "inputs": "4f04b217ee1d80497eee7c3380ac03bfea6a320e7fdf4e8a211de77d0c494536",
   "templates": [
     {
       "guide": "menus",
@@ -9,7 +9,7 @@
     }
   ],
   "dialogue": {
-    "revision": "794ed6696cb3730a4277aca497d4fcfe0ec84f238505ca6aa4cd9e60bdf17426",
+    "revision": "521b0abe58c418c356f57dabace59fbb0ed4c848a4b687bbfa2d54eeb25160c3",
     "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
   },
   "changes": [
