@@ -127,6 +127,7 @@ const MenuBag = (() => {
       return {
         id: item.rowId, label: item.name, group: item.group, icon: item.packIcon || itemIcon(item),
         count: item.count, selected: item.selected, note: item.note,
+        fieldLeaf: item.groupId==='pages' ? item.actions?.find(op=>op.id==='bind-page')?.ref : undefined,
         gearSlot: item.gearSlot, instanceId: item.instanceId, packKind: ['profession','tome'].includes(item.container) ? item.container : undefined, packId:item.id,
         enabled: !item.reason, reason: item.reason, actionId: 'bag.inspect',
         detailsActionId: itemIcon(item) && !item.reason ? 'bag.inspect' : undefined
@@ -178,12 +179,12 @@ const MenuBag = (() => {
           });
           const groups = model.compartments.map(group => group === bait
             ? { ...group, rowIds: ['shared-bait'] } : group);
-          const canRead = book && (book.owned || book.freeEntryId);
-          if (book) rows.push({
-            id: book.id, label: book.title, icon: book.icon ?? 'scroll',
-            ...(canRead ? { actionId: 'bag.readGuide' } :
-              { note: book.price + ' gold at ' + (book.seller || 'a field bookseller') })
-          });
+          if (book) {
+            rows.push({id:book.id, label:book.title, icon:book.icon, actionId:'bag.readGuide'});
+            const pages=groups.findIndex(group=>group.id==='pages');
+            const leaves=pages<0?[]:groups.splice(pages,1)[0].rowIds;
+            groups.unshift({id:'guide',label:book.title,rowIds:[book.id,...leaves]});
+          }
           const commandsForKit = commands(model.actions, 'bag.kitAction');
           return {
             title: model.name, subtitle: model.tier ? 'Blessed · Tier ' + model.tier : 'Unowned',
@@ -323,9 +324,9 @@ const MenuBag = (() => {
       }
       if (actionId === 'bag.readGuide') {
         const book = kit(entry)?.book;
-        if (!book || book.id !== targetId || !(book.owned || book.freeEntryId)) return rejected('This guide is unavailable.');
+        if (!book || book.id !== targetId) return rejected('This guide is unavailable.');
         return host.execute({
-          type: 'kit.guide', kitId, bookId: book.id, entryId: book.owned ? undefined : book.freeEntryId
+          type: 'kit.guide', kitId, bookId: book.id
         }, entry);
       }
       const { item, model } = actionId === 'bag.itemAction' ? detail(entry) : { model: kit(entry) };

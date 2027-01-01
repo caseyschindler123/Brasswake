@@ -147,7 +147,7 @@ const ProfessionMerchantView = (() => {
   }
 
   function skillTomeProducts(actor, techniques) {
-    const amount = techniques.tomePrice;
+    const {tomePrice:amount,tomeRequirement:minimum} = techniques;
     return techniques.tomeIds.map(id => {
       const rank = techniques.tomeRank(actor,id);
       const has = techniques.ownsTome(actor,id);
@@ -156,8 +156,8 @@ const ProfessionMerchantView = (() => {
       const requirement = id === 'theft' ? 'Stealth, Hiding, Snooping or Stealing' : techniques.labels[id];
       return {
         id:'tome:'+id, name, icon:'tome:'+id, stock:has?0:1, operation:'skill-tome',
-        note:has?'In your Bag':rank<50?(id==='theft'?'Best rank ':'Rank ')+rank+' / 50':'Blessed',
-        details:'Requires rank 50 in '+requirement+'. Open the book in your Bag to review your techniques or drag a matching scroll onto it. You keep it when you fall.',
+        note:has?'In your Bag':rank<minimum?(id==='theft'?'Best rank ':'Rank ')+rank+' / '+minimum:'Blessed',
+        details:'Requires rank '+minimum+' in '+requirement+'. Open the book in your Bag to review your techniques or drag a matching scroll onto it. You keep it when you fall.',
         quote:()=>({amount,available:!reason,reason,destination:'Bag',terms:[rank,has]}),
         apply() {
           const blocker=techniques.tomeEligibility(actor,id);
@@ -171,14 +171,34 @@ const ProfessionMerchantView = (() => {
     });
   }
 
-  function fieldBookProducts({ farm, journal, buy, icons }) {
-    return Object.entries(journal.books).map(([id, name]) => ({
-      id, name, icon: icons[id], stock: journal.owned(farm,id)?0:1, operation: 'field-book',
-      note: journal.owned(farm,id)?'In your household library':'Household library',
-      quote: () => ({ amount: journal.price, available: !journal.owned(farm, id), reason: journal.owned(farm,id)?'Already owned.':null, destination: 'Household' }),
-      apply: () => buy(id) === true ? { status: 'committed', changes: ['gold', 'field.journal'],
-        receipt: { item: id, amount: journal.price } } : { status: 'rejected', reason: 'This book is unavailable.' }
-    }));
+  function fieldPageProducts({ context, inventory, journal }, region, day) {
+    const kits = journal.guideKits;
+    return journal.research(region, day).map(page => {
+      const kitId = kits[page.book], book = journal.books[page.book];
+      const id = 'study:' + page.code;
+      const intent = { kind:'research', kitId, region, day, ref:{store:'fieldLeaves', id:page.code} };
+      const quote = () => inventory.quote(context(kitId), intent);
+      const ready = () => {
+        const {actor,worldId}=context(kitId);
+        return inventory.view(actor,worldId,kitId).tier > 0;
+      };
+      return {
+        id, name:page.entry.name + ' · Field page', icon:'scroll', operation:'research',
+        note:book, details:'Add this page to ' + book + ' to learn its habitat.',
+        quote() {
+          const live = quote(), available = live.ok || live.reason === 'funds';
+          return { amount:journal.price, destination:book, terms:[day, region, page.code], available,
+            reason:available ? null : !ready() ? 'Bring the matching kit.' : 'Already recorded or collected.' };
+        },
+        apply() {
+          const live = quote();
+          if (!live.ok || !inventory.apply(context(kitId),live).ok)
+            return {status:'rejected',reason:live.reason==='funds'?'You need more gold.':'This page is unavailable.'};
+          return {status:'committed',changes:['gold','fieldJournal','professionInventory'],
+            receipt:{item:id,amount:journal.price}};
+        }
+      };
+    });
   }
   function kitProduct({ inventory, context, kit, id, name, icon, amount, intent, comparison, tool }) {
     const quote = () => inventory.quote(context(kit), intent);
@@ -288,6 +308,6 @@ const ProfessionMerchantView = (() => {
       return { balance: purse, services, products: [] };
     } };
   }
-  return {createCatalogueSource, catalogue, applyCatalogue, workshopProducts, fieldSupplyProducts, countryProducts, fieldBookProducts, skillTomeProducts, renderProductList, renderProductDetail, purchaseBlockers, createOfferSession};
+  return {createCatalogueSource, catalogue, applyCatalogue, workshopProducts, fieldSupplyProducts, countryProducts, fieldPageProducts, skillTomeProducts, renderProductList, renderProductDetail, purchaseBlockers, createOfferSession};
 })();
 if (typeof module !== 'undefined') module.exports = ProfessionMerchantView;

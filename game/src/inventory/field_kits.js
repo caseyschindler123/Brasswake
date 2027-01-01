@@ -1,7 +1,6 @@
 /* Field and taming views and custody adapters. Call mutations within the live save host. */
 const FieldKits = (() => {
   const kits = {field:'hoe', taming:'crook'};
-  const bookIds = {field:'plants', taming:'creatures'};
   const managed = key => /^(seed:|crop:|specimen:)/.test(key);
   const toolItem = (kitId, tool) => ({...tool, kitId, group:'tools'});
   const refKey = ref => JSON.stringify(ref);
@@ -74,8 +73,7 @@ const FieldKits = (() => {
           ...(kitId==='field'?{capacity:{used:supplies.length,max:view.limits.supplies}}:{})},
         ...(kitId==='taming'?[{id:'stable',label:stable.label,mode:'list',items:stable.animals}]:[])],
       actions:context.practiceAvailable&&kitId==='taming'?[{id:'field-cat-practice',label:'Practise with the Dock Cat'}]:[],
-      book:{owned:!!farm.books?.[bookIds[kitId]],price:100,seller:'Field bookseller',
-        ...(kitId==='taming'?{freeEntryId:'a11'}:{})}};
+      book:{owned:true}};
   }
   function action(kitId, context, op, ref) {
     if (!Object.hasOwn(kits,kitId)) return false;

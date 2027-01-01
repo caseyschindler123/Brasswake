@@ -1,44 +1,176 @@
 {
-  "live": "6e3e74ceb7139be521ac81c679dd0cf0aca53a46",
-  "inputs": "ac9e7d52652f011d0891b11e2f993015e9fa9fdd734ebc3f08a49c6732e02338",
+  "live": "1b03c00a4158e70619abe1876a5e8ff8a97f0db3",
+  "inputs": "190d4cf89f51e852bb69153cd75f8dd5815b7538cb516b76e65f4366621364d8",
   "templates": [
     {
-      "guide": "buildings",
-      "example": "game/src/scene_tallyport_layout.js",
-      "reason": "Keep the Harbour Training Hall and its original parcel, entrances and layer order as the reference for selecting nearby buildings."
+      "guide": "menus",
+      "example": "game/src/interface/menu_bag.js",
+      "reason": "Reuse drag, assignment, stack controls and registered menu ownership for bank and book navigation."
     },
     {
-      "guide": "assets",
-      "example": "game/docs/03_ART_STYLE.md",
-      "reason": "Use the existing registered prop, landscape and shore images at their authored sizes with unchanged warmup and reveal."
+      "guide": "buildings",
+      "example": "game/src/tallyport_plan.js",
+      "reason": "Use the authored market, bridge and doorway plan to keep collision, walking levels and sign anchors consistent."
+    },
+    {
+      "guide": "dialogue",
+      "example": "game/src/town_dialogue.js",
+      "reason": "Use the existing greeting, repeated gift and refusal branches with the live route and speaker continuity."
     }
   ],
   "dialogue": {
-    "revision": "cfa2ddc59827d46d6987d50295bb0b0a7a230c6e22d5e2300827010db9ab651d",
-    "unaffected": "Only repeated field lookups and draw preparation change. Merchant speech, competitions, dialogue and scripted events keep their existing triggers and text."
+    "revision": "50a584018171beb0ebedf037377eca9b15bc3720a14fafba92e56d9db8dc8a4d",
+    "writers": [
+      "quay-editor"
+    ],
+    "reviewer": "reader-b",
+    "verdict": "approved",
+    "authority": "routine",
+    "coverage": "Tamsin points out the Bookseller and the market stallkeeper. Reid introduces the guide inside each kit, distinguishes blessed books from loose tools and acknowledges meeting the cat without assuming trust.",
+    "reading": "Independent review in play order separated market directions from page purchases and clarified the meeting-only cat response. The revised text keeps the kit grant distinct from tools that can be lost.",
+    "play": "Phone Chromium covered Tamsin at the Bookseller, the Stationer, the interrupted armorer gift, first and repeat nursery lessons and the banked pole recovery. The new Tackle Box opened Fishing Waters at zero discoveries. Desktop Chromium confirmed inspection alone gave no trust. Synthetic saves, no physical phone."
   },
   "changes": [
     {
       "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_environment.js",
-        "game/src/scene_landscape.js",
-        "game/src/scene_pilgrimage.js"
+        "arttools/packed_manifest.json",
+        "game/art/"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "",
+      "after": "Drag an item across to move it. Dragging a stack moves it all.",
+      "why": "Ship the painted strongbox separately while preserving the source and transparent margins."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_bag.js",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_inventory.css",
+        "game/src/interface/menu_inventory.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/style.css"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "",
+      "after": "The **Bank box** sits below the **Bag** in portrait and beside it in landscape.",
+      "why": "Use the same free placement controls and preserve the transaction checks in both directions."
+    },
+    {
+      "paths": [
+        "game/src/field_guide_art.js",
+        "game/src/game.js",
+        "game/src/interface/menu_inventory.js"
       ],
       "guide": "artwork/field.md",
       "before": "",
-      "after": "one ordered window of existing prop and building references per world",
-      "why": "Bound walking work by nearby references while keeping home transitions, moving ships, terrain, weather and match signals current."
+      "after": "Use the authored transparent catch pictures for fishing entries, including Channel Herring.",
+      "why": "Loose specimen icons need visibly transparent margins across the complete catalogue."
+    },
+    {
+      "paths": [
+        "game/src/field_guide_art.js",
+        "game/src/field_journal.js",
+        "game/src/game.js",
+        "game/src/interface/farm_screen.js",
+        "game/src/interface/field_guide_view.js",
+        "game/src/interface/fishing_panels.js",
+        "game/src/interface/menu_bag.js",
+        "game/src/interface/menu_components.js",
+        "game/src/interface/menu_inventory.css",
+        "game/src/interface/menu_inventory.js",
+        "game/src/interface/menu_player_host.js",
+        "game/src/interface/menu_shop.js",
+        "game/src/interface/profession_merchant_view.js",
+        "game/src/inventory/field_kits.js",
+        "game/src/profession_inventory.js",
+        "game/src/world/service_places.js"
+      ],
+      "guide": "systems/professions.md",
+      "before": "A household pays once per title.",
+      "after": "The Tamer’s Kit includes the Field Guide to Creatures",
+      "why": "Kit ownership supplies the book. Purchased research binds to that book without claiming personal observations."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/profession_merchant_view.js",
+        "game/src/techniques.js"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "Each public Bookseller sells blessed skill tomes for 1,000 gold each when the associated skill reaches rank 50.",
+      "after": "Each public Bookseller sells blessed skill tomes for 500 gold each when the associated skill reaches rank 45.",
+      "why": "Match the first rank 45 techniques and retain the earlier Quiet Step threshold and existing grants."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/story/harbour_walk.js"
+      ],
+      "guide": "story/arrival.md",
+      "before": "",
+      "after": "The Tackle Box includes Fishing Waters.",
+      "why": "Reid supplies the illustrated book and Tamsin directs page purchases to the Bookseller."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_inventory.css",
+        "game/src/interface/menu_inventory.js",
+        "game/src/style.css"
+      ],
+      "guide": "systems/menus.md",
+      "before": "A second tap anywhere on the board closes it.",
+      "after": "A second tap anywhere on the board closes it.",
+      "why": "Dismiss a shop sign from its painting or text using the same input handler."
+    },
+    {
+      "paths": [
+        "game/src/interface/cartography_screen.js",
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/style.css"
+      ],
+      "guide": "world/movement.md",
+      "before": "The personal map keeps Town, Region and World views, with search and a compact region selector.",
+      "after": "The personal map opens near the player.",
+      "why": "Use one bounded viewport through street and world scales, preserving personal knowledge and travel rights."
     },
     {
       "paths": [
         "game/src/scene_b.js",
-        "game/src/scene_personal_boats.js"
+        "game/src/scene_cartography.js",
+        "game/src/scene_regional_grade.js",
+        "game/src/scene_tallyport_layout.js",
+        "game/src/scene_tallyport_view.js",
+        "game/src/scene_trade.js",
+        "game/src/scene_venues.js",
+        "game/src/scene_water_locomotion.js",
+        "game/src/scene_world.js",
+        "game/src/tallyport_plan.js"
       ],
       "guide": "world/movement.md",
       "before": "",
-      "after": "Within two tiles on both axes, check the current roster in order",
-      "why": "Keep live boat reach, pursuit and tracking rules while eliminating duplicate searches when nothing can qualify."
+      "after": "Enter the opening beneath the high fixed stairs from a dry bank.",
+      "why": "Use the actual dry crossing for underpasses and keep deck, channel and pedestrian levels separate."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_regional_grade.js",
+        "game/src/scene_tallyport_layout.js",
+        "game/src/scene_tallyport_view.js",
+        "game/src/scene_trade.js",
+        "game/src/scene_venues.js",
+        "game/src/scene_water_locomotion.js",
+        "game/src/scene_world.js",
+        "game/src/tallyport_plan.js"
+      ],
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "A street counter occupies its own cell even when the attendant uses a human sprite.",
+      "why": "Vendor bodies need a solid footprint with a reachable approach. Preserve the quay and the Dock Cat walking lane."
     }
   ]
 }

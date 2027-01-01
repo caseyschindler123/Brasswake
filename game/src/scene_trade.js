@@ -258,6 +258,17 @@
       }
     }
     fitRegionalShops(m,reachable);
+    // A counter stays put even though the attendant uses the human renderer.
+    // Reserve it before selecting any customer squares, so a neighbouring
+    // pitch cannot use a second shop's counter as its public approach.
+    for(const {team} of m.tradeStalls)for(const e of team){
+      if(e.venueId||e.shopDesk)continue;
+      const cell=e.y*m.w+e.x;
+      if(m.occ.has(cell)&&m.occ.get(cell)!==e)throw Error('Occupied stall at '+[e.x,e.y]);
+      e.streetCounter=true;
+      e.solid=1;
+      m.occ.set(cell,e);
+    }
     // Keep visitors, door landings and the watch clear of open counters.
     for(const {team} of m.tradeStalls)for(const e of team){
       if(e.venueId)continue;

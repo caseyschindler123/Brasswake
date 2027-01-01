@@ -64,6 +64,110 @@ const FieldGuideView = (() => {
     return portrait+'<span><span class="creature-book-id"><strong>'+esc(name)+'</strong></span>'+
       '<small>'+facts.join(' · ')+'</small>'+progress(book,page)+'</span>';
   }
-  return {status,plate,history,progress,detail,row};
+  // Materialize just one spread. Other entries retain a stable identity for
+  // search, adjacent page turns and returning to the same index.
+  const spread = 8;
+  function index(records, {all=false, query='', start=0}={}) {
+    const term = query.trim().toLowerCase();
+    const visible = records.filter(row => (all || row.known) &&
+      (!term || row.label.toLowerCase().includes(term) || row.known && row.matches?.(term)));
+    const page = Math.max(0, Math.min(Math.floor(start / spread), Math.ceil(visible.length / spread)-1));
+    return {page, pages:Math.ceil(visible.length/spread), discovered:records.filter(row=>row.confirmed).length,
+      entries:visible.slice(page*spread,(page+1)*spread), order:visible.filter(row=>row.known).map(row=>row.id)};
+  }
+
+  function swipe(root) {
+    let start;
+    const down = event => {
+      start = event.isPrimary && event.button===0 && !event.target.closest('input,summary')
+        ? [event.pointerId,event.clientX,event.clientY] : null;
+    };
+    const up = event => {
+      if (!start || start[0]!==event.pointerId || event.type==='pointercancel') return;
+      const dx=event.clientX-start[1], dy=event.clientY-start[2];
+      start=null;
+      if (Math.abs(dx)<48 || Math.abs(dx)<1.6*Math.abs(dy)) return;
+      const action = dx>0 ? 'guide.previous' : 'guide.next';
+      const turn = root.querySelector('[data-menu-action="'+action+'"]:not([aria-disabled="true"])');
+      // A browser can synthesize a click on the original row after a swipe.
+      const stop = e => { e.stopImmediatePropagation(); e.preventDefault(); };
+      turn?.click();
+      root.addEventListener('click',stop,{capture:true,once:true});
+      setTimeout(()=>root.removeEventListener('click',stop,true),240);
+    };
+    root.addEventListener('pointerdown',down);
+    root.addEventListener('pointerup',up);
+    return () => {
+      root.removeEventListener('pointerdown',down);
+      root.removeEventListener('pointerup',up);
+    };
+  }
+
+  function controls(doc, state, refresh) {
+    const bar=doc.createElement('div');
+    bar.className='field-index-controls';
+    for (const [title,all] of [['Discovered',false],['Show all',true]]) {
+      const button=doc.createElement('button');
+      button.type='button';
+      button.textContent=title;
+      button.className='menu-ui-button';
+      button.setAttribute('aria-pressed',String(all===state.all));
+      button.onclick=()=>{
+        state.all=all;
+        state.start=0;
+        for (const other of bar.querySelectorAll('button')) other.setAttribute('aria-pressed', String(button===other));
+        refresh();
+      };
+      bar.append(button);
+    }
+    const search=doc.createElement('input');
+    search.type='search';
+    search.placeholder='Search';
+    search.setAttribute('aria-label','Find a species');
+    search.value=state.query;
+    search.oninput=()=>{state.query=search.value;state.start=0;refresh();};
+    bar.append(search);
+    return bar;
+  }
+
+  function spreadView(doc,{book,name,rank,image,lines,facts,stats}) {
+    const root=doc.createElement('div');
+    const add=(parent,tag,copy,css)=>{
+      const e=doc.createElement(tag);
+      if (copy!=null) e.textContent=copy;
+      if (css) e.className=css;
+      parent.append(e);
+      return e;
+    };
+    root.className='field-study';
+    root.dataset.book=book;
+    const sheet=add(root,'section',null,'study-book');
+    const left=add(sheet,'div',null,'study-left');
+    add(left,'h3',name);
+    const figure=add(left,'figure',null,book==='creatures'?'creature-paper':'');
+    if (image) figure.append(image);
+    add(left,'em',rank);
+    const right=add(sheet,'div',null,'study-right');
+    add(right,'h4',{creatures:'Field notes',plants:'Plant notes',fishing:'Fishing notes'}[book]);
+    const list=add(right,'dl');
+    for (const [key,value] of facts) {
+      add(list,'dt',key);
+      add(list,'dd',value || '—');
+    }
+    const counts=add(right,'div',null,'study-records');
+    for (const [key,value] of stats) {
+      const record=add(counts,'div');
+      add(record,'strong',value);
+      add(record,'span',key);
+    }
+    if (lines.length) {
+      const extra=add(root,'details');
+      add(extra,'summary','More notes');
+      const ul=add(extra,'ul');
+      for(const line of lines)add(ul,'li',line);
+    }
+    return root;
+  }
+  return {status,plate,history,progress,detail,row,index,spread,swipe,controls,spreadView};
 })();
 if(typeof module!=='undefined')module.exports=FieldGuideView;

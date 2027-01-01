@@ -133,35 +133,35 @@ test('Bookseller tome settlement checks skill, purse and prior grants before cha
   const techniques=require('../../src/techniques');
   const {skillTomeProducts}=require('../../src/interface/profession_merchant_view');
   const {tomeEligibility}=techniques;
-  const actor={sk:{swords:49},level:99,gold:1000};
+  const actor={sk:{swords:44},level:99,gold:500};
   const products=()=>skillTomeProducts(actor,techniques);
   const sword=()=>products().find(row=>row.id==='tome:swords');
   assert.deepEqual(products().map(p=>p.icon),techniques.tomeIds.map(id=>'tome:'+id));
-  assert.equal(tomeEligibility(actor,'swords'),'Requires rank 50');
+  assert.equal(tomeEligibility(actor,'swords'),'Requires rank 45');
   assert.equal(sword().quote().available,false);
   assert.equal(sword().apply().status,'rejected');
-  assert.equal(actor.gold,1000);
-  actor.sk.swords=50;
+  assert.equal(actor.gold,500);
+  actor.sk.swords=45;
   assert.equal(tomeEligibility(actor,'swords'),'');
   assert.equal(tomeEligibility(actor,'lost'),'Unknown skill.');
   const reviewed=sword();
-  assert.equal(reviewed.quote().amount,1000);
+  assert.equal(reviewed.quote().amount,500);
   assert.equal(reviewed.quote().available,true);
-  actor.gold=999;
+  actor.gold=499;
   assert.equal(reviewed.apply().status,'rejected');
-  assert.equal(actor.gold,999);
-  actor.gold=2000;
-  actor.sk.swords=49;
+  assert.equal(actor.gold,499);
+  actor.gold=1000;
+  actor.sk.swords=44;
   assert.equal(reviewed.apply().status,'rejected');
-  assert.equal(actor.gold,2000);
-  actor.sk.swords=50;
+  assert.equal(actor.gold,1000);
+  actor.sk.swords=45;
   actor.tomeSkills={axes:true};
   assert.equal(reviewed.apply().status,'committed');
   assert.deepEqual(actor.tomeSkills,{axes:true,swords:true});
   assert.equal(tomeEligibility(actor,'swords'),'In your Bag');
   assert.equal(sword().stock,0);
   assert.equal(reviewed.apply().status,'rejected');
-  assert.equal(actor.gold,1000);
+  assert.equal(actor.gold,500);
   assert(!require('../../src/menu_activity_dojo').pages.some(page=>page.id==='dojo.tomes'));
 });
 
@@ -169,17 +169,17 @@ test('One Thievery tome accepts any of the four skills and honours either old gr
   const techniques=require('../../src/techniques');
   const {tomeIds,tomeEligibility,ownsTome}=techniques;
   const {skillTomeProducts}=require('../../src/interface/profession_merchant_view');
-  const actor={sk:{fencing:100,stealth:49,hiding:49,snooping:49,stealing:49},gold:1000};
+  const actor={sk:{fencing:100,stealth:44,hiding:44,snooping:44,stealing:44},gold:500};
   const rows=()=>skillTomeProducts(actor,techniques);
   assert.match(tomeEligibility(actor,'theft'),/Stealth, Hiding, Snooping or Stealing/);
   assert.equal(rows().filter(row=>row.id==='tome:theft').length,1);
   assert(!rows().some(row=>['tome:hiding','tome:stealth'].includes(row.id)));
   for(const skill of ['stealth','hiding','snooping','stealing']){
-    actor.sk[skill]=50;
+    actor.sk[skill]=45;
     const row=rows().find(r=>r.id==='tome:theft');
     assert.equal(row.name,'Thievery Tome');
     assert.equal(row.quote().available,true);
-    actor.sk[skill]=49;
+    actor.sk[skill]=44;
   }
   for(const grant of [{hiding:true},{stealth:true},{stealth:true,hiding:true},{theft:true}]){
     actor.tomeSkills=grant;
@@ -187,7 +187,7 @@ test('One Thievery tome accepts any of the four skills and honours either old gr
     assert.equal(tomeEligibility(actor,'theft'),'In your Bag');
     assert.equal(tomeEligibility(actor,'stealth'),'Unknown skill.');
     assert.equal(rows().find(r=>r.id==='tome:theft').apply().status,'rejected');
-    assert.equal(actor.gold,1000);
+    assert.equal(actor.gold,500);
   }
 });
 
