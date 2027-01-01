@@ -12,7 +12,7 @@ Resolve the world and character before accepting a write. Keep the last readable
 
 ## Backups and restore
 
-**Arrival and recovery.** The optional character records `walkAshore`, `starterWeapon` and `startingDiscipline` use the existing save format. The walk keeps the owner, stop, pause, gift, Armorer purchase, exact equipped item and defense change, skip, handoff and later reply apart from `firstDay`. The gift and purse commit together. A qualifying receipt records the exact purchased ID with the debit. Reopening a conversation or switching slots never repeats a payment.
+**Arrival and recovery.** The optional character records `walkAshore`, `starterWeapon` and `startingDiscipline` use the existing save format. The walk keeps the owner, stop, pause, gift, Armorer purchase, exact equipped item and defense change, skip and handoff apart from `firstDay`. The gift and purse commit together. A qualifying receipt records the exact purchased ID with the debit. Reopening a conversation or switching slots never repeats a payment. A paused post-monastery guide stores its stage and numeric checkpoint in `firstDay.paused`. Talking to Tamsin at the pier can resume it. Old resale checkpoints go to the next introduction.
 
 `starterWeapon` stores owner, item ID, discipline and grant source. Migration checks the surviving first-day reference on a named arrival, including both body formats and the bank. A later guide can begin with a different weapon. Never infer ownership from equipped gear, rarity, name or a generic starter roll. The free replacement and its claim commit together.
 
@@ -109,6 +109,8 @@ The active worker first checks for a verified offline shell. Otherwise a control
 [Roster normalization](../../src/adventurers.js) accepts older worlds without active fights. Check the world seed, scene, participants, life, unique ownership and clock bounds before restoring an encounter. Keep spent mana, stamina, valid cooldowns, wounds and eligible remote quarry state. Ignore serialized in-flight actions, transient poses and live creature links. Reload cannot deliver their effects. Leaving the camera during continuous play keeps a human fight running. Closing the game grants no extra combat time. [Restore and export checks](../../qa/continuity/traveler-combat.test.cjs)
 
 ## Decision log
+
+- 2027-01-01. Planned for integration. Keep the original gift ID across field guidance pauses, reloads and retired resale checkpoints.
 
 - 2026-12-31. Keep separate terrain selection per household so additions cannot move an existing vessel or actor into new terrain.
 

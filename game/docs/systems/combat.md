@@ -48,7 +48,7 @@ Defeating a qualifying opponent settles XP once for that life, using the [fixed 
 
 A correct answer with no Assist or with Assist I or II refills the **enemy** Circle according to its [household mastery stage](sql-mastery.md#offensive-actions). The allowance is 5, 10, 15, 60 or 120 actions, including the opening action. For example, answering a Circle I question against a Circle IV enemy when the household is proficient in IV leaves 59 Circle IV actions. The evidence belongs to the question’s skills. The Circle I balance stays unchanged. Improving a stage takes effect at the next refill.
 
-**Exceptions.** Ordinary balances cover eligible creatures in Circles 0–VIII. Other opponents can show the numeral and health bar without a Next SQL count. Guided encounters, ranked opponents, guards, keepers, trials and bosses use separate prompts. The guided gull has its own five-action lesson. Outside ordinary allowances, a basic attack uses the opponent’s SQL Circle. Learned offensive Techniques normally add one Circle and rare ones add two, except at Circle 0. Authored lessons and boss phases can supply their own questions.
+**Exceptions.** Ordinary balances cover eligible creatures in Circles 0–VIII. Other opponents can show the numeral and health bar without a Next SQL count. Guided encounters, ranked opponents, guards, keepers, trials and bosses use separate prompts. The guided gull’s Next SQL counter reads the separate five-action lesson balance. Basic attacks repeat until stopped. Select the next gull and choose Attack to use any remainder. Step clear before using Recover. Outside ordinary allowances, a basic attack uses the opponent’s SQL Circle. Learned offensive Techniques normally add one Circle and rare ones add two, except at Circle 0. Authored lessons and boss phases can supply their own questions.
 
 | Answer | Damage | Share of eligible kill XP |
 |---|---|---|
@@ -214,6 +214,8 @@ An arriving observer sees the remaining cast or flight without replaying its sta
 [Human encounters](../../src/scene_traveler_encounters.js) keep one record when the party comes into view, moves away or returns. Actors appear together inside the existing 20-tile range and stay until outside 28. A long stalemate ends after committed actions resolve. The [hunt path](../../src/scene_traveler_hunts.js) shares traveler tactics and uses creature windups, shots and exclusive claims. See [claims](../world/dungeons.md), [criminal law](law.md) and [save boundaries](saves.md).
 
 ## Decision log
+
+- 2027-01-01. Planned for integration. Display remaining guided actions on the live target without spending ordinary allowances.
 
 - 2026-12-31. Retire orphaned shots and skip the defense practice pursuit scan when no quality is pending.
 

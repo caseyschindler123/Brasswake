@@ -223,7 +223,7 @@ const Content = (() => {
   ];
   const RECIPES = [
     { id: 'scroll', name: 'Hint Scroll', mats: 3, sigils: 0, makes: 'Use this scroll for one hint on a task that allows hints.' },
-    { id: 'tonic', name: 'Healing Draught', mats: 5, sigils: 0, makes: 'Restores 30 health, in or out of a fight.' },
+    { id: 'tonic', name: 'Healing Potion', mats: 5, sigils: 0, makes: 'Restores 30 health, in or out of a fight.' },
     { id: 'uncommon', name: 'Fine gear', mats: 6, sigils: 0, gear: true, makes: 'An uncommon item for the chosen slot.' },
     { id: 'rare', name: 'Superior gear', mats: 12, sigils: 1, gear: true, makes: 'A rare item for the chosen slot.' },
     { id: 'epic', name: 'Exquisite gear', mats: 20, sigils: 4, gear: true, makes: 'An epic item for the chosen slot.' },
@@ -294,7 +294,7 @@ const Content = (() => {
     tav: ["“There’s a table by the stove. Please leave your boots on the mat if you’ve just come from the pier.”","“There’s room by the railing. Watch your step near the water.”","“The mutton’s ready. If you’d rather wait for the pie, can I bring you something to drink?”","“Could you put your pack under the bench? We’ll need room for two wagon crews soon.”","“We’ve got water if you need to cool off after work at the forge. There’s a quiet table upstairs.”","“It gets noisy down here when a shift ends. Would you like a quiet table upstairs?”","“Come in and warm up. I’ve got a pot of hot soup on the stove.”","“You can read at the table. Please leave the inkpot on the tray.”"],
     heal: ["“Have a seat. Let me see where you’re hurt.”","“Hold that cloth in place while I get a clean one.”","“Come in. There’s a bench if you need to lie down.”"],
     stall: ["“What are you looking for? I can show you what I’ve got.”","“I’ve put today’s stock on the table. I’ll buy used gear too.”","“I buy and sell gear. What can I do for you?”"],
-    way: ["“Come sit by the fire. Do you need any supplies for the road?”","“I bring food up here for the workers. I can sell you a meal or a Healing Draught if you need one.”","“Would you like a Healing Draught or something to eat?”"],
+    way: ["“Come sit by the fire. Do you need any supplies for the road?”","“I bring food up here for the workers. I can sell you a meal or a Healing Potion if you need one.”","“Would you like a Healing Potion or something to eat?”"],
     bark: ["“The baker’s looking for a missing goat. Has anyone seen it by the road?”","“I brought supper for my brother. I’m waiting for him to finish his shift.”","“How was the road on your way in? I’ll be heading out soon.”","“I’m trying to get this lamp fixed before dark. Do you have a match?”","“My cousin takes his children to watch the fights. He used to enter tournaments himself.”","“Have you had a chance to eat yet?”","“How’s your day going?”","“Take someone with you if you’re going into the vaults. It’s dangerous down there.”","“I’ve been learning SQL at the monastery. I used it to tie a knot for the first time yesterday.”","“I’m on my way to the monastery to practise. Have you been there?”"],
     marked: ["“I’ve seen other travellers with a mark like yours. You must’ve worked hard to earn it.”","“My daughter saw a tournament mark for the first time this morning. She’s been asking how to earn one.”"],
   };
@@ -317,7 +317,7 @@ const Content = (() => {
     hunter: { n: 'Hunter', slot: 'cabin', sells: ['meat', 'chicken'], hides: 5, stock: ['s5'], say: ["“I got caught in the rain with the dog. Come sit by the fire if you need to dry off.”","“I’ve got meat for sale. I’ll also buy any hides you’ve brought.”"] },
     trapper: { n: 'Trapper', slot: 'lodge', sells: ['meat'], hides: 7, gear: 1, stock: [], say: ["“I’m selling hides at the end of the week. Do you have any I can buy?”","“I’ve got gear for sale, and I can pay you for hides.”"] },
     hermit: { n: 'Hermit', slot: 'hut', sells: ['herbs', 'apple'], keys: 1, stock: ['s7'], say: ["“I like the quiet out here. You’re welcome to stay for a while.”","“People come a long way to see me. I sell herbs and Hint Keys.”"] },
-    herbalist: { n: 'Herbalist', slot: 'cottage2', sells: ['herbs', 'honey'], tonic: 1, stock: ['s2'], say: ["“I made fresh draughts this morning. I can show you the herbs too if you’d rather carry those.”","“Are you hurt? I’ve got some medicine for sale if you need it.”"] },
+    herbalist: { n: 'Herbalist', slot: 'cottage2', sells: ['herbs', 'honey'], tonic: 1, stock: ['s2'], say: ["“I made fresh potions this morning. I can show you the herbs too if you’d rather carry those.”","“Are you hurt? I’ve got some medicine for sale if you need it.”"] },
     beekeeper: { n: 'Beekeeper', slot: 'cottage2', sells: ['honey', 'cider'], stock: [], say: ["“Walk slowly near the hives so you don’t disturb the bees.”","“Would you like some honey or cider?”"] },
     woodcutter: { n: 'Woodcutter', slot: 'cabin', sells: ['apple', 'cider'], mats: 1, stock: ['s8'], say: ["“Watch out for the axe by the door. My daughter put out apples and cider for travellers.”","“You can sit by the stump if you like. Everything I’ve got for sale is in the shed.”"] },
     miner: { n: 'Miner', slot: 'mine', sells: ['loaf'], mats: 1, gear: 1, stock: ['s8'], say: ["“I still find a little ore in this hill every day. Would you like to buy some?”","“It takes a while for my eyes to adjust to daylight after a shift underground.”"] },

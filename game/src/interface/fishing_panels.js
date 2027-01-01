@@ -35,7 +35,7 @@ const FishingPanels = (() => {
       return {id:'active-'+slot,label:slot[0].toUpperCase()+slot.slice(1),items:row?[gear(row,context,equippedPole)]:[],
         emptyText:slot==='bait'?'Optional':'Choose '+slot};
     });
-    return {id:kitId,tier:view.tier,hint:'Reid gives you a starter Tackle Box at the Tallyport nursery.',setup,
+    return {id:kitId,tier:view.tier,hint:'Reid gives you a starter Tackle Box in Tallyport’s town square.',setup,
       tabs:[{id:'setup',label:'Tackle'},{id:'catch',label:'Catch'}],
       groups:[
         {id:'poles',label:'Poles',tabId:'setup',items:choices.filter(row=>slotFor(row)==='pole').map(row=>gear(row,context,equippedPole)),

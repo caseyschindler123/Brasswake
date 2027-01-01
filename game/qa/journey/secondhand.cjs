@@ -7,7 +7,7 @@ async function run(ctx){
   const {page,log}=ctx, {use}=controls(ctx);
   const progression=account().worlds[0].slots[0].progression;
   progression.xp=667; // The individual skill ceiling reaches 50 at level five.
-  const play=await enter(ctx,'Alder',{gold:5000,gscr:2,progression,sk:{swords:50,healing:30}});
+  const play=await enter(ctx,'Alder',{gold:5000,gscr:2,progression,techniques:{v:1,learned:{'swords.cross-cut':true},equipped:[]},sk:{swords:50,healing:30}});
   // Stage the lawful kill's cargo only. Use the real seller, settlement,
   // live specialist, physical buttons, inventory, device writer and reload.
   const posted=await page.evaluate(()=>{
@@ -71,6 +71,7 @@ async function run(ctx){
   },key);
   await use(confirm);
   await review.getByText(/save could not be written/i).waitFor();
+  assert.equal(await page.evaluate(()=>!!__bw.S.tomeLesson),false);
   const live=()=>page.evaluate(id=>{
     const {A,S}=__bw;
     return [S.gold,S.inv.find(i=>i.id===id)?.stats||null,A.worlds[0].worldMarket.stock['1:weapon']?.serial||null];
@@ -122,9 +123,11 @@ async function run(ctx){
   },key);
   await use(confirm);
   await review.getByText(/save could not be written/i).waitFor();
+  assert.equal(await page.evaluate(()=>!!__bw.S.tomeLesson),false);
   assert.deepEqual(await page.evaluate(()=>[__bw.S.gold,!!__bw.S.tomeSkills?.swords]),[bought[0],false]);
   await use(confirm);
   await review.getByText('Bought Swordsmanship Tome for 1000 gold.').waitFor();
+  assert.equal(await page.evaluate(()=>__bw.S.tomeLesson?.skill),'swords');
   await use(review.locator('[data-menu-action="back"]'));
   await use(tome('swords'));
   assert.equal(await confirm.getAttribute('aria-disabled'),'true');
@@ -149,6 +152,21 @@ async function run(ctx){
     const w=JSON.parse(localStorage.getItem(key)).worlds[0];
     return [w.slots[0].gold,w.slots[0].gscr,w.worldMarket.stock['1:scroll'].lot.store];
   },key),[bought[0]-1000+75,1,'gscr']);
+  const guide=id=>use('[data-tutorial-focus="tome-'+id+'"]');
+  await use(review.locator('[data-menu-action="back"]'));
+  await guide('close');
+  await guide('bag');
+  await guide('book');
+  await guide('index');
+  await page.locator('[data-tutorial-focus="tome-detail"]').waitFor();
+  await checkpoint(ctx,'first-tome');
+  await guide('detail');
+  await guide('bind');
+  await page.locator('[data-tutorial-step="tome-slot"]').waitFor();
+  await use('#combat-bar [data-slot="7"]');
+  await page.waitForFunction(()=>__bw.S.quickbar.slots[7]?.id==='swords.cross-cut');
+  assert.ok(!await page.evaluate(()=>__bw.S.tomeLesson));
+  await page.locator('[data-tutorial-step]').waitFor({state:'detached'});
 }
 
 module.exports={name:'secondhand-counter',localOnly:true,run,timeout:120000};

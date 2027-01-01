@@ -93,20 +93,21 @@ const PilgrimagePlay = (() => {
   }
   // Keep unsaved edits in this visit. Only an explicit save or submission
   // goes through the campaign transaction and writes a durable draft.
-  function studyWorkspace(id, lesson) {
-    const Workbench = typeof module !== 'undefined' && module.exports ? require('./menu_sql_workbench') : MenuSqlWorkbench;
+  function studyWorkspace(id, lesson, help, controls) {
+    const Battle = typeof module !== 'undefined' && module.exports ? require('./menu_activity_combat') : MenuActivityCombat;
     let draft=lesson.draft || '';
     const reference=lesson.reference || {};
-    return Workbench.create('pilgrimage:'+id,{
+    return Battle.queryWorkspace('pilgrimage:'+id,{
+      ...controls, ability:()=>lesson.title||'Practice',
       instructions:()=>lesson.narration?.join('\n') || lesson.prompt,
-      label:'Lesson SQL workbench',draft:()=>draft,edit(value){draft=value;},
+      label:'Lesson SQL workbench',readOnly:!!lesson.readOnly,help,draft:()=>draft,edit(value){draft=value;},
       columns:Object.fromEntries(Object.entries(reference).map(([name,t])=>[name,t.columns])),
       preview(name){
         const table=Object.hasOwn(reference,name) && reference[name];
         return table ? {cols:table.columns,rows:table.rows} : null;
       },
       commands:[['Commands',['SELECT','FROM','WHERE','ORDER BY','LIMIT']]],
-      example:lesson.example ? {sql:lesson.example} : undefined
+      example:lesson.example && !['L1','L2-assigned','L2-assist'].includes(id) ? {sql:lesson.example} : undefined
     });
   }
   return {route,current,stage,move,gate,tool,reading,studyWorkspace};

@@ -31,7 +31,7 @@ const WorkshopKitPanel = (() => {
       const destination = recipe.gear ? 'Bag' : kitId === 'alchemy' ? 'Alchemist’s Case' : 'Crafted furnishings';
       const reason = !context.atBench ? 'Approach a workbench.' : quote.reason;
       return {
-        id: variant || recipe.id, name: variant ? 'Healing Draught with Bladderwrack' : recipe.name,
+        id: variant || recipe.id, name: variant ? 'Healing Potion with Bladderwrack' : recipe.name,
         icon: context.recipeIcon?.(recipe) ?? (recipe.ic || (recipe.gear ? 'hammer' : 'draught')),
         description: ingredients.join(' · ') + ' · ' + quote.batches + ' batches from your supplies · ' + destination +
           (quote.summary ? ' · ' + quote.summary : ''),

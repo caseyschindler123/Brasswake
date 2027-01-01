@@ -88,7 +88,7 @@ const PilgrimageCampaignTowns = (() => {
 
   function monastery(p, ctx, actor, name) {
     if (!actor.resident || ctx.place !== 'monastery') return null;
-    const named = ctx.isMain && p.heardOffer && p.privacy === 'named';
+    const named = ctx.isMain && p.accepted;
     const house = ctx.region - 1;
     const row = copy.road[house];
     if (!row || house < 0 || house > 7) return null;
@@ -97,22 +97,13 @@ const PilgrimageCampaignTowns = (() => {
       key:seen, line:{speaker:name,text:withName(row[1].replace(/^“|”$/g,''),ctx)}, choices:[]
     };
     const isMaster = houseMasters[house] === name;
-    if (actor.privateTopic && ctx.isMain && p.heardOffer && named && actor.authorizedRecipient === true &&
+    if (actor.privateTopic && named && actor.authorizedRecipient === true &&
         ctx.quiet === true && letterVariants[name]) {
       const lines = scripts(...letterVariants[name]);
       return {key:'resident-brief:' + ctx.region + ':' + name.replaceAll(' ','-'),line:lines[0],lines,choices:[]};
     }
-    if (actor.privateTopic && ctx.isMain && p.heardOffer && isMaster && ctx.quiet === true) {
-      const seesName = named || p.disclosures[ctx.region];
-      if (seesName) return {key:'private:' + ctx.region,
-        line:{speaker:name,text:row[2].match(/“([^”]+)”/)?.[1] || ''},choices:[]};
-      const slip = ['M-09','M-10','M-11','M-12','M-13','M-14','M-15','M-19'][house];
-      const available = p.slips[slip] || (house === 7 && p.slips['M-15']);
-      return {key:'permission:' + ctx.region, line:null, choices:[
-        topic('tell','Tell this teacher'), ...(available ? [topic('sealed','Read the sealed account')] : []),
-        topic('later','Keep walking')
-      ]};
-    }
+    if (actor.privateTopic && named && isMaster && ctx.quiet === true)
+      return {key:'private:' + ctx.region, line:{speaker:name,text:row[2].match(/“([^”]+)”/)?.[1] || ''},choices:[]};
     if (ctx.isMain && actor.publicResult === true && !p.townSeen['public:' + ctx.region]) return {key:'public:' + ctx.region,
       line:{speaker:name,text:withName('Welcome, [name]. I saw your name on the tournament board. Would you like to sit with us?',ctx)},choices:[]};
     return null;

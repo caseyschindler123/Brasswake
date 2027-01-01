@@ -127,7 +127,15 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
+## Teaching a new query
+
+State the result the player needs. Name one operation, explain it against visible data and show a working query. Ask the player to change one part and compare the returned columns, rows and values with the request. Follow with a new independent task. In the crossing and monastery this means running a complete query, editing the selected column, then filling Assist gaps on the block. Skipping the crossing keeps the demonstration. Read the checked result before continuing into the story.
+
+Practice and battle use the same query workspace. Keep the current instruction beside the disclosure arrow and the task below it. The first two exercises omit Assist. Later, preview the help and confirm before marking assistance. In ordinary Ledger practice reading concepts alone leaves the attempt independent. Showing the answer counts as assistance. Keep assessment restrictions and existing mastery scoring.
+
 ## Decision log
+
+- 2027-01-01. Put the next step in the shared query header and keep the player's working area available.
 
 - 2026-12-31. Build the first two Assist hints around the active draft so a learner can finish a partial query without retyping the parts already in place. Keep the original copy, tier prices and confirmed full reveal.
 
