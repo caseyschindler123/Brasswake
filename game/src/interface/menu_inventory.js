@@ -279,6 +279,11 @@ const MenuInventory = (() => {
           ? group.capacity.used + '/' + group.capacity.max : group.status ?? '';
         const loose = model.layout === 'bag' && group.id === 'items';
         if (model.bank && !record.tidy) {
+          const art = element('img','bank-art');
+          art.alt = '';
+          art.draggable = false;
+          art.src = group.id === 'bank' ? 'art/ui/bank-box.webp' : 'art/ui/pack-leather.webp';
+          record.node.insertBefore(art,record.node.firstChild);
           const tidy = element('button','bank-organize');
           tidy.type='button';
           tidy.textContent='Organize';
@@ -365,7 +370,7 @@ const MenuInventory = (() => {
             if (row.selected != null) node.setAttribute('aria-pressed', String(row.selected));
             else node.removeAttribute('aria-pressed');
             const showCount = quantity > 1 || row.icon === 'gold' && quantity != null;
-            count.textContent = showCount ? String(selectedQuantity ?? quantity) : '';
+            count.textContent = showCount ? String(model.bank ? quantity : selectedQuantity ?? quantity) : '';
             count.hidden = !showCount;
             if (row.packKind) {
               node.dataset.packKind=row.packKind;

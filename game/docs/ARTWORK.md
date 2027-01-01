@@ -109,7 +109,13 @@ Keep the original built-in ImageGen sheets and generation receipts private. The 
 
 For the companion inland sheet, crop the 1536 × 1024 transparent painting from x 18 with width 1500 and height 144 at y 133, 365, 594 and 825. Fit each row to 627 × 60 with high smoothing and export the assembled 627 × 240 WebP at quality 0.93. Rows carry grass, pebbles, mud and sand in that order.
 
+## Bank counter artwork
+
+The [bank counter](systems/inventory.md#bank) uses [a painted strongbox](../art/ui/bank-box.webp) with walnut edges, brass fittings and an empty teal interior. Keep the original 1363 × 1154 transparent PNG outside the package. Its SHA-256 is `b5303c7a9e8a41e50ed0f55bd4fcb03c0d5db6b7ab1a42bbe610c8e1cad7ea89`. Resize to width 760 with sharp 0.35.5 and encode as WebP, quality 88, effort 5. The packed 760 × 643 image is 108,216 bytes. Keep the [manifest](../../arttools/packed_manifest.json) entry aligned with the encoded file.
+
 ## Decision log
+
+- 2027-01-01. The bank has a dedicated painted box. Preserve the leather backpack on the other side.
 
 - 2027-01-01. Keep full, angled emblem paintings in the street and complete named bank paintings on inspection.
 

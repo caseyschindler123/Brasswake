@@ -7743,7 +7743,7 @@
   }
 
   function quickPage(entry) {
-    return !!entry && (hudSwitchPages.has(entry.pageId) ||
+    return !!entry && (hudSwitchPages.has(entry.pageId) || entry.pageId === 'services.bank' ||
       /^(?:bag|character|journal|ledger)\./.test(entry.pageId)) &&
       !entry.pageId.startsWith('ledger.lessons.') &&
       !entry.params?.review && !registeredLegacy && !registeredHost.hidden && !registeredHost.querySelector('.menu-ui-confirmation');
