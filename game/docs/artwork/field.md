@@ -154,6 +154,12 @@ The emulated phone lost about 2.5% going up. Walking down the quay produced 19 l
 
 ## Boat approvals
 
+**Boat controls and wake.** Two built-in ImageGen sources from 2027-01-01 supply three transparent WebP crops, quality 92. The 2172 × 724 oak helm master (SHA-256 `05f60f3bbf1ef9cceb12286939665467f26c53752a368688f091354291601f81`) supplies `art/ui/boat-anchor.webp` (45,0,1008,724 at width 252) and `art/ui/boat-hold.webp` (1053,0,1080,724 at width 270). Keep the shared thwart at the two button edges. The anchor settles lower when pressed. The 1254 × 1254 foam master (`d4aa1fcfd0795aaff97047f1c9931886c58336fa315f4c011104f7a939c8d374`) supplies `art/g/boat-wake.webp` (70,0,1114,1150 at width 224). The three crops occupy 63,500 packed bytes.
+
+[Boat rendering](../../src/scene_personal_boats.js) projects this wake along actual displacement under the occupied hull. Two earlier positions soften turns. Clip dry tiles, bridge decks and ice. Fade over 800 ms after motion stops. Disable the effect with reduced motion. Check a turn, a shoreline launch and a stationary anchor in play alongside the [fleet rules](../../qa/rules/fleet.test.cjs).
+
+**Boat seller and cargo.** Reuse the directional hull paintings for the small seller portraits. The canoe shares the skiff painting at a reduced length. Pair `art/ui/pack-leather.webp` with the frame from `art/ui/bank-box.webp` and clip the existing `art/g/planks.webp` inside the hold. Leave both free placement surfaces visible in portrait and landscape.
+
 **Layered hulls.** Copy the four color bytes of each hull pixel directly to its assigned layer. Compare the front and rear layers separately across all four hulls and eight headings, then check the recomposed boat without a passenger.
 
 Casey approved the continuous blue 4.95 × 1.58 m skiff from a north-facing, occupied 390 × 720 capture. The screenshot SHA-256 is 768bcc6b8a36f358b9ee4e5655905568287c2aeaeb24270084864e53e509926c. The approved master hashes below refer to the actual images.
@@ -202,8 +208,15 @@ The scene image cache holds two 627 × 627 sheets and a 627 × 240 [inland paint
 
 **Ground scale.** Use [the field pattern table](../../src/scene_a.js) for the world and the tournament raster. Linear scales are 36% for beach, 48% for shingle, 66% for lush grass, 68% for marsh, 70% for meadow, 77% for trail and 52% for marble. Along the wet margin fit shell clusters to 4–6 field pixels. Retain the fitted cobbles and boards. A fallback swatch keeps its native scale. Test the large and small details against a standing player and watch for shimmer while moving. See the [second dungeon crop](../world/dungeons.md#decision-log).
 
+**Boat seller.** Use the same transparent directional paintings as the field for the five small previews. Present the canoe in a shorter side view using the skiff painting. Keep capacity and water advice on the offer page.
+
+**Water movement.** The [river surface](../../src/rendering/river_surface.js) follows the shared current, with foam concentrated on rapid crests. In exposed seas, mix in more of the same authored riffle and foam sheet at the existing calm cadence. Do not add per-frame surveys, change drift or bypass reduced effects. The optional chart uses the same [water bands](../world/movement.md#water-and-boats).
+
 ## Decision log
 
+- 2027-01-01. Use separate painted helm buttons and a short, projected stern wake. Keep the wood-lined hold visually distinct from the leather Bag using the bank counter layout and current paintings.
+
+- 2027-01-01. Read fixed ocean exposure once per cached surface sample. Keep the water animation and particle budgets unchanged.
 - 2027-01-01. Use the authored kit interiors, Channel Herring and tackle crops on pale parchment and dark leather.
 
 - 2027-01-01. Reuse catch cutouts and the mature farm atlas to prevent square backgrounds across inventory views. Cache each displayed plant crop once per source frame.

@@ -1,4 +1,5 @@
 const Hydrology = (() => {
+  const passages=typeof WaterPassages==='undefined'?require('./world/water_passages'):WaterPassages;
   const geography=()=>typeof Geography==='undefined'?require('./geography'):Geography;
   const cell=(map,x,y)=>{
     x=Math.floor(x); y=Math.floor(y);
@@ -138,6 +139,32 @@ const Hydrology = (() => {
     return mix;
   }
 
+  function poolAt(map,x,y){
+    if(!map.hydrology?.lines||!map.freshwater?.has(cell(map,x,y)))return null;
+    const water=facts(map,x,y),reach=map.hydrology.lines.get(water?.reachId);
+    if(!reach?.pools||water.deck)return null;
+    const at=nearest(reach,x+.5,y+.5)?.station;
+    return reach.pools.find(p=>Math.abs(p.center-at)<=p.radius)||null;
+  }
+  // The launch restriction follows the fitted river, including the moving
+  // water between crest and pool. Adjacent folds have their own stations.
+  function insideGorge(map,x,y){
+    if(!map.hydrology?.lines||!map.freshwater?.has(cell(map,x,y)))return false;
+    const reach=map.hydrology.lines.get(facts(map,x,y)?.reachId);
+    if(!reach?.gates)return false;
+    const at=nearest(reach,Math.floor(x)+.5,Math.floor(y)+.5)?.station;
+    return reach.gates.some(([a,b])=>at>a&&at<b);
+  }
+  function exposure(map,x,y){
+    const i=cell(map,x,y);
+    if(i<0||map.b[i]!==0||map.t[i]!==4||map.freshwater?.has(i)||!map.hydrology)return 0;
+    return passages.band(map.hydrology.swell??=passages.seaChart(map),x,y);
+  }
+  function danger(map,x,y,hull){
+    const v=currentAt(map,x+.5,y+.5);
+    return passages.risk(hull,exposure(map,x,y),Math.hypot(v.x,v.y));
+  }
+
   // Use absolute world positions and retain a single line identity across
   // bends so proximity to adjacent water does not select a different reach.
   function currentAt(map,x,y,out={}) {
@@ -160,10 +187,20 @@ const Hydrology = (() => {
       speed-=.22*(1-smooth(Math.abs(progress-.23)/.09));
       speed+=.33*(1-smooth(Math.abs(progress-.68)/.07));
     }
+    if(reach.pools){
+      for(const p of reach.pools){
+        const distance=Math.abs(station-p.center);
+        if(distance<p.radius+6){
+          const calm=.11+.1*distance/p.radius;
+          speed=Math.min(speed,calm+(speed-calm)*smooth((distance-p.radius)/6));
+        }
+      }
+    }
     const rapids=state.rapids.get(reachId);
     if(rapids)for(const crest of rapids){
+      const width=water.kind==='stream'?9:20;
       const distance=Math.abs(station-crest);
-      speed=Math.max(speed,.42+1.38*(1-smooth(distance/24)));
+      if(distance<width)speed+=((water.kind==='stream'?1.38:1.8)-speed)*(1-smooth(distance/width));
     }
     if(reachId==='highwatch-trunk')speed*=1-smooth((station-reach.length+34)/34);
     if(reachId==='estuary')speed*=1-smooth((station-reach.length+28)/28);
@@ -218,6 +255,40 @@ const Hydrology = (() => {
       const peak=rapid.line[Math.floor(rapid.line.length/2)];
       rapids.set(id,[nearest(lines.get(id),...peak).station]);
     }
+    if(map.livingWaters){
+      const channels=typeof LivingChannels==='undefined'?require('./world/living_channels'):LivingChannels;
+      for(const {reach,upperBerth,lowerBerth} of channels.gorges){
+        const line=lines.get(reach);
+        if(!line?.segments.length)continue;
+        const station=([x,y])=>nearest(line,x+.5,y+.5).station;
+        const a=station(upperBerth),b=station(lowerBerth);
+        // Preserve a short turning and landing notch at each end.
+        (line.gates??=[]).push([Math.min(a,b)+4,Math.max(a,b)-4]);
+      }
+      for(const site of passages.sites){
+        const line=lines.get(site.reach);
+        if(!line?.segments.length)continue;
+        const crest=nearest(line,site.x,site.y).station;
+        const center=nearest(line,site.px,site.py).station;
+        const peaks=rapids.get(site.reach)||[];
+        if(!peaks.some(p=>Math.abs(crest-p)<6))peaks.push(crest);
+        rapids.set(site.reach,peaks);
+        const radius=Math.max(2,Math.min(site.length/2,Math.abs(crest-center)-(site.reach.startsWith('stream-')?7:14)));
+        const waterTile=station=>{
+          const [x,y]=along(line,station);
+          let best=Infinity,at;
+          for(let v=Math.round(y)-3;v<=Math.round(y)+3;v++)for(let u=Math.round(x)-3;u<=Math.round(x)+3;u++){
+            const d=(u+.5-x)**2+(v+.5-y)**2;
+            if(d>=best||map.t[cell(map,u,v)]!==4||map.bridgeWater?.has(cell(map,u,v)))continue;
+            const f=profileAt(u,v);
+            if((f?.reachId||names[f?.name])===site.reach){at=[u,v];best=d;}
+          }
+          return at||[x,y];
+        };
+        const [x,y]=waterTile(center),[cx,cy]=waterTile(crest);
+        (line.pools??=[]).push({...site,center,crest,radius,x:Math.round(cx),y:Math.round(cy),px:Math.round(x),py:Math.round(y)});
+      }
+    }
     const sea=Object.freeze({kind:'sea',reach:'Sea',reachId:null,riverboatOnly:false,
       clearance:Infinity,transition:null,downstream:[0,0]});
     const state=map.hydrology={lines,mouths,rapids,profileAt,sea,drainage:g.drainage(),ice:new Map(),iceRevision:0,scratch:{}};
@@ -236,6 +307,7 @@ const Hydrology = (() => {
         water.name?.endsWith(' Inflow')?water.name.split(' ')[0]:
         water.name==='Four Fords Outlet'?'Four Fords':water.name;
       nav.set(i,{kind,reach,reachId,riverboatOnly:!lake&&(kind!=='mouth'||northern),
+        paddling:map.livingWaters&&(reachId==='haverly'||reachId==='four-fords'||reachId==='tallyport'),
         clearance:map.bridgeWater?.get(i)??Infinity,transition:null,
         downstream:length?[v.x/length,v.y/length]:[0,0],bank});
     }
@@ -268,6 +340,6 @@ const Hydrology = (() => {
     if(changed){state.ice=next;state.iceRevision++;}
     return changed;
   }
-  return {prepare,bankSite,sample,soundMix,currentAt,navigationAt,iceAt,applyIce,successor};
+  return {prepare,bankSite,sample,soundMix,currentAt,navigationAt,iceAt,applyIce,successor,poolAt,insideGorge,exposure,danger};
 })();
 if (typeof module !== 'undefined') module.exports=Hydrology;

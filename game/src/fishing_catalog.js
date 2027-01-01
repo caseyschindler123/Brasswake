@@ -301,6 +301,7 @@ const FishingCatalog = (() => {
     const salinity = context.salinity ?? context.profile?.salinity;
     if (!profile || !depths || (salinity && salinity !== profile.salinity)) return {reason:'water'};
     if (profile.openWater && context.access !== 'boat') return {reason:'boat'};
+    if (context.site?.gorge && (context.access!=='boat'||context.hull!=='riverboat')) return {reason:'boat'};
     if (layer && !depths.includes(layer)) return {reason:'depth'};
     return {
       profile, rig, layers:layer ? [layer] : depths, method:context.method ?? 'hook',
@@ -392,7 +393,12 @@ const FishingCatalog = (() => {
   }
   function waterClue(context) {
     const d=living.at(context.site);
-    if(!d)return seasons.locationHint(context);
+    if(!d){
+      const pool=context.site?.quietPool,hint=seasons.locationHint(context);
+      if(!pool)return hint;
+      const clue=fishingBasin(context)?'Larger fish hold in the sheltered water.':'Look for still water below the steps.';
+      return pool+' · '+(hint||clue);
+    }
     const rig=tackles.find(t=>t.family===d.family && t.grade==='basic');
     return living.clue(d,context,rig.name);
   }
@@ -446,6 +452,22 @@ const FishingCatalog = (() => {
       kind === 'shelf' ? shelfSpecies[region]?.[profile] : null;
     return favored ? row => favored.includes(row.key) ? 2 : 1 : () => 1;
   }
+  // These names come only from BoatRoutes after checking both ends of the
+  // cast. A basin changes relative weights after all ordinary species gates.
+  const gorgeTargets = new Map([
+    ['Slate Narrows','snow-char'], ['White Stair','snow-char'],
+    ['Split Tooth','fell-trout'], ['Kell Gate','furnace-trout'], ['Shale Chute','fell-trout'],
+  ]);
+  function fishingBasin(context) {
+    const site=context?.site;
+    return site?.gorge && site.salinity==='fresh' && context.access==='boat' && context.hull==='riverboat' &&
+      gorgeTargets.has(site.quietPool) ? site.quietPool : null;
+  }
+  function basinWeight(row,basin) {
+    if(!basin)return 1;
+    if(row.key===gorgeTargets.get(basin))return 1.5;
+    return row.band===2 && (basin==='Split Tooth'||basin==='Kell Gate') ? 1.15 : 1;
+  }
   function candidate(context, rolls) {
     if (!drawValid(rolls?.species) || !drawValid(rolls?.legendary)) return null;
     const pool = eligible(context);
@@ -466,11 +488,11 @@ const FishingCatalog = (() => {
       }else if (row.denominator && (legendDraw -= 1 / row.denominator) < 0) return row;
     }
     const ordinary = pool.filter(row => !row.denominator);
-    const schoolFactor = schoolSelection(context,schoolKind(context.school));
+    const schoolFactor = schoolSelection(context,schoolKind(context.school)), basin=fishingBasin(context);
     const weights = ordinary.map(row => (row.band === 2 ? 1 : row.band === 1 ? 3 : 7) *
       (matches(row, rig) ? {basic:2,standard:3,advanced:4}[rig.grade] : 1) *
       (row.id === context.baitTarget ? 4 : 1) * schoolFactor(row) *
-      seasons.abundance(row,context));
+      seasons.abundance(row,context) * basinWeight(row,basin));
     let draw = rolls.species * weights.reduce((sum,n) => sum + n, 0);
     return ordinary.find((row,index) => (draw -= weights[index]) < 0) || null;
   }
@@ -497,14 +519,25 @@ const FishingCatalog = (() => {
     return Math.max(row.resolution, Math.min(Math.floor(row.ceiling / row.resolution) * row.resolution,
       Math.round(mass / row.resolution) * row.resolution));
   }
-  function massMg(id, tackleId, draws) {
+  // Reweight P90+ by 1.25 without a fourth draw. Work in the rig's own
+  // cumulative distribution so the basic ceiling and masterwork mix survive.
+  function basinSize(p,limited,advanced) {
+    const cumulative = v => limited ? v/.97 : advanced ? .8*v+.2*v*v : v;
+    const cut=cumulative(.9), draw=cumulative(p)*(1+.25*(1-cut));
+    const rank=Math.min(1,draw<=cut ? draw : cut+(draw-cut)/1.25);
+    return limited ? .97*rank : advanced ? Math.sqrt(4+5*rank)-2 : rank;
+  }
+  function massMg(id, tackleId, draws, context) {
     const row = get(id);
     const rig = tackle(tackleId);
     if (!row || !rig || !Array.isArray(draws) || draws.length !== 3 || !draws.every(drawValid)) return null;
     let [percentile,second,bonus] = draws;
     if (row.method !== 'survey') {
-      if (rig.grade === 'basic' || !matches(row, rig)) percentile *= 0.97;
-      else if (rig.grade === 'advanced' && bonus < 0.2) percentile = Math.max(percentile, second);
+      const limited=rig.grade==='basic'||!matches(row,rig), advanced=rig.grade==='advanced';
+      if (limited) percentile *= 0.97;
+      else if (advanced && bonus < 0.2) percentile = Math.max(percentile, second);
+      if (!row.denominator && !row.privateCatch && fishingBasin(context))
+        percentile=basinSize(percentile,limited,advanced);
     }
     return boundedMass(row, massAt(row, percentile));
   }

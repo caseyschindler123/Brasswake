@@ -19,6 +19,7 @@ const FishingCast = (() => {
     // Do not let a patch on a nearby ordinary tile absorb a discovery or
     // combine two different stock ledgers. Preserve legacy patch identities.
     if(water.islandId||water.discoveryId)key.push(water.islandId||'',water.discoveryId||'');
+    if(water.quietPool)key.push(water.quietPool);
     return JSON.stringify(key);
   };
   const deepOcean = water => water?.salinity === 'salt' && water.depth === 'deep' && water.openWater === true;

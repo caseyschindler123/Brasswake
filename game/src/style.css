@@ -2968,6 +2968,39 @@ body.ui .taming-actions .btn { border-image:none; }
 .boat-controls:empty,
 #app:has(#enc:not([hidden]),#fight:not([hidden]),#view:not([hidden]),#title:not([hidden]),#sheet:not([hidden]),#coach:not([hidden])) .boat-controls { display:none; }
 .boat-controls button { min-height:44px; }
+.boat-controls:has(.helm-panel) {top:8px;bottom:auto;align-items:flex-end;flex-direction:column-reverse;pointer-events:none}
+#app:has(.helm-panel) #tracked-task {max-width:min(42vw,calc(100% - 282px - var(--rail-width,0px) - var(--edge-left,0px) - var(--edge-right,0px)))}
+.boat-controls:has(.helm-panel) button {pointer-events:auto}
+.helm-panel {width:162px;max-width:100%;text-shadow:0 1px 2px #080a0c,0 0 3px #080a0c}
+.helm-panel .stability {display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 6px;
+  font:700 13px/16px var(--body);text-align:center;color:#b6f3a3;background:#101712d9;border-radius:6px 6px 0 0;padding:2px}
+.helm-panel .stability span {font-size:11px;color:#ffe8b4}
+.helm-panel .hpbar {display:block;width:100%;height:15px}
+.helm-panel .hpbar b {font-size:11px;line-height:13px}
+.helm-panel .hpbar i {background:var(--verd);transition:none}
+.helm-panel [data-danger="2"]+.hpbar i {background:#ab7513}
+.helm-panel [data-danger="3"]+.hpbar i {background:#b52e20}
+.helm-deck {display:grid;grid-template-columns:48% 52%;margin-top:3px}
+.helm-deck button {display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:1px;
+  border:none;padding:0;background:none;color:#fff4d3;font:700 12px/15px var(--body);cursor:pointer;touch-action:manipulation;text-shadow:inherit}
+.helm-deck button img {display:block;width:100%;pointer-events:none;filter:drop-shadow(0 3px 1px #160e08cc)}
+.helm-deck button span {background:#23180dda;border-radius:4px;padding:0 4px}
+.helm-deck button:active img,.helm-deck [aria-pressed=true] img {transform:translateY(4px) scale(.92);filter:brightness(.67) saturate(.72)}
+.helm-deck [aria-pressed=true] span {background:#654113;color:#ffe889}
+.helm-deck button:disabled {opacity:.65;cursor:default}
+@media (max-width:559px),(max-height:500px){
+  .helm-panel{width:144px}
+  #app:has(.helm-panel) #tracked-task {max-width:calc(100% - 248px - var(--edge-left,0px) - var(--edge-right,0px))}
+  .helm-deck button {font-size:11px}
+  .helm-panel .stability {font-size:12px}
+}
+@media (orientation:portrait), (max-width:559px) {
+  .boat-controls { bottom:calc(var(--action-gap,6px) + var(--combat-bar-height,130px) + 64px); }
+}
+@media (orientation:landscape) and (min-width:560px) {
+  .boat-controls { right:calc(var(--rail-width,144px) + var(--rail-edge,0px) + 16px); bottom:68px; max-width:48%; }
+}
+#app:has(> #registered-menu:not([hidden])) .boat-controls { visibility:hidden; }
 .cmap-dot.personalboat { color:#fff4ce;background:#265d70;border:1px solid #f8d98b;width:16px;height:16px;font-size:11px;line-height:14px; }
 
 /* Hosted practice uses the title's parchment and the ordinary game layout. */
@@ -4643,3 +4676,43 @@ aside.wildlife-sketch {pointer-events:none}
 }
 .field-atlas .cmap-continuous .field-pin {z-index:8;margin:-12px 0 0 13px}
 .field-study[data-book="birds"] .study-left figure {display:grid;place-items:center}
+[data-menu-page="boats.seller"] [data-art-key^="vessel-"] {width:58px;height:44px;display:flex;align-items:center;justify-content:center;flex:0 0 58px}
+[data-menu-page="boats.seller"] [data-art-key^="vessel-"] img {width:100%;height:100%;object-fit:contain}
+[data-menu-page="boats.seller"] [data-art-key="vessel-canoe"] img {width:82%}
+[data-menu-page^="boats."]:has([data-hold-view]) .menu-ui-content {display:flex;flex-direction:column;position:relative;overflow:clip;padding:0}
+[data-menu-page^="boats."]:has([data-hold-view]) .menu-ui-inventory-slot {flex:1;min-height:0}
+[data-hold-view=single] .menu-inventory-compartments {grid-template-columns:1fr!important;grid-template-rows:1fr!important}
+[data-hold-view] [data-inventory-group=bank] .menu-inventory-heading {z-index:2}
+[data-hold-view] [data-inventory-group=bank] .bank-art {z-index:-2}
+[data-hold-view] [data-inventory-group=bank]::before {
+  content:"";position:absolute;inset:6.8% 5% 8%;background:#997152 url(art/g/planks.webp) center/300px;
+  background-blend-mode:multiply;box-shadow:inset 0 0 16px #271506e0;z-index:-1
+}
+[data-hold-view] .kit-contents .menu-inventory-slot {touch-action:none}
+[data-hold-view] .menu-inventory-grid.kit-well {overflow-y:auto;overscroll-behavior:contain}
+[data-hold-view] .menu-inventory-grid.kit-well .kit-contents {width:100%}
+[data-menu-page^="boats."]:has([data-hold-view]) .menu-ui-details {text-align:center;font-size:.93rem;margin:4px 0}
+.boat-offer {text-align:left;color:#432f1d;padding:.35rem .4rem .1rem;line-height:1.35}
+.boat-offer h3,.boat-offer dt {margin:0;font-size:.82em;letter-spacing:.055em;text-transform:uppercase;color:#6c4822}
+.boat-offer p {margin:.36rem 0;font-size:.96em}
+.boat-offer small {display:block;color:#674424;white-space:pre-wrap;text-align:center}
+.boat-offer dl {margin:.12rem 0 .7rem;border-block:1px solid #88653d70;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.boat-offer dl div {padding:.5rem .1rem;min-width:0}
+.boat-offer dl div+div {border-left:1px solid #88653d70}
+.boat-offer dd {margin:.15rem 0 0;font-weight:bold;font-size:1.04em}
+.boat-offer ul {margin:.25rem 0 .44rem;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr}
+.boat-offer li {display:flex;align-items:center;gap:.35rem;padding:.26rem .1rem;border-bottom:1px solid #916c4038}
+.boat-offer li:nth-child(even) {border-left:1px solid #916c4038;padding-left:.45rem}
+.boat-offer li b {width:1.1rem;text-align:center;color:#775f48;font:700 1rem system-ui}
+.boat-offer li b {border-radius:4px;flex:none;height:1.12rem;width:1.12rem;line-height:1.1;text-align:center}
+.boat-offer [data-rating=good] b {color:#126335;background:#d3e8b6}
+.boat-offer [data-rating=risk] b {color:#ffe44c;background:#65450d}
+.boat-offer [data-rating=extreme] b {color:#a71914;background:#f6d2b9}
+.boat-offer [data-rating=closed] b {color:#414141;background:#d0cbc3}
+.boat-controls .stability[data-danger="2"] {color:#ffe44c}
+.boat-controls .stability[data-danger="3"] {color:#ff9388}
+.boat-offer li em {margin-left:auto;font:600 .76em var(--body,sans-serif);color:#6c4314;padding-right:2px}
+.boat-offer li span {min-width:0}
+@media(max-width:440px){.boat-offer li {font-size:.94em;gap:.2rem}}
+.boat-offer footer {border-top:1px solid #88653d70;padding-top:.45rem;margin-top:.65rem}
+.boat-offer footer {display:flex;justify-content:space-between;gap:.4rem;flex-wrap:wrap;font-size:.94em}

@@ -9,6 +9,8 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 - [Hydrology](../src/hydrology.js) supplies freshwater classifications before bridge and road fitting. The route crossing functions accept a classification callback for the early survey stage. Legacy samples leave new crossing intents pending. The integrated route fits each resolved span as a required, continuous section. Plank decks reserve the walking surface while retaining the underlying water. Chart routing admits designated fords only when the shared movement rules allow wading on foot and mounted and leave the channel closed to hulls.
 - Rerun the ledger and crossing audits after scenery and thaw or freeze. Check actual movement and vessel footprints against the same geometry. Do not count a disconnected ledger entry as a route.
 
+In the [revised network](world/living-channels.md#riverfleet-survey), route 19 reaches the restored h6-1 household from the south. Cross Stream 03 at (1498, 1204) and walk east to the door apron. Keep the owner and the house immediately north of the apron clear. Verify the return walk over the same deck.
+
 ### Long boardwalks
 
 Track where an outdoor road covered water during placement. Survey straight runs of at least seven flooded tiles and pair adjoining lanes across their common width. Both ends need a level approach. Shorten the ramp on a staggered bank and finish any remaining wet end board level with the path. The ramp grade carries the planks and the traveler's feet. Keep the sides open to the bank and ordinary water entry. The low walks have no separate navigation level beneath them.
@@ -24,7 +26,7 @@ The town review covers four two-row timber spans. The [route atlas](../src/world
 | 18 · Tallyport east stream | 1027–1029 | 2106–2107 | Align the offset roads on opposite banks. |
 | 2 · Tallyport northeast road | 1035–1039 | 2088–2089 | Carry both lanes over the diagonal stream. |
 | 4 · Pool bend | 1452–1456 | 1449–1450 | Turn the eastern approach south before the pool. |
-| 19 · South of Kell | 1497–1499 | 1203–1204 | Reach the eastern trail by turning south of the rock at 1501,1200. |
+| 19 · South of Kell | 1497–1499 | 1203–1204 | Reach the household from the south along row 1204. |
 
 One timber deck spans the two rows. A dry tile on each bank carries a stone sill and a short slope to the walking surface. Each rail blocks sideways passage along its edge, leaving both lanes open at the ends. The original stream remains below the deck with no central pier or boat clearance. The four marked fords, raised bridges and Brackwater boardwalk keep their separate rules.
 
@@ -47,6 +49,8 @@ Supplementary forage, roaming animals and threats use seeded patches beside the 
 A discovered private wharf offers passage to known lawful coastal ports. The player boards from the wharf and arrives at a checked landing after active sailing time. A saved passage must still match the route before arrival. Some roaming criminals sail eligible routes in their own skiffs. Private vessels and destinations are excluded from public chart guidance.
 
 ## Decision log
+
+- 2027-01-01. End the route 19 plank at the southern approach. The former north turn would enter the restored farmhouse.
 
 - 2026-12-31. Fit long walks after seeded placement and before travel surveys. Test both directions on every lane, including the level approaches and water beneath the planks.
 

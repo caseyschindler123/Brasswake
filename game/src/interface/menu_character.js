@@ -10,7 +10,7 @@ const MenuCharacter = (() => {
   const validSlot = value => Number.isInteger(value) && value >= 0 && value < 8;
   const ops = new Set(['points.stage', 'points.reset', 'points.review', 'points.confirm',
     'points.retrain', 'points.batch', 'points.split', 'quickbar.filter', 'quickbar.bind', 'quickbar.move', 'quickbar.clear',
-    'quickbar.use', 'quickbar.assign', 'mount.toggle']);
+    'quickbar.use', 'quickbar.assign', 'mount.toggle', 'bag.open', 'boats.open']);
   const reject = reason => ({ status: 'rejected', changes: [], reason });
   const action = (id, label, role, destination) => ({ id, label, role, command: id,
     ...(destination ? { destination } : {}) });
