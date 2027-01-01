@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Quay crossings, banking, field guides and map zoom
+
+On 2027-01-01 UTC [PR #158](https://github.com/caseyschindler123/Brasswake/pull/158) shipped `4212ec95b35684cca9983d014f64ab3859a5bf0c`. The [map](world/movement.md) opens near the traveler and zooms from world terrain to discovered shop doors. Fixed bridges admit pedestrians on the dry bank below. [Market counters](TOWN_DESIGN.md) stay clear of walking routes. The Dock Cat keeps to the quay. A tap anywhere on an open shop sign closes it.
+
+The [bank](systems/inventory.md#bank) supports dragging in either direction and transferring part of a stack. Three [field guides](systems/professions.md) open inside their kits with illustrated entries and an on-page map button. Booksellers sell research pages for 100 gold and skill tomes for 500 gold at rank 45.
+
+All 956 local checks, 214 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53105991263) and 27 [hosted journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53110356318) passed. The tested archive SHA-256 was `c64ee4750ab12cc9e159e45b08f5a24fd0984669026218f1da9c8d0d267cd52b`. Public HTML SHA-256 was `32253ac0486a7102b53e1faaa2110d86c434c652cf71f8de9c59a3d619f88f38`.
+
+In local phone-sized Chromium with input scheduled at 60 Hz, the median interval between map updates was 16.7 ms for both dragging and pinching. Across three paired walks at 115% zoom the 95th percentile frame took 33.4 ms on both profiles before and after. Desktop saw more frames over 50 ms and phone saw fewer. No frame exceeded 100 ms in those walks. Tests used synthetic saves and emulated phone browsers. Physical phone performance and thermals remain unmeasured.
+
 ## Walking through towns and wilderness
 
 On 2027-01-01 UTC [PR #155](https://github.com/caseyschindler123/Brasswake/pull/155) shipped `1b03c00a4158e70619abe1876a5e8ff8a97f0db3` as `ab056723`. [Walking scenery](artwork/field.md#terrain-and-frame-cost) reuses nearby objects in drawing order and shares water checks within a frame. [Field controls](world/movement.md#water-and-boats) skip distant boat queries and redundant pursuit and tracking checks. Artwork, zoom, simulation, frame rate policy and cache limits are unchanged.
