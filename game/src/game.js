@@ -25830,19 +25830,19 @@
       else if(!sceneUp||sceneOwner!==S||resetSceneForEntry)restoreEntryScene();
       if(!entryStillCurrent(request))return;
       ready=true;
-      const audio = prepareSound(request);
+      // Keep the gesture activation. Start the timed destination downloads
+      // only after the regional sheets and nearby characters finish decoding.
       crashLog?.record('art');
-      const scene = Scene.warmScene(app(),(n,t)=>{
+      await Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
         request.progress=95+n*4/t;
         paintEntry(false);
       });
-      await scene;
       if(!entryStillCurrent(request))return;
       crashLog?.record('sound');
       request.soundMessage='Preparing sound…';
       paintEntry(false);
-      await audio;
+      await prepareSound(request);
       if(!entryStillCurrent(request))return;
       await resolveSound(request);
       if(!entryStillCurrent(request))return;

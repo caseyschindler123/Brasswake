@@ -298,6 +298,40 @@ test('interrupting the mixer as an entry loop starts releases partial playback',
   assert.ok(nodes[0].stopped&&!nodes[0].out);
 });
 
+test('entry starts timed destination audio after scene art and respects a canceled character',async()=>{
+  const game=source('game');
+  const start=game.indexOf('  async function runEntry(');
+  const body=game.slice(start,game.indexOf("  $('#startup-sound').addEventListener",start));
+  for(const cancel of [false,true]){
+    const steps=[];
+    let warmed,finishWarm;
+    const painting=new Promise(resolve=>warmed=resolve);
+    const art=new Promise(resolve=>finishWarm=resolve);
+    const scene={warmScene(){steps.push('warm');warmed();return art;}};
+    const request={finish(){steps.push('finish');}};
+    const state={current:true};
+    const run=new Function('entry','Scene','steps','state',`
+      const S={},CrashLab={},crashLog=null,app=()=>null,afterPaint=()=>Promise.resolve(),
+        preparation=()=>({promise:Promise.resolve()}),syncStartupInput=()=>{},paintEntry=()=>{},
+        entryStillCurrent=r=>r===entry&&state.current,boatActive=()=>true,sceneUp=true,sceneOwner=S,
+        resetSceneForEntry=false,recoveryPaused=false,$=()=>({}),cancelEntry=()=>{},
+        Sound={finishPickerWarmup:async()=>{},finishEntry:()=>{}},
+        prepareSound=async()=>steps.push('audio'),resolveSound=async()=>steps.push('verify');
+      let ready=false,startupPending=false;
+      ${body}
+      return runEntry;
+    `)(request,scene,steps,state);
+    const entered=run(request);
+    await painting;
+    const during=steps.slice();
+    state.current=!cancel;
+    finishWarm();
+    await entered;
+    assert.deepEqual(during,['warm'],'art must not consume the first recording deadline');
+    assert.deepEqual(steps,cancel?['warm']:['warm','audio','verify','finish']);
+  }
+});
+
 test('a late activation or returning from the background releases the cover without another tap',async()=>{
   const game=source('game');
   const gate=game.slice(game.indexOf('  async function waitForSound('),game.indexOf('  async function runEntry('));

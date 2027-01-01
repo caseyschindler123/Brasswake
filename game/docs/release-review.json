@@ -1,6 +1,6 @@
 {
   "live": "110125742e7a01bb755486509bb48501b1e6c0b3",
-  "inputs": "e385eb32fb16261c04dab7e8e7299cb694cbefb84fff87b1fa1963206b26832b",
+  "inputs": "90c6dcc884bdb1cadc92e2c0abf96279200190e977bef999445a326f35b0dcc3",
   "templates": [
     {
       "guide": "menus",
@@ -24,7 +24,7 @@
     }
   ],
   "dialogue": {
-    "revision": "7e229e91243738824e1071f9de6bd3b0e9e87c7e4ead3f94c2de96a4ace244f3",
+    "revision": "ac458151c07f9cc45f9b3b916974c9aad3a6720c878d2ce39947bf9d9c5fef2e",
     "writers": [
       "fieldplay",
       "bank",
@@ -38,6 +38,20 @@
     "play": "Chromium loaded all eight Monastery entrances and showed the stadium instruction and lessons control at Tallyport on desktop and 390 × 720. The conversation journey covered the pier guide, decline, return and classroom. Legacy ranks, the alternate dummy result and the former council route were reviewed in source. Physical phone behavior remains unmeasured."
   },
   "changes": [
+    {
+      "paths": ["game/src/game.js"],
+      "guide": "systems/audio.md",
+      "before": "Remaining regional artwork may load during destination audio preparation.",
+      "after": "Finish regional artwork and nearby character preparation before starting timed destination sound requests.",
+      "why": "WebKit canceled the first three destination requests. A held scene and a canceled character now exercise the entry boundary. Keep gesture activation, cover, playback checks and stall limits."
+    },
+    {
+      "paths": ["game/src/game.js"],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "After restoring the character, warm the scene and decode sound together.",
+      "after": "After restoring the character, warm the scene before starting timed destination audio loads.",
+      "why": "Verify the order across visual preparation, destination sound and the final entry transaction."
+    },
     {
       "paths": [
         "arttools/packed_manifest.json",

@@ -10,11 +10,11 @@ Choose music by place and time. Route action sounds through the same volume and 
 
 ## Entering play
 
-Remaining regional artwork may load during destination audio preparation. Resolve the destination from the restored scene and keep both checks under the loading screen.
+Finish regional artwork and nearby character preparation before starting timed destination sound requests. Resolve the destination from the restored scene and keep both checks under the loading screen.
 
 Title music warms in the background. Online, the character picker warms only the menu click among effects. An idle offline picker can load field sounds from its installed copy.
 
-After world construction, the loading screen stays up while the scene and enabled destination sounds prepare together. Wait for decoded music, nearby water, market and weather loops, the local room cue and initial effects (click, doors, combat, fishing, steps and hooves). Skip muted and zero-volume channels. The mixer holds the destination loops until it checks the live location again and starts the applicable loops. The ordinary effect cache retains its size. Click, doors, swing, hit, steps and hooves have priority for three seconds. Animal calls and occasional room sounds keep their own timing.
+After world construction, the loading screen stays up through scene preparation and the subsequent check for enabled sounds. Wait for decoded music, nearby water, market and weather loops, the local room cue and initial effects (click, doors, combat, fishing, steps and hooves). Skip muted and zero-volume channels. The mixer holds the destination loops until it checks the live location again and starts the applicable loops. The ordinary effect cache retains its size. Click, doors, swing, hit, steps and hooves have priority for three seconds. Animal calls and occasional room sounds keep their own timing.
 
 With Web Audio available, keep the cover over the first draw until the restored location’s music and required loops start on a running audio context. Recheck the destination after waiting. A recording that decodes but fails to start still blocks entry. Release partial loops and retry without repeating a character transition or landing. An intentionally finished theme needs no restart. This check cannot detect the device’s speaker or silent switch.
 
@@ -97,6 +97,8 @@ The [controller](../../src/combat/combat_controller.js) owns the timing. The [mi
 Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
 
 ## Decision log
+
+- 2027-01-01. WebKit canceled the first Tallyport, door and swing requests during a cold arrival. Separate the initial timed requests from scene warmup. Keep original gesture activation, stall limits, sound recovery and the final playback check. A canceled character must never start destination requests after warmup.
 
 - 2027-01-01. Let eligible local singers return after a pause, preserving global call spacing and species rests. Record heard areas separately from field sightings and keep reader playback outside the field scheduler.
 
