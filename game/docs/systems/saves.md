@@ -16,6 +16,8 @@ Resolve the world and character before accepting a write. Keep the last readable
 
 `starterWeapon` stores owner, item ID, discipline and grant source. Migration checks the surviving first-day reference on a named arrival, including both body formats and the bank. A later guide can begin with a different weapon. Never infer ownership from equipped gear, rarity, name or a generic starter roll. The free replacement and its claim commit together.
 
+**Guided lessons (planned).** The optional character field `sqlStudy` stores version 1 and a `steps` map from lesson ID to the last step shown. Keep only known concepts and valid step names. Missing, retired and unreadable steps start at the example’s source table. Export and restore the field with the character. Opening the example again reconstructs results on a fresh teaching copy. Closing a guide retains its place. Finishing clears that entry and introduces the demonstrated concept to this world in the same checked save. A refused write keeps the last step available. Earlier introductions, commands and successes remain valid.
+
 **Northline progress.** Older mastery awards and earned work benefits survive the upgrade. Earlier direct component successes survive alongside historical totals. Family coverage needs new independent examples. Named learners start with their own evidence. Local learner names, recent results and check dates belong to the world and travel with its export. Attack allowances and offensive recovery belong to the acting character. The retired Auto Boost preference grants no actions. See [mastery](sql-mastery.md) and [combat](combat.md).
 
 **Update recovery.** Choose **Your saves → Back up save → Save file** to export the current account. A dated **Before update** button downloads an earlier copy. Open **Your saves → Load save**, select the file and confirm the load to restore all worlds. Export current progress before restoring. Device copies can disappear if browser data is cleared. Keep an external file too.
@@ -111,6 +113,7 @@ The active worker first checks for a verified offline shell. Otherwise a control
 ## Decision log
 
 - 2027-01-01. Planned for integration. Keep the original gift ID across field guidance pauses, reloads and retired resale checkpoints.
+- 2027-01-01. Save unfinished SQL lessons on the character and commit the last step with the household introduction.
 
 - 2026-12-31. Keep separate terrain selection per household so additions cannot move an existing vessel or actor into new terrain.
 

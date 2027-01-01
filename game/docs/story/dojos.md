@@ -30,7 +30,7 @@ The [official draw](../../src/pilgrimage_competition.js) records entry without s
 - **In every town:** sparring students, practice dummies, bouts you can watch, and lessons. Ambient partners face one another on adjacent tiles and trade controlled jabs. The defender recoils when the hand reaches the upper body, and both return to guard.
 - **Tournament board.** Check **Tournament** indoors (**Grand Tournament** in Aldermoot) for dates and eligibility. At the outdoor grounds, use **Watch a bout** during a tournament or **Practise on the field** to try an opponent. After winning at a venue, return for an exhibition. Entering the official draw costs no gold. [Board and actions](../../src/menu_activity_dojo.js) · [Registration and settlement](../../src/pilgrimage_competition.js)
 
-**Onboarding.** Each town's three named students now explain their Circle's techniques, show a worked example and offer repeatable practice. Masters offer mixed reviews. The three Tallyport topics are queues and missing values, combining conditions, and sorting with limits. The next region adds lists and ranges, text and distinct values, calculations and dates. Ledger → Lessons keeps introduced techniques available for review, with links to practice. Regional practice forms introduce the techniques they teach.
+**Onboarding.** Each town's three named students now explain their Circle's techniques, show a worked example and offer repeatable practice. Masters offer mixed reviews. The three Tallyport topics are queues and missing values, combining conditions, and sorting with limits. The next region adds lists and ranges, text and distinct values, calculations and dates. Ledger → Lessons keeps introduced techniques available for review, with links to practice. A correct practice query can demonstrate the techniques the player used.
 
 All eight dojos follow the foundations and doorways of their painted exteriors. The ground level has a central sparring ring, a practice lane with dummies and the tournament board, and seating by the side. An interior stair leads to a study gallery with shelves, a reading table and a named scribe who opens the Ledger to Lessons for review. Use the downstairs training area for lessons and sparring. Official Pilgrimage registration is outdoors.
 
@@ -69,10 +69,30 @@ The local masters have ranks 54, 61, 69, 76, 83, 89 and 96. Other entrants in th
 
 **Tournament flooring.** The [stadium renderer](../../src/scene_pilgrimage_stadium.js) fits its repeating pitch and rim to the [outdoor material scales](../artwork/field.md#painted-water-edges) when baking the ground. Keep the entrance apron fitted to the gate. Existing sightlines and fight boundaries remain unchanged.
 
+### Planned lesson review
+
+The guided lessons use the current eight towns and their existing assignments. Read the worked examples in prerequisite order within each town. Earlier explanations are available on the lesson page. Free travel and direct practice stay available.
+
+| Town | Teaching sequence and assignment |
+| --- | --- |
+| Tallyport | Read rows and select columns. Explain brackets, comparisons and missing values. Sort before limiting the sales lines. |
+| Brackwater | Compare lists, ranges and patterns. Distinguish whole result rows. Extract a year and month before listing distinct shipment months. |
+| Haverly | Measure rows, group them and filter the groups. Show how to test a location’s total units after adding the lines. |
+| Four Fords | Give tables short names, identify matching keys and keep unmatched items. Check a receipt number for NULL. |
+| Cinderwick | Use an inner result, refer to the current outer row and test for a match. Identify items with no qualifying purchase. |
+| Kell | Name the calculations and combine sources. Count purchases and sales separately before joining by location. |
+| Highwatch | Start with a calculation across rows. Rank invoice lines and explain how ties affect the next position. |
+| Aldermoot | Use practice copies for table rules and changes. Compare undoing a correction with saving it before the transaction assignment. |
+
+The advanced reports revisit earlier skills. Keep their existing placement and assessment rules.
+
 ## Decision log
 
 - 2027-01-01. Use the completed first lesson for competition eligibility. Only registration at the board starts a draw.
+- 2027-01-01. Offer lessons from the Ledger and practice at the local monastery. Review missing topics before the first question.
+
 - 2027-01-01. Match the Bookseller’s skill gate to the first rank 45 techniques. Quiet Step still uses Stealth 25.
+- 2027-01-01. Map each town’s worked examples to its existing assignment.
 
 - 2027-01-01. Move skill tome acquisition to the Bookseller. Keep prior grants, learned techniques and advancement orders.
 

@@ -179,10 +179,25 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 A first skill tome purchase guides the player from Bag through Show all and the ability detail. A known ability can be assigned to the quickbar. An unknown ability explains how to use a matching scroll. End dismisses the coaching.
 
+## Lesson presentation
+
+Use the Ledger reader and the monastery lesson page for teaching. Keep the question and worked SQL beside the explanation on wide screens. Stack them in reading order on narrow screens. Keep the existing editor separate from the lesson layout. The result disclosure belongs to the current reader and must work with keyboard, mouse and touch.
+
+### Planned lesson controls
+
+Choose **Character → SQL → Lessons and guided practice** or visit the monastery. A concept opens its Quick Reference with an example, source rows, a prediction and two results the player can reveal. **Guided Lesson** opens the Learn surface. **Resume Lesson** restores an unfinished example for this character. Use Back, Restart or the close seal to reread or pause. **Run Example** reveals the result without submitting an answer.
+
+In the right dojo, **Practice** can open a fresh question early. Both final choices complete the introduction. Outside the dojo, use **Finish for Now** or **Finish & Track Dojo**. Tracking uses the named student’s existing Journal task. Keep a pending editor draft with its activity.
+
+Keep disclosures inside their reader. Only open a teaching database for a source or result. Close it after the read, including on error. The current guided visit can reuse those rendered tables. No example runs on animation frames.
+
 ## Decision log
+
+- 2027-01-01. Separate Quick Reference, guided reading and the handoff to the existing dojo question.
 
 - 2027-01-01. Share one cue across creation, travel, purchases, equipment and learning.
 - 2027-01-01. Keep clickable guard and creature names clear of projected shop signs. The entire painted shop sign dismisses on tap. Let its header fill the board so the standard short menu header cannot clip the Close target. Verify the emblem, text and corners in town trade.
+- 2027-01-01. Separate the worked example from the SQL input controls.
 
 - 2027-01-01. Give skills and attributes a shared point preview, let shop signs stand alone and keep one creature target label.
 

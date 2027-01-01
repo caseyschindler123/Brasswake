@@ -68,6 +68,18 @@ Teach in this order when a concept is new. Give the player a practical reason to
 
 Useful game terms still need a first-use explanation. **SQL concepts** are the query ideas the player learns and practises. An **ability** adds an action beyond the basic moves. At rank 45 in the matching skill the Bookseller offers its skill tome. Explain applicable scrolls and quickbar assignment when the player gets a tome. Crafting patterns and covert notes have their own books. A **Circle** is a level of SQL difficulty. The eight-town course has advanced mixed practice beyond its regional levels. The **Ledger** is the player’s interface for looking at records. Distinguish practice copies from personal records.
 
+### Writing a SQL lesson
+
+Use Northline Office Supply’s Business Central reporting fields, row meanings and sample values for business examples. Keep characters, places, rewards and magical effects outside the data and the explanation. The first four orders introduce tables. Explain the move to bracketed names when the business examples start. State when a change affects a disposable practice copy.
+
+Begin with a question someone could answer by inspecting the table. Name the unit of one row. Give a working example. Explain the purpose and position of each new clause. Introduce punctuation when the learner needs it. Say which details they must type and which are formatting choices.
+
+Ask for a concrete prediction before showing the result. Change one part of the query, then identify what changed and what stayed the same. Give a new workplace request without supplying the answer. Let the learner choose the SQL. Keep the words that explain the decision. Cut praise, introductions and repeated definitions.
+
+For example, “Nine customer accounts are in Seattle. How many times will Seattle appear if you ask for each city once?” After showing the result, include the account number. Explain that DISTINCT compares the whole result row. All nine account numbers differ.
+
+For review, cover the answer and ask a reader to predict the rows and write a variation from the instructions alone. Record the first unsupported assumption. Verify each comparison against the actual teaching copy, including rows outside the visible preview. See [worked examples](/game/docs/systems/sql-mastery.md#worked-examples).
+
 ## Review in context
 
 Use the [dialogue and scripted scenes guide](/game/docs/guides/dialogue.md) for any change to a conversation or scripted scene. A separate agent reviews the final exchange. Follow [dialogue review](/game/docs/05_CODING_WORKFLOW.md#dialogue-review) for the evidence and decisions required before release.
@@ -85,6 +97,7 @@ Use the battle editor for every practice query. Put one short cue inside the edi
 ## Decision log
 
 - 2027-01-01. Use the shared editor, the Run label and the current ability and skill tome vocabulary in instruction.
+- 2027-01-01. Require workplace language, explicit syntax, a prediction and a checked variation in teaching examples.
 
 - 2026-12-29. Review SQL wording against each result and keep game context outside the business question.
 
