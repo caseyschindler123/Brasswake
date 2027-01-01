@@ -156,8 +156,15 @@ async function run(ctx){
   assert.deepEqual(await saved(),paid);
   assert.ok(await page.evaluate(()=>__bw.S.walkAshore.paused));
   assert.equal(await page.locator('[data-tutorial-focus]').count(),0);
-  assert.deepEqual(await page.evaluate(require('./regional-shops.cjs').regionalHallSurvey),
-    {ground:239,upper:29,cellars:7,galleries:7});
+  const {rural,...town}=await page.evaluate(require('./regional-shops.cjs').regionalHallSurvey);
+  assert.deepEqual(town,{ground:239,upper:29,cellars:7,galleries:7});
+  // All ground floors, then the regional hall survey's floors beyond the harbour.
+  const regions=[1,2,3,4,5,6,7,8];
+  assert.deepEqual(rural,{
+    ground:regions.flatMap(r=>['ruin','shrine','tower'].map(kind=>'p'+r+'-'+kind)),
+    upper:regions.slice(1).map(r=>'p'+r+'-tower'),
+    cellars:regions.slice(1).map(r=>'p'+r+'-ruin')
+  });
   // A travelling buyer uses the same retail surface and its own regional prices.
   const region=await page.evaluate(()=>{
     const {world}=Scene.debug();
