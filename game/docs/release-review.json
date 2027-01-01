@@ -1,6 +1,6 @@
 {
   "live": "b41dbfaba4ff66a683b5b3f763254e1a84f14499",
-  "inputs": "53712f7011a5e84ad1aef5a197b9e98d04768f84687027c85c7c7cf893aaa444",
+  "inputs": "c1c7a5c0c016c7c1dd1996502d0fe20fc6c192412881ff52f01d083ca83d4ad3",
   "templates": [
     {
       "guide": "menus",
@@ -14,7 +14,7 @@
     }
   ],
   "dialogue": {
-    "revision": "cc8807a64200672a02415b96f2e2a36fdd1e05a7199bb7e8af341829d4eef0cd",
+    "revision": "7ab0411c4c39a65c44c0984636e6717323aed2e1e91a3d4ff008589cb81b6319",
     "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
   },
   "changes": [
@@ -96,7 +96,8 @@
         "game/src/rendering/river_surface.js",
         "game/src/world/water_passages.js",
         "game/art/",
-        "game/src/scene_personal_boats.js"
+        "game/src/scene_personal_boats.js",
+        "arttools/packed_manifest.json"
       ],
       "guide": "artwork/field.md",
       "before": "",
