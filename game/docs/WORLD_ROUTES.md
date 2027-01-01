@@ -13,6 +13,8 @@ In the [revised network](world/living-channels.md#riverfleet-survey), route 19 r
 
 ### Long boardwalks
 
+A pedestrian standing on a retained dry road does not displace a surveyed bank walk. The Four Fords lane at x=1089 remains on shore even if someone is standing at the existing north entrance. Occupied new roadwork, wet cells, buildings, protected grades and saved plots still take priority.
+
 Track where an outdoor road covered water during placement. Survey straight runs of at least seven flooded tiles and pair adjoining lanes across their common width. Both ends need a level approach. Shorten the ramp on a staggered bank and finish any remaining wet end board level with the path. The ramp grade carries the planks and the traveler's feet. Keep the sides open to the bank and ordinary water entry. The low walks have no separate navigation level beneath them.
 
 Prefer a dry bank or narrower crossing where a road follows the water unnecessarily. Check the short Tallyport crossing at (1130, 2032), the Four Fords bank at (1255, 1639), the Brackwater bend at (1652, 2304) and both lanes in Kell at (1512, 1298). Match the original flooded footprint and check the whole alternative before moving a road. Leave a changed site or saved property clear. Preserve working docks, dry marsh paths, lava, high bridges and short creek planks.
@@ -49,6 +51,8 @@ Supplementary forage, roaming animals and threats use seeded patches beside the 
 A discovered private wharf offers passage to known lawful coastal ports. The player boards from the wharf and arrives at a checked landing after active sailing time. A saved passage must still match the route before arrival. Some roaming criminals sail eligible routes in their own skiffs. Private vessels and destinations are excluded from public chart guidance.
 
 ## Decision log
+
+- 2027-01-01. Keep the existing dry approach under a passing pedestrian during [boardwalk fitting](../src/scene_regional_grade.js). Check the former wet line and both directions along the bank.
 
 - 2027-01-01. End the route 19 plank at the southern approach. The former north turn would enter the restored farmhouse.
 

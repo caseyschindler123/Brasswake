@@ -1,6 +1,6 @@
 {
   "live": "b41dbfaba4ff66a683b5b3f763254e1a84f14499",
-  "inputs": "82dc07ea1ff7ede92c50fc304eba6d48e19b8ef438cd33d98023e69b3b9c8884",
+  "inputs": "4b32879224df7510075292ba4b5fad205d98d1cc0d175be89842a1d308435f79",
   "templates": [
     {
       "guide": "menus",
@@ -14,7 +14,7 @@
     }
   ],
   "dialogue": {
-    "revision": "1b2f330e1ca6148954504a44333d8a9d6236a0c9d0b20fbd5cc95e29db56b889",
+    "revision": "417fa817af14965c2beaa5a2d7964e1935f7cb2800ce4ad232b46f254d29cc87",
     "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
   },
   "changes": [
@@ -85,12 +85,13 @@
     },
     {
       "paths": [
-        "game/src/world/world_route_atlas.js"
+        "game/src/world/world_route_atlas.js",
+        "game/src/scene_regional_grade.js"
       ],
       "guide": "WORLD_ROUTES.md",
       "before": "",
       "after": "route 19 reaches the restored h6-1 household",
-      "why": "Verify the household connection and every route after rerouting the channel."
+      "why": "Verify the household connection and every route after rerouting the channel. Check the pedestrian approach, retired causeway and both walking directions."
     },
     {
       "paths": [
