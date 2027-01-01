@@ -14,13 +14,19 @@
     try { return action(); }
     finally { menuLauncher = previous; }
   }
+  const tutorialFocus=TutorialFocus.install(introductionStep,entity=>{
+    if(!sceneUp || tab!=='world' || entity.hidden || entity.dead)return null;
+    const [x,y]=Scene.projectGround((entity.fx??entity.x)+.5,(entity.fy??entity.y)+.5);
+    const stage=$('#stage').getBoundingClientRect();
+    return x>=0 && y>=0 && x<=stage.width && y<=stage.height?{x:stage.x+x,y:stage.y+y}:null;
+  });
   // Install capture listeners before scene, menu and SQL handlers.
   MenuInput.attach({
     document, host: registeredHost,
     shell: {
       // The recovery cover owns its controls even with a live SQL menu beneath it.
       current: target => registeredLegacy || startupPending && (registeredStartup||target?.closest?.('#artload')) ||
-        fieldLootInput(target) ? undefined : registeredMenus?.current(),
+        target?.closest?.('[data-tutorial-pause]') || fieldLootInput(target) ? undefined : registeredMenus?.current(),
       fieldMovement: event => /^(?:Arrow(?:Up|Down|Left|Right)|[wasd])$/i.test(event.key) &&
         !event.target?.closest?.('input,textarea,select,[contenteditable="true"]') && activeSatchel(),
       dispatchInput: input => registeredMenus?.dispatchInput(input)
@@ -14583,7 +14589,7 @@
       replies.forEach((button,i)=>{button.hidden=(i>=first)!==show;});
       if (focus) replies[show?first:first-1].focus({preventScroll:true});
     }
-    storyCards([{who:beat.speaker || (lesson?'Practice':'Pilgrimage'),t:body.filter(Boolean).join('\n\n'),
+    storyCards([{who:beat.speaker || (lesson?'Practice':'The Pilgrimage'),t:body.filter(Boolean).join('\n\n'),
       reading:beat.reading,playerFirst:beat.speaking,aside:beat.aside,
       opts:options,journey:true,performance:{beat,impact,region:ctx.region}}],null,'pilgrimage');
     if (ctx.place==='ship') confirmSkip(false,false);
@@ -23998,7 +24004,7 @@
   function campaignContext(region,place,actor,player=S,world=calendarWorld()) {
     const clock=WorldCalendar.snapshot(world.calendar);
     return {worldId:A.world,characterId:player.uid,isMain:world.cur===world.main,region,place,
-      actor:actor?.name,name:player.name,startingClass:player.path,origin:Prologue.home(player.prologue||{}),
+      actor:actor?.name,name:player.name,startingClass:player.path,origin:Prologue.home(player.prologue||Prologue.fresh()),
       day:clock.absoluteDay,phase:clock.phase,entered:!!player.pilgrimage.competition.draw,
       meeting:PilgrimageCompetition.meeting(world.calendar)};
   }
@@ -25370,12 +25376,6 @@
     if(typeof fieldTutorialStep==='function')return fieldTutorialStep();
     return null;
   }
-  const tutorialFocus=TutorialFocus.install(introductionStep,entity=>{
-    if(!sceneUp || tab!=='world' || entity.hidden || entity.dead)return null;
-    const [x,y]=Scene.projectGround((entity.fx??entity.x)+.5,(entity.fy??entity.y)+.5);
-    const stage=$('#stage').getBoundingClientRect();
-    return x>=0 && y>=0 && x<=stage.width && y<=stage.height?{x:stage.x+x,y:stage.y+y}:null;
-  });
   setInterval(calendarTick, 250);
   try { startCrashLog(); } catch { /* Diagnostics are optional. */ }
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
