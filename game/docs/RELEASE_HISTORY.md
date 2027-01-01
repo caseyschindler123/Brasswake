@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Walking through towns and wilderness
+
+On 2027-01-01 UTC [PR #155](https://github.com/caseyschindler123/Brasswake/pull/155) shipped `1b03c00a4158e70619abe1876a5e8ff8a97f0db3` as `ab056723`. [Walking scenery](artwork/field.md#terrain-and-frame-cost) reuses nearby objects in drawing order and shares water checks within a frame. [Field controls](world/movement.md#water-and-boats) skip distant boat queries and redundant pursuit and tracking checks. Artwork, zoom, simulation, frame rate policy and cache limits are unchanged.
+
+All 950 local checks, 6,907 art comparisons, 214 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53079233264) and 27 [hosted journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53083535623) passed. The tested archive SHA-256 was `105325a5c167a7b0db60e4fab6451ab52e3cd96f0039bb1545d33b067a3efa6f`. Public HTML SHA-256 was `f29be80276aa99c41aed3824abfadfc3354aadc5ebc095754a699330aed90fcd`.
+
+On a 10-minute Tallyport loop at 123% zoom in desktop Chromium with a 390 × 797 phone viewport, average FPS rose from 46.32 to 49.54. Browser CPU time fell 7.8% per frame and 1.4% per second. Two reversed pairs of shorter wilderness walks used 11.8% less CPU time per second. Windows WebKit showed less than 1% average FPS change on both short routes. A separate instrumented town comparison varied by run and averaged 4.6% lower FPS and 1.3% higher CPU time per second. These tests cannot establish iPhone temperature, battery life or the cause of the [white-screen restarts](OPEN_ISSUES.md).
+
 ## Town signs, Booksellers and shorelines
 
 On 2027-01-01 UTC [PR #153](https://github.com/caseyschindler123/Brasswake/pull/153) shipped `6e3e74ceb7139be521ac81c679dd0cf0aca53a46`. [Town entrances](world/settlements.md) have clearer approaches, painted shop signs and solid dock cargo. The [Bookseller](systems/economy.md) sells blessed tomes for 1,000 gold at skill rank 50. Shops can filter traded goods. [Character details](systems/menus.md) preview point changes. The field keeps creature names and the reveal aligned, recovers interrupted joystick gestures and matches chart materials to the terrain. [Inland shores](artwork/field.md#painted-water-edges) use low banks on quiet water.
