@@ -1302,3 +1302,23 @@ test('a swimmer tapping the water surface keeps the selected cell over a sloping
     }
   }
 });
+
+test('town signs use whole, distinct paintings and advertise services without a staff directory',()=>{
+  const signs=require(sourcePath('service_places'));
+  const cells=Object.keys(signs.types).map(type=>signs.cell(type));
+  assert.ok(cells.every(cell=>cell&&cell.every(i=>Number.isInteger(i)&&i>=0&&i<6)));
+  assert.equal(new Set(cells.map(String)).size,cells.length);
+  assert.equal(signs.metres,.96);
+  const boards=new Set();
+  for(let r=1;r<=8;r++){
+    const bank=signs.inspect({type:'bank',r,name:'Bank · Harbour Counting House',roles:['Banker']});
+    assert.deepEqual(bank.services,['Deposit and withdraw gold','Store belongings']);
+    assert.equal(bank.name,'Harbor Counting House');
+    assert.ok(fs.existsSync('art/venues/'+bank.board+'.webp'));
+    boards.add(bank.board);
+  }
+  assert.equal(boards.size,8);
+  const shared=signs.inspect({type:'cartographer',types:['cartographer','books'],r:4,name:'Four Fords Map Room'});
+  assert.deepEqual(shared.services,['Consult charts and buy maps','Buy tomes and field guides','Trade technique pages']);
+  assert.equal(shared.board,null);
+});

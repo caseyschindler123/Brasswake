@@ -54,7 +54,8 @@ const ServicePlaces=(()=>{
     const {id,name,type,r}=place;
     const kinds=place.types?.length?place.types:[type];
     const services=kinds.flatMap(kind=>offerings[kind]?.split('|')||[]);
-    return {id,name:name.replace(/^Bank · /,'').replace(/^Harbour Counting House$/,'Harbor Counting House'),
+    const board=type==='bank'&&r>=1&&r<=8?(r===1?'harbor-bank':'bank-'+r):null;
+    return {id,board,name:name.replace(/^Bank · /,'').replace(/^Harbour Counting House$/,'Harbor Counting House'),
       type,types:kinds,r,services:[...new Set(services)]};
   }
   // Row-major crops in the authored shop atlas. Keep order independent of the catalogue.

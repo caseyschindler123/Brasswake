@@ -50455,5 +50455,68 @@
       768,
       512
     ]
+  },
+  {
+    "path": "art/venues/bank-2.webp",
+    "size": 101982,
+    "sha256": "f50a9f48ed546ed7fc905e24962595dc23a0572bc79b35a3191341598981bb6b",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-3.webp",
+    "size": 100704,
+    "sha256": "7acbf59558b4fe53159e6b5b0029b483b09d8ffbd15be7c83b4e296d1478a2cf",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-4.webp",
+    "size": 102282,
+    "sha256": "06709cabbf2d7621b2b34657dedd1bbe5fcdd2a153c2981a346230402b1a6819",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-5.webp",
+    "size": 102042,
+    "sha256": "f92ac2474f2f0f398b0f2cd63a46893e89a326bf2ca8e26d5b9c0e1296f2d872",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-6.webp",
+    "size": 102920,
+    "sha256": "f945bb2c306a9a706de694b77a2e60f0c5dd83158af726870c2ac1f8871a544d",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-7.webp",
+    "size": 102852,
+    "sha256": "650523978b25c9e0892f7a7d618ea704568336ed32fa0829ef84083fed76939e",
+    "dimensions": [
+      492,
+      322
+    ]
+  },
+  {
+    "path": "art/venues/bank-8.webp",
+    "size": 101272,
+    "sha256": "5825963053032c39cf2133992cfb5b3fa762870e95209715e9ef1f68f7bb888f",
+    "dimensions": [
+      492,
+      322
+    ]
   }
 ]

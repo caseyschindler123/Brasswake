@@ -20863,7 +20863,7 @@
 
   function inspectServiceLocation(place) {
     return registeredPlacesOpen('map.location', { report: {
-      title:place.name, signType:place.type, signTypes:place.types, offerings:place.services
+      title:place.name, signType:place.type, signTypes:place.types, offerings:place.services, board:place.board
     } });
   }
 

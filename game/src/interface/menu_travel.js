@@ -56,13 +56,13 @@ const MenuTravel = (() => {
           const name = /^(house|cottage)$/i.test(live.title) || live.title.toLowerCase() === trade.toLowerCase()
             ? '' : live.title;
           return { title: trade, workspace: {
-            id: JSON.stringify([kinds, name, live.offerings]), atSummary: true,
+            id: JSON.stringify([kinds, name, live.offerings, live.board]), atSummary: true,
             mount(slot) {
               const doc = slot.ownerDocument, board = doc.createElement('span');
               board.className = 'shop-placard';
-              if (live.signType === 'bank' && name === 'Harbor Counting House') {
+              if (live.board) {
                 const art = doc.createElement('img');
-                art.src = 'art/venues/harbor-bank.webp';
+                art.src = 'art/venues/' + live.board + '.webp';
                 art.alt = [trade, name, ...live.offerings].join('. ');
                 board.append(art);
               } else {
