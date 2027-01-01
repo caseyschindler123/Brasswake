@@ -23,6 +23,9 @@ async function run(ctx){
   const pins=page.locator('.cmap-local .cmap-service');
   const smith=pins.filter({has:page.locator('span',{hasText:'Blacksmith'})});
   await smith.waitFor();
+  assert.match(await smith.locator('.service-emblem').first().evaluate(e=>getComputedStyle(e).backgroundImage),/shop-signs\.webp/);
+  const coin=pins.filter({hasText:'Bank'}).first().locator('.service-emblem').first();
+  assert.equal(await coin.evaluate(e=>e.style.backgroundPosition),'100% 60%');
   await page.waitForFunction(()=>document.querySelector('.cmap-local .cmap-service')?.style.marginLeft);
   const labels=await pins.evaluateAll(els=>{
     const boxes=els.map(p=>p.getBoundingClientRect());

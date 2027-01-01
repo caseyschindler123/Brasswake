@@ -46,11 +46,19 @@ const MenuTravel = (() => {
         }
       })),
       {
-        id: 'map.location', title: 'Location', family: 'report',
+        id: 'map.location', title: 'Location', family: 'report', slots: ['workspace'],
         entryPoints: ['map-location', 'landmark', 'poi', 'roadsign'], fixtures: ['M026', 'M030'],
         states: ['available', 'empty'], actions: [],
         project(live) {
-          return { title: live.title, subtitle: live.regionName, summary: live.description,
+          return { title: live.title, subtitle: live.regionName, summary: live.signType ? undefined : live.description,
+            workspace: live.signType && { id: JSON.stringify([live.signType,live.title,live.description]), atSummary:true,
+              mount(slot){
+                const doc=slot.ownerDocument, board=doc.createElement("span"), legend=doc.createElement("span");
+                board.className="shop-placard";
+                legend.textContent=live.description;
+                board.append(ServicePlaces.image(doc,live.signType),legend);
+                slot.replaceChildren(board);
+              },dispose(){} },
             note: live.note, listKind: live.rows?.length ? 'catalogue' : undefined, rows: live.rows };
         }
       },

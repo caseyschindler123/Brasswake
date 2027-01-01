@@ -586,7 +586,7 @@
       const rail=wallTop-.23,hi=rail-.145,lo=hi-.76;
       const a=shift(anchor,normal,.21),e=shift(anchor,normal,1.36);
       const backA=shift(a,tangent,.108),backE=shift(e,tangent,.108);
-      const front=d.side==='S'?[backE,backA]:[a,e];
+      const front=pr(...a,hi)[0]>pr(...e,hi)[0]?[backE,backA]:[a,e];
       const polygon=[pr(...front[0],hi),pr(...front[1],hi),pr(...front[1],lo),pr(...front[0],lo)];
       const key=b.x+b.y+depth(mix(...front,.5));
       return {a,e,backA,backE,front,polygon,key,lo,hi,rail,anchor,normal,tangent,side:d.side};
@@ -642,8 +642,8 @@
       const brace=shift(anchor,normal,.29);
       regionalFace(g,wood,pr(...strap,rail-.37),pr(...brace,rail-.065),
         pr(...strap,rail-.445),'#503a2b',.20);
-      const back=s.side==='S'?[e,a]:[backA,backE];
-      const outline=(servicePlaques[type]||servicePlaques.shop)[2];
+      const back=front[0]===backE?[e,a]:[backA,backE];
+      const outline=[[0,0],[1,0],[1,1],[0,1]];
       const edge=(p,q,[u,v])=>pr(...mix(p,q,u),hi-(hi-lo)*v);
       for(let i=0;i<outline.length;i++){
         const p=outline[i],q=outline[(i+1)%outline.length];
@@ -1735,12 +1735,12 @@
         stairLayers(pr,add,b,flight,z,rise,seeDown,drum(176,524,36,148),worldPiece('floor1'),climbing);
       }
     }
-    function collect({building:b,level='Ground',occupied=false,lessonCut=false,project,add,player,companion,now=performance.now(),facade,visibility,stripBounds}){
+    function collect({building:b,level='Ground',occupied=false,lessonCut=false,project,add,player,companion,playerFocus,now=performance.now(),facade,visibility,stripBounds}){
       const pr=(x,y,z=0)=>project(b.x+x,b.y+y,z);
       const lev=typeof level==='object'?level:b.levels.find(l=>l.name===level)||b.levels.find(l=>l.name==='Ground');
       const points=outline(b,facade),hit={signs:[],doors:[]};
-      const center=player&&pr(player.x-b.x,player.y-b.y,(player.z||0)+.90);
-      const focus=center?{x:center[0],y:center[1],worldX:player.x,worldY:player.y,depth:player.x+player.y,
+      const center=playerFocus===undefined&&player&&pr(player.x-b.x,player.y-b.y,(player.z||0)+.90);
+      const focus=playerFocus!==undefined?playerFocus:center?{x:center[0],y:center[1],worldX:player.x,worldY:player.y,depth:player.x+player.y,
         r:visibility?.radius??32,transparency:visibility?.transparency??.8}:null;
       const order=MeasuredFloor.facadeOrder(b,spans(points),occupied?null:player);
       const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade,order,companion,stripBounds);

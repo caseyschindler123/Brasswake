@@ -20886,10 +20886,10 @@
 
   function inspectServiceLocation(place) {
     return registeredPlacesOpen('map.location', { report: {
-      title: place.name, regionName: region(place.r).name,
+      title: place.name, regionName: region(place.r).name, signType:place.type,
       description: Array.isArray(place.services) ? place.services.join(', ') :
         place.services || ServicePlaces.types[place.type]?.name || 'Local premises',
-      note: 'Walk inside and approach the counter or station to use its services.'
+      note: 'Approach the counter for service.'
     } });
   }
 
@@ -22774,6 +22774,51 @@
     ];
   }
 
+  // Only inspect the open rank. A preview never mutates the character or learns a move.
+  function rankDetail(id,stat,description,count,cap,staged,reclaim,room) {
+    const kind=stat?'attr':'sk', after=Number((count+(reclaim?-staged:staged)).toFixed(1));
+    const next=room>0 ? Number((after+(reclaim?-1:1)).toFixed(1)) : after;
+    const project=value=>({...S,[kind]:{...S[kind],[id]:value}});
+    const actor=project(after), preview=project(next);
+    const facts=[], moves=[];
+    const percent=n=>Number((n*100).toFixed(2))+'%';
+    const effects={
+      str:[['Max health',Progression.maxHp],['Physical power',Progression.physicalFactor,percent]],
+      dex:[['Max stamina',Progression.maxStamina],['Parry chance',Progression.parryChance,percent]],
+      int:[['Max mana',Progression.maxMana],['Spell power',Progression.spellFactor,percent]],
+      tactics:[['Physical power',Progression.physicalFactor,percent]],
+      anatomy:[['Physical power',Progression.physicalFactor,percent],['Bandage',Progression.bandage]],
+      healing:[['Bandage',Progression.bandage]],eval:[['Spell power',Progression.spellFactor,percent]],
+      parrying:[['Parry chance',Progression.parryChance,percent]],resisting:[['Spell damage taken',Progression.resistFactor,percent]]
+    };
+    for(const [name,get,format=String] of effects[id]||[]){
+      const before=format(get(S)),proposed=format(get(actor)),plus=format(get(preview));
+      facts.push([name,staged?before+' → '+proposed:before,plus]);
+    }
+    if(!stat){
+      const theft=['stealth','stealing','snooping','hiding'].includes(id);
+      const tome=theft?'theft':id;
+      if(Techniques.tomeIds.includes(tome)){
+        const owned=Techniques.ownsTome(S,tome), rank=theft?Math.max(...['stealth','stealing','snooping','hiding'].map(k=>actor.sk[k]||0)):after;
+        moves.push({name:Techniques.labels[tome]+' Tome',rank:50,tome,
+          status:owned?'Owned':rank>=50?'Eligible':'Locked',
+          description:owned?'Open this blessed book in your bag.':'Bookseller · 1,000 gold'+(theft?' · Requires 50 in Stealth, Stealing, Snooping or Hiding.':'')});
+        for(const move of Techniques.tomeMoves(tome)){
+          if(move.skill!==id && !(move.also&&id==='stealth'))continue;
+          const learned=!!S.techniques?.learned?.[move.id],met=Techniques.skillProgress(actor,move).met;
+          const cost=move.mana?move.mana+' mana':move.stamina+' stamina';
+          moves.push({id:move.id,name:move.name,rank:move.skill===id?move.requirement:move.also,
+            status:learned?(met?'Learned':'Learned · locked'):met?'Eligible':'Locked',
+            description:[move.description,cost,move.also&&move.requirement+' '+Techniques.labels[move.skill]+' and '+move.also+' Stealth',
+              !learned&&'Learn the technique before using it.'].filter(Boolean).join(' · ')});
+        }
+        if(!theft)facts.push(['Equipped',itemById(S.eq.weapon)?.name||'Unarmed']);
+        moves.sort((a,b)=>a.rank-b.rank);
+      }
+    }
+    return {count,after,cap,description,facts,moves,next:next===after?null:reclaim?'−1':'+1',room};
+  }
+
   function registeredCharacter(section, entry) {
     const progress = progressionView();
     const draft = characterDraft(entry);
@@ -22913,7 +22958,12 @@
         const skillId = context && Object.keys(Quickbar.skills).find(key=>Quickbar.skills[key]===id);
         const skill = skillId && MenuQuickbar.skill(S,skillId,context);
         if (skill?.binding) actions.unshift(...skill.actions);
-        return { id, label, count, actions, icon:skill?.binding ? skill.icon : undefined,
+        const inspecting=entry.pageId==='character.detail'&&entry.params?.recordId===id;
+        const room=reason?0:charge?Math.min(charge.chargeBefore,Math.max(0,count-(stat?budget?.floor??10:0)))-staged:
+          Math.min(budget.unspent-allocated,Math.floor(cap-count-staged));
+        return { id, label, count, actions,
+          rankDetail:inspecting?rankDetail(id,stat,[details,skill?.details,skill?.note].filter(Boolean).join(' '),count,cap,staged,!!charge,room):undefined,
+          icon:skill?.binding ? skill.icon : undefined,
           details: [count + ' / ' + cap, earned && 'Scroll ceiling ' + earned + ' · level ceiling ' + budget.levelCeiling,
             details,skill?.details,skill?.note].filter(Boolean).join('\n'),
           points: { label: charge ? 'Points to reclaim' : 'Points to invest', staged,

@@ -50419,5 +50419,14 @@
       1792,
       2240
     ]
+  },
+  {
+    "path": "art/venues/shop-signs.webp",
+    "size": 214396,
+    "sha256": "ec047717ad9a65b83414824de08af564a2608b2c24c88affc3133df1b85815cc",
+    "dimensions": [
+      672,
+      672
+    ]
   }
 ]

@@ -7224,6 +7224,9 @@
         }
         continue;
       }
+      // Living creatures have one identity plate. Losing line of sight
+      // must not replace it with a generic red caption through cover.
+      if(!plate&&combatEntity(e))continue;
       if(e.kind==='estatestall'&&e!==near)continue;
       if(['roadsign','board','farmnursery','bracket'].includes(e.kind)&&e!==near&&d>2.3)continue;
       // Dungeon stairs carry entrance geometry too. Keep their destination and danger sign.

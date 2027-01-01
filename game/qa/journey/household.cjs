@@ -76,6 +76,18 @@ async function run(ctx) {
   }
   await use(group);
   await skills.locator('details.menu-ui-row-disclosure[open]').filter({hasText:'Combat'}).waitFor();
+  const detail=page.locator('[data-menu-page="character.detail"]:visible');
+  const inspect=async(area,id)=>{
+    await use(area.locator('[data-menu-row="'+id+'"] .menu-ui-row-label'));
+    await detail.locator('.rank-guide progress').waitFor();
+  };
+  await inspect(skills,'swords');
+  const cross=detail.locator('details').filter({has:page.locator('summary [data-action-art="swords.cross-cut"]')}).last();
+  await use(cross.locator('summary'));
+  await detail.getByText(/Frequent burst/).waitFor();
+  assert.ok(await detail.locator('[data-painted-book="tome:swords"]').count());
+  await checkpoint(ctx,'sword-ranks');
+  await use(button('Back'));
   await change(skills);
   await use(group);
   await skills.locator('details.menu-ui-row-disclosure[open]').filter({hasText:'Combat'}).waitFor({state:'hidden'});
@@ -96,6 +108,11 @@ async function run(ctx) {
     assert.equal(await skills.locator('[data-skill-bind="'+key+'"]').count(),1,key+' tile');
   }
   await use(skills.locator('[data-menu-section="attributes"]'));
+  await inspect(section('attributes'),'str');
+  await detail.getByText('Max health',{exact:true}).waitFor();
+  await detail.getByText('Physical power',{exact:true}).waitFor();
+  await checkpoint(ctx,'strength-preview');
+  await use(button('Back'));
   await change(section('attributes'));
   await use(section('attributes').getByRole('button',{name:'Close',exact:true}));
   await page.locator('[data-menu-page="character"]').waitFor({state:'hidden'});

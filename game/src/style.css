@@ -300,7 +300,7 @@ table.res .nul { color: var(--dim); font-style: italic; }
 #app:has(#fight:not([hidden]),#enc:not([hidden]),#coach:not([hidden])) #npc-nameplates { display:none; }
 .creature-plate {
   position:absolute; left:0; top:0; height:26px; padding:0 4px;
-  border:0; background:transparent; color:#e5ecd4; font:400 14px/1.05 var(--body);
+  border:0; background:transparent; color:#fffaf1; font:400 14px/1.05 var(--body);
   text-align:center; white-space:nowrap; pointer-events:auto; touch-action:manipulation; cursor:pointer;
   text-shadow:0 1px 2px #130a04,0 1px 4px #130a04;
 }
@@ -312,7 +312,7 @@ table.res .nul { color: var(--dim); font-style: italic; }
 .creature-plate[data-tone="boss"] { color:#efc1fa; }
 .creature-plate[aria-pressed=true] { color:#ffde77; font-weight:700; }
 .creature-plate:focus-visible { outline:2px solid #ffe294; }
-.creature-plate.guided-gull .creature-name { color:#ffeaab; text-decoration:underline; text-underline-offset:2px; }
+.creature-plate.guided-gull .creature-name { text-decoration:underline; text-underline-offset:2px; }
 .creature-plate.guided-gull .creature-circle { box-shadow:0 0 6px 2px #e9a238bb; }
 .creature-circle { display:inline-grid; place-items:center; min-width:19px; height:19px; margin-right:4px; padding:0 2px; vertical-align:middle; border:1px solid currentColor; border-radius:50%; background:#191710; color:#dfd8c4; font:700 10px/1 var(--body); }
 .creature-circle[hidden] { display:none; }
@@ -1215,13 +1215,13 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 .cr-controls select{width:100%;min-width:0;min-height:44px;padding:7px;background:#fff8e9;color:#302415;border:1px solid #9a7b4d;border-radius:5px;font:400 16px var(--body)}
 .cr-name input{color:#302415}
 .cmap-service{position:absolute;transform:translate(-50%,-50%);width:27px;height:27px;border:1px solid #483b27;border-radius:5px;background:#f8e8bb;color:#302b20;z-index:5;display:grid;place-items:center}
-.cmap-service svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.service-emblem{display:inline-block;background-repeat:no-repeat;background-size:600% 600%;width:21px;height:21px;flex:none}
 .cmap-service.waypoint{outline:3px solid #62c9d6}
 .cmap-local .cmap-service:not(.compact){min-width:30px;min-height:30px;box-shadow:0 1px 3px #30221580}
 .cmap-local .cmap-service.paired{width:49px;display:flex;align-items:center;justify-content:center;gap:1px}
 .cmap-local .cmap-service.prize::after{content:'★';position:absolute;top:-9px;right:-7px;color:#ffd565;background:#4f301a;border-radius:50%;padding:1px;font:15px/1 Georgia}
 .cmap-local .cmap-service::before{content:'';position:absolute;left:50%;top:50%;height:2px;width:var(--leader,0);transform-origin:left;transform:rotate(var(--angle,0));background:linear-gradient(to right,transparent 15px,#fff2bb 15px);filter:drop-shadow(0 1px 1px #34270f);z-index:-1;pointer-events:none}
-.cmap-service.compact{width:13px;height:13px;border-radius:2px}.cmap-service.compact svg{width:10px;height:10px}
+.cmap-service.compact{width:13px;height:13px;border-radius:2px}.cmap-service.compact .service-emblem{width:10px;height:10px}
 .cmap-service span { display:none; position:absolute; bottom:calc(100% + 2px); padding:2px 5px; border-radius:3px; white-space:nowrap; font:600 13px/1.15 var(--body); color:#fff5df; background:#332b22; }
 .cmap-service:is(:focus-visible,:hover,.waypoint) { z-index:6; }
 .cmap-service:is(:focus-visible,:hover,.waypoint) span { display:block; }
@@ -1230,7 +1230,7 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 }
 @media (max-height:619px) {
   .cmap-local .cmap-service { width:20px; height:20px; border-radius:4px; }
-  .cmap-local .cmap-service svg { width:16px; height:16px; }
+  .cmap-local .cmap-service .service-emblem { width:16px; height:16px; }
 }
 @media(min-width:700px){.cr-appearance{grid-template-columns:240px minmax(0,1fr)}.cr-controls{align-content:start}}
 
@@ -4504,3 +4504,6 @@ aside.wildlife-sketch {pointer-events:none}
 #crash-lab.lab-running div { flex:1; min-width:0; display:grid; font-size:14px; }
 #crash-lab.lab-running button { width:auto; margin:0; }
 #crash-lab progress { width:100%; height:6px; accent-color:#d7b15a; }
+
+.shop-placard{box-sizing:border-box;display:flex;align-items:center;gap:14px;max-width:440px;margin:6px auto;padding:22px 9%;background:url("art/venues/shop-signs.webp") 100% 100% / 600% 600% no-repeat;color:#fff1c6;text-align:left;font:bold 16px/1.35 Georgia,serif;text-shadow:0 1px 2px #130c06}
+.shop-placard .service-emblem{width:clamp(48px,12vw,80px);height:auto;aspect-ratio:1}

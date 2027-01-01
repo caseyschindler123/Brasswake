@@ -253,7 +253,7 @@
     const role=e.tradeRole;
     if(e.dead||e.hidden||!ShopPaint['desk:'+(sharedGoods[role]||role)])return;
     // Open markets use a single narrow stall along the customer-facing edge.
-    const [sx,sy]=tallyView.project(gx,gy,z),x=cam.x+sx,y=cam.y+sy;
+    const [sx,sy]=tallyView.project(gx,gy,z);
     const side=e.tradeSide||-1;
     const pitch=side>0?{x:gx+.08,y:gy-.55,w:.46,h:1.1}:{x:gx-.55,y:gy+.08,w:1.1,h:.46};
     const {paint}=shopPiece({...pitch,art:'desk:'+role},tallyView.project,z);
@@ -261,8 +261,8 @@
     if(e.tradeMarket||e.tradeFront||['farm','nursery','stallkeeper'].includes(role)){
       const type=({bookseller:'books',provisioner:'shop',stonemason:'mason',stallkeeper:'market',tackle:'fishmonger'})[role]||role;
       if(ServicePlaces.types[type]){
-        const sign=serviceSign(type,e.r),w=11*scale;
-        list.push([gx+gy+.05,sign,x+(side*14-5.5)*scale,y-25*scale,false,w/lw(sign),0,1]);
+        const sign=serviceSign(type,e.r),w=15*scale;
+        streetPlaque(list,gx+gy+.05,sign,sx+side*15*scale,sy-21*scale,w,side>0?-.5:.5);
       }
     }
   }

@@ -292,3 +292,19 @@
   width:12px; height:12px; bottom:-8px; left:calc(var(--tip) - 7px); transform:rotate(45deg);
 }
 #quick-detail.side::after { left:auto; right:-8px; top:calc(var(--tip) - 7px); transform:rotate(-45deg); }
+
+.rank-guide {padding:4px 2px;gap:10px;line-height:1.3}
+.rank-guide>label:first-child {font:bold 19px/1.2 Georgia,serif}
+.rank-guide progress {margin-top:5px}
+.rank-effects {display:flex;flex-wrap:wrap;gap:8px}
+.rank-effects>div {display:grid;flex:1 0 112px;gap:2px;padding:7px 10px;border-block:1px solid #ad8957;background:#8050190c}
+.rank-effects strong {font: bold 18px/1.3 Georgia,serif}
+.rank-effects small {color:#34562d}
+.rank-guide .rank-allocation {display:flex;gap:10px;align-items:center;justify-content:space-between}
+.rank-guide .rank-allocation input {width:5em;min-height:40px}
+.rank-guide details>summary {display:grid;align-items:center;grid-template-columns:34px 3ch 1fr auto;gap:7px;padding:5px 0}
+.rank-guide summary>span:first-child {width:34px;height:34px}
+.rank-guide summary .ability-icon {mix-blend-mode:normal}
+.rank-guide summary small {font-weight:500;color:#62401e}
+.rank-guide summary b {text-align:right;color:#71451b}
+.rank-guide details>div {padding:0 5px 10px 41px}
