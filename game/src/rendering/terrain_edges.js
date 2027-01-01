@@ -309,7 +309,7 @@ const TerrainEdges=(()=>{
     if(!site)return material===3?'mud':material===4?'rock':'grass';
     const {kind,bend,habitat,cover,substrate}=site;
     if(kind==='stream'){
-      if(!site.narrow&&bend==='outer'&&wooded)return 'cut';
+      if(!site.narrow&&bend==='outer'&&(wooded||stretch>.74))return 'cut';
       return material===2||stretch<.42?'gravel':'grass';
     }
     if(kind==='river'){
@@ -322,10 +322,11 @@ const TerrainEdges=(()=>{
     }
     if(habitat==='north-lake'||habitat==='cave-pool')return stretch<.72?'rock':'gravel';
     if(kind==='lake'){
-      if(cover==='reed'||cover==='weed')return stretch<.72?'mud':'grass';
       if(wooded&&stretch>.94)return 'cut';
+      if(cover==='reed')return stretch<.72?'mud':'grass';
+      if(cover==='weed')return stretch>.85&&!wooded?'sand':stretch<.57?'mud':'grass';
       if(material===4)return 'rock';
-      if(stretch>.83&&!wooded)return 'sand';
+      if(stretch>.64&&!wooded)return 'sand';
       if(substrate==='rock')return stretch<.38?'rock':'gravel';
       return stretch<.45?'grass':'gravel';
     }
@@ -410,16 +411,20 @@ const TerrainEdges=(()=>{
         // toward the viewer. On side and near banks show the sloping apron.
         const toe=shallow?6+roll*3:3;
         if(!sea&&style!=='cut'){
-          const lip=narrow?2+front:4+front*3;
-          const apron=narrow?1.5:shallow?4:2;
+          const lip=narrow?1.2+front+roll:2.6+front*3+roll*2;
+          const apron=narrow?.85+.7*roll:shallow?2+3*roll:2;
           if(style==='rock'){
             strip(bank,856,202,-span-2,2,5,235,.42+.49*face);
             strip(bank,521,102,-5,3,6,112,.41*shore);
           }else if(inland){
             const row=style==='sand'?3:mud?2:style==='gravel'?1:0;
-            const wet=style==='sand'?6:apron;
-            const dry=style==='sand'?-11-roll*5:-lip;
-            strip(inland,120*row,120,dry,wet,narrow?7:5,80,.58+.32*front);
+            const wet=style==='sand'?3+4*roll:apron;
+            const dry=style==='sand'?-6-roll*8:-lip;
+            const opacity=(mud||style==='grass'?.18+.24*roll:.45)+.27*front;
+            strip(inland,120*row,120,dry,wet,narrow?4:3,80,opacity);
+            // Break long narrow banks with clusters of small painted stones.
+            if(narrow&&(seed%5===0||style==='gravel'&&roll>.66))
+              strip(bank,521,102,-2.5,1.8,5,112,.23+.44*roll);
           }
           if(!narrow&&shallow&&(style==='rock'||style==='gravel'))
             strip(bank,1080,150,-2,5,6,495,.18+.23*roll);

@@ -120,7 +120,8 @@ test('A projected stream keeps its narrow apron without inheriting the exposed r
   const paint=site=>terrain.paintBanks(m,tile,8,8,8,16,3,13,()=>.72,bank,coast,inland,()=>site);
   paint({kind:'stream',narrow:true,bend:'outer'});
   assert(draws.length>0);
-  assert(draws.every(d=>d.sheet===inland&&d.sy<=60&&d.sy+d.sh<=120&&d.dh<5));
+  assert(draws.some(d=>d.sheet===inland));
+  assert(draws.every(d=>d.dh<5&&(d.sheet===inland?d.sy<=60&&d.sy+d.sh<=120:d.sheet===bank&&d.sy===521/2)));
   draws.length=0;
   paint({kind:'river',bend:'outer'});
   assert(draws.some(d=>d.sheet===bank&&d.sy===279/2&&d.dh>5));
