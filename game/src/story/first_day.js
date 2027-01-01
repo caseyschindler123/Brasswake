@@ -77,11 +77,32 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
   }
   function step(actor) {
     const stage = actor.firstDay?.stage;
-    return stage === 'activity' && reidActivity(actor) ? 'farewell' : stage;
+    // An interrupted old resale step resumes at the introduction. Never sell to progress.
+    if (stage==='sell') return 'introduction';
+    return (stage==='activity' || stage==='meet') && reidActivity(actor) ? 'farewell' : stage;
   }
-  function keepGear(actor, context = {}) {
-    if (!context.pilgrimage || step(actor) !== 'sell') return false;
-    actor.firstDay.stage = 'introduction';
+  function pauseGuide(actor,end) {
+    const day=actor.firstDay;
+    if (!['hunt','equip','meet'].includes(day?.stage) || day.paused || actor.gd>=end) return false;
+    day.paused={stage:day.stage,gd:actor.gd};
+    day.stage='done';
+    day.guideOffered=true;
+    actor.gd=end;
+    actor.tut=3;
+    if(actor.trackedTask==='first-day')delete actor.trackedTask;
+    return true;
+  }
+  function acceptGuide(actor,start) {
+    const day=actor.firstDay;
+    if (!day?.guideOffered || day.stage!=='done')return false;
+    if(day.paused && (!['hunt','equip','meet'].includes(day.paused.stage) ||
+        !Number.isInteger(day.paused.gd) || day.paused.gd<0 || day.paused.gd>=15))return false;
+    day.stage=day.paused?.stage || 'hunt';
+    actor.gd=day.paused?.gd ?? start;
+    day.gulls ||= 0;
+    delete day.guideOffered;
+    delete day.paused;
+    actor.trackedTask='first-day';
     return true;
   }
   function finishGuide(actor, {trackVault=false, alreadySealed=false}={}) {
@@ -108,7 +129,7 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
     if ((!context.pilgrimage || !day) && actor.gd === 15 && actor.seen?.['guide.farewell.pending']) {
       return line('legacy-farewell', 'legacyFarewell');
     }
-    if (actor.gd < 0 || actor.gd >= 15) return null;
+    if (day?.paused || actor.gd < 0 || actor.gd >= 15) return null;
     if (!day || day.stage === 'dojo') {
       if (context.pilgrimage && (day || actor.gd<4)) return null;
       if (!guideStep || !(guideStep.say ?? guideStep.id !== 'chest') ||
@@ -116,18 +137,11 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
       return line('legacy-' + guideStep.id, 'legacy');
     }
     switch (step(actor)) {
-      case 'hunt':
-        if (!day.directions) return line('gull-hunt', 'hunt');
-        return day.approachOffered && !day.approach ? line('gull-approach', 'approach') : null;
+      case 'hunt': return day.directions ? null : line('gull-hunt','hunt');
       case 'reward': return line('gull-reward', 'reward');
       case 'equip':
         if (!actor.inv?.some(it => it.id === actor.gk)) return line('gift-unavailable', 'storedGift');
         return day.equipDirections ? null : line('equip-gift', 'equip');
-      case 'sell':
-        if (day.oldWeapon && day.oldWeapon===actor.starterWeapon?.id) return line('keep-starter','keepGear');
-        if (context.pilgrimage && !day.saleDirections) return line('keep-or-sell-weapon', 'keepGear');
-        if (!actor.inv?.some(it => it.id === day.oldWeapon)) return line('old-weapon-unavailable', 'missing');
-        return day.saleDirections ? null : line('sell-old-weapon', 'sell');
       case 'introduction': return line('reid-introduction', 'introduction');
       case 'farewell': return line('vault-invitation-farewell', 'farewell');
       default: return null;
@@ -160,24 +174,8 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
         task(stage,carried?'Equip the weapon Tamsin gave you':'Talk to Tamsin about the weapon you put away',carried?target('menu',{tab:'bag',itemId:actor.gk}):tamsin);
         break;
       }
-      case 'sell': {
-        if(day.oldWeapon && day.oldWeapon===actor.starterWeapon?.id){
-          task('keep-starter','Talk to Tamsin about keeping your first weapon',tamsin);
-          break;
-        }
-        if(context.pilgrimage && !day.saleDirections){
-          task('keep-or-sell','Talk to Tamsin about keeping or selling your old weapon',tamsin);
-          break;
-        }
-        const carried=actor.inv?.some(it=>it.id===day.oldWeapon);
-        const banked=actor.bank?.items?.some(it=>it.id===day.oldWeapon);
-        if(carried)task(stage,'Sell your old weapon at the stall',target('npc',{role:'stallkeep',region:1,itemId:day.oldWeapon}));
-        else if(banked)task('withdraw','Withdraw your old weapon from the bank',target('npc',{role:'banker',region:1,itemId:day.oldWeapon}));
-        else task('missing','Talk to Tamsin about your old weapon',tamsin);
-        break;
-      }
       case 'introduction': case 'farewell': task(stage,'Talk to Tamsin',tamsin);break;
-      case 'meet': task(stage,'Meet Reid at the town nursery',target('npc',{role:'reid',region:1}));break;
+      case 'meet': task(stage,'Meet Reid at the town square',target('npc',{role:'reid',region:1}));break;
       case 'activity': {
         const lesson=ReidLessons.state(actor).active;
         const action=lesson ? ReidLessons.titles[lesson] : 'Choose an activity with Reid';
@@ -204,6 +202,6 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
     }
     return {tasks,tamsinPending:pending(actor,context.guideStep,context)};
   }
-  return { begin, gull, victory, reidActivity, step, keepGear, finishGuide, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, tableChoice, grade, dialogue };
+  return { begin, gull, victory, reidActivity, step, pauseGuide, acceptGuide, finishGuide, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, tableChoice, grade, dialogue };
 })();
 if (typeof module !== 'undefined') module.exports = FirstDay;

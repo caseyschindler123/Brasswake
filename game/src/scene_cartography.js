@@ -824,7 +824,7 @@
         e.kind==='mon' && CreatureLoot.identity(e)===t.species && !e.inst?.elite;
       if(t.kind==='venue')return e.kind===t.id;
       if(t.kind==='npc' && t.role)return t.role==='tamsin'?e===GUIDE||e.lessonRole==='tamsin'&&!host.lessonActorHidden?.(e):
-        e.lessonRole===t.role||e.kind===t.role;
+        e.lessonRole===t.role||e.kind===t.role||e.tradeRole===t.role;
       if(t.kind==='lessonBench')return e.lessonBench;
       return e.kind===t.kind && (t.i==null||e.i===t.i) && (!t.tpl||e.inst?.tpl===t.tpl) &&
         (!t.pid||e.pid===t.pid) && (!t.hid||e.hid===t.hid) && (!t.farmKey||e.farmKey===t.farmKey);
