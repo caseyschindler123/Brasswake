@@ -245,6 +245,11 @@ module.exports.firstSql=async function firstSql(ctx){
   const start='SELECT order_id FROM orders', answer='SELECT order_date FROM orders';
   assert.equal(await field.inputValue(),start);
   assert.equal(await page.locator('dialog .sql-assist-key').count(),0);
+  await page.locator('dialog .combat-query-instructions > summary [data-tutorial-step]').waitFor();
+  await page.locator('dialog .activity-combat-query .combat-query-field [aria-label="Run Query"]').waitFor();
+  assert.equal(await page.locator('dialog .conversation-replies').count(),0);
+  assert.ok(await page.locator('dialog .combat-query-instructions').evaluate(n=>
+    n.querySelector('p[data-raw]').getBoundingClientRect().bottom<=n.getBoundingClientRect().bottom+1));
   await use(button('Run Query'));
   assert.equal(await field.inputValue(),start);
   await guided('edit-column');
@@ -283,7 +288,7 @@ module.exports.firstSql=async function firstSql(ctx){
   assert.match(await field.inputValue(),/⟦columns⟧/);
   await guided('fill-column');
   await guided('fill-table');
-  assert.equal(await field.inputValue(),answer);
+  assert.equal(await field.inputValue(),answer+' ','The table key leaves space for the next clause');
   await guided('run-dates');
   await use(button('Tip the block'));
   await use(button('Stop'));

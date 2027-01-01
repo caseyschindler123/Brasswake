@@ -23,8 +23,8 @@
   .conversation-body:has(.tutorial-orders) .tt-story {font-size:15px; margin-block:3px;}
 }
 @media (max-width:560px) {
-  [data-story-scene]:has(.tutorial-orders,.pilgrimage-study) .conversation-head {padding-top:48px;}
-  [data-story-scene]:has(.pilgrimage-study) [data-tutorial-step] {max-width:94vw;}
+  [data-story-scene]:has(.tutorial-orders) .conversation-head {padding-top:48px;}
+
 }
 .tutorial-marker {
   position:fixed; inset:0 auto auto 0; margin:-48px 0 0 -24px; width:48px; height:54px;
@@ -45,9 +45,15 @@
   padding:3px 7px; border-radius:8px; border:1px solid #ba9663;
   background:#43301c; color:#ffe4a0; font:inherit;
 }
-[data-story-scene]:has(.pilgrimage-study) [data-tutorial-step] {max-width:min(65vw,530px);}
-[data-story-scene]:has(.pilgrimage-study) .conversation-head {min-height:44px;}
+
 @media (max-height:470px) {
   [data-tutorial-step] { max-width:70vw; padding-block:5px; }
-  [data-story-scene]:has(.pilgrimage-study) [data-tutorial-step] {font-size:13px;}
+}
+.combat-query-instructions > summary [data-tutorial-step] {
+  position:static; transform:none; max-width:none; min-width:0; width:auto; z-index:auto;
+  margin:0; padding:0; background:none; border:0; box-shadow:none; color:#ffdc91;
+  font:600 15px/1.2 var(--body,serif); overflow-wrap:anywhere;
+}
+@media (max-width:600px) {
+  .combat-query-instructions > summary:has([data-tutorial-step]) .combat-query-ability {display:none}
 }

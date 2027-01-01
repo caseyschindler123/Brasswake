@@ -46,7 +46,7 @@ const TutorialFocus = (() => {
         (active.allow && node.closest(active.allow));
     }
     function guard(event){
-      if(!active?.lock)return;
+      if(!active?.lock || (event.type==='keydown' && !['Enter',' '].includes(event.key)))return;
       const node=event.target.closest?.('button,[role=button],summary,[data-menu-action]');
       if(node && !allowed(node)){
         event.preventDefault();
@@ -61,9 +61,10 @@ const TutorialFocus = (() => {
         Array.from(document.querySelectorAll(step.target)).find(visible):step.target;
       const target=next===marker||visible(next)?next:null;
       const parent=target?.closest('dialog[open]') || document.querySelector('dialog[open]') || document.body;
+      const inline=target?.closest('.legacy-sql-workbench,.menu-ui-workspace')?.querySelector('.combat-query-instructions > summary');
       if(active && active.id===step.id && active.text===step.text && focus===target &&
           active.allow===step.allow && active.lock===step.lock &&
-          (!step.text || bubble.parentElement===parent)){
+          (!step.text || bubble.parentElement===(inline||parent))){
         active=step;
         return;
       }
@@ -91,6 +92,11 @@ const TutorialFocus = (() => {
       label.textContent=(step.speaker?step.speaker+' · ':'')+step.text;
       pause.hidden=!step.pause;
       pause.textContent=step.pauseLabel || 'Pause';
+      if(inline){
+        bubble.removeAttribute('data-below');
+        inline.prepend(bubble);
+        return;
+      }
       parent.append(bubble);
       bubble.removeAttribute('data-below');
       const box=focus?.getBoundingClientRect(), bounds=bubble.getBoundingClientRect();
@@ -102,7 +108,7 @@ const TutorialFocus = (() => {
       window.addEventListener(type,guard,{capture:true,passive:false});
     for(const type of ['click','input','keyup','pointerup','resize','visibilitychange'])
       window.addEventListener(type,schedule,true);
-    return {schedule,clear};
+    return {schedule,clear,active:()=>!!active};
   }
   return {install};
 })();

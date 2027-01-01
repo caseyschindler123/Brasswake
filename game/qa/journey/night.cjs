@@ -13,19 +13,15 @@ async function teaching(ctx) {
     assert.equal(await page.getByRole('button',{name:pattern}).count(),0);
     await use(button('Next passage'));
   };
-  await scripted(/Why do I feel so weak/);
-  await reply(/Watch Tamsin/);
-  await see('#cargo-next',/Now tap Run/);
+  await scripted(/What’s SQL/);
+  await reply(/Hold the rope/);
+  await see('#cargo-next',/Tap Run/);
   const editor = page.locator('#sql');
-  assert.equal(await editor.inputValue(),'SELECT order_id\nFROM orders');
+  assert.equal(await editor.inputValue(),'SELECT order_id FROM orders');
   assert.ok(!await editor.isEditable());
   await use(button('Run'));
-  await scripted(/What was that/);
-  await scripted(/Yes. I didn’t understand any of it/);
-  await scripted(/seen it before/);
-  // During the reveal the arrow completes the current line.
-  await see('.menu-dialogue-speech', /SQL is a magical language.*rope tight.*practice.*Nobody knows why it works/);
-  await use(button('Next passage'));
+  await scripted(/Where can I learn more/);
+  await see('.menu-dialogue-speech', /Odalys teaches SQL/);
   await reply(/Back to the deck/);
   await see('#onboard', /Walk down the gangplank/);
   await scene(page);

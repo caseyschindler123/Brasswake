@@ -496,7 +496,7 @@
     return result.ok;
   }
   function calendarTick() {
-    if(S?.path && (boatActive() || S.tomeLesson || S.walkAshore?.active || S.reidLessons?.active ||
+    if(tutorialFocus.active() || S?.path && (boatActive() || S.tomeLesson || S.walkAshore && !S.walkAshore.handoff && !S.walkAshore.skipped || S.reidLessons?.active ||
       (S.firstDay && S.firstDay.stage!=='done') || STY?.flow==='pilgrimage')) tutorialFocus.schedule();
     if (!calendarCanRun()) { calendarResetTick(); return; }
     const world = calendarWorld(), at = performance.now();
@@ -2314,6 +2314,16 @@
     };
   }
 
+  function inlineQueryHelp(slot,button){
+    const wrap=document.createElement('div');
+    wrap.className='sql-inline-help';
+    button.className='menu-ui-button';
+    button.type='button';
+    button.setAttribute('aria-label','Query help');
+    button.textContent='';
+    wrap.append(button);
+    slot.querySelector('.combat-query-field').append(wrap);
+  }
   function drawNativeWorkbench(slot) {
     let record = nativeWorkbenchBySlot.get(slot);
     if (!record) {
@@ -2338,7 +2348,8 @@
       let selection = { start: draft.length, end: draft.length, reference: 'commands',
         ...(!cargo && !spar ? question?.nativeWorkbenchSelection : undefined) };
       const helpState=sqlHelp(question,task,live);
-      const workbench = MenuSqlWorkbench.create('native:' + jMenuId(task), {
+      const create=lesson?MenuActivityCombat.queryWorkspace:MenuSqlWorkbench.create;
+      const workbench = create('native:' + jMenuId(task), {
         motionKey: spar || (task.sandbox ? task : question) || task,
         motionLive: live,
         submitControl:lesson ? run : undefined,
@@ -2488,13 +2499,13 @@
         if (keepFocus && input.isConnected) input.focus({ preventScroll: true });
       });
       if (spar || cargo) tools.inert = true;
-      else if(lesson){
+      if(lesson){
         slot.classList.add('menu-ui-content');
         slot.querySelector('.combat-query-field').append(run);
-        if(activity && !helpState)tools.append(help);
+        if(!cargo && (!activity || !helpState))inlineQueryHelp(slot,help);
         if(!addons.childElementCount)addons.remove();
       }
-      else if (!task.sandbox) tools.append(help);
+      else if (!task.sandbox && !spar && !cargo) tools.append(help);
       if (spar || cargo) {
         const tableTool = [...tools.querySelectorAll('button')].find(tool => tool.dataset.sqlReference === 'tables');
         if (tableTool) tableTool.dataset.sqlDemoTables = '';
@@ -3934,7 +3945,7 @@
     }
     if (Q.step === 'turn') {
       const editor=kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run');
-      if(Q.teachingRow||Q.kind==='firstpractice'||Q.kind==='learning'&&!Q.lesson?.change){
+      if(Q.teachingRow||Q.kind==='firstpractice'||Q.kind==='learning'){
         const bar=head('Your turn').replace('class="q-head"','class="menu-ui-header"');
         el.innerHTML='<section class="menu-ui-surface-workbench sql-lesson-surface">'+bar+editor+'</section>';
       } else {
@@ -4164,12 +4175,12 @@
   }
 
   const deckLines = {
-    pull: ['You pull on the rope, but your arms start to shake. The rope slips off the cleat.', 'I can’t do it. Why do I feel so weak?', 'comfort'],
-    comfort: ['“You’re still recovering. Hold on to the rope while I show you something.”', 'Watch Tamsin', 'turn'],
-    holds: ['The rope tightens around the cleat. “That should hold. Thanks!”', 'What was that?', 'question'],
+    pull: ['You pull, but the rope slips loose. “Here, try using a simple SQL query to pull it tight.”', 'What’s SQL?', 'comfort'],
+    comfort: ['“It’s a magical language. This query gets four order numbers. Hold the rope and run it.”', 'Hold the rope', 'turn'],
+    holds: ['The rope tightens around the cleat. “You got all four order numbers. I just tied the knot.”', 'Where can I learn more?', 'laugh'],
     question: ['“Do you mean what I wrote?”', 'Yes. I didn’t understand any of it.', 'answer'],
     answer: ['“It’s called SQL. Have you used it before?”', 'I’ve never seen it before in my life.', 'laugh'],
-    laugh: ['“SQL is a magical language. I used it to pull that rope tight. The order numbers were just for practice. Nobody knows why it works.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She teaches SQL at the monastery.”', 'Back to the deck', 'done']
+    laugh: ['“My friend Odalys teaches SQL at the monastery in Tallyport.”', 'Back to the deck', 'done']
   };
 
   function drawDeckLesson(step) {
@@ -4181,37 +4192,15 @@
     if (boatActive() && SB?.opts[0]?.a === 'cargostep') $('#onboard').hidden = true;
   }
 
-  const deckQuerySteps = [
-    { view:'cmd', control:'[data-ins=SELECT]', label:'Watch Tamsin start with SELECT.', text:'SELECT' },
-    { view:'tables', control:'[data-ins=order_id]', label:'Tamsin chooses order_id.', text:' order_id' },
-    { view:'tables', control:'[data-fn=ret]', label:'She starts a new line.', text:'\n' },
-    { view:'cmd', control:'[data-ins=FROM]', label:'She adds FROM.', text:'FROM' },
-    { view:'tables', control:'[data-ins=orders]', label:'She names the orders table.', text:' orders' }
-  ];
-  const deckQuery=deckQuerySteps.map(step=>step.text).join('');
-
-  function drawCargoEditor(el, head) {
-    const lesson=Q;
-    el.innerHTML='<div class="battle-question">'+head('Learn')+
-      '<div class="cargo-cue"><p id="cargo-next" role="status"></p></div></div>'+
-      kbHTML(lesson.task,1,'Run',null);
+  function drawCargoEditor(el,head) {
+    Q.demoReady=true;
+    const bar=head('Learn').replace('class="q-head"','class="menu-ui-header"');
+    el.innerHTML='<section class="menu-ui-surface-workbench sql-lesson-surface">'+bar+
+      kbHTML(Q.task,1,'Run',null)+'</section>';
     drawNativeWorkbench(el.querySelector('.legacy-sql-workbench'));
-    const input=$('#enc #sql'), cue=$('#cargo-next');
-    input.readOnly=true;
-    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    function show(index) {
-      if(Q!==lesson||!input.isConnected)return;
-      const step=deckQuerySteps[index];
-      lesson.cargoControl=step?.control||'[data-fn=run]';
-      lesson.demoReady=!step;
-      KB.list=step?.view||'tables';
-      kbDraw();
-      cue.textContent=step?.label||'There! Now tap Run.';
-      input.value=deckQuerySteps.slice(0,index+1).map(item=>item.text).join('');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      if(step)setTimeout(()=>show(index+1),FAST()?120:850);
-    }
-    show(reduced?deckQuerySteps.length:0);
+    const cue=el.querySelector('.combat-query-instructions > p');
+    cue.id='cargo-next';
+    cue.textContent='Tap Run to pull the rope tight.';
   }
 
   let cargoLesson=null;
@@ -4234,7 +4223,7 @@
   function openCargoEditor() {
     $('#onboard').hidden=true;
     openQ({kind:'cargo',r:1,step:'turn',title:'Help with the rope',
-      task:{...FirstDay.deckTask,sql:deckQuery,referenceCommands:['SELECT','FROM'],learningPrepared:true}});
+      draft:FirstDay.deckTask.sql,task:{...FirstDay.deckTask,referenceCommands:['SELECT','FROM'],learningPrepared:true}});
   }
 
   function openCargoLesson(onComplete) {
@@ -14485,7 +14474,7 @@
       for (const choice of lesson.choices) add(choice.label,()=>submit(lesson.kind,choice.id));
     } else {
       const query=()=>storyScene.querySelector('textarea').value;
-      add('Run Query',()=>submit('run',null,query()));
+      add('Run Query',()=>{if(storyScene.study?.beforeRun())submit('run',null,query());});
       if (lesson.id==='L1') return;
       if(lesson.example && !['L2-assigned','L2-assist'].includes(lesson.id))add('Show example',()=>{
         const example=storyScene.querySelector('.sql-workbench-example');
@@ -14587,6 +14576,11 @@
       const replies=options.map((_,i)=>storyScene.querySelector('button[data-i="'+i+'"]'));
       const first=replies.length-2;
       replies.forEach((button,i)=>{button.hidden=(i>=first)!==show;});
+      const confirm=storyScene.querySelector('.study-confirm');
+      if(confirm){
+        confirm.hidden=!show;
+        storyScene.querySelector('.sql-lesson-surface').inert=show;
+      }
       if (focus) replies[show?first:first-1].focus({preventScroll:true});
     }
     storyCards([{who:beat.speaker || (lesson?'Practice':'The Pilgrimage'),t:body.filter(Boolean).join('\n\n'),
@@ -14637,14 +14631,38 @@
       }
       if (lesson.kind==='query') {
         const slot=document.createElement('div');
-        storyScene.style.padding='env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
-        storyScene.style.background='#1d140e';
-        slot.className='menu-ui-surface-workbench pilgrimage-study';
-        const context=[...text.childNodes];
-        text.append(slot);
+        const scene=storyScene;
+        const run=scene.querySelector('[data-i="0"]'),exit=scene.querySelector('.story-secondary');
+        const surface=document.createElement('section'),header=document.createElement('header');
+        surface.className='menu-ui-surface-workbench sql-lesson-surface';
+        slot.className='legacy-sql-workbench menu-ui-content';
+        header.className='menu-ui-header';
+        exit.className='q-x story-secondary';
+        exit.setAttribute('aria-label',exit.textContent.trim());
+        header.append(exit);
+        surface.append(header,slot);
+        const confirm=document.createElement('div');
+        confirm.className='study-confirm';
+        confirm.hidden=true;
+        const more=document.createElement('div');
+        more.className='study-options';
+        more.hidden=true;
+        run.className='legacy-sql-run';
+        run.setAttribute('aria-label','Run Query');
+        run.textContent='Run';
+        for(const button of scene.querySelectorAll('button[data-i]')){
+          if(button!==run)(button.hidden?confirm:more).append(button);
+        }
+        const feedback=text.querySelector('.tt-story');
+        more.append(...text.querySelectorAll('.study-notes,.study-reference'));
+        scene.style.padding='0';
+        scene.replaceChildren(surface,confirm);
         const session={kind:'intro',task:{sql:lesson.example}};
         const help=lesson.id==='L2-assist'?sqlHelp(session,session.task,()=>slot.isConnected):undefined;
-        const workspace=PilgrimagePlay.studyWorkspace(lesson.id||lesson.title,lesson,help);
+        const workspace=PilgrimagePlay.studyWorkspace(lesson.id||lesson.title,lesson,help,{
+          submitControl:run,highlight:(sql,names)=>SqlEd.hl(sql,names),
+          remember:()=>{if(slot.isConnected)vvFit();}
+        });
         storyScene.study=workspace;
         workspace.mount(slot);
         if(['L1','L2-assigned','L2-assist'].includes(lesson.id)){
@@ -14661,11 +14679,34 @@
             editor.addEventListener('keyup',e=>{if(e.key==='Tab')selectColumn();});
           }
         }
-        // Keep the existing explanatory text, tables and notes in the scrollable
-        // question. Only the question scrolls, never the whole lesson and editor.
         const prompt=slot.querySelector('.combat-query-instructions');
-        prompt.append(...context);
-        text.prepend(status);
+        const question=prompt.querySelector('p');
+        if(feedback?.textContent){
+          feedback.className='study-verdict';
+          question.before(feedback);
+          slot.addEventListener('input',()=>feedback.remove(),{once:true});
+        }
+        question.before(status);
+        prompt.append(more);
+        slot.querySelector('.combat-query-field').append(run);
+        const reference=document.createElement('button');
+        inlineQueryHelp(slot,reference);
+        reference.setAttribute('aria-expanded','false');
+        reference.addEventListener('click',()=>{
+          prompt.open=true;
+          more.hidden=!more.hidden;
+          reference.setAttribute('aria-expanded',String(!more.hidden));
+          if(!more.hidden)prompt.scrollTop=more.offsetTop-prompt.offsetTop;
+          else prompt.scrollTop=0;
+        });
+        slot.querySelector('textarea').addEventListener('keydown',event=>{
+          if(!event.isComposing && !event.repeat && !event.defaultPrevented &&
+            event.key==='Enter' && (event.ctrlKey||event.metaKey)){
+            event.preventDefault();
+            run.click();
+          }
+        });
+        if(lesson.readOnly)run.focus({preventScroll:true});
         return;
       }
       const cue=document.createElement('span');
@@ -25282,11 +25323,11 @@
   }
   function studyStep(study) {
     const {slot,editor,lesson,session}=study;
-    const run=storyScene.querySelector('.conversation-replies [data-i="0"]');
+    const run=slot.querySelector('.legacy-sql-run');
     const cue=(id,target,text,lock=true)=>({id,target,text,lock,speaker:lesson.id==='L1'?'Tamsin':'Odalys',
-      allow:'.sql-workbench,.combat-query-instructions,.story-secondary,.conversation-head button'});
+      allow:'.sql-workbench,.combat-query-instructions,.story-secondary'});
     if(run.hidden)return null;
-    if(lesson.id==='L1')return {...cue('rope',run,'Tap Run Query to pull the rope tight.'),allow:'.story-secondary'};
+    if(lesson.id==='L1')return {...cue('rope',run,'Tap Run to pull the rope tight.'),allow:'.story-secondary'};
     if(lesson.id==='L2-assist' && !lesson.assisted && !session.assisted){
       const confirm=slot.querySelector('.sql-workbench-help:not([hidden]) .sql-workbench-help-actions button:not([hidden])');
       return {...cue(confirm?'confirm-help':'assist',confirm||slot.querySelector('.sql-assist-key'),
@@ -25295,7 +25336,7 @@
     const sql=editor.value.trim();
     if(lesson.id==='L2-assigned' && sql===FirstDay.deckTask.sql){
       const selected=editor.value.slice(editor.selectionStart,editor.selectionEnd)==='order_id';
-      if(!selected)return cue('edit-column',editor,'Tap the SQL below to select order_id.');
+      if(!selected)return cue('edit-column',editor,'SELECT picks a column. Tap the query to select order_id.');
       const tables=slot.querySelector('[data-sql-reference="tables"]');
       if(tables.getAttribute('aria-pressed')!=='true')return cue('tables',tables,'Tap Tables to see column names.');
       const column=slot.querySelector('[aria-label="Insert column order_date"]');
@@ -25316,7 +25357,7 @@
       return cue('write-dates',editor,'Fill in order_date after SELECT and orders after FROM.');
     if($('#app').classList.contains('native-keyboard'))
       return cue('hide-keyboard',slot.querySelector('.combat-query-keyboard-tools [aria-pressed="true"]')||editor,'Close the keyboard to run the query.');
-    return cue('run-dates',run,'Tap Run Query. Look for four dates, one per order.');
+    return cue('run-dates',run,'Tap Run. Look for four dates, one per order.');
   }
   function guidedSqlStep() {
     const editor=$('.sql-workbench textarea');
@@ -25351,12 +25392,12 @@
       if(beat.lessonId==='L2-assigned' && replies.length>1)return {...step,speaker:'Odalys',
         target:storyScene.querySelector('.study-reference'),text:replies[0].textContent==='101'?
           'Tap the order with the highest total.':'Tap the heading for dates.'};
-      if(beat.sceneId==='M-06' && beat.cursor==='line:178')return {...step,speaker:'Odalys',text:'The result shows four dates. Now push the dummy.'};
+
       return step.target?step:null;
     }
     if(boatActive()){
       if(!$('#registered-menu').hidden)return {id:'close-tool',target:'[data-menu-action="close"]'};
-      if(Q?.kind==='cargo')return {id:'cargo',speaker:'Tamsin',target:'[data-fn="run"]',text:'Tap Run Query to pull the rope tight.'};
+      if(Q?.kind==='cargo')return {id:'cargo',speaker:'Tamsin',target:'[data-fn="run"]',text:'Tap Run to pull the rope tight.'};
       if(SB)return null;
       const tool=$('[data-guide-control]');
       if(tool && !$('#onboard').hidden)return {id:'ship-'+tool.dataset.guideControl,target:tool,lock:true,

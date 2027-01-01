@@ -107,7 +107,7 @@ const PilgrimageCampaignLessons = (() => {
     if (input.action === 'heading' && current.kind === 'heading') {
       const correct = input.value === 'order_date';
       if (correct) draft.step = 3;
-      return done({feedback:words(correct ? 60 : 62)});
+      return done({feedback:correct?undefined:words(62)});
     }
     if (input.action !== 'run' || current.kind !== 'query' || typeof input.sql !== 'string') return {ok:false,reason:'query-required'};
     const grade = grader || (typeof Engine === 'undefined' ? null : Engine.grade);
@@ -144,7 +144,7 @@ const PilgrimageCampaignLessons = (() => {
       speaker:'Odalys Brine', text:input.passed ? words(115,2) : words(113),
       choices:[
         option('practice','Keep practising',words(117)),
-        option('technique','Learn a technique',words(118)),
+        option('technique','Learn an ability',words(118)),
         ...(main && input.offered ? [option('walk','Take a walk',words(119))] : [])
       ]
     };

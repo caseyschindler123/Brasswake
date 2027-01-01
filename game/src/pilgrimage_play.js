@@ -93,11 +93,12 @@ const PilgrimagePlay = (() => {
   }
   // Keep unsaved edits in this visit. Only an explicit save or submission
   // goes through the campaign transaction and writes a durable draft.
-  function studyWorkspace(id, lesson, help) {
-    const Workbench = typeof module !== 'undefined' && module.exports ? require('./menu_sql_workbench') : MenuSqlWorkbench;
+  function studyWorkspace(id, lesson, help, controls) {
+    const Battle = typeof module !== 'undefined' && module.exports ? require('./menu_activity_combat') : MenuActivityCombat;
     let draft=lesson.draft || '';
     const reference=lesson.reference || {};
-    return Workbench.create('pilgrimage:'+id,{
+    return Battle.queryWorkspace('pilgrimage:'+id,{
+      ...controls, ability:()=>lesson.title||'Practice',
       instructions:()=>lesson.narration?.join('\n') || lesson.prompt,
       label:'Lesson SQL workbench',readOnly:!!lesson.readOnly,help,draft:()=>draft,edit(value){draft=value;},
       columns:Object.fromEntries(Object.entries(reference).map(([name,t])=>[name,t.columns])),
