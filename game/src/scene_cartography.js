@@ -1075,30 +1075,35 @@
 
   // Local charts are drawn in world-tile coordinates. Only the visible town
   // or a small padded neighbourhood of the walker gets a high-resolution image.
+  const chartInks={meadow:'#abc88d',lush:'#99bc7e',dry:'#bbc183',marsh:'#95b4a0',
+    field:'#b6ac80',forest:'#79986b',rock:'#a8a99a',desert:'#e2c78e',beach:'#e2cfaa',
+    black_sand:'#928879',tidal:'#bfbe98',shingle:'#b8b4a3',snow:'#dce1d5',frozen:'#cbd7d5',
+    volcanic:'#ab8873',cave:'#909095'};
   function localChartTerrain(m, bounds, scale, prior) {
     const [left, top, right, bottom] = bounds, w = right-left, h = bottom-top;
     const image = prior||mk(w*scale,h*scale), g = image.getContext('2d');
     const wash = mk(w,h), ground = wash.getContext('2d');
     const northTone=[],northClimate={};
-    const chartStone=[168,169,154],chartWoods=[168,179,148],chartGrass=[198,201,169];
+    const chartStone=[168,169,154],chartWoods=[121,152,107],chartGrass=[171,200,141];
     const privateKnown=!!host.blackwakeKnown?.();
     const privateCell=i=>!privateKnown&&m.blackwake?.original.get(i);
     const chartTile=i=>privateCell(i)?.tile??m.t[i];
     const colour = (i,t,x,y) => {
       const cell=privateCell(i);
-      const bio=cell?.bio??m.b[i], woods=cell?.woods??m.fo[i];
+      const bio=cell?.bio??m.b[i];
       if (t===4 && m.hydrology?.ice?.has(i))
         return m.hydrology.ice.get(i)==='hole'?'#224558':'#c3e0e9';
       if (t===4) return bio===5?'#ac7057':!cell&&m.shoreField?.[i]>64?'#91b7af':'#6d9da5';
+      if(t===2||t===3||t===6)return '#c6c9a9';
+      // Never expose a hidden settlement through its replacement terrain.
+      if(cell)return t===9?chartInks.rock:t===5?chartInks.beach:cell.woods?chartInks.forest:chartInks.meadow;
+      const name=chartGround(m,i),woods=name==='forest';
       if(m.north&&NorthernBiomes.natural(m,i)){
         const base=t===9?chartStone:woods?chartWoods:chartGrass;
         const tone=NorthernBiomes.tone(northTone,base,m.north.at(x,y,northClimate),woods,t===9);
         return 'rgb('+Math.round(tone[0])+','+Math.round(tone[1])+','+Math.round(tone[2])+')';
       }
-      if (t===9) return '#a8a99a';
-      if (t===5) return '#e2cfaa';
-      if (woods) return '#a8b394';
-      return bio===10?'#dce1d5':bio===9?'#ddcd9b':'#c6c9a9';
+      return chartInks[name]||chartInks.meadow;
     };
     for (let y=top;y<bottom;y++) for (let x=left;x<right;x++) {
       const i=y*m.w+x;
@@ -1138,7 +1143,7 @@
         const waves=path('waves');waves.moveTo(x+.12,y+.55);waves.quadraticCurveTo(x+.48,y+.72,x+.85,y+.48);
       } else if(t===9 && (x+y)%3===0) {
         const hill=path('hills');hill.moveTo(x-.3,y+.9);hill.lineTo(x+.45,y-.15);hill.lineTo(x+1.15,y+.9);
-      } else if(m.fo[i] && x%2===y%2 && t<2) {
+      } else if(t<2 && x%2===y%2 && (privateCell(i)?.woods??(chartGround(m,i)==='forest'))) {
         const trees=path('trees');trees.moveTo(x+.1,y+.68);trees.lineTo(x+.45,y+.08);trees.lineTo(x+.8,y+.68);
       }
     }

@@ -4510,6 +4510,28 @@
     calmWaters.set(kind,pattern);
     return pattern;
   }
+  // Field and chart use the same ecological overrides. The four low
+  // bits are the ground kind used by gclass. Avoid a per-sample object.
+  function resolveGround(m,i,j){
+    let ground=m.gk[i]===6?7:m.gk[i];
+    let palette=ground===7?m.b[i]:(m.b[j]===12?m.b[i]:m.b[j]||m.b[i]);
+    if(m.ecology&&ground<5){
+      const cell=ground<3&&m.t[j]<2?j:i;
+      palette=m.ecology.palette(cell)||palette;
+      if(ground<3){
+        const zone=m.ecology.habitat(cell%m.w,Math.floor(cell/m.w));
+        if(zone==='forest')ground=2;
+        else if(zone==='marsh'||zone==='meadow'&&palette===3)ground=1;
+        else if(zone==='scrub')ground=0;
+      }
+    }
+    return (palette<<4)|ground;
+  }
+  function chartGround(m,i){
+    // The chart records a tile's material before the painted edge feather.
+    const sample=resolveGround(m,i,i),k=sample&15,b=sample>>4;
+    return k>=9?WORLD_SURFACE[k-5]:k===8?'field':(GB[b]||GB[1])[k];
+  }
   function paintGround(m, g, X0, Y0) {
     // returns false, having drawn nothing, if any texture this chunk needs has not arrived
     const W = m.w, H = m.h, N = CS + 4, S = N * GM, raw = new Int16Array(S * S), seen = {}, cls = [], ti = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
@@ -4519,18 +4541,8 @@
     for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const wx = (X0 - 2) * GM + px, wy = (Y0 - 2) * GM + py, A = GM * .22, B = GM * .1, C = GM * 2.8;   // edges wander at most about half a tile from where the ground is blocked
       const dx = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 11) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 12) - .5) * 2 * B, dy = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 13) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 14) - .5) * 2 * B;
       const i = ti(Math.floor((wx + .5 + dx) / GM), Math.floor((wy + .5 + dy) / GM)), j = ti(Math.floor((wx + .5 + dx * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 15) - .5) * 2 * C) / GM), Math.floor((wy + .5 + dy * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 16) - .5) * 2 * C) / GM));
-      let ground=m.gk[i]===6?7:m.gk[i];
-      let palette=ground===7?m.b[i]:(m.b[j]===12?m.b[i]:m.b[j]||m.b[i]);
-      if(m.ecology&&ground<5){
-        const cell=ground<3&&m.t[j]<2?j:i;
-        palette=m.ecology.palette(cell)||palette;
-        if(ground<3){
-          const zone=m.ecology.habitat(cell%W,Math.floor(cell/W));
-          if(zone==='forest')ground=2;
-          else if(zone==='marsh'||zone==='meadow'&&palette===3)ground=1;
-          else if(zone==='scrub')ground=0;
-        }
-      }
+      const sample=resolveGround(m,i,j);
+      let ground=sample&15,palette=sample>>4;
 
       if(m.north&&ground<5&&NorthernBiomes.natural(m,i)){
         const profile=m.north.at((wx+.5)/GM,(wy+.5)/GM,climate);
@@ -4790,7 +4802,8 @@
       const tile=ProjectedTerrain.project(c,mk,m.chunks,cY*1000+cX,g,reuse);
       if(tile?.projected&&m.waterBed&&have('g/shore-bank.webp')&&have('g/shore-coast.webp'))
         TerrainEdges.paintBanks(m,tile,X0,Y0,CS,T,K,TALLY_METRE,WaterDepth.drop,
-          IMG['g/shore-bank.webp'].im,IMG['g/shore-coast.webp'].im);
+          IMG['g/shore-bank.webp'].im,IMG['g/shore-coast.webp'].im,
+          have('g/shore-inland.webp')?IMG['g/shore-inland.webp'].im:null,Hydrology.bankSite);
       return tile;
     }
     return c;
