@@ -120,6 +120,25 @@ const CarryLoad = (() => {
     return load.mg+(kit?charge(kit,extraMg)-charge(kit):extraMg);
   }
 
+  function projection(actor,load,items){
+    let mg=load.mg;
+    const deltas={};
+    for(const {ref,count=1} of items){
+      if(ref.item?.consignment)continue;
+      const store=ref.store,id=ref.key??store;
+      const pos=inventory.bagLocation({store,id});
+      const kit=ref.kind==='catch'?'fishing':pos&&inventory.kitForBag(actor,...pos);
+      const unit=mass.measureMg(ref);
+      if(unit==null)return null;
+      if(load.kits[kit]&&(kit!=='fishing'||ref.kind==='catch')){
+        const packed=kit==='crafting'&&id==='hide'?900000:unit;
+        deltas[kit]=(deltas[kit]||0)+packed*count;
+      }else mg+=unit*count;
+    }
+    for(const [id,delta] of Object.entries(deltas))mg+=project(load,id,delta)-load.mg;
+    return mg;
+  }
+
   // Serial numbers are never reused, even after pruning the last pile.
   function state(c) {
     const s=c?.actor.carryStore;
@@ -241,6 +260,6 @@ const CarryLoad = (() => {
     return true;
   }
 
-  return Object.freeze({normalMg,stopMg,capacity,project,factor,entries,stats,drop,take,piles,prune,migrate,relief,store});
+  return Object.freeze({normalMg,stopMg,capacity,project,projection,factor,entries,stats,drop,take,piles,prune,migrate,relief,store});
 })();
 if (typeof module !== 'undefined') module.exports = CarryLoad;

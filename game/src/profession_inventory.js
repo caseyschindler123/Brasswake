@@ -537,7 +537,7 @@ const ProfessionInventory = (() => {
     bump(c);
     return {ok:true,taken,left:entry.count,entry:structuredClone(entry)};
   }
-  return Object.freeze({normalize,view,resolve,capacity,room,kitForBag,allowance,quote,apply,select,reconcile,rememberWeapon,
+  return Object.freeze({normalize,view,resolve,capacity,room,kitForBag,bagLocation,allowance,quote,apply,select,reconcile,rememberWeapon,
     previousWeapon,eligibleOffering,receivePage,bindPage,dropCarried,recover,listCarried,extract,restore});
 })();
 if (typeof module !== 'undefined') module.exports = ProfessionInventory;

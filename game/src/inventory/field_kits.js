@@ -39,11 +39,7 @@ const FieldKits = (() => {
   function addHarvest(context, goods) {
     const rows = goods.filter(([,count]) => count > 0);
     const kit = context.inventory.view(context.actor,context.worldId,'field');
-    const addedStacks = rows.filter(([id]) => !context.actor.farmGoods?.[id]).length;
-    const units = Object.values(context.actor.farmGoods||{}).reduce((sum,count)=>sum+count,0);
-    if (!kit.tier || units+rows.reduce((sum,[,count])=>sum+count,0)>100 ||
-        addedStacks + Object.keys(context.actor.farmGoods||{}).filter(managed).length >
-        kit.limits.supplies || rows.some(([id,count]) => context.inventory.capacity(context,
+    if (!kit.tier || rows.some(([id,count]) => context.inventory.capacity(context,
           {kitId:'field',group:'supplies'}, {id,kitId:'field',group:'supplies'}) < count)) return false;
     for (const [id,count] of rows) {
       if (!change(context,'add',{ref:{store:'farmGoods',id},item:{id,kitId:'field',group:'supplies'},count}))

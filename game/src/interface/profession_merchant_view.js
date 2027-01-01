@@ -246,7 +246,7 @@ const ProfessionMerchantView = (() => {
           amount: tier === 2 ? 150 : 750, intent: { kind: 'upgrade', kitId: kit, tier },
           comparison: () => [
             { label: 'Tool slots', current: read().limits.tools, candidate: limits[0] },
-            { label: 'Supply stacks', current: read().limits.supplies, candidate: limits[1] }
+            { label: 'Weight allowance (lb)', current: read().allowanceLb, candidate: inventory.allowance(kit,tier) }
           ]
         }));
       }

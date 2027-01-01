@@ -4,6 +4,20 @@ const assert=require('node:assert/strict');
 const {sourcePath}=require('../source.cjs');
 const Landscape=require(sourcePath('landscape')),env=require(sourcePath('seasonal_environment'));
 
+test('Chart washes cross band and region boundaries without inheriting a straight survey line',()=>{
+  const biomes=require(sourcePath('northern_biomes'));
+  const anchors={1:[45,95],3:[145,95],4:[500,230],6:[500,400],7:[200,450],8:[30,400]};
+  const colours=Array.from({length:9},(_,id)=>[[id*25,80,40]]);
+  const map=biomes.create(512,512,anchors);
+  for(const y of [63,64,127,128]){
+    const a=map.chart(95,y,1,colours[1][0],colours,0)[0];
+    const b=map.chart(95,y,3,colours[3][0],colours,0)[0];
+    assert.equal(a,b);
+    assert.ok(a>25&&a<75);
+    assert.ok(Math.abs(a-map.chart(95,y+1,3,colours[3][0],colours,0)[0])<5);
+    for(const r of [0,2,5])assert.equal(map.chart(95,y,r,colours[r][0],colours,0),colours[r][0]);
+  }
+});
 test('mainland joins cross both sides of the survey line consistently and leave islands alone',()=>{
   const biomes=require(sourcePath('northern_biomes'));
   const anchors={1:[45,95],3:[145,95],4:[500,230],6:[500,400],7:[200,450],8:[30,400]};

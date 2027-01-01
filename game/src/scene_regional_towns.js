@@ -318,9 +318,14 @@
         const privateTile=blackwakeChartCell(m,x,y,i);
         const k=privateTile?.tile??m.t[i],bio=privateTile?.bio??atlas.palette(i),woods=privateTile?.woods??m.fo[i];
         const fresh=k===4&&m.freshwater?.has(i)&&Geography.freshwaterAt(x,y);
-        const base=fresh?freshwater[fresh.depth]:colours[bio][k];
-        const c=!privateTile&&m.north&&NorthernBiomes.natural(m,i)?NorthernBiomes.tone(northTone,colours[8][k],m.north.at(x,y,northClimate),woods,k===9):base;
-        const gain=k===9?(hash(x,y,5)<.5?.72:m.pal[bio].cap?1.5:.95):k<2?(woods?.62:.85):1;
+        // Basin depth follows distance from shore. Habitat boundaries
+        // inside the same lake do not make straight stripes on the water.
+        const depth=fresh&&fresh.bodyId==='central-lake'&&fresh.bank>=8?'deep':fresh?.depth;
+        const base=fresh?freshwater[depth]:colours[bio][k];
+        const local=!privateTile&&m.north&&NorthernBiomes.natural(m,i)?NorthernBiomes.tone(northTone,colours[8][k],m.north.at(x,y,northClimate),woods,k===9):base;
+        const natural=!privateTile&&!fresh&&m.b?.[i]&&(k<2||k===9||k===4||k===5&&!m.surface?.[i]);
+        const c=natural&&m.north?.chart?m.north.chart(x,y,m.reg[i],local,colours,k):local;
+        const gain=k===9?(hash(x,y,5)<.5?.72:.95):k<2?(woods?.62:.85):1;
         // Match ImageData's clamping and half-to-even rounding before packing.
         for(let cidx=0;cidx<3;cidx++)rgb[cidx]=c[cidx]*gain;
         pixels[off]=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2];

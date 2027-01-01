@@ -353,7 +353,7 @@ const MenuPlayerHost = (() => {
         return shell().push({ pageId, params: { source: 'sandbox' } });
       },
       openDojoLessons(regionId, specialistId) {
-        if (!Number.isInteger(regionId) || regionId < 1 || regionId > 8) return rejected('Unknown dojo.');
+        if (!Number.isInteger(regionId) || regionId < 1 || regionId > 8) return rejected('Unknown monastery.');
         const pageId = specialistId ? 'ledger.lessons.specialist' : 'ledger.lessons.dojo';
         return enter({ pageId, params: { regionId, recordId: specialistId } }, true);
       },

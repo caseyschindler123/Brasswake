@@ -135,10 +135,9 @@ const MenuActivityFishing = (() => {
       label: item.label, note: item.weight, selected: selected.includes(item.id),
       action: { id: 'fishing.makeRoom', target: item.id, revision }
     }));
-    const actions = replace ? replace.map(item => ({ id: 'fishing.replacePending', target: item.id,
-      revision, label: 'Replace ' + item.label + ' · ' + item.weight })) : [
-      { id: 'fishing.keepPending', revision, reason: keepReason }
-    ];
+    const actions = [{ id: 'fishing.keepPending', revision, reason: keepReason },
+      ...(replace||[]).map(item => ({ id: 'fishing.replacePending', target: item.id,
+        revision, label: 'Replace ' + item.label + ' · ' + item.weight }))];
     return { contextId, title, details, rows,
       actions: [...actions, { id: 'fishing.releasePending', revision, label: releaseLabel }] };
   }

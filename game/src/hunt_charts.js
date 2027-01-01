@@ -126,7 +126,7 @@ const HuntCharts = (() => {
     const skillNeeded = Math.max(...quarry.map(q => q.dangerSkill));
     const concepts = [...new Set(quarry.flatMap(q => learning.regionConcepts(q.sql)))];
     const sql=learning.missing(p.learning,concepts).length ? 'Some SQL concepts here may be new to you.' :
-      concepts.some(id=>!learning.ready(p.learning,id)) ? 'You can review this Circle’s SQL at the dojo before going.' : '';
+      concepts.some(id=>!learning.ready(p.learning,id)) ? 'You can review this Circle’s SQL at the monastery before going.' : '';
     if(p.level){
       if(coveReady(p)&&quarry.length===1&&quarry[0].id==='cove-sentry'){
         return {risk:'Suitable with care',practice:'Draw one Sentry into open ground and keep a clear retreat.',sql};

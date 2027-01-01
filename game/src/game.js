@@ -71,7 +71,7 @@
   let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, lsub = 'grimoire', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null, editing: true, start: 0, end: 0, scroll: {} };
   let startupPending=true,entry=null,worldWarmup=null,resetSceneForEntry=false;
   // Keep the additive v8 envelope readable by older account-v9 clients.
-  const fresh = () => ({ v: 8, carryVersion:1, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: TownPosition.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
+  const fresh = () => ({ v: 8, carryVersion:2, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: TownPosition.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
   // rare dyes: found, never bought. Iridescent ones shift colour as you move; glowing ones give off light.
   const SPECIAL = [{ id: 'iri', h: 76, n: 'Iridescent', base: '#d8d4f0', k: 'iri' }, { id: 'pearl', h: 0, n: 'Pearl shimmer', base: '#f2eef8', k: 'iri', soft: 1 }, { id: 'ember', h: 190, n: 'Ember glow', base: '#c8501e', k: 'glow', c: '#ff7a2a' }, { id: 'frost', h: 0, n: 'Frost glow', base: '#5aa8d8', k: 'glow', c: '#8fe0ff' },
     { id: 'witch', h: 275, n: 'Witchlight', base: '#3e9a4a', k: 'glow', c: '#7dff8a' }, { id: 'void', h: 65, n: 'Voidblack', base: '#221a2c', k: 'glow', c: '#a070ff' }, { id: 'gold', h: 220, n: 'Cloth of gold', base: '#e0b84a' }];
@@ -1119,12 +1119,12 @@
   // Retain the pre-progression scroll catalog for legacy rules. Current XP boosts use AdvancementRewards.
   const pscrName = x => `Power scroll: ${rpgName(x.id)} ${x.cap}`;
   function makePscr(t) { const top = RPG.map(x => x[0]).sort((a, b) => rv(b) - rv(a)).slice(0, 3), cap = t >= 8 ? (rnd() < .15 ? 120 : 115) : t === 7 ? 110 : t === 6 ? (rnd() < .3 ? 110 : 105) : 105; return { id: pick(top), cap }; }
-  // the dojo masters teach the basics of any skill, for a fee that climbs with every point
+  // the monastery masters teach the basics of any skill, for a fee that climbs with every point
   const TRAIN_CAP = 45;
   function trainCost(id,n) {const t=Progression.training(S,id,n);return {c:t.cost,to:t.to,add:t.add};}
   function openDojoAdvancement() {
     const region = Scene.inHall();
-    if (!region) return toast('Visit a dojo for advancement items.');
+    if (!region) return toast('Visit a monastery for advancement items.');
     return openJActivity('dojo.advancement',region,true);
   }
 
@@ -1237,7 +1237,7 @@
     return result;
   }
   function advancementBuy(d) {
-    if(!safeDevelopment() || !Scene.inHall()) return toast('Visit a dojo to buy advancement items.');
+    if(!safeDevelopment() || !Scene.inHall()) return toast('Visit a monastery to buy advancement items.');
     const item=AdvancementRewards.item(d.kind,{id:'i'+rid(),tier:+d.tier||1,skill:d.skill,skillName:rpgName(d.skill)});
     if(!item || (d.kind==='mastery' && !RPG.some(([id])=>id===d.skill))) return;
     return applyDevelopment({type:'purchase',item,gold:S.gold});
@@ -1682,12 +1682,12 @@
     const parts = loot.L.map((part,i) => {
       const takeReason = expired ? 'This loot has expired.' : undefined;
       const gold = (part.k === 'gold' || part.ref?.store === 'gold') && Number.isSafeInteger(part.n) && part.n > 0;
-      const ref=lootMassRef(part), qty=i===loot.selected ? loot.quantity : part.n ?? 1;
-      const unit=gold || ref.item?.consignment ? 0 : ItemMass.measureMg(ref);
-      const detail=i!==loot.selected ? undefined : unit==null ? 'Weight unknown' : carryLabel(carried().mg+unit*qty);
+      const ref=gold?{store:'coinage',key:'gold'}:lootMassRef(part), qty=i===loot.selected ? loot.quantity : part.n ?? 1;
+      const unit=ref.item?.consignment ? 0 : ItemMass.measureMg(ref);
+      const detail=i!==loot.selected ? undefined : unit==null ? 'Weight unknown' : carryLabel(CarryLoad.projection(S,carried(),[{ref,count:qty}]));
       const label=part.it?[part.nm,part.it.rarity].filter(Boolean).join(' · '):part.nm;
       return { label, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
-        count:part.n, weight:gold ? undefined : weightLabel(ref,part.n??1,!!loot.ground), detail, expiry:part.expiry,
+        count:part.n, weight:weightLabel(ref,part.n??1,!!loot.ground), detail, expiry:part.expiry,
         brief:part.healing?'Restores '+part.healing+' HP':undefined,
         taken: part.taken, takeReason };
     });
@@ -2394,7 +2394,7 @@
         highlight: (value, names) => SqlEd.hl(value, names),
         instructions: () => activity ? task.ask : lesson ? lessonInstructions(question) : '',
         ability: () => activity || (question?.teachingRow ? 'Water · Free practice' :
-          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run),
+          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Monastery practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run),
         repair: () => null
       });
       workbench.mount(slot);
@@ -3451,7 +3451,7 @@
   }
   function ordersBoard() { return openProfessionFeature('profession.orders'); }
   function orderAccept(d) {
-    if(!safeDevelopment() || !Scene.inHall())return toast('Visit the dojo order desk.');
+    if(!safeDevelopment() || !Scene.inHall())return toast('Visit the monastery order desk.');
     const uid=$('#order-recipient')?.value, selected=A.slots.find(c=>c?.uid===uid)||S;
     const target=orderTarget(selected.uid===S.uid?S:selected,$('#order-skill')?.value);
     const result=farmCommit(()=>AdvancementOrders.accept(orderState(),d.id,S,target,farmState().time,8,rnd(),!!$('#order-sponsor')?.checked,contractProduce(d.id,here()))?true:'That order is unavailable.');
@@ -3727,7 +3727,7 @@
       if(prior.length)left+='<details class="lesson"><summary>Review earlier concepts</summary>'+prior.map(studyReview).join('')+'</details>';
     }else if(last){
       left='<p class="lesson-question">'+esc(note.recap)+'</p>';
-      right='<p>'+esc(local?'Try a fresh question in the dojo or finish here.':'Practice is available at the '+tName(q.r)+' dojo. You can mark the teacher on your map.')+'</p>';
+      right='<p>'+esc(local?'Try a fresh question in the monastery or finish here.':'Practice is available at the '+tName(q.r)+' Monastery. You can mark the teacher on your map.')+'</p>';
     }else{
       left='<p class="lesson-question">'+esc(changed?note.next:note.goal)+'</p>'+studyQuery(c,stage);
       if(stage==='syntax'||stage==='condition')left+=studySymbols(c);
@@ -3753,7 +3753,7 @@
       '<div class="lesson-demo" data-demo="'+c.id+'" data-study-step="'+stage+'" data-variation="'+changed+'">'+
       '<div class="study-example">'+left+'</div><div class="study-reading">'+right+'</div></div></div>'+
       '<footer class="q-foot">'+button('back','Back')+
-      (last?button(local?'finish':'track',local?'Finish for Now':'Finish & Track Dojo'):
+      (last?button(local?'finish':'track',local?'Finish for Now':'Finish & Track Monastery'):
         local?button('practice','Practice'):'')+primary+'</footer>';
     el.querySelector('h2').focus({preventScroll:true});
     const visit=registeredLegacy;
@@ -3839,7 +3839,7 @@
     trackedCache=null;
     if(!selectTrackedTask('sql-lesson')){S.sqlLesson=old;trackedCache=null;return;}
     kbDraw();
-    toast('After battle · '+target.name+' at the '+tName(target.region)+' dojo');
+    toast('After battle · '+target.name+' at the '+tName(target.region)+' Monastery');
   }
   function conceptHTML(id, open=false) {
     const c=concept(id);if(!c)return '';
@@ -3850,7 +3850,7 @@
     if(!task||!task.sql||task.learningPrepared)return task;
     const t=Learning.annotate(task),required=[...new Set(t.concepts.flatMap(id=>[...prerequisiteIds(id),id]))],missing=Learning.missing(learningState(),required);
     introduceConcepts(required);t.learningPrepared=true;t.newTeaching=missing.length>0;
-    t.teaching=missing.length&&!t.pattern?`<section class="first-technique"><h3>SQL concepts to review</h3><p>Read the example before committing an action. You can leave this question and practice safely with a dojo specialist.</p>${missing.map(id=>conceptHTML(id,true)).join('')}</section>`:'';
+    t.teaching=missing.length&&!t.pattern?`<section class="first-technique"><h3>SQL concepts to review</h3><p>Read the example before committing an action. You can leave this question and practice safely with a monastery specialist.</p>${missing.map(id=>conceptHTML(id,true)).join('')}</section>`:'';
     if(missing.length)save();return t;
   }
   function recordLearning(task, options) {
@@ -3867,16 +3867,16 @@
     return registeredResult(registeredPlayer.openDojoLessons(regionId, specialistId));
   }
   function learningPractice(d={}) {
-    if(F||DU||Q&&(!d.continue||Q.kind!=='learning'||Q.step!=='result'))return toast('Finish or leave the current activity before starting dojo practice.');
+    if(F||DU||Q&&(!d.continue||Q.kind!=='learning'||Q.step!=='result'))return toast('Finish or leave the current activity before starting monastery practice.');
     const old=d.continue&&Q?.kind==='learning'?Q:null,r=+d.r||old?.r||here(),sp=d.spec||old?.specialist||null;
-    if(!Scene.inHall()||Scene.region()!==r)return toast('Visit this town’s dojo to practice with its specialists. You can review explanations in Ledger → Lessons.');
+    if(!Scene.inHall()||Scene.region()!==r)return toast('Visit this town’s monastery to practice with its specialists. You can review explanations in Ledger → Lessons.');
     const guidedTechnique = r===1 && (gid()==='page' || S.firstDay?.dojoReturn && S.seen['intro.practice']) && !!(d.guided || old?.guidedTechnique);
     const score = old?.practiceScore || [0,0];
     const selection = old?.practiceSelection || {circle:[9,10].includes(+d.advanced)?+d.advanced:r,specialist:sp};
     const task = guidedTechnique ? FirstDay.techniqueRound(score[0]) :
       selection.circle>8 ? AdvancedSQL.next(selection.circle,rid()) : Learning.practice(activeLearningWorld(),learningState(),{...selection,seed:rid()});
     if(!task)return toast('No practice question is available for that SQL concept.');
-    openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:guidedTechnique?prepareLearning(task):task,title:guidedTechnique?'First ability training':sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed dojo practice',step:guidedTechnique && score[0]===2 && !old?.sortTaught?'sort-demo':'turn',sortTaught:guidedTechnique && score[0]===2,practiceScore:score,guidedTechnique,assisted:false,first:true,
+    openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:guidedTechnique?prepareLearning(task):task,title:guidedTechnique?'First ability training':sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed monastery practice',step:guidedTechnique && score[0]===2 && !old?.sortTaught?'sort-demo':'turn',sortTaught:guidedTechnique && score[0]===2,practiceScore:score,guidedTechnique,assisted:false,first:true,
       ...(!guidedTechnique?dojoExercise(task,selection.concept):{})});
   }
   // Choosing a practice question does not teach its prerequisites. Leave
@@ -4157,7 +4157,7 @@
           (t.tip&&!t.northline?'<p class="tip">'+esc(t.tip)+'</p>':'')+
           (Q.kind==='intro'?introTaskLesson():'')+queryOddsHTML()+
           (Q.kind==='town-quest'?townOddsHTML():'')+(Q.kind==='learning'?
-            '<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':'');
+            '<p class="practice-safety">'+(Q.independent?'Independent practice':'Monastery practice')+' · no resources or RPG rewards</p>':'');
         const before=patternHTML+workNotice+(Q.station?'<p>'+esc(Q.station.visible)+'</p>':'')+
           (Q.req?.risk?'<p class="farm-risk">'+esc(Q.req.risk)+'</p>':'');
         if(taming)KB.run='Tame';
@@ -4486,7 +4486,7 @@
       delete S.seen['intro.dummyDraft'];delete S.seen['intro.dummyAssist'];delete S.seen['intro.dummyRound'];delete S.seen['intro.earnedGold'];
       if (gid() === 'odalys') { const day=FirstDay.begin(S); day.stage='hunt'; day.dojoReturn=true; S.gd=gix('fight'); gEnter(); }
       head = 'Your first ability';
-      note = '“Good! You can use '+starterAction()+' in a fight now.” Tap Continue, then walk out of the dojo to meet Tamsin.';
+      note = '“Good! You can use '+starterAction()+' in a fight now.” Tap Continue, then walk out of the monastery to meet Tamsin.';
       if(S.firstDay?.dojoReturn && S.dj?.[1]?.ranked){ const objective=FirstDay.trackedObjectives(S,{isMain:isMain()}).tasks.find(task=>task.taskId==='dojo-return'); note='Odalys catches the dummy. “Good! You can always come back here for free practice.”'+(objective?' '+esc(objective.action)+'.':'')+' Tamsin is waiting outside.'; }
       if (isMain()) note = IlvaText.firstPractice + ' ' + note;
       const dummy = Scene.find(e => e.kind === 'dummy' && e.i === 9);
@@ -4497,7 +4497,7 @@
     }
     else if (k === 'intro') { const first = !S.met['1.0']; S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; o.gold = first ? 25 : 0; S.tut = Math.max(1, S.tut); S.seen['intro.rep.' + (REPS.length - 1)] = 1; if (gOn() && S.gd <= gix('odalys')) { S.gd = gix('odalys'); gEnter(); } head = 'First lesson done'; note = 'You used the same SQL on two practice tables. You can revisit the examples in Lessons.'; Q.then = introAfter; }
     const g = grant(o), clean = Q.tries === 0 && Q.hint === 0 && k !== 'intro' && k !== 'firstpractice' ? '<p><span class="pill ok">first try, no hints +20%</span></p>' : ''; tick(); save(); renderHud();
-    Q.result = `<p class="eyebrow">Result</p><h2 class="good">${esc(head)}</h2>${practiceGradeCaption(res)}${note ? `<p class="story">${esc(note)}</p>` : ''}${k==='firstpractice'&&!S.dj?.[1]?.ranked?'<details class="lesson"><summary>Later · Ranked bouts and Hint Keys</summary><p>Your first bout is open. Ask Hesper Coyle in the dojo when you’re ready. A win opens the next town’s bout. You can always practise here for free.</p><p>A Hint Key pays for a hint where a price is shown.</p></details>':''}${clean}${spoilsHTML(g)}${res && res.got && Q.task.kind !== 'dml' ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 8) : ''}`; Q.step = 'result'; drawQ();
+    Q.result = `<p class="eyebrow">Result</p><h2 class="good">${esc(head)}</h2>${practiceGradeCaption(res)}${note ? `<p class="story">${esc(note)}</p>` : ''}${k==='firstpractice'&&!S.dj?.[1]?.ranked?'<details class="lesson"><summary>Later · Ranked bouts and Hint Keys</summary><p>Your first bout is open. Ask Hesper Coyle in the monastery when you’re ready. A win opens the next town’s bout. You can always practise here for free.</p><p>A Hint Key pays for a hint where a price is shown.</p></details>':''}${clean}${spoilsHTML(g)}${res && res.got && Q.task.kind !== 'dml' ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 8) : ''}`; Q.step = 'result'; drawQ();
   }
   function craftRoll(res) {
     if(Q.work)return finishSkillWork(res);
@@ -6449,7 +6449,7 @@
     if(e.r!==8)return SliceTrials.sponsored(S)?null:'Only Tallyport’s candidate can take the Trials. Ask Hesper Coyle or Varrick Stone in Tallyport.';
     const reason=SliceTrials.councilRequirement(S);
     if(reason==='marks')return 'The Council requires the other seven marks.';
-    return reason==='dojo'?'The Council requires a ranked win at the Aldermoot dojo.':null;
+    return reason==='dojo'?'The Council requires a ranked win at the Aldermoot Monastery.':null;
   }
   function backstabReason(e, captured = false) {
     if(!e||!['mon','boss','guard','keeper'].includes(e.kind)||e.dead)return 'target';
@@ -7437,7 +7437,7 @@
     if(t===6&&!S.seen['town.lich']){S.seen['town.lich']=1;save();}
     const refusal=t===8&&denied?(trialMarkCount()<7?
       '“I’m sorry, the council can only examine a candidate who has the other seven marks. You have '+trialMarkCount()+'.'+'”':
-      '“You have all seven marks. The council also needs a ranked win at the Aldermoot dojo before it can examine you. Oswin Gale runs it.”'):denied;
+      '“You have all seven marks. The council also needs a ranked win at the Aldermoot Monastery before it can examine you. Oswin Gale runs it.”'):denied;
     const passages = !denied || t < 8 ? [...intro] : [];
     const conditions = Combat.enemy(e).hp + ' health · difficulty ' + d + ' · no hints · the examiner sets every question';
     const options = [
@@ -8101,12 +8101,13 @@
   function showLoadBadge(){
     const button=$('#nav [data-t="bag"]');
     if(!button||!S?.path)return;
-    const {mg,factor}=carried();
-    if(button.carryMg===mg)return;
+    const {mg,factor,normalMg=CarryLoad.normalMg}=carried();
+    if(button.carryMg===mg && button.carryLimit===normalMg)return;
     button.carryMg=mg;
+    button.carryLimit=normalMg;
     if(factor===1)delete button.dataset.carry;
     else button.dataset.carry=factor?'−'+Math.max(1,Math.round(100*(1-factor)))+'%':'STOP';
-    const load=Math.min(1,mg/CarryLoad.normalMg);
+    const load=Math.min(1,mg/normalMg);
     const hue=load<.5?109:load<.75?109-(load-.5)*220:54*(1-load)*4;
     button.style.setProperty('--bag-load',(load*100).toFixed(2)+'%');
     button.style.setProperty('--bag-tone','hsl('+hue+' 62% 53%)');
@@ -9439,7 +9440,7 @@
     if (!S || !A || staleDevice() || !actor || jMenuId(actor) !== subject || !Scene.ents().includes(actor)) return null;
     if (actor.kind === 'mon' && gid() === 'odalys' && S.met['1.0'] && !S.seen['intro.practice'])
       return { contextId:subject, title:'Your next lesson',
-        details:'Try your first ability on Odalys’s training dummy before you face a creature. Tamsin will be waiting outside the dojo.' };
+        details:'Try your first ability on Odalys’s training dummy before you face a creature. Tamsin will be waiting outside the monastery.' };
     if (actor.kind === 'keeper' && gOn()) return S.firstDay ? { contextId:subject, title:'The Bilge Vaults',
       details:'You can return to challenge the keeper after your first day with Tamsin.' } :
       { contextId:subject, title:'Beyond the starter cellar',
@@ -9891,11 +9892,11 @@
     { id: 'loot', ob: 'Tap an item twice to collect it.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
     { id: 'bag', ob: 'Open your Bag, tap the weapon twice and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
     { id:'retired-sale' }, // Preserve the numeric position of subsequent old-save steps.
-    { id: 'page', ob: 'Complete Odalys’s free ability training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
+    { id: 'page', ob: 'Complete Odalys’s free ability training at the monastery', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"Let’s stop at the bank. You don’t want to carry all your gold around with you."' },
     { id: 'tower', ob: 'Climb the harbor tower by the pier', at: () => off(SP('tower'), 1, 1), arrow: () => SP('tower'), say: '"Come up the harbour tower with me. You can see the whole coast from the top."' },
     { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('piercast'), 1, 0), arrow: () => SP('piercast'), say: '"Reid left you a Tackle Box with a pole and two lures. Want to try casting off the pier?"' },
-    { id: 'vault', ob: 'Find the Bilge Vaults entrance · dojo practice is available first', at: () => off(SP('dun1'), 1, 0), arrow: () => entAt(x => x.kind === 'stairs' && x.r === 1), say: '"These are the Bilge Vaults. A young man from town named Corin Hale died down there not long ago. He was Tallyport’s champion. We’re only going as far as the entrance today."' },
+    { id: 'vault', ob: 'Find the Bilge Vaults entrance · Monastery practice is available first', at: () => off(SP('dun1'), 1, 0), arrow: () => entAt(x => x.kind === 'stairs' && x.r === 1), say: '"These are the Bilge Vaults. A young man from town named Corin Hale died down there not long ago. He was Tallyport’s champion. We’re only going as far as the entrance today."' },
     { id: 'chest', ob: 'Defeat the entrance guardian, then open the starter chest', arrow: () => nearest(e => e.tutorial && !e.dead && !e.dying), say: '“Beat the cellar rat, then open the chest beside the stairs. The deeper floors can wait.”' },
     { id: 'road', ob: 'Walk with Tamsin to the stadium gate', at: () => off(SP('boss1'), 0, 3), arrow: () => SP('boss1'), say: '"That’s enough of the cellar for now. Come on, I’ll walk you to the road out of town."' }];
   const gOn = () => S.gd >= 0 && S.gd < GD.length, gid = () => gOn() ? (S.firstDay && S.firstDay.stage!=='dojo' ? FirstDay.step(S) : GD[S.gd].id) : null, gix = id => GD.findIndex(g => g.id === id);
@@ -10342,16 +10343,16 @@
   function gSkip() { if(S.gd>=GD.length || staleDevice())return;
     if (HarbourWalk.current(S)) S.walkAshore.skipped=true;
     if (S.trackedTask==='first-day') delete S.trackedTask;
-    if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo','world'); }
+    if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the monastery','world'); }
 
-  /* ---------- the dojos: practice dummies, students sparring, a tournament in every town ---------- */
+  /* ---------- the monasteries: practice dummies, students sparring, a tournament in every town ---------- */
   const DJ = r => { S.dj = S.dj || {}; return S.dj[r] || (S.dj[r] = {}); };
   const tName = r => REGIONS[r - 1].name;
   let DU = null, SPT = 0, SPN = 0, sparPaused = false, cancelAmbientStrike = null, ODX = null;
   const dojoEnt = (o, kind, x, y, ex) => Object.assign({ kind, x, y, dojoStudentIndex: o.dojoStudentIndex, name: o.name, sub: o.sub || '', pt: o.pt }, ex || {});
   function hallFill(r) {
     const M = Dojo.MASTERS[r - 1], st = Dojo.STUDENTS(r), b = S.djb && S.djb.r === r ? S.djb : null, intro = r === 1 && ['odalys','page'].includes(gid()), out = [];
-    out.push(dojoEnt(M, 'master', 6, 1, { sub: 'Master of the dojo' }));
+    out.push(dojoEnt(M, 'master', 6, 1, { sub: 'Master of the monastery' }));
     if (intro) { out.push(dojoEnt(st[0], 'student', 9, 4, { i: 0 }), dojoEnt(st[1], 'student', 10, 3, { i: 1 }), { kind: 'dummy', i: 9, x: 6, y: 4, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
     else { out.push(dojoEnt(st[0], 'student', 5, 4, { i: 0, spar: 1 }), dojoEnt(st[1], 'student', 6, 3, { i: 1, spar: 1 })); }
     out.push(dojoEnt(st[2], 'student', 9, 3, { i: 2 }));
@@ -10368,7 +10369,7 @@
   function dojoLeft() {
     if(gid()==='odalys'){trackedCache=null;renderTrackedHud();}
     clearInterval(SPT); SPT = 0; pauseSparring(false); if (ODX) closeLessonSpar(false, true); if (DU) duClose(true);
-    if(rankedBout){clearRankedBout();retireLiveFight();renderHud();toast('You conceded by leaving the dojo.');}
+    if(rankedBout){clearRankedBout();retireLiveFight();renderHud();toast('You conceded by leaving the monastery.');}
   }
   function rankedDojoEncounter(e) {
     const r=e.r, trial=SliceTrials.profile(r,'dojo'), diff=trial.opposed;
@@ -10422,7 +10423,7 @@
     return { contextId:subject, title:'Ranked bout', message:Dojo.rankOffer(rank),
       details:[
         'Face '+master.name+' with Circle '+ROMAN[rank]+' SQL. Aim for '+SliceTrials.recommendedSkill(rank,trial)+' in your main damage skill.',
-        'Start at full strength. Your resources and supplies return afterward. Win to earn the dojo rank.',
+        'Start at full strength. Your resources and supplies return afterward. Win to earn the monastery rank.',
         DJ(rank).ranked && 'Rank earned.'
       ].filter(Boolean).join('\n'),
       actions:[{ id:'dojo.beginRanked', reason }]
@@ -10539,7 +10540,7 @@
     const observed = won && ilvaWork(S,config.r);
     if(won)Sound.sfx('win');
     const invitation=first&&config.r===1&&isMain()&&!SliceTrials.sponsored(S)?' Speak to Hesper Coyle about representing Tallyport in the Trials.':'';
-    const detail=won?(first?Dojo.SAY[config.r-1].rank:'You defended your dojo rank.'):conceded?'You conceded the bout.':Dojo.rankLoss(config.r);
+    const detail=won?(first?Dojo.SAY[config.r-1].rank:'You defended your monastery rank.'):conceded?'You conceded the bout.':Dojo.rankLoss(config.r);
     const result = [
       won?'Ranked bout won':'Ranked bout over',
       detail+' Your resources are restored to their starting values.'+invitation,
@@ -10787,7 +10788,7 @@
           'You’ve won the '+tName(r)+' tournament.'+(purse?' Here’s your purse of '+purse+' gold.':'')+
           ' When you’re ready for another bout, I’ll face you myself.',true);
       },500);
-      return toast(purse ? `+${purse} gold · Champion of the ${tName(r)} dojo` : `Champion of the ${tName(r)} dojo. The purse was already paid.`); }
+      return toast(purse ? `+${purse} gold · Champion of the ${tName(r)} Monastery` : `Champion of the ${tName(r)} Monastery. The purse was already paid.`); }
     save(); render(); if(reply)return openDojoResult(r,d.opp.name,reply); toast(`Through to the ${['', 'quarter-final', 'semi-final', 'final'][b.round]}`);
   }
 
@@ -12795,7 +12796,7 @@
     }
     if(tier===1||tier===2)goods.push(product(tier===1?'Angler’s Tackle Box':'Master Angler’s Tackle Box',
       tier===1?750:5000,()=>({kind:'upgrade',kitId:'fishing',tier:tier+1}),
-      tier===1?'2 poles · 8 lure stacks · 30 catches':'4 poles · 15 lure stacks · 60 catches'));
+      (tier===1?'2 poles · 8 lure slots':'4 poles · 15 lure slots')+' · '+formatWeight(Math.round(ProfessionInventory.allowance('fishing',tier+1)*453592.37))+' allowance'));
     return goods;
   }
 
@@ -12894,9 +12895,10 @@
     const label = item?.name ?? 'Saved find unavailable';
     const weight = formatCargoWeight(item?.ref,mass);
     const releaseLabel = pending.stage === 'catch' ? 'Release fish' : 'Leave item';
-    const full = !boatId && pending.stage === 'catch' && FishingRecords.carriedCount(S,A.world) >= fishingCatchCapacity();
-    const replace = full && reach ? FishingRecords.stock(S,A.world)
-      .filter(row => !row.packedFor && !row.charter)
+    const shore = !boatId && pending.stage === 'catch';
+    const projected = shore && mass!=null ? CarryLoad.project(carried(),'fishing',item.ref.item.consignment?0:mass) : null;
+    const replace = shore && reach ? FishingRecords.stock(S,A.world)
+      .filter(row => !row.packedFor && !row.charter && !row.consignment)
       .map(row => ({ id: row.catchId, label: FishingCatalog.get(row.id)?.name ?? row.id, weight: formatWeight(row.massMg) })) : undefined;
     const oversized = hold && mass != null && !ItemMass.fitsMg(0,mass,hold.capacityGrams);
     const needed = hold?.freeMg != null && mass != null ? Math.max(0, mass - hold.freeMg) : 0;
@@ -12909,9 +12911,9 @@
     const keepReason = !reach ? 'Return to the original casting location.' : mass == null ? 'This item is unavailable.' :
       oversized ? 'This item is too large for the hold.' :
       boatId && (!hold || hold.freeMg == null) ? 'The original hold is unavailable.' :
-      needed > room ? 'Choose held fish to release and make room.' : full ? 'Your Tackle Box is full.' :
-      undefined;
-    return { contextId, title: label, details: [weight, full ? 'Your Tackle Box is full. Choose a fish to release and replace.' : '',
+      needed > room ? 'Choose held fish to release and make room.' :
+      projected!=null&&projected>=carried().stopMg ? 'Keeping this fish would prevent movement. Replace a catch or release it.' : undefined;
+    return { contextId, title: label, details: [weight, projected!=null ? 'Bag now · '+carryLabel(carried().mg)+'\nAfter keeping · '+carryLabel(projected) : '',
       needed ? formatWeight(needed) + ' more space needed.' : ''].filter(Boolean).join('\n'),
       revision: JSON.stringify([holdRevision, pending.stage, selected]), stage: pending.stage, holdRevision,
       replace, releases, selected, keepReason, releaseLabel };
@@ -12948,7 +12950,14 @@
       if(keep && stage!=='catch' && !keepExtraLanding(pending,pending.extra))return null;
       let alreadyRecorded=null;
       if(stage==='catch' && FishingRecords.pendingCatch(S,A.world,castId)){
-        if(keep && !boatId && PersonalBoats.active(S,A.world))return null;
+        if(keep && !boatId){
+          if(PersonalBoats.active(S,A.world))return null;
+          const incoming=FishingRecords.pendingCatch(S,A.world,castId);
+          const replaced=replaceId && FishingRecords.stock(S,A.world).find(item=>item.catchId===replaceId);
+          const load=CarryLoad.stats(S);
+          if(CarryLoad.project(load,'fishing',(incoming.consignment?0:incoming.massMg)-(replaced?.massMg||0))>=load.stopMg)
+            return null;
+        }
         alreadyRecorded=FishingRecords.finishPendingCatch(S,A.world,castId,
           {decision,capacity:fishingCatchCapacity(),replaceId,boatId});
         if(!alreadyRecorded)return null;
@@ -13029,7 +13038,6 @@
         const row = FishingCatalog.get(item.id);
         if (!row?.legacy || item.charter || item.consignment || row.use === 'Collector') return false;
         const food = { Fish:'fish', 'Fine fish':'bigfish', 'Marsh pike':'marshpike' }[row.use];
-        if (!food && Farm.size(S.farmGoods||{})>=100) return false;
         result = FishingRecords.release(S,A.world,id);
         if (!result) return false;
         if (food) S.food[food]=(S.food[food]||0)+1;
@@ -13116,7 +13124,7 @@
     const boostArmed=isWorkSqlArmed();
     const hold = water.boatId && BoatCargo.view(S,A.world,water.boatId);
     const space = hold ? formatWeight(hold.freeMg)+' free aboard' :
-      Math.max(0,fishingCatchCapacity()-FishingRecords.carriedCount(S,A.world))+' catch spaces free';
+      'Bag · '+carryLabel(carried().mg);
     const habitat = water.waterHabitat.replaceAll('-', ' ');
     const school = remaining && context.school && {
       seam:'River seam · Better odds for scarce and larger fish.',
@@ -13579,7 +13587,8 @@
     const row=FishingCatalog.get(ended.candidate.id), {context,candidate}=ended;
     const receipt=FishingCast.landedReceipt(S,A.world,ended.id);
     if(!recorded && disposition==='keep' && receipt.destination?.access==='shore' &&
-        FishingRecords.carriedCount(S,A.world)>=fishingCatchCapacity()){
+        !FishingCatalog.alongside(row.id,receipt.massMg) &&
+        CarryLoad.project(carried(),'fishing',receipt.massMg)>carried().normalMg){
       settledLanding(row,context,receipt,'pending');
       if(!FishingCast.deferLanding(S,A.world,ended.id))throw new Error('The tackle choice could not be saved');
       return Object.assign(ended,{text:row.name+' · Catch waiting',weightMg:receipt.massMg});
@@ -14313,11 +14322,11 @@
     if (page === 'profession.orders') {
       const active = orderState().active[S.uid];
       if (!active) return {
-        summary:'Paid work includes supplies. Advanced orders require review at the dojo order desk.',
+        summary:'Paid work includes supplies. Advanced orders require review at the monastery order desk.',
         orders: [...careerRows(entity), ...AdvancementOrders.catalog.map(order => ({
           id:order.id, name:order.name, intent:'Accept order', operation:'accept-order',
           requiredText:rpgName(order.skill)+' 95. '+MenuProfession.orderDirections(order.id),
-          reason:!Scene.inHall()?'Visit the dojo order desk.':rv(order.skill)<95?'Requires '+rpgName(order.skill)+' 95.':null
+          reason:!Scene.inHall()?'Visit the monastery order desk.':rv(order.skill)<95?'Requires '+rpgName(order.skill)+' 95.':null
         }))]
       };
       const order = AdvancementOrders.catalog.find(row=> row.id===active.order);
@@ -16159,7 +16168,7 @@
         'combat.readiness': readCombatReadiness,
         'dojo.controls': subject => {
           if (!S || !A || staleDevice() || !liveService('dojo') || jMenuId(CE) !== subject) return null;
-          return { contextId:subject, title:tName(CE.r)+' dojo', details:'Walk through the doorway to enter the dojo. Inside, use a training dummy, talk to the master, or enter the tournament at the board.',
+          return { contextId:subject, title:tName(CE.r)+' Monastery', details:'Walk through the doorway to enter the monastery. Inside, use a training dummy, talk to the master, or enter the tournament at the board.',
             actions:[{ id:'dojo.readLessons', target:CE.r }] };
         },
         'dungeon.entrance': dungeonEntranceFacts,
@@ -17412,7 +17421,7 @@
       const door = SP('dojo1');
       if (!door) return null;
       const at=Scene.taskDestination({kind:'npc',role:'odalys',region:1},true)||door;
-      return {id:'guide-dojo',name:'Dojo',at,tutorial:true};
+      return {id:'guide-dojo',name:'Monastery',at,tutorial:true};
     },
     householdTrophies:(home,floor,supports)=>PilgrimageExpeditions.displayed(A?.worlds?.[A.world]?.pilgrimage?.expeditions,home,floor,supports),
     travelTrophy(region){
@@ -17849,7 +17858,7 @@
       if (special&&!specialist) return null;
       const ids=specialist?specialist.id==='1.0'?['select',...specialist.concepts]:specialist.concepts
         : regionId===1?['select',...Learning.regionConcepts(regionId)]:Learning.regionConcepts(regionId);
-      const reason=Scene.inHall()&&Scene.region()===regionId?undefined:'Visit the dojo in '+tName(regionId)+' to practice.';
+      const reason=Scene.inHall()&&Scene.region()===regionId?undefined:'Visit the monastery in '+tName(regionId)+' to practice.';
       const commands=[{ id:'mixed', label:specialist?'Practice '+specialist.title:'Mixed SQL practice',
         operation:'lesson.dojo', ref:{r:regionId,spec:specialist?.id}, reason, primary:true }];
       const marked=ids.includes(S.sqlLesson)?S.sqlLesson:null;
@@ -17868,7 +17877,7 @@
         operation:'lesson.dojo',ref:{r:regionId,advanced:circle},reason
       })));
       return {
-        title:specialist?.title??tName(regionId)+' dojo SQL',
+        title:specialist?.title??tName(regionId)+' Monastery SQL',
         summary:[suggested?(marked?'Marked lesson · ':'Next lesson · ')+suggested.title:null,
           'Northline Office Supply · '+study.name+' · '+study.covered+' of '+study.count+' topics covered'].filter(Boolean).join(' · '),
         rows:[
@@ -17894,12 +17903,12 @@
       if(regionId!==Math.max(1,lesson.circle))return null;
       const ref={id,regionId,specialistId:specialist?.id};
       const local=Scene.inHall()&&Scene.region()===regionId;
-      const location=local?'Practice here in '+tName(regionId)+'.':'Visit the dojo in '+tName(regionId)+' to practice.';
+      const location=local?'Practice here in '+tName(regionId)+'.':'Visit the monastery in '+tName(regionId)+' to practice.';
       const guide={id:'guide',label:studyStep(id)?'Resume Lesson':'Guided Lesson',operation:'lesson.guide',ref,primary:true};
       if(pageId==='ledger.lessons.practice'){
         return {title:lesson.title,workspace:false,summary:location,commands:[
           local?{id:'practice',label:'Begin Practice',operation:'lesson.practice',ref,primary:true}:
-            {id:'track',label:'Track '+tName(regionId)+' dojo',operation:'lesson.track',ref,primary:true},
+            {id:'track',label:'Track '+tName(regionId)+' Monastery',operation:'lesson.track',ref,primary:true},
           {...guide,primary:false}
         ]};
       }
@@ -17976,7 +17985,7 @@
     }
     if (intent.operation==='lesson.dojo') {
       learningPractice(intent.ref);
-      return Q ? menuOk() : menuRejected('This dojo practice is unavailable.');
+      return Q ? menuOk() : menuRejected('This monastery practice is unavailable.');
     }
     const lesson=concept(intent.ref.id);
     if(!lesson||intent.ref.regionId!==Math.max(1,lesson.circle))return menuRejected('This lesson is unavailable.');
@@ -18040,7 +18049,7 @@
       const result=farmCommit(()=>{S.sqlLesson=intent.ref.id;S.trackedTask='sql-lesson';return true;});
       if(result!==true)return menuRejected('Could not save your waypoint.');
       trackedCache=null;
-      toast('Tracking the dojo in '+tName(intent.ref.regionId)+'.');
+      toast('Tracking the monastery in '+tName(intent.ref.regionId)+'.');
       return menuOk();
     }
     if (['lesson.guide','lesson.practice','lesson.dojo','drill.begin'].includes(intent.operation)) {
@@ -18946,7 +18955,7 @@
     reading,returnKit,showFieldMap,
     esc,sheet,toast,weightMeta,fieldIcon:ico,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
     estate:e=>homeById(e?.homeId||e?.hid),
-    closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
+    closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:Number.MAX_SAFE_INTEGER,commit:farmCommit,
     query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,mapSize:Scene.size,
     workArmed:isWorkSqlArmed,workState:(op,page,key,offering)=>{
       const entity=page.liveEntity||page.entity;
@@ -19037,6 +19046,24 @@
     return prepareWorkSql(req.circle,['farm',req.op,req.life,req.step,req.rev,req.variant].join(':'),
       FarmField.workComponent(farmState(),req),{insideCommit});
   }
+  let harvestWarning;
+  function reviewHarvest(req){
+    if(!req.maximum?.length)return true;
+    const load=carried(),items=req.maximum.map(([key,count])=>({ref:{store:'farmGoods',key},count}));
+    if(req.op==='harvest'&&!req.range&&FarmField.workComponent(farmState(),req)&&workSqlRate(req.circle,true))
+      items[1].count=Math.ceil(items[1].count*1.2);
+    const after=CarryLoad.projection(S,load,items);
+    if(after==null||after<=load.normalMg||after<=load.mg)return true;
+    const key=JSON.stringify([A.world,S.uid,req.page.entity.farmKey,req.page.entity.hid,req.page.key,
+      req.life,req.plots,items,load.mg,load.normalMg,after]);
+    if(harvestWarning?.key===key&&harvestWarning.until>Date.now()){
+      harvestWarning=null;
+      return true;
+    }
+    harvestWarning={key,until:Date.now()+10000};
+    toast('Full harvest · up to '+carryLabel(after)+'. Choose again to collect.');
+    return false;
+  }
   function beginFarmQuery(op,page,key,teachingRow,offering) {
     if(F||Q||DU||!farmReach(page.entity))return;
     if(op==='masterystudy'){
@@ -19052,6 +19079,7 @@
       req.offeringName=FieldKits.foodRefs(context,key).find(row=>FieldKits.refKey(row.ref)===FieldKits.refKey(offering))?.name;
     if(typeof req==='string')return toast(req);
     if(!req)return;
+    if(op==='harvest'&&!reviewHarvest(req))return;
     const tame=op==='offer'&&FarmField.tameState(farmState(),S,page);
     const canSoothe=Boolean(tame);
     const workDecision=!teachingRow&&!canSoothe?prepareFarmWork(req):null;
@@ -19063,6 +19091,7 @@
   }
   function beginHarvestBatch(group) {
     if(F||Q||DU||!farmReach(group.page.entity)||staleDevice())return;
+    if(!reviewHarvest(group))return;
     const stamp=group.plots.map(plot=>plot.key+':'+plot.life).join('|');
     const workDecision=group.circle<=5?prepareWorkSql(group.circle,'harvest:'+group.page.entity.hid+':'+stamp,null):null;
     openQ({kind:'farm',r:group.circle,title:group.label,req:group,
@@ -20789,7 +20818,7 @@
       case 'kell-account':
         return kellArchiveReply(CE, option.a, d);
       case 'dojostudy':
-        if (!CE?.dojoStudy) return menuRejected('Return to the dojo scribe.');
+        if (!CE?.dojoStudy) return menuRejected('Return to the monastery scribe.');
         closeSay();
         return registeredPlayer.openLedger('lessons');
       case 'firstattack':
@@ -20821,7 +20850,7 @@
         return openPilgrimageAt(1,'practice',actor,visit)?menuOk():menuRejected('Return to Odalys.');
       }
       case 'learninghub': return CE?.kind === 'odalys' && Scene.inHall() === 1
-        ? openDojoLessons(1) : menuRejected('Return to the dojo.');
+        ? openDojoLessons(1) : menuRejected('Return to the monastery.');
 
       case 'gskip': return guideSkipReply(d);
       case 'gnext': closeSay(); if (gid() === 'fish') gDone('fish'); break;
@@ -22229,7 +22258,7 @@
         const lines=earlier.length?['Earlier lessons · '+earlier.map(id=>concept(id).title).join(', ')]:[];
         if (!demo) lines.push(Learning.notes[lesson.id].goal, lesson.code, Learning.notes[lesson.id].syntax);
         return {
-          title: lesson.title, details: [...lines, 'Visit the dojo in ' + tName(visit.regionId) +
+          title: lesson.title, details: [...lines, 'Visit the monastery in ' + tName(visit.regionId) +
             ' to practice with its specialists. These notes stay in Ledger → Lessons.'].filter(Boolean).join('\n'),
           workspace: demo ? documentWorkspace(entry, lessonDemo(lesson, visit.changedExample)) : undefined,
           dock: demo ? { actions: [{ id: 'reference.example',
@@ -22664,9 +22693,9 @@
     return loadStats;
   }
   function carryLabel(mg) {
-    const factor=CarryLoad.factor(mg);
+    const factor=CarryLoad.factor(mg,carried().normalMg);
     const speed=factor===1?'':factor===0?' · Cannot move':' · −'+Math.max(1,Math.round((1-factor)*100))+'% speed';
-    return formatWeight(mg)+' / '+formatWeight(CarryLoad.normalMg)+speed;
+    return formatWeight(mg)+' / '+formatWeight(carried().normalMg)+speed;
   }
   function groundLocation() {
     if (!sceneUp || sceneOwner!==S || !S?.uid || Scene.inShip() || rankedBout) return null;
@@ -22678,7 +22707,7 @@
   }
   function carryName(row) {
     const {ref,store,key}=row;
-    const scalar={tonics:'Healing Potion',meat:'Raw meat',hints:'Hint key',runes:'Rune',
+    const scalar={gold:'Gold',tonics:'Healing Potion',meat:'Raw meat',hints:'Hint key',runes:'Rune',
       blessd:'Bless deed',gscr:'Scroll of Study',prepared:'Prepared scroll',fishingRod:'Fishing rod'};
     return scalar[store] || (store==='food' && FOOD[key]?.[0]) ||
       (store==='dyes' && spec(key)?.n && spec(key).n+' dye') ||
@@ -22693,6 +22722,7 @@
   }
   function bagWeightRow(row, byId) {
     const id=row.id;
+    if(row.container==='purse')return byId.get('gold:gold');
     const store=({gear:'inv',farm:'farmGoods',dye:'dyes',scroll:'scr',furnishing:'houseGoods',deed:'deeds'})[row.container];
     if (store) return byId.get(row.container==='scroll'&&id==='study'?'gscr:gscr':store+':'+id);
     if(row.container!=='supplies')return;
@@ -22733,7 +22763,7 @@
       const found=withdraw?held.flatMap(p=>p.items).find(row=>row.id===selected):stacks.find(row=>row.id===selected);
       const label=row=>carryName(row)+(row.count>1?' × '+row.count:'');
       if (!found) {
-        append(root,'p','You slow down above '+formatWeight(CarryLoad.normalMg)+' and stop at '+formatWeight(CarryLoad.stopMg)+'.');
+        append(root,'p','You slow down above '+formatWeight(carried().normalMg)+' and stop at '+formatWeight(carried().stopMg)+'.');
         if(CarryLoad.relief(S))append(root,'p','Your old pack is heavy. Send items to the bank for free until you can travel at full speed.');
         if(held.length){
           append(root,'strong','Set aside at the bank');
@@ -22777,7 +22807,7 @@
       function set(n){input.value=String(count=Math.min(limit,Math.max(1,n||1)));preview();}
       function preview(){
         after.textContent=Number.isSafeInteger(count)&&count>0&&count<=limit?
-          'Afterward · '+carryLabel(Math.round(mg+row.mg/limit*count*(withdraw?1:-1))):'Choose a quantity from 1 to '+limit+'.';
+          'Afterward · '+carryLabel(CarryLoad.projection(S,carried(),[{ref:row.ref,count:withdraw?count:-count}])??Math.round(mg+row.mg/limit*count*(withdraw?1:-1))):'Choose a quantity from 1 to '+limit+'.';
         note.textContent=''; armed=false;
       }
       let armed=false;
@@ -23203,9 +23233,9 @@
     const ranks = [1, 2, 3, 4, 5, 6, 7, 8].filter(r => S.dj?.[r]?.ranked);
     const tokens = [1, 2, 3, 4, 5, 6, 7, 8].filter(r => S.dj?.[r]?.champ);
     return [
-      ...(ranks.length ? [{ id: 'dojo-ranks', label: 'Ranked dojo wins', count: ranks.length,
+      ...(ranks.length ? [{ id: 'dojo-ranks', label: 'Ranked monastery wins', count: ranks.length,
         details: ranks.map(r => tName(r) + ' · ' + Dojo.MASTERS[r - 1].name).join('\n') }] : []),
-      ...(tokens.length ? [{ id: 'dojo-tokens', label: 'Dojo tokens', count: tokens.length, note: 'of 8',
+      ...(tokens.length ? [{ id: 'dojo-tokens', label: 'Monastery tokens', count: tokens.length, note: 'of 8',
         details: tokens.map(tName).join('\n') }] : []),
       ...Object.entries(BOOKS).filter(([id]) => includeCombatBooks || !['arms', 'spell'].includes(id)).map(([id, book]) => {
         const pages = PAGES.filter(page => page.book === id);

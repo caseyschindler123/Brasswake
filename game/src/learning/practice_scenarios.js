@@ -30,9 +30,9 @@ const PracticeScenarios = (() => {
       scenario('combat','Live combat','A trained build, native opponent and the normal action bar.',[
         option('build','Build',builds),option('opponent','Opponent',[['rat','Wharf Rat'],['crab','Shore Crab'],
           ['imp','Violet Imp'],['bandit','Road Bandit'],['examiner','First Circle Examiner']])]),
-      scenario('ranked','Ranked dojo bout','Challenge the dojo master in nonlethal live combat.',[
-        option('build','Build',builds),option('tier','Dojo',[['1','Tallyport'],['8','Aldermoot']])]),
-      scenario('dojo','Dojo training','Practice with a dummy, a teacher, or a timed rival.',[
+      scenario('ranked','Ranked monastery bout','Challenge the monastery master in nonlethal live combat.',[
+        option('build','Build',builds),option('tier','Monastery',[['1','Tallyport'],['8','Aldermoot']])]),
+      scenario('dojo','Monastery training','Practice with a dummy, a teacher, or a timed rival.',[
         option('style','Activity',[['dummy','Training dummy'],['mixed','Mixed teaching bout'],
           ['specialist','Specialist lesson'],['advanced9','Ninth Circle teaching'],
           ['advanced10','Tenth Circle teaching'],['tournament','Enter the tournament'],

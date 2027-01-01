@@ -28,6 +28,7 @@ test('Collection storage accepts many stacks, measured catches and bulk harvest 
 });
 test('Hides use one physical stack and a packed cost, even after banking and restoring a kit',()=>{
   const actor=player(),ctx={actor,worldId:2};
+  assert.equal(load.projection(actor,load.stats(actor),[{ref:{store:'mats',key:'hide'},count:3}]),0);
   actor.mats.hide=3;
   assert.equal(load.stats(actor).mg,0);
   assert.equal(load.stats(actor).kits.crafting.physicalMg,4200000);
