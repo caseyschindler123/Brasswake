@@ -255,9 +255,11 @@ const MenuInput = (() => {
       return page?.parentElement === host && page.dataset.menuPage === ctx.entry.pageId;
     }
 
-    function carryTouchControl(ctx, button) {
-      if (ctx?.entry?.pageId !== 'bag.capacity' || !ctx.area || ctx.dialog ||
-          !button?.matches?.('.carry-panel button') || !button.isConnected ||
+    function panelTouchControl(ctx, button) {
+      const selector=ctx?.entry?.pageId==='character.detail'?'.rank-guide .rank-step > button':
+        ctx?.entry?.pageId==='bag.capacity'?'.carry-panel button':null;
+      if (!selector || !ctx.area || ctx.dialog ||
+          !button?.matches?.(selector) || !button.isConnected ||
           button.closest('[hidden], [inert]')) return false;
       const page = button.closest('[data-menu-page]');
       return page?.parentElement === host && page.dataset.menuPage === ctx.entry.pageId;
@@ -269,7 +271,7 @@ const MenuInput = (() => {
       if (button === host && ctx?.area === host && ctx.entry.pageId === 'loot' && !ctx.dialog)
         return !!host.querySelector('[data-menu-page="loot"]:not([hidden],[inert]) .ground-preview');
       return touchButton(ctx, button) || ctx?.hudButton === button ||
-        disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button) || examTouchControl(ctx, button) || carryTouchControl(ctx, button);
+        disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button) || examTouchControl(ctx, button) || panelTouchControl(ctx, button);
     }
 
     function finishTouch(id, gesture) {
@@ -286,7 +288,7 @@ const MenuInput = (() => {
         gesture.clickable = false;
         const outcome = route({target: button}, ctx, 'activate', {source: 'pointer', pointerId: id});
         if (!outcome?.preserveDefault) return;
-        gesture.replayedNative = disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button) || examTouchControl(ctx, button) || carryTouchControl(ctx, button);
+        gesture.replayedNative = disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button) || examTouchControl(ctx, button) || panelTouchControl(ctx, button);
         focusTouchLauncher(gesture, ctx);
         replayButton = button;
         try {

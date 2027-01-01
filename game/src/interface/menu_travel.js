@@ -50,12 +50,19 @@ const MenuTravel = (() => {
         entryPoints: ['map-location', 'landmark', 'poi', 'roadsign'], fixtures: ['M026', 'M030'],
         states: ['available', 'empty'], actions: [],
         project(live) {
-          return { title: live.title, subtitle: live.regionName, summary: live.signType ? undefined : live.description,
+          return { title: live.signType ? ServicePlaces.types[live.signType]?.name||live.title : live.title, subtitle: live.regionName, summary: live.signType ? undefined : live.description,
             workspace: live.signType && { id: JSON.stringify([live.signType,live.title,live.description]), atSummary:true,
               mount(slot){
                 const doc=slot.ownerDocument, board=doc.createElement("span"), legend=doc.createElement("span");
                 board.className="shop-placard";
-                legend.textContent=live.description;
+                const name=doc.createElement('strong');
+                name.textContent=live.title;
+                legend.append(name);
+                for(const offer of live.offerings||[live.description]){
+                  const line=doc.createElement('span');
+                  line.textContent=offer;
+                  legend.append(line);
+                }
                 board.append(ServicePlaces.image(doc,live.signType),legend);
                 slot.replaceChildren(board);
               },dispose(){} },

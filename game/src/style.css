@@ -4507,3 +4507,7 @@ aside.wildlife-sketch {pointer-events:none}
 
 .shop-placard{box-sizing:border-box;display:flex;align-items:center;gap:14px;max-width:440px;margin:6px auto;padding:22px 9%;background:url("art/venues/shop-signs.webp") 100% 100% / 600% 600% no-repeat;color:#fff1c6;text-align:left;font:bold 16px/1.35 Georgia,serif;text-shadow:0 1px 2px #130c06}
 .shop-placard .service-emblem{width:clamp(48px,12vw,80px);height:auto;aspect-ratio:1}
+
+.shop-placard>span {display:grid;gap:5px;font:16px/1.25 var(--body);color:#fff3d7}
+.shop-placard strong {font:bold 18px/1.2 Georgia,serif;padding-bottom:6px;border-bottom:1px solid #d5af6688}
+.menu-ui-host > [data-menu-page="map.location"]:has(.shop-placard) {block-size:auto;max-inline-size:490px;align-self:center;justify-self:center;margin:auto}
