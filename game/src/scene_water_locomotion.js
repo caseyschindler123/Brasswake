@@ -310,7 +310,7 @@
   function reconcileWater(slot) {
     if (!world || !WaterLocomotion.hasQueries() || !slot) return {ok:true, changed:false};
     let changed = false;
-    const fleet = slot.boats?.fleet || [];
+    const fleet = (slot.boats?.fleet || []).filter(boat=>!boat.stowed);
     const staged = fleet.map(boat => ({...boat}));
     BoatRoutes.repairFleet(world,staged);
     const occupied = new Set();
@@ -326,7 +326,8 @@
       const surface = WaterLocomotion.sample(world,...position,waterTest);
       const mode = savedWaterMode(position,surface,footing);
       if (aboard) { position = [aboard.x,aboard.y]; footing = null; }
-      else if (footing === 'ice' && mode !== 'walk' ||
+      else if (world.gorgeCliffs?.has(Math.round(position[1])*world.w+Math.round(position[0])) ||
+          footing === 'ice' && mode !== 'walk' ||
           mode === 'blocked' || mode === 'swim' && footing !== 'swim' || mode === 'swim' && surface.ice === 'hole') {
         position = dryRecoveryBank(position,slot.region);
         if (!position) return {ok:false,changed:false};

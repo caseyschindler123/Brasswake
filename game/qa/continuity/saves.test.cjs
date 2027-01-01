@@ -48,7 +48,7 @@ test('a failed water survey write leaves the original household intact and a ret
   fail=false;
   assert.equal(state.calendarPersist(world.calendar,[],true),true);
   const restored=worlds.normalize(saves.accountFrom(JSON.parse(raw))),w=restored.worlds[0];
-  assert.equal(w.watersRevision,1);assert.equal(world.watersRevision,1);
+  assert.equal(w.watersRevision,2);assert.equal(world.watersRevision,2);
   assert.deepEqual(w.slots[0].pos,[946,1985]);assert.deepEqual(w.slots[4].pos,[15,12]);
   assert.deepEqual(w.slots[0].fishingCast.active,cast);assert.equal(w.fishingSupply.cells['946,1986'],7000);
   assert.equal(w.slots[0].cartography.explored,'known');assert.deepEqual(w.slots[0].boats.fleet[0].hold,['cargo']);

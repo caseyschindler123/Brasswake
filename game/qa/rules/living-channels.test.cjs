@@ -7,9 +7,9 @@ const Hydrology=require('../../src/hydrology');
 const Channels=require('../../src/world/living_channels');
 const [w,h]=Geography.size;
 const index=(x,y)=>y*w+x;
-const held=['02','10','11','19','22','25','31'].map(n=>'stream-'+n);
+const held=['06','15','25'].map(n=>'stream-'+n);
 
-test('new survey fits six bends while retaining drainage, protected mouths and crossing footprints',t=>{
+test('revised network retains drainage, protected mouths, crossing footprints and the three held courses',t=>{
   t.after(()=>Geography.selectWaters(false));
   assert.equal(Geography.selectWaters(1),original);
   const legacy=Geography.freshwaterAt;
@@ -18,6 +18,7 @@ test('new survey fits six bends while retaining drainage, protected mouths and c
   const points=[
     [1791,1678,'Stream'],[1499,1847,'Stream'],[1715,1086,'Kell Inflow'],
     [1386,1497,'Haverly Inflow'],[984,2021,'Four Fords Outlet'],[1244,835,'Highwatch River'],
+    [948,1986,'Stream'],
   ];
   for(const [x,y] of points)assert.equal(legacy(x,y),null);
   const revised=Geography.selectWaters(true);
@@ -54,6 +55,67 @@ test('new survey fits six bends while retaining drainage, protected mouths and c
   }
 });
 
+test('river shoulders keep every paired crest and pool wet, dry entry ledges and room for skiff turns',t=>{
+  t.after(()=>Geography.selectWaters(false));
+  const atlas=Geography.selectWaters(true),bytes=()=>new Uint8Array(w*h);
+  const m={w,h,t:bytes(),reg:bytes(),o:bytes(),fo:bytes(),surface:bytes(),solid:bytes(),freshwater:new Set()};
+  assert.equal(atlas.channelRevision,2);
+  Geography.forEachFreshwater((x,y)=>{
+    m.freshwater.add(index(x,y));
+    m.t[index(x,y)]=4;
+  });
+  const reserved=index(1218,1019);
+  const tree=index(...Channels.gorges[1].upper);
+  m.o[tree]=m.fo[tree]=m.solid[tree]=1;
+  Channels.fitGorges(m,atlas,i=>i===reserved);
+  assert.equal(m.t[reserved],0,'protected entrance survives the ridge');
+  assert.equal(m.t[reserved+1],9,'the same bank needs the guard');
+  assert.equal(m.solid[tree],0,'clear scattered trees at a launch');
+  const stamps=Channels.gorgeStamps(m);
+  assert.deepEqual(new Set(stamps.flatMap(v=>v.cells)),m.gorgeCliffs);
+  for(const i of m.gorgeCliffs){
+    assert.equal(m.t[i],9);
+    assert.equal(m.solid[i],1);
+    assert.ok(!m.freshwater.has(i));
+  }
+  const pairs=[
+    [1307,669,1274,690],[1242,961,1218,1012],[1115,1129,1102,1175],
+    [1669,1127,1717,1115],[1830,1015,1834,986],
+    [1377,1512,1398,1505],[1661,1675,1668,1697],[944,1863,935,1880],
+    [1343,417,1331,454],[1244,821,1285,846],[1438,493,1402,493],
+    [1397,318,1376,323],[1262,1391,1286,1374],[1325,1337,1362,1331],
+    [1553,1621,1587,1638],[1017,1684,984,1702],[1469,513,1453,527],
+    [1688,2757,1713,2771],[1211,1269,1199,1300],[1798,959,1779,976],
+    [1418,1082,1419,1099],[1668,333,1638,330],[683,601,709,587],
+    [1610,1086,1619,1056],[1009,1639,994,1611],[1752,438,1785,439],
+    [1128,2211,1158,2208],[1307,2594,1303,2573],[1646,704,1667,700],
+    [1015,373,1000,401],[1596,1530,1578,1515],
+  ];
+  for(const [j,[u,v,x,y]] of pairs.entries()){
+    assert.equal(m.t[index(u,v)],4,'crest '+j);
+    assert.equal(m.t[index(x,y)],4,'pool '+j);
+    const gorge=Channels.gorges[j];
+    if(!gorge)continue;
+    for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+      if(dx*dx+dy*dy>25)continue;
+      const tile=m.t[index(x+dx,y+dy)];
+      assert.ok(tile===4||tile===9,'no dry fishing across the restricted lane');
+      if(dx*dx+dy*dy<=16)assert.equal(tile,4,'turning clearance');
+    }
+    for(const edge of ['upper','lower']){
+      const i=index(...gorge[edge]),j=index(...gorge[edge+'Berth']);
+      assert.equal(m.t[i],0);
+      assert.ok([1,-1,w,-w].includes(i-j));
+      assert.ok(m.freshwater.has(j));
+    }
+  }
+  const [,,,farm]=require('../../src/world/world_route_atlas').streamCrossings.find(([id])=>id===19);
+  const [x,y]=original.ruralDestinations.get('h6-1');
+  assert.deepEqual(farm.trail,[[x,y+1]]);
+  assert.equal(m.t[index(x,y+1)],0);
+  assert.ok(farm.trail.every(([a,b])=>b>y||a<x-1||a>x+2));
+});
+
 test('sheltered fishing and bed grades stay on the correct bank and never deepen running streams',t=>{
   t.after(()=>Geography.selectWaters(false));
   const bytes=()=>new Uint8Array(w*h),m={w,h,t:bytes(),b:bytes(),freshwater:new Set(),
@@ -71,9 +133,17 @@ test('sheltered fishing and bed grades stay on the correct bank and never deepen
     [1470,293,'fish-twin-echo-char','highwatch-east-tarn'],[940,1903,'fish-floodcall','central-lake'],
   ];
   assert.equal(Channels.profile(m,1793,1680),null);
+  // Start two deliberately shallow slips, one with a protected second tile.
+  m.waterBed[index(1320,656)]=17;
+  m.waterBed[index(1164,1221)]=17;
+  m.waterBed[index(1163,1221)]=19;
+  m.roadFordCells.add(index(1163,1221));
   m.bridgeWater.set(index(1792,1680),0);
   m.roadFordCells.add(index(1794,1680));
   Channels.fitBed(m);
+  assert.equal(m.waterBed[index(1320,656)]&7,4);
+  assert.equal(m.waterBed[index(1164,1221)]&7,4);
+  assert.equal(m.waterBed[index(1163,1221)],19);
   const streamIds=new Set(),slopes=new Map(),running=new Map();
   for(const i of m.freshwater){
     const x=i%w,y=Math.floor(i/w),water=Geography.freshwaterAt(x,y);

@@ -22,6 +22,12 @@ Entrance fitting runs against the completed permanent surface, including compile
 
 See [relief checkpoints](#approved-relief-checkpoints) for the acceptance checks and the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for results.
 
+## Mountain rivers
+
+[Highwatch and Kell](world/living-channels.md#riverfleet-survey) use paired shoulders along the rebuilt water. Fit them on natural ground after regional roads and before surface entrances. Reserve the saddle, crossings, homes, doorways, settlement lanes, camps and both corners of diagonal travel. Open the broadest gaps on Highwatch so both ends of a passage connect to ordinary foot travel.
+
+The physical footprint in `m.gorgeCliffs` also supplies the relief stamps. Group them with the mainland renderer, keeping the fitted edge unchanged. Recheck blocked saved positions against this footprint, including characters outside the current party. A river launch needs room to step back onto a connected bank.
+
 ## Habitat survey
 
 The [habitat atlas](../src/world/habitat_atlas.js) follows the Highwatch granite into the Kell slate shoulders, the Haverly sandstone divide and the long Cinderwick basalt spine. Elevation falls toward fresh water. Salt exposure, tree density, shelter and the Haverly rain shadow determine ground colour and cover. The dry basin stops at rivers and the coast. Relief guides local weather and planting. Preserve every surveyed rock face, cave pad, road, bridge, monster camp and saddle landing. These remain the authority for movement.
@@ -57,6 +63,8 @@ Check the approved views above and the cliff approaches at (1117, 2355), (1244, 
 At Highwatch’s coastal arch (1220, 71), both the arch face and the base use the full 129 × 150 opening from the existing frosted ridge sheet. If the sheet cannot supply that rectangle, use the original arch. Preserve the silhouette, protected opening and foreground order. The renderer no longer needs a separate 64 × 75 canvas. The relief cache budget stays fixed. Check [region coverage and fallback](../qa/rules/field-hud.test.cjs) and both narrow and wide views.
 
 ## Decision log
+
+- 2027-01-01. Extend the northern mountain passages around Split Tooth and White Stair. Reserve their overland approaches before painting and use the collision cells for the visible slope.
 
 - 2027-01-01. Sweep the traveler’s footprint past corners on a long shore tap and during automatic approach. At Split Shingle, check the solid ridge near (548, 1745) and the open path one tile south. Preserve the existing mountain art, passes, cave landings and behind-ridge paths.
 

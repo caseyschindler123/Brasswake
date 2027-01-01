@@ -6,7 +6,7 @@ const Navigation = (() => {
   const pageBits=10,pageSize=1<<pageBits,pageMask=pageSize-1;
   const freePages=[];
 
-  function create(width, height, walkable, clearStep, {diagonal = false, edgeCost} = {}) {
+  function create(width, height, walkable, clearStep, {diagonal = false, edgeCost, withApproach=false} = {}) {
     const size = width * height;
     const valid = at => Array.isArray(at) && Number.isInteger(at[0]) && Number.isInteger(at[1])
       && at[0] >= 0 && at[1] >= 0 && at[0] < width && at[1] < height;
@@ -204,7 +204,10 @@ const Navigation = (() => {
           const ni = ny * width + nx;
           const slot=address(nx,ny),prior=seenCost(slot);
           if(prior>=0&&prior<=step)return;
-          const open=walkable(nx,ny)&&(edge||!clearStep||clearStep(x,y,nx,ny));
+          // Sailing turns depend on the incoming bearing. Read the search's
+          // existing back-link instead of keeping another heading per cell.
+          const open=walkable(nx,ny)&&(edge||!clearStep||
+            (withApproach?clearStep(x,y,nx,ny,parent(id)):clearStep(x,y,nx,ny)));
           if(trace&&!edge)decisions|=(open?2:1)<<(nx<x?0:nx>x?2:ny<y?4:6);
           if(!open)return;
           store(slot,step,id);
