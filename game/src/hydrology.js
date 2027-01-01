@@ -140,7 +140,8 @@ const Hydrology = (() => {
   }
 
   function poolAt(map,x,y){
-    const water=facts(map,x,y),reach=map.hydrology?.lines.get(water?.reachId);
+    if(!map.hydrology?.lines||!map.freshwater?.has(cell(map,x,y)))return null;
+    const water=facts(map,x,y),reach=map.hydrology.lines.get(water?.reachId);
     if(!reach?.pools||water.deck)return null;
     const at=nearest(reach,x+.5,y+.5)?.station;
     return reach.pools.find(p=>Math.abs(p.center-at)<=p.radius)||null;

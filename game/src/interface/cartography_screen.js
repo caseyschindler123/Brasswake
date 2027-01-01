@@ -626,7 +626,8 @@ const CartographyScreen = (() => {
       const label=(x,y,text,color)=>{
         if(x<l||x>r||y<t||y>b||!C.exploredAt(mask,x,y))return;
         const u=m.a*(x+.5)+m.c*(y+.5)+m.e,v=m.b*(x+.5)+m.d*(y+.5)+m.f;
-        ctx.fillStyle=color;ctx.strokeText(text,u,v);ctx.fillText(text,u,v);
+        const top=v-(text.length>1?19:11)*ratio;
+        ctx.fillStyle=color;ctx.strokeText(text,u,top);ctx.fillText(text,u,top);
       };
       for(const line of survey.lines.values())for(const p of line.pools||[]){
         if(s<.7&&!p.boat)continue;

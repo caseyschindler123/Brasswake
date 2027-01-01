@@ -18,7 +18,7 @@ In revised worlds the woodland path north of Tallyport stays clear through the e
 
 ## Riverfleet survey
 
-**Planned.** The second survey moves 42 stream courses, three main rivers, the Highwatch trunk, its three feeders and the western fork of Four Fords. Keep Streams 06, 15 and 25 and the two engineered Tallyport reaches fixed. The fitter indexes bends along the first survey and maps Highwatch width stations back to the original points. Changing the number of knots in the first fit requires rechecking every downstream index. Keep the West Tarn brook one cell wide even after subdivision.
+The second survey moves 42 stream courses, three main rivers, the Highwatch trunk, its three feeders and the western fork of Four Fords. Keep Streams 06, 15 and 25 and the two engineered Tallyport reaches fixed. The fitter indexes bends along the first survey and maps Highwatch width stations back to the original points. Changing the number of knots in the first fit requires rechecking every downstream index. Keep the West Tarn brook one cell wide even after subdivision.
 
 The Highwatch relief follows the trunk for roughly 296 tiles at Slate Narrows and 620 more around Split Tooth and White Stair. The two shorter Kell reaches follow roughly 161 and 84 tiles. These lengths include the open approaches. Check both banks, the full keel sweep and the channel between each pool and its downstream exit. A centerline clear of land alone cannot establish passage.
 
@@ -32,7 +32,7 @@ Only the sheltered side pockets of streams 01, 05, 18, 24, 26, 38 and 39 have a 
 
 ## Decision log
 
-- 2027-01-01. Planned. Keep wider breaks through Highwatch stone for overland access at both ends. Retain Stream 19’s terminal pool beside the trunk, preserve every outlet and keep all 31 crest and pool pairs on open water.
+- 2027-01-01. Keep wider breaks through Highwatch stone for overland access at both ends. Retain Stream 19’s terminal pool beside the trunk, preserve every outlet and keep all 31 crest and pool pairs on open water.
 
 - 2027-01-01. Build the destination survey before validating anyone's saved position, including in worlds with the earlier surface stamp.
 

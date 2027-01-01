@@ -9,7 +9,7 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 - [Hydrology](../src/hydrology.js) supplies freshwater classifications before bridge and road fitting. The route crossing functions accept a classification callback for the early survey stage. Legacy samples leave new crossing intents pending. The integrated route fits each resolved span as a required, continuous section. Plank decks reserve the walking surface while retaining the underlying water. Chart routing admits designated fords only when the shared movement rules allow wading on foot and mounted and leave the channel closed to hulls.
 - Rerun the ledger and crossing audits after scenery and thaw or freeze. Check actual movement and vessel footprints against the same geometry. Do not count a disconnected ledger entry as a route.
 
-**Planned.** In the [revised network](world/living-channels.md#riverfleet-survey), route 19 reaches the restored h6-1 household from the south. Cross Stream 03 at (1498, 1204) and walk east to the door apron. Keep the owner and the house immediately north of the apron clear. Verify the return walk over the same deck.
+In the [revised network](world/living-channels.md#riverfleet-survey), route 19 reaches the restored h6-1 household from the south. Cross Stream 03 at (1498, 1204) and walk east to the door apron. Keep the owner and the house immediately north of the apron clear. Verify the return walk over the same deck.
 
 ### Long boardwalks
 
@@ -50,7 +50,7 @@ A discovered private wharf offers passage to known lawful coastal ports. The pla
 
 ## Decision log
 
-- 2027-01-01. Planned. End the route 19 plank at the southern approach. The former north turn would enter the restored farmhouse.
+- 2027-01-01. End the route 19 plank at the southern approach. The former north turn would enter the restored farmhouse.
 
 - 2026-12-31. Fit long walks after seeded placement and before travel surveys. Test both directions on every lane, including the level approaches and water beneath the planks.
 
