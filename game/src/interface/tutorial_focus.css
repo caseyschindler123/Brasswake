@@ -12,6 +12,20 @@
   [data-tutorial-focus] { animation: none !important; }
 }
 [data-tutorial-blocked] { opacity: .54; }
+.tutorial-orders {margin:0 auto 4px;}
+.tutorial-orders .cap2 {display:none;}
+.tutorial-orders table.res {width:100%;}
+.tutorial-orders table.res :is(th,td), .tutorial-orders table.res caption {padding-block:2px;}
+@media (max-height:470px) {
+  .tutorial-orders table.res :is(th,td), .tutorial-orders table.res caption {
+    font-size:14px; line-height:1.2;
+  }
+  .conversation-body:has(.tutorial-orders) .tt-story {font-size:15px; margin-block:3px;}
+}
+@media (max-width:560px) {
+  [data-story-scene]:has(.tutorial-orders,.pilgrimage-study) .conversation-head {padding-top:48px;}
+  [data-story-scene]:has(.pilgrimage-study) [data-tutorial-step] {max-width:94vw;}
+}
 .tutorial-marker {
   position:fixed; inset:0 auto auto 0; margin:-48px 0 0 -24px; width:48px; height:54px;
   border-radius:50%; pointer-events:none; z-index:76;
