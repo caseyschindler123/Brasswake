@@ -37,6 +37,16 @@ Battle SQL fills the viewport. The question spans the top, Commands and Tables o
 
 The Bag shows the paper doll, worn slots, item icons, supply counts and gold. Tap a carried item to preview it. Tap it again for [details and available actions](inventory.md). Character keeps development and statistics within reach from Attributes. Skills groups skill investments separately from monastery training. A usable skill such as Hide has a matching quickbar icon. A discipline such as Magery is a rank.
 
+### Personal fleet
+
+Planned for Riverfleet. In **Character → Attributes**, Bag and Boats sit together when the player has no staged changes. Boats lists the current character’s purchases in this world. Choose a hull to see its waters and load, read the hold from anywhere, launch at a suitable dry edge or switch in calm water. A blocked launch explains why and suggests the closest checked bank among nearby edges and known seller slips when one fits. Chartered skiffs keep their original boarding controls and return terms.
+
+The [seller and fleet](../../src/menu_activity_boats.js) share the existing merchant and inventory pages. The canoe uses the small skiff’s approved directional paint and masks at a shorter length. Its proposed price is 250 gold with a 25 kg allowance. It uses the normal hold. The skiff, fishing lugger, riverboat and offshore boat keep their original IDs, prices, capacities and cargo.
+
+[Navigation](../../src/boat_routes.js) checks water clearance, ice, traffic, turning room and a reversible way out. Canoes can use small lakes, ponds and qualifying portions of Streams 16 and 20. Even on these streams, tight banks can refuse a launch. The player can still wade through them. A recent voyage keeps the original dry launch and adjoining fallback in the boat record through a switch. The chart marks the active boat and its launch. Landing stows a purchased boat and ends that trip. Older voyages without this record keep their existing controls until they land.
+
+[Cargo](../../src/boat_cargo.js) can move between Bag and hold at a working landing or boat seller. Selling requires a seller. A switch moves all the original boat’s cargo into the destination hold once. Fishing transactions must finish first. The destination must have room for both loads. The [fleet checks](../../qa/rules/fleet.test.cjs) cover owner and world identity, revisions, pending catches, return clearance and recovery.
+
 ### Quickbar and abilities
 
 Field shortcuts show their paintings without permanent names, slot numbers or cost labels. Green marks skills, blue marks abilities and brown marks items and equipment. The fixed controls use neutral trim. A Bag count badge shows supply quantities, including zero when depleted. Accessible names keep slot, action, stock and readiness information.
@@ -196,6 +206,8 @@ In the right dojo, **Practice** can open a fresh question early. Both final choi
 Keep disclosures inside their reader. Only open a teaching database for a source or result. Close it after the read, including on error. The current guided visit can reuse those rendered tables. No example runs on animation frames.
 
 ## Decision log
+
+- 2027-01-01. Planned for Riverfleet. Keep fleet selection next to Bag on Character and preserve the original launch and cargo through a switch.
 
 - 2027-01-01. Include the Birdwatching Listen button in the panel touch controls. Verify one activation per tap and the recorded sample when Web Audio is available.
 

@@ -11,6 +11,13 @@ const MenuActivityBoats = (() => {
   const cargoTab = { id: 'boats.cargoTab', label: 'Cargo source', role: 'section', command: 'boats.cargoTab' };
 
   const pages = [
+    { id:'boats.fleet', title:'Boats', family:'inventory', entryPoints:['character.command'],
+      states:['empty','ready','aboard'], fixtures:['boats.fleet'],
+      actions:[{id:'boats.select',label:'Review boat',role:'secondary',command:'boats.select',destination:'boats.vessel'}] },
+    { id:'boats.vessel', title:'Boat', family:'inventory', entryPoints:['boats.select'],
+      states:['ready','blocked'], fixtures:['boats.vessel'],
+      actions:[{id:'boats.embark',label:'Launch',role:'primary',command:'boats.embark'},
+        {id:'boats.openHold',label:'Open hold',role:'secondary',command:'boats.openHold'}] },
     { id: 'boats.shipCrate', title: 'Cargo', family: 'fieldGuide', entryPoints: ['shipcargo'],
       states: ['lashed'], fixtures: ['boats.shipCrate'], actions: [] },
     { id: 'boats.cargo', title: 'Boat hold', family: 'inventory', entryPoints: ['boathold'],
@@ -53,7 +60,7 @@ const MenuActivityBoats = (() => {
     return {
       contextId, balance, listKind: 'catalogue',
       rows: models.map(model => {
-        const type = model === Boats.riverboat ? ' · Shallow draft' : '';
+        const type = model === Boats.riverboat ? ' · Shallow draft' : model === Boats.canoe ? ' · Quiet water' : '';
         return {
           label: model.name + type, accessibleLabel: 'Buy ' + model.name.toLowerCase() + type,
           price: model.price, note: formatWeight(model.capacityGrams * 1000) + ' cargo',

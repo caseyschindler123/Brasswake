@@ -92,6 +92,31 @@ const BoatRoutes = (() => {
     }
     flood(lakeStarts,2);
     m.boatWater=connected;
+    // Isolated freshwater never joins the sea/central-lake flood. Register
+    // canoe water separately, preserving the original chart and cast masks.
+    if(m.hydrology){
+      m.canoeWater=new Set();
+      // Keep the charted landing ramp usable at low speed. It is shallow
+      // for wading, with a surveyed path for the stern out to deeper water.
+      m.launchRamps=new Set();
+      for(const site of m.livingIslands?.sites||[]){
+        if(!site.berth)continue;
+        const [x,y]=site.landing,[a,b]=site.berth;
+        const dx=a-x,dy=b-y;
+        for(let step=1;step<=7;step++)for(let across=-2;across<=2;across++)
+          m.launchRamps.add(cell(m,x+step*dx+across*dy,y+step*dy-across*dx));
+      }
+      for(const i of freshwater||[]){
+        if(connected[i]||t[i]!==4||boatObstacles.has(i)||o?.[i]||surface?.[i]===6||regionalWaterUnder?.has(i))continue;
+        const x=i%w,y=Math.floor(i/w), p=m.hydrology.profileAt(x,y);
+        if(!p||p.bodyId==='aldermoot-river'||p.kind==='river'||p.kind==='mouth'||p.kind==='stream'&&
+          !['stream-16','stream-20'].includes(p.reachId||p.bodyId))continue;
+        const water=hydrology.sample(m,x+.5,y+.5);
+        if(!['pond','lake','stream'].includes(water.kind)||water.hazard||water.deck)continue;
+        if(water.kind==='stream'&&!['stream-16','stream-20'].includes(water.reachId))continue;
+        m.canoeWater.add(i);
+      }
+    }
   }
   function stampShores(m){
     const ferryWater=new Set((m.ferries||[]).flatMap(f=>(f.path||[]).map(([x,y])=>cell(m,x,y))));
@@ -118,8 +143,10 @@ const BoatRoutes = (() => {
     }
   }
   const iceFree=(m,x,y)=>hydrology.iceAt(m,x,y)==='open';
-  const passable=(m,x,y,hull)=>inside(m,x,y)&&!!m.boatWater?.[cell(m,x,y)]&&iceFree(m,x,y)&&
-    bridgeFits(m,x,y,hull)&&(riverQualified(hull)||!riverAt(m,x,y));
+  const basin=(m,x,y,hull)=>m.boatWater?.[cell(m,x,y)]||
+    (hull===catalog.canoe.id&&m.canoeWater?.has(cell(m,x,y))?4:0);
+  const passable=(m,x,y,hull)=>inside(m,x,y)&&!!basin(m,x,y,hull)&&iceFree(m,x,y)&&
+    bridgeFits(m,x,y,hull)&&(riverQualified(hull)||!riverAt(m,x,y)&&!hydrology.poolAt?.(m,x,y)?.boat);
   const clear=(m,x,y,fleet,id,hull)=>passable(m,x,y,hull)&&!fleet.some(b=>b.id!==id&&b.x===x&&b.y===y);
   function landings(m,x,y) {
     return steps.map(([dx,dy])=>[x+dx,y+dy]).filter(([lx,ly])=>landingGround(m,lx,ly));
@@ -265,9 +292,113 @@ const BoatRoutes = (() => {
     const stepX=nx-x,stepY=ny-y;
     for(let i=0;i<=20;i++){
       const t=i/20;
-      if(!sailingSkiff(m,boat,x+stepX*t,y+stepY*t,heading,fleet))return false;
+      const pose=sailingSkiff(m,boat,x+stepX*t,y+stepY*t,heading,fleet);
+      if(!pose||boat.trip&&!shallowCraft(boat.hull)&&!skiffWaterline(m,pose,draftFits))return false;
     }
     return true;
+  }
+
+  // Navigation runs only when a hull moves or a player inspects a launch.
+  // A chart cell alone cannot prove a hull can clear the bank, turn and return.
+  const shallowCraft=hull=>hull===catalog.canoe.id||hull===catalog.riverboat.id;
+  function draftFits(m,x,y,hull){
+    if(!m.waterBed||shallowCraft(hull)||bridgeAt(m,x,y))return true;
+    const bed=m.waterBed[cell(m,x,y)]&7;
+    return !bed||bed>=(hull==='offshore-boat'?4:hull==='fishing-lugger'?3:1)||m.launchRamps?.has(cell(m,x,y));
+  }
+  function clearPose(m,pose,boat,fleet){
+    return skiffWaterline(m,pose,(map,x,y,hull)=>skiffWet(map,x,y,hull)&&draftFits(map,x,y,hull))&&
+      !fleet.some(other=>other.id!==boat.id&&!other.stowed&&Math.abs(other.x-pose.cx)<11&&
+        Math.abs(other.y-pose.cy)<11&&skiffOverlap(pose,mooredSkiff(m,other)));
+  }
+  function sweep(m,boat,start,end,fleet){
+    if(!start||!end)return false;
+    const angle=Math.atan2(start.dy,start.dx);
+    let turn=Math.atan2(start.dx*end.dy-start.dy*end.dx,start.dx*end.dx+start.dy*end.dy);
+    // Back out of a berth rather than pivoting across the bank.
+    if(Math.abs(turn)>Math.PI/2)turn-=Math.sign(turn)*Math.PI;
+    const dx=end.cx-start.cx,dy=end.cy-start.cy;
+    const steps=Math.ceil((Math.hypot(dx,dy)+Math.abs(turn)*modelOf(boat.hull).length/2)*6);
+    for(let i=1;i<steps;i++){
+      const t=i/steps,a=angle+turn*t;
+      if(!clearPose(m,{hull:boat.hull,dx:Math.cos(a),dy:Math.sin(a),cx:start.cx+dx*t,cy:start.cy+dy*t},boat,fleet))return false;
+    }
+    return clearPose(m,end,boat,fleet);
+  }
+  function navigableStep(m,boat,x,y,nx,ny,heading,fleet){
+    const from=sailingSkiff(m,boat,x,y,boat.heading,fleet),to=sailingSkiff(m,boat,nx,ny,heading,fleet);
+    return sweep(m,boat,from,to,fleet);
+  }
+
+  function turnRoom(m,boat,x,y,fleet){
+    // Require still space for the whole turning circle, including both ends.
+    const radius=Math.hypot(modelOf(boat.hull).length,modelOf(boat.hull).beam)/2;
+    for(let j=-Math.ceil(radius);j<=Math.ceil(radius);j++)for(let i=-Math.ceil(radius);i<=Math.ceil(radius);i++){
+      if(Math.hypot(Math.max(0,Math.abs(i)-.5),Math.max(0,Math.abs(j)-.5))>radius)continue;
+      if(!skiffWet(m,x+i,y+j,boat.hull)||!draftFits(m,x+i,y+j,boat.hull))return false;
+    }
+    return !fleet.some(other=>other.id!==boat.id&&!other.stowed&&Math.hypot(other.x-x,other.y-y)<radius+modelOf(other.hull).length);
+  }
+  function danger(m,x,y,boat){
+    return hydrology.danger?.(m,x,y,boat.hull)||0;
+  }
+  function movingWater(m,x,y,boat,switching){
+    if(bridgeAt(m,x,y)||hydrology.poolAt?.(m,x,y)?.boat||danger(m,x,y,boat)>0)return true;
+    if(!m.hydrology)return false;
+    const flow=hydrology.currentAt(m,x+.5,y+.5);
+    return Math.hypot(flow.x,flow.y)>(switching ? .15 : 1.1);
+  }
+  // Bounded per-hull search. Each node stores the heading reached by a
+  // reversible departure. A turn circle proves stop and reverse clearance.
+  const helmSteps=[[0,1,0],[1,0,6],[0,-1,4],[-1,0,2],[1,1,7],[-1,1,1],[-1,-1,3],[1,-1,5]];
+  function reversible(m,boat,fleet){
+    const {x,y,hull}=boat, origin=mooredSkiff(m,boat);
+    if(!clearPose(m,origin,boat,fleet))return false;
+    const queue=[{x,y,pose:origin}],seen=new Set([cell(m,x,y)]);
+    for(let j=0;j<queue.length&&j<72;j++){
+      const at=queue[j];
+      if(Math.hypot(at.x-x,at.y-y)>=Math.max(3,modelOf(hull).length/2)&&turnRoom(m,boat,at.x,at.y,fleet))return true;
+      for(const [dx,dy,heading] of helmSteps){
+        const nx=at.x+dx,ny=at.y+dy,key=cell(m,nx,ny);
+        if(dx&&dy&&(!clear(m,nx,at.y,fleet,boat.id,hull)||!clear(m,at.x,ny,fleet,boat.id,hull)))continue;
+        if(seen.has(key)||!passable(m,nx,ny,hull)||danger(m,nx,ny,boat)>0)continue;
+        if(m.hydrology){
+          const flow=hydrology.currentAt(m,nx+.5,ny+.5);
+          if(Math.hypot(flow.x,flow.y)>.8*(modelOf(hull).riverSpeed||modelOf(hull).seaSpeed||catalog.seaSpeed))continue;
+        }
+        const pose=sailingSkiff(m,boat,nx,ny,heading,fleet);
+        if(!sweep(m,boat,at.pose,pose,fleet)||!sweep(m,boat,pose,at.pose,fleet))continue;
+        seen.add(key);queue.push({x:nx,y:ny,pose});
+      }
+    }
+    return false;
+  }
+  function bankLaunch(m,boat,land,fleet){
+    const [lx,ly]=land;
+    if(!landingGround(m,lx,ly))return {reason:'Stand on a dry, solid bank.'};
+    let reason='Move to a clear water’s edge.';
+    for(const [dx,dy] of steps){
+      const x=lx+dx,y=ly+dy;
+      if(!inside(m,x,y)||m.t[cell(m,x,y)]!==4)continue;
+      if(!iceFree(m,x,y)){reason='The water is frozen.';continue;}
+      if(!passable(m,x,y,boat.hull)){reason='This hull cannot use this stretch.';continue;}
+      if(movingWater(m,x,y,boat,false)){reason='Find a calmer bank away from bridges and rapids.';continue;}
+      if(!draftFits(m,x,y,boat.hull)){reason='This hull needs a deeper berth.';continue;}
+      const candidate={...boat,x,y,land,heading:dx?dx>0?6:2:dy>0?0:4};
+      if(!suitableLanding(m,candidate,fleet,land)){reason='The berth is too tight or occupied.';continue;}
+      if(!reversible(m,candidate,fleet)){reason='No clear passage out and back.';continue;}
+      return {x,y,land,heading:candidate.heading,bodyId:m.hydrology?hydrology.sample(m,x+.5,y+.5).bodyId:undefined};
+    }
+    return {reason};
+  }
+  function swapSite(m,from,to,fleet){
+    const {x,y,heading}=from;
+    const others=fleet.filter(b=>b.id!==from.id&&b.id!==to.id);
+    for(const boat of [from,to]){
+      if(movingWater(m,x,y,boat,true))return {reason:'Switch in still water away from bridges and gorges.'};
+      if(!turnRoom(m,boat,x,y,others))return {reason:'Both boats need room to turn in clear water.'};
+    }
+    return {x,y,heading,bodyId:from.bodyId,land:null};
   }
 
   function berths(m,dock,hull=catalog.hull) {
@@ -294,9 +425,9 @@ const BoatRoutes = (() => {
   // contacts in this basin. Actual steering still tests every hull movement.
   function islandBearing(m,boat,fleet,site) {
     if(!boat||!site?.landing||!passable(m,boat.x,boat.y,boat.hull))return null;
-    const [a,b]=site.landing,basin=m.boatWater[cell(m,boat.x,boat.y)];
+    const [a,b]=site.landing,origin=basin(m,boat.x,boat.y,boat.hull);
     const fits=(x,y)=>clear(m,x,y,fleet,boat.id,boat.hull)&&
-      !!(basin&m.boatWater[cell(m,x,y)])&&suitableLanding(m,{...boat,x,y},fleet,site.landing);
+      !!(origin&basin(m,x,y,boat.hull))&&suitableLanding(m,{...boat,x,y},fleet,site.landing);
     if(Math.abs(a-boat.x)+Math.abs(b-boat.y)===1&&fits(boat.x,boat.y))return [boat.x,boat.y];
     if(site.berth&&fits(...site.berth))return site.berth;
     for(const [dx,dy] of steps)if(fits(a+dx,b+dy))return [a+dx,b+dy];
@@ -322,7 +453,10 @@ const BoatRoutes = (() => {
 
   function boatPosition(m,boat) {
     const hull=modelOf(boat.hull).id;
-    if(!passable(m,boat.x,boat.y,hull)||!(vesselWater(m,boat.x,boat.y)&nativeWater(boat)))return false;
+    if(boat.stowed||!passable(m,boat.x,boat.y,hull))return false;
+    if(boat.trip)return catalog.validTrip(boat)&&inside(m,...boat.trip.launch)&&inside(m,...boat.trip.fallback)&&
+      !!sailingSkiff(m,boat,boat.x,boat.y,boat.heading,[]);
+    if(!(vesselWater(m,boat.x,boat.y)&nativeWater(boat)))return false;
     if(!hullIceFree(m,boat))return false;
     if(riverQualified(hull)||!m.riverNavigation?.size)return true;
     const pose=boat.land?mooredSkiff(m,boat):skiffPose(boat,boat.x,boat.y,null);
@@ -334,6 +468,9 @@ const BoatRoutes = (() => {
     const reserved=new Set(), recover=[],held=[];
     let changed=false;
     for(const boat of [...fleet].sort((a,b)=>a.id-b.id)){
+      // Trip recovery belongs to the verified dry launch, never to the
+      // berth repair that relocates old unoccupied craft to their seller.
+      if(boat.stowed||boat.trip)continue;
       const code=nativeWater(boat), at=cell(m,boat.x,boat.y);
       if(boatPosition(m,boat)&&!reserved.has(at)){
         if(m.riverNavigation?.size&&boat.land&&!suitableLanding(m,boat,[],boat.land)){
@@ -622,6 +759,6 @@ const BoatRoutes = (() => {
   }
   const fishableWater=(m,actor,target)=>castOpportunity(m,actor,target,false);
   const inspectCastOpportunity=(m,actor,target)=>castOpportunity(m,actor,target,true);
-  return {prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,islandBearing,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
+  return {bankLaunch,swapSite,navigableStep,landingGround,prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,islandBearing,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
 })();
 if(typeof module!=='undefined')module.exports=BoatRoutes;
