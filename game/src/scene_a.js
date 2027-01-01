@@ -280,7 +280,7 @@ const Scene = (() => {
     // Settle both overlays before baking. If either is unavailable, the
     // ordinary terrain and shallow-water mask still work on their own.
     tasks.push(['Shore artwork',async()=>{
-      await Promise.all(['g/shore-bank.webp','g/shore-coast.webp'].map(file=>img(file,true,false).p));
+      await Promise.all(['g/shore-bank.webp','g/shore-coast.webp','g/shore-inland.webp'].map(file=>img(file,true,false).p));
       return true;
     }]);
     // Region preparation also runs at the roster. Only warmScene knows the

@@ -99,8 +99,13 @@ Keep the original built-in ImageGen sheets and generation receipts private. The 
 | --- | --- | --- |
 | `game/art/g/shore-bank.webp` | `5e4d401a0152925292d93fb82be7d304c771dd49fba15fecfd7ab36ba7220ebc` | 265,764 |
 | `game/art/g/shore-coast.webp` | `fc2a395d88f50b8309d0833843275eee3c54fc7e0027be20637ba6caf5b66b75` | 237,290 |
+| `game/art/g/shore-inland.webp` | `224204cbb0e62eed4283af50e2a09ff332e92e6bacd832395099150e5b60b122` | 87,224 |
+
+For the companion inland sheet, crop the 1536 × 1024 transparent painting from x 18 with width 1500 and height 144 at y 133, 365, 594 and 825. Fit each row to 627 × 60 with high smoothing and export the assembled 627 × 240 WebP at quality 0.93. Rows carry grass, pebbles, mud and sand in that order.
 
 ## Decision log
+
+- 2027-01-01. Preserve the original bank and coast sheets and pack a separate low inland shoreline painting.
 
 - 2026-12-31. Index painted household displays and the project-wide rule for missing images.
 

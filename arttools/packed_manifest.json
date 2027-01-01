@@ -8664,6 +8664,15 @@
     ]
   },
   {
+    "path": "art/g/shore-inland.webp",
+    "size": 87224,
+    "sha256": "b2697b9012af5ffd9de8ff93d1877611e068dfef5a35541ffc062e84c00f66d3",
+    "dimensions": [
+      627,
+      240
+    ]
+  },
+  {
     "path": "art/g/snow.webp",
     "size": 27452,
     "sha256": "eb9148fe9f149b784b45b80ea8d5cd7d8fc9a7aa78d410a0ee72161e8c2d98dd",
