@@ -11,6 +11,14 @@ function basin(){
   for(let y=3;y<29;y++)for(let x=6;x<31;x++)m.t[y*w+x]=4,m.boatWater[y*w+x]=1;
   return m;
 }
+test('sailing receives the arrival cell for each turn without keeping a second path index',()=>{
+  const seen=[];
+  const route=require('../../src/world/navigation').create(4,3,
+    (x,y)=>!y||x===3,(x,y,u,v,prior)=>{seen.push([x,y,prior]);return true;},{withApproach:true});
+  assert.deepEqual(route.route([0,0],[3,2]).path,[[0,0],[1,0],[2,0],[3,0],[3,1],[3,2]]);
+  assert.deepEqual(seen,[[0,0,-1],[1,0,0],[2,0,1],[3,0,2],[3,1,3]]);
+});
+
 test('a narrowing warns before the bow reaches a closed channel and a plotted turn needs room',()=>{
   const m=basin(),boat={hull:'riverboat',x:12,y:16,heading:6,id:1,trip:{}};
   m.freshwater=new Set([16*m.w+17]);

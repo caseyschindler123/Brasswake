@@ -441,8 +441,10 @@
     const boat=ownedHull(),fleet=sailingFleet();
     const clear=(x,y)=>BoatRoutes.clear(world,x,y,fleet,boat.id,boat.hull);
     const check=BoatRoutes.courseCheck(world,boat,fleet,start,goal,position);
-    const route=Navigation.create(world.w,world.h,clear,(x,y,nx,ny)=>check(x,y,nx,ny,D8(nx-x,ny-y)),
-    {diagonal:true,edgeCost:WaterLocomotion.hasQueries() ? (x,y,nx,ny,length)=>{
+    const route=Navigation.create(world.w,world.h,clear,(x,y,nx,ny,prev)=>{
+      const arrival=prev>=0?D8(x-prev%world.w,y-Math.floor(prev/world.w)):null;
+      return check(x,y,nx,ny,D8(nx-x,ny-y),arrival);
+    },{diagonal:true,withApproach:!!boat.trip,edgeCost:WaterLocomotion.hasQueries() ? (x,y,nx,ny,length)=>{
       const model=PersonalBoats.classOf(boat.hull);
       const speed=model===PersonalBoats.riverboat&&BoatRoutes.riverAt(world,x,y) ? model.riverSpeed :
         model.seaSpeed||PersonalBoats.seaSpeed;

@@ -311,26 +311,22 @@ const BoatRoutes = (() => {
   }
 
   function courseCheck(m,boat,fleet,start,goal,position=start){
-    // Navigation only asks about an edge when its cost improves a node.
-    // Retain the matching arrival heading for the life of this search.
-    const bearings=new Map(),slips=[];
+    const slips=[];
     if(boat.trip&&m.livingWaters&&typeof LivingChannels!=='undefined'){
       for(const g of LivingChannels.gorges)for(const side of ['upper','lower']){
         const [x,y]=g[side+'Berth'],[u,v]=g[side];
         if([start,goal].some(p=>p[0]===x&&p[1]===y))slips.push({x,y,dx:x-u,dy:y-v});
       }
     }
-    return (x,y,nx,ny,heading)=>{
+    return (x,y,nx,ny,heading,arrival)=>{
       for(const s of slips){
         const a=nx-s.x,b=ny-s.y;
         if(a*a+b*b<9&&(a*s.dx+b*s.dy<0||a*s.dy!==b*s.dx))return false;
       }
       const first=x===start[0]&&y===start[1];
       const at=first?position:[x,y];
-      const arrival=boat.trip?(first&&!boat.land?boat.heading:bearings.get(cell(m,x,y))??heading):null;
-      if(!skiffRouteStep(m,boat,...at,nx,ny,heading,fleet,arrival))return false;
-      if(boat.trip)bearings.set(cell(m,nx,ny),heading);
-      return true;
+      const prior=first&&!boat.land?boat.heading:arrival??heading;
+      return skiffRouteStep(m,boat,...at,nx,ny,heading,fleet,boat.trip?prior:null);
     };
   }
 
