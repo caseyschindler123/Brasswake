@@ -276,8 +276,7 @@
     g.restore();
   }
 
-  function paintEnvironmentGround(g, m, x, y, tile, left, top) {
-    const water = WaterDepth.surfaceWater(m, tile);
+  function paintEnvironmentGround(g, m, x, y, tile, left, top, water) {
     const sx = x * T - left, sy = y * T - top;
     if (water) {
       if (typeof Hydrology === 'undefined' || Hydrology.iceAt(m, x + .5, y + .5) !== 'stable') return false;

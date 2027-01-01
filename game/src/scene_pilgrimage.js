@@ -278,13 +278,13 @@
   function drawPilgrimageGrounds(ctx, x0, y0, x1, y1) {
     if (map !== world || !world.pilgrimageGrounds) return;
     if (pilgrimageSignal && tacticalClock - pilgrimageSignal.start >= pilgrimageSignalMs) pilgrimageSignal = null;
-    const calendar = host.calendar?.();
-    const timing = PilgrimageCompetition.meeting(calendar);
+    let timing;
     for (const pitch of world.pilgrimageGrounds.values()) {
       const { left, top, right, bottom } = pitch.bounds;
       const lot=pitch.parcel;
       if (lot ? lot.x+lot.w<x0-2 || lot.x>x1+2 || lot.y+lot.h<y0-3 || lot.y>y1+8 :
         right < x0 - 2 || left > x1 + 2 || bottom < y0 - 3 || top - pitch.tiers > y1 + 3) continue;
+      timing ??= PilgrimageCompetition.meeting(host.calendar?.());
       PilgrimageCompetitionGrounds.paint(ctx, pitch,
         (x, y, z) => sceneGroundPoint(x + .5, y + .5, regionalElevation(map, x, y) + z),
         { renderer: paintPilgrimageStadium, phase: pitch.mode === 'official' ? timing.phase : 'quiet',

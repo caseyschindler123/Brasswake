@@ -1,218 +1,44 @@
 {
-  "live": "0c0df742ab18801d6d3a1c0f6ca456e0e339e3c7",
-  "inputs": "5e58e9e6520f52abfc10e39437a95e654f60e489717657256c149ac58ab1b7d6",
+  "live": "6e3e74ceb7139be521ac81c679dd0cf0aca53a46",
+  "inputs": "ac9e7d52652f011d0891b11e2f993015e9fa9fdd734ebc3f08a49c6732e02338",
   "templates": [
     {
-      "guide": "menus",
-      "example": "game/src/interface/menu_components.css",
-      "reason": "Keep the registered Character, merchant filters and location workspace. The existing Close action covers the painted board and the rank detail uses the point draft."
-    },
-    {
       "guide": "buildings",
-      "example": "game/src/tallyport_plan.js",
-      "reason": "Use the existing measured parcel, entrance and bracket projection to place the whole sign and keep door interaction separate."
+      "example": "game/src/scene_tallyport_layout.js",
+      "reason": "Keep the Harbour Training Hall and its original parcel, entrances and layer order as the reference for selecting nearby buildings."
     },
     {
       "guide": "assets",
       "example": "game/docs/03_ART_STYLE.md",
-      "reason": "Reuse full painted emblem cells on the street and charts. Add authored shoreline strips and legible bank signs at the same scale within their class."
+      "reason": "Use the existing registered prop, landscape and shore images at their authored sizes with unchanged warmup and reveal."
     }
   ],
   "dialogue": {
-    "revision": "37677e219eac29ebf517803121d1208355754e6ce5a96929678874aaf1814a61",
-    "unaffected": "All text changes concern sign lettering, commerce and character controls. Existing teacher and merchant conversations and scripted events are unchanged."
+    "revision": "cfa2ddc59827d46d6987d50295bb0b0a7a230c6e22d5e2300827010db9ab651d",
+    "unaffected": "Only repeated field lookups and draw preparation change. Merchant speech, competitions, dialogue and scripted events keep their existing triggers and text."
   },
   "changes": [
     {
       "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/",
-        "game/src/interface/cartography_screen.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_services.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/scene_trade.js",
-        "game/src/style.css",
-        "game/src/world/service_places.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "Use the same 0.96 m square",
-      "why": "Paint whole emblems in one physical size across markets and doors, including paired storefronts."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "game/src/game.js",
-        "game/src/interface/menu_travel.js",
-        "game/src/style.css",
-        "game/src/world/service_places.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "",
-      "after": "A second tap anywhere on the board closes it",
-      "why": "Keep trade, local name and services, with accessible descriptions of the complete bank paintings."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_character.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_input.js",
-        "game/src/interface/menu_quickbar.css"
-      ],
-      "guide": "systems/menus.md",
-      "before": "",
-      "after": "Use the minus and plus controls to change the proposal one point at a time",
-      "why": "Show derived benefits, equipment and rank thresholds without a second points flow."
-    },
-    {
-      "paths": [
         "game/src/scene_b.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/menus.md",
-      "before": "Selection shades the nameplate red.",
-      "after": "the selected target gold",
-      "why": "Give an obscured creature no fallback caption and keep the selection distinct from hostility."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_tallyport_view.js"
+        "game/src/scene_environment.js",
+        "game/src/scene_landscape.js",
+        "game/src/scene_pilgrimage.js"
       ],
       "guide": "artwork/field.md",
       "before": "",
-      "after": "Share that focus with the building cutaway",
-      "why": "Keep hero projection and reveal together through movement and elevation changes."
+      "after": "one ordered window of existing prop and building references per world",
+      "why": "Bound walking work by nearby references while keeping home transitions, moving ships, terrain, weather and match signals current."
     },
     {
       "paths": [
-        "game/src/scene_controls.js"
+        "game/src/scene_b.js",
+        "game/src/scene_personal_boats.js"
       ],
       "guide": "world/movement.md",
       "before": "",
-      "after": "Release it on matching window up or cancellation",
-      "why": "Only the owner releases a held joystick and interruptions clear stale movement."
-    },
-    {
-      "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/",
-        "game/src/hydrology.js",
-        "game/src/rendering/terrain_edges.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js",
-        "game/src/scene_world.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "The scene image cache holds two 627 × 627 [packed paintings]",
-      "after": "The scene image cache holds two 627 × 627 sheets and a 627 × 240",
-      "why": "Choose low banks for ponds, lakes and small streams, emphasizing erosion on outer river bends."
-    },
-    {
-      "paths": [
-        "game/src/rendering/terrain_edges.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_world.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "The minimap and local charts use the field’s fitted ground kind",
-      "why": "Match water and ground colours to the real material of each tile."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/farm_screen.js",
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_regional_towns.js",
-        "game/src/scene_tallyport_harbour.js",
-        "game/src/scene_tallyport_layout.js",
-        "game/src/scene_towns.js",
-        "game/src/scene_trade.js",
-        "game/src/scene_world.js",
-        "game/src/tallyport_plan.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "At a watch post, raise the field book board’s caption",
-      "after": "Keep a clear customer tile and an unobstructed diagonal view",
-      "why": "Restore open approaches, remove duplicate field book boards and keep direction posts off bridges."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_tallyport_harbour.js",
-        "game/src/scene_world.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "",
-      "after": "Use the [harbour cargo contacts]",
-      "why": "Keep the dock passable around the visible base of each solid prop."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js",
-        "game/src/interface/menu_trade.js",
-        "game/src/interface/profession_merchant_view.js",
-        "game/src/menu_activity_dojo.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "systems/inventory.md",
-      "before": "A master at any monastery offers a blessed tome",
-      "after": "Each public Bookseller sells blessed skill tomes",
-      "why": "Keep the skill requirement, existing grants and one protected copy while charging the listed price."
-    },
-    {
-      "paths": [
-        "game/src/menu_activity_dojo.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "story/dojos.md",
-      "before": "A master at any monastery can issue the free",
-      "after": "Buy a [skill tome](../systems/inventory.md) from the Bookseller",
-      "why": "Keep the training hall separate from the book trade."
-    },
-    {
-      "paths": [
-        "game/src/economy/market_counter.js",
-        "game/src/game.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js",
-        "game/src/interface/menu_trade.js",
-        "game/src/interface/profession_merchant_view.js"
-      ],
-      "guide": "systems/economy.md",
-      "before": "Jeweler’s rares service",
-      "after": "Each public Bookseller keeps all seven",
-      "why": "Combine store merchandise and secondhand goods without losing provenance or changing settlement."
-    },
-    {
-      "paths": [
-        "game/src/economy/market_counter.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/menu_shop_host.js",
-        "game/src/interface/menu_trade.js",
-        "game/src/interface/profession_merchant_view.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "",
-      "after": "Specialists handling other sellers’ goods offer",
-      "why": "Retain basket protection and offer the same source filters in each affected merchant list."
+      "after": "Within two tiles on both axes, check the current roster in order",
+      "why": "Keep live boat reach, pursuit and tracking rules while eliminating duplicate searches when nothing can qualify."
     }
   ]
 }

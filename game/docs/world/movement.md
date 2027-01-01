@@ -60,6 +60,8 @@ The riverboat drifts downstream when you pause in a river. Drop anchor to hold a
   - All eight regions have a marked boat seller. The [boat register](../../src/personal_boats.js) lists the price in carried gold and the hold capacity for each hull. A skiff costs 600 gold and carries 50 kg, a riverboat 2,400 gold and 100 kg, a fishing lugger 6,000 gold and 150 kg, and an offshore boat 14,000 gold and 800 kg. Each character’s boats stay at their last positions and have separate chart markers and waypoints. Steer with the usual movement controls, land on a reachable permanent shore, and use an equipped rod to fish the local water.
   - A [Tallyport skiff charter](../systems/fishing.md#timing-and-outcomes) costs 15 gold for up to four casts. Each reserved cast uses one of the four, even if you miss the fish. Finish the active cast, empty the hold, disembark and return the skiff at the issuing pier before booking another trip. Shore fishing and the starter rod are free.
 
+The [field controls](../../src/scene_personal_boats.js) use the fixed seller locations to skip a distant search. Within two tiles on both axes, check the current roster in order and apply the original reach and region rules. Boarding needs a cardinal neighbour of the hull. Keep hold access eligible for a player one step beyond the landing face. The [boat checks](../../qa/rules/traveler-boats.test.cjs) cover these different ranges.
+
 ## Maps and waypoints
 
 **Map Seller.** The Aldermoot seller shares the Cartographer’s regional surveys and Grand Atlas. Validate the current counter before purchase. A failed device write restores gold and the previous ownership record.
@@ -77,6 +79,8 @@ Regional surveys and local waypoints govern travel. The [release history](../REL
 - Town, Region, World, dungeon, wall and Atlas charts support zoom and panning. Tapping a plotted place opens its name and waypoint action beside the marker. The card follows the pin through pan and zoom and fits inside the visible chart. Personal map directories search and sort discovered destinations. Recorded discoveries and owned homes can serve as walking waypoints. Dungeon waypoints follow surveyed passages on the current floor and end when the floor changes. Tamsin's arrival sketch supports zoom during onboarding. Survey ownership and Atlas installation still govern fast travel.
 
 A player-set waypoint can be toggled from a map marker or a destination row. The personal map keeps Town, Region and World views, with search and a compact region selector. The selected task has its own direct bearing to the person, object or entrance.
+
+The field can skip a second pursuit search only after a complete roster scan finds no possible chase, engagement or combat chase. Offscreen flags count. Keep the normal badge check on partial rosters and venue floors. Ask about animal senses only for plants within eight tiles and wild animals or monsters within twelve. Still test sight, abilities and individual reveal ranges. See the [field checks](../../qa/rules/field-hud.test.cjs).
 
 ## Collision, reach and saved charts
 
@@ -104,6 +108,7 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 ## Decision log
 
+- 2027-01-01. Reject distant seller and vessel queries early, and preserve live reach, pursuit and minimap rules on every eligible frame.
 - 2027-01-01. Recover an interrupted stick gesture without requiring a rotation or cancelling a second contact.
 
 - 2027-01-01. Read local map colours from the field material resolver so the original desert and shore codes cannot override visible grass. Preserve the regional survey and saved exploration.

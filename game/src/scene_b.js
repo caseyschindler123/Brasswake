@@ -1323,7 +1323,7 @@
     return {crowd:nearbySounds(0,place,true),water:waterPresentation(inside),
       field:fieldPresentation(place,inside),ambient:roomPresentation(place)};
   }
-  function updateLocationLabel(){
+  function updateLocationLabel(checkBadge=true){
     const place=locked?null:locationFacts();
     const now=performance.now();
     // Floors, shops and private rooms inherit the surrounding geography.
@@ -1345,7 +1345,7 @@
       }
     }
     const visible=!!place&&now<placeUntil;
-    const chasing=!!place&&!!host.activePursuit?.();
+    const chasing=!!place&&checkBadge&&!!host.activePursuit?.();
     if(locationName.hidden===visible)locationName.hidden=!visible;
     if(pursuitBadge.hidden===chasing)pursuitBadge.hidden=!chasing;
     if(locationLabel.hidden===(visible||chasing))locationLabel.hidden=!visible&&!chasing;
@@ -6047,7 +6047,7 @@
     const next=pads.some(pad=>pad.buttons[3]?.pressed), cast=pads.some(pad=>pad.buttons[0]?.pressed);
     const inspect=pads.some(pad=>pad.buttons[2]?.pressed);
     const available=interactionAvailable()&&(targets.length||fishingPracticeNear());
-    fishingKeyboard.hidden=!available;
+    if(fishingKeyboard.hidden!==!available)fishingKeyboard.hidden=!available;
     if (fishingAugerButton) {
       const now=performance.now();
       const x=P && Math.floor(P.x), y=P && Math.floor(P.y), revision=map?.hydrology?.iceRevision;
@@ -6379,6 +6379,30 @@
     return {draw,finish};
   }
 
+  // Static geometry is fixed after generation, except for home placement.
+  // Keep one padded window of references in paint order. Exact per-frame
+  // visibility, room transitions, moving ships and warmup checks stay below.
+  function nearbyScenery(m,left,top,right,bottom) {
+    const old=m.fieldScenery;
+    if(old&&old.source===m.props&&old.buildings===m.blds&&
+       old.propCount===m.props.length&&old.buildingCount===m.blds.length&&
+       left>=old.left&&right<=old.right&&top>=old.top&&bottom<=old.bottom)return old;
+    const pad=12;
+    left-=pad;right+=pad;top-=pad;bottom+=pad;
+    const props=[],blds=[];
+    for(const o of m.props){
+      if(o.x>=left&&o.x<=right&&o.y>=top&&o.y<=bottom||
+         o.berth||o.kind==='pi_hull'||HARBOUR_VESSELS[o.kind]||o.kind==='lamp')props.push(o);
+    }
+    // The regular layer reaches ten rows below the camera, seven more than
+    // the minimum prop bounds. Walk-in home fades also run offscreen.
+    for(const o of m.blds){
+      if(o.home||o.walkInEstate||o.x+o.w>=left&&o.x<=right&&o.y+o.h>=top&&o.y<=bottom+7)blds.push(o);
+    }
+    return m.fieldScenery={left,top,right,bottom,props,blds,source:m.props,buildings:m.blds,
+      propCount:m.props.length,buildingCount:m.blds.length};
+  }
+
   // Keep the callback that captures a prop out of the full scenery scan.
   function measuredVenueProp(o){
     return map.blds.some(b=>b.measured&&b.plan.id===o.venueId);
@@ -6388,9 +6412,14 @@
   // or switch floors between simulation ticks. Neither list owns gameplay.
   function fieldActors(entities,bounds,mini,pursuing){
     const [x0,y0,x1,y1]=bounds,local=[],markers=[];
-    let pursuit=null;
+    // The badge has different pursuit rules. Only skip its search when
+    // this pass covers the roster and nobody has even a possible flag.
+    let pursuit=null,checkBadge=!pursuing;
     for(const e of entities){
-      if(pursuing&&!pursuit&&(e.chase>0||e.engaged||e.combat?.phase==='chase')&&pursuing(e))pursuit=e;
+      if(pursuing&&!pursuit&&(e.chase>0||e.engaged||e.combat?.phase==='chase')){
+        checkBadge=true;
+        if(pursuing(e))pursuit=e;
+      }
       if(mini && e.x>=mini.sx0 && e.y>=mini.sy0 &&
           e.x<mini.sx0+mini.mw && e.y<mini.sy0+mini.mh)markers.push(e);
       if(e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6){
@@ -6399,7 +6428,7 @@
       }
       local.push(e);
     }
-    return {local,markers,pursuit};
+    return {local,markers,pursuit,checkBadge};
   }
   function minimapBounds(){
     const MS=44;
@@ -6544,10 +6573,9 @@
       const start=surface?Math.max(x0,surface.first(y)):x0;
       const end=surface?Math.min(x1,surface.last(y)):x1;
       for(let x=start;x<=end;x++){
-        const i=y*map.w+x;
-
-        if(map===world&&paintEnvironmentGround(g,map,x,y,i,ox0,oy0))continue;
-        if(!WaterDepth.surfaceWater(map,i)||map.layout?.diagonal&&map.dt[i]===2)continue;
+        const i=y*map.w+x,water=WaterDepth.surfaceWater(map,i);
+        if(map===world&&paintEnvironmentGround(g,map,x,y,i,ox0,oy0,water))continue;
+        if(!water||map.layout?.diagonal&&map.dt[i]===2)continue;
         const b=map.pal[map.b[i]],lava=b.liquid==='lava';
         if(map===world&&!lava)continue;
         const under=map.regionalWaterUnder?.has(i);
@@ -6564,7 +6592,12 @@
     }
     if(map.layout?.diagonal)diagonalRipples(g,map,x0,y0,x1,y1,ox0,oy0,now);
     const diagonalHouseholds=!!tallyView&&map===world;
-    const householdCrossing=diagonalHouseholds&&map.blds.some(b=>{
+    const cullWorldProps=diagonalHouseholds&&!map.layout?.diagonal;
+    // Enclose both the regional draw bounds and the wider sprite loading bounds.
+    const propLeft=Math.min(x0-3,(ox0-1100)/T-1), propRight=Math.max(x1+3,(ox0+vw+1100)/T+1);
+    const propTop=Math.min(y0-3,(oy0-1100)/T-1), propBottom=Math.max(y1+3,(oy0+vh+1100)/T+1);
+    const scenery=cullWorldProps?nearbyScenery(map,propLeft,propTop,propRight,propBottom):map;
+    const householdCrossing=diagonalHouseholds&&scenery.blds.some(b=>{
       if(!b.walkInEstate||Math.abs(b.y+b.h-P.fy)>2)return false;
       return Math.abs(b.x+estateDoorOffset(b.home)-P.fx)<1.2;
     });
@@ -6582,7 +6615,7 @@
     else {
       if(diagonalHouseholds)drawEstateGround(g,map,ox0,oy0,x0,y0,x1,y1);
       if(diagonalHouseholds&&map.teachingNursery)paintTallyportNursery(g,ox0,oy0,x0,y0,x1,y1);
-      for (const o of map.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&(o.measured||map===world)){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, layerPixel(o.x*T-ox0), layerPixel(o.y*T-oy0), o.w * T, o.h * T); } }
+      for (const o of scenery.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&(o.measured||map===world)){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, layerPixel(o.x*T-ox0), layerPixel(o.y*T-oy0), o.w * T, o.h * T); } }
     }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
@@ -6602,7 +6635,8 @@
     if(fishingMeal?.id==='find-freshwater'&&distantFishing.length)fishingPatchLayers(g,distantFishing,false,ox0,oy0);
     const habitatNote=fishingHabitatText(fishingMeal,fishingChoice,distantFishing);
     if(habitatNote!==fishingHabitatNote.textContent)fishingHabitatNote.textContent=habitatNote;
-    fishingHabitatNote.hidden=!habitatNote||!!cast;
+    const hideHabitat=!habitatNote||!!cast;
+    if(fishingHabitatNote.hidden!==hideHabitat)fishingHabitatNote.hidden=hideHabitat;
     const list = [], measuredVisible=[], regionalVisible=[], woodedParcels=[];
     if(map.layout?.diagonal)diagonalWallLayers(list,map,x0,y0,x1,y1);
     const vFloor=revealedVenue(), lift=venueLift();
@@ -6627,11 +6661,7 @@
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
     kellArchiveLayers(list,vl,x0,y0,x1,y1,ox0,oy0);
-    const cullWorldProps=diagonalHouseholds&&!map.layout?.diagonal;
-    // Enclose both the regional draw bounds and the wider sprite loading bounds.
-    const propLeft=Math.min(x0-3,(ox0-1100)/T-1), propRight=Math.max(x1+3,(ox0+vw+1100)/T+1);
-    const propTop=Math.min(y0-3,(oy0-1100)/T-1), propBottom=Math.max(y1+3,(oy0+vh+1100)/T+1);
-    for(let i=0,props=map.props;i<props.length;i++){
+    for(let i=0,props=scenery.props;i<props.length;i++){
       const o=props[i];
       if(tallyView&&o.joinedRidge)continue;
       // Preserve long harbour art, berth setup and upper-floor lamp handling.
@@ -6704,7 +6734,7 @@
       list.push(layer);
     }
     if(!simpleBuildings){
-      for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(map===world&&(o.inside||vFloor?.building===o||tallyView&&o.measured))woodedParcels.push(o); if(tallyView&&o.measured){measuredVisible.push(o);continue;} if(diagonalHouseholds&&o.home?.blueprint){if(!o.inside&&vFloor?.building!==o)woodedParcels.push(o);householdShell(o,list);continue;} if(diagonalHouseholds){regionalVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
+      for (const o of scenery.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(map===world&&(o.inside||vFloor?.building===o||tallyView&&o.measured))woodedParcels.push(o); if(tallyView&&o.measured){measuredVisible.push(o);continue;} if(diagonalHouseholds&&o.home?.blueprint){if(!o.inside&&vFloor?.building!==o)woodedParcels.push(o);householdShell(o,list);continue;} if(diagonalHouseholds){regionalVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
           list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
           for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
         list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
@@ -7369,7 +7399,7 @@
       o.beginPath();o.arc(clamp(heroX,radius,miniCanvas.width-radius),
         clamp(heroY,radius,miniCanvas.height-radius),radius,0,2*Math.PI);
       o.fillStyle='#fff9e5';o.fill();o.strokeStyle='#462f24';o.lineWidth=ms*.65;o.stroke(); }
-    updateLocationLabel();
+    updateLocationLabel(P.venueFloor||P.venueSteps?true:selection?.checkBadge);
     // Reserve the central banner for dangerous creature territory.
     if (banner && !viewportInsets.right && (ov.height/dpr>=400||ov.width<=ov.height)) {
       const a = Math.min(1, banner.t, (3.2 - banner.t) * 2), by = Math.max(142*dpr,ov.height*.24);
@@ -7413,7 +7443,10 @@
     completedDraws++;
   }
   function trackedFarmEntity(e){
-    const distance=Math.hypot(e.x-P.x,e.y-P.y),sense=host.farmSenses?.();
+    if(e.kind!=='farmplant'&&e.kind!=='farmwild'&&e.kind!=='mon')return false;
+    const distance=Math.hypot(e.x-P.x,e.y-P.y);
+    if(distance>(e.kind==='farmplant'?8:12))return false;
+    const sense=host.farmSenses?.();
     if(e.kind==='farmplant'&&!e.hidden&&distance<=5&&host.findForage?.(distance)&&
       !P.boatId&&!isSwimming()&&clearSight(P.x,P.y,e.x,e.y))return true;
     if(sense==='hart'&&distance<=8&&e.kind==='farmplant'&&Farm.crops[e.crop]?.regions.includes(2))return true;
@@ -8548,6 +8581,7 @@
     estateReserveFoundation(m,o);
     if(h.layout===2)estateBuilding(m,o);
     else for (let yy = y; yy < y + hh; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1;
+    m.fieldScenery=null;
     m.blds.push(o); m.lights.push({ x: x + w / 2, y: y + hh - .6, r: 22, c: 1, hid: h.id });
     const ext=h.blueprint?0:legacyRearRows(o); o.ext = []; for (let yy = y - 1; yy >= y - ext; yy--) for (let xx = x; xx < x + w; xx++) { if (yy < 1) continue; const i = yy * m.w + xx; if (m.solid[i] || m.occ.has(i)) continue; m.solid[i] = 1; o.ext.push(i); }
     const dx=x+estateDoorOffset(h);
@@ -8581,6 +8615,7 @@
       if(remaining?.length)m.landmarkProximity.set(i,remaining);
       else m.landmarkProximity.delete(i);
     }
+    m.fieldScenery=null;
     m.blds.splice(k,1);
     m.lights=m.lights.filter(l=>l.hid!==id);
     m.ents=m.ents.filter(e=>e.hid!==id||!['myhome','estateinterior'].includes(e.kind));
