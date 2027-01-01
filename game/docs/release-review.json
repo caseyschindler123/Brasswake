@@ -1,6 +1,6 @@
 {
   "live": "110125742e7a01bb755486509bb48501b1e6c0b3",
-  "inputs": "4f04b217ee1d80497eee7c3380ac03bfea6a320e7fdf4e8a211de77d0c494536",
+  "inputs": "07890deb4d9e07f6590f87c6d383a77a37c6abf1da196b76f2abd45e012e4bb6",
   "templates": [
     {
       "guide": "menus",
@@ -9,7 +9,7 @@
     }
   ],
   "dialogue": {
-    "revision": "521b0abe58c418c356f57dabace59fbb0ed4c848a4b687bbfa2d54eeb25160c3",
+    "revision": "221dfc92cf675b371f460ca6ba316827d23d7a013b87efd199b68678d643fc1c",
     "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
   },
   "changes": [
@@ -103,7 +103,8 @@
         "game/src/interface/cartography_screen.js",
         "game/src/world/water_passages.js",
         "game/src/game.js",
-        "game/src/style.css"
+        "game/src/style.css",
+        "game/src/world/navigation.js"
       ],
       "guide": "world/movement.md",
       "before": "The riverboat drifts downstream when you pause in a river.",
