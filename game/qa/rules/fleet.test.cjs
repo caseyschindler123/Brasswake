@@ -96,6 +96,20 @@ test('a remote landing permits market sale from a personal hold only once and re
   assert.equal(Cargo.view(actor,2,a.id).usedMg,0);
   assert.equal(Cargo.view(actor,2,a.id).revision,1);
 });
+test('loose cargo positions bind to current lots without saving transaction targets or empty slots',()=>{
+  const ui=require('../../src/menu_activity_boats');
+  const row=revision=>({id:JSON.stringify(['session','boats.cargoInspect',{id:'cargo-8',revision},revision])});
+  const key=ui.cargoKey(row(4).id);
+  assert.equal(key,'cargo-8');
+  assert.equal(ui.cargoKey('forged'),null);
+  const model=ui.holdInventory({layoutId:'cargo-hold-2',label:'Hold',saved:[[key,.25,.63],['removed',.5,.5]]},[row(5)]);
+  const [group]=model.groups;
+  assert.equal(group.loose,true);
+  assert.ok(!group.fillVisible&&!group.capacity);
+  assert.deepEqual(group.placement,[[row(5).id,.25,.63]]);
+  assert.equal(ui.holdInventory({layoutId:'cargo-hold-3',label:'Hold'},[row(5)]).groups[0].placement.length,0);
+});
+
 function fleet(){
   const actor={uid:'fixture',gold:24000,bandages:1000};
   for(const [i,hull] of ['riverboat','canoe'].entries()){

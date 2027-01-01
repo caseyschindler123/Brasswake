@@ -104,8 +104,7 @@ const MenuActivityHost = (() => {
       return { title: facts.title, layout: dojoSheet ? 'sheet' : facts.layout,
         surface: dojoSheet ? 'conversation' : facts.surface, tableHeader: facts.tableHeader, balance: facts.balance, detailAmount: facts.detailAmount,
         summary: facts.summary, message: facts.message, rows, listKind: facts.listKind,
-        ...(facts.cargoGrid ? {inventory:{layout:'grid',groups:[{id:'contents',label:facts.cargoGrid,
-          rowIds:rows.map(row=>row.id),fillVisible:true,emptyLimit:12}]}} : {}),
+        ...(facts.holdLayout ? {inventory:Boats.holdInventory(facts.holdLayout,rows)} : {}),
         details: [facts.details, ...(report ?? [])].filter(Boolean).join('\n'),
         workspace: facts.roulette ? rouletteWorkspace(entry, facts)
           : facts.workspaceId == null ? undefined : host.workspaces?.[entry.pageId]?.(facts.workspaceId, facts),

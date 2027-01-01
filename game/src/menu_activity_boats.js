@@ -116,7 +116,26 @@ const MenuActivityBoats = (() => {
       }
     },dispose(){root?.remove();}};
   }
-  return { pages, readOffer, offerCard };
+  // Menu row targets contain a live session and revision. Persist only the
+  // lot ID and normalized coordinates, never a command or session token.
+  function cargoKey(target){
+    if(typeof target!=='string')return null;
+    try{
+      const [,action,selection]=JSON.parse(target);
+      return action==='boats.cargoInspect'&&typeof selection?.id==='string'?selection.id:null;
+    }catch{return null;}
+  }
+  function holdInventory({layoutId,label,saved},rows){
+    const ids=rows.map(row=>row.id);
+    const live=new Map(ids.map(id=>[cargoKey(id),id]));
+    const placement=[];
+    if(Array.isArray(saved))for(const point of saved){
+      if(Array.isArray(point)&&live.has(point[0]))placement.push([live.get(point[0]),point[1],point[2]]);
+    }
+    return {layout:'grid',kitId:layoutId,
+      groups:[{id:'cargo',label,rowIds:ids,loose:true,gear:[],placement}]};
+  }
+  return { pages, readOffer, offerCard, cargoKey, holdInventory };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityBoats;

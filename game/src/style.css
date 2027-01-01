@@ -4655,6 +4655,16 @@ aside.wildlife-sketch {pointer-events:none}
 [data-menu-page="boats.seller"] [data-art-key^="vessel-"] {width:58px;height:44px;display:flex;align-items:center;justify-content:center;flex:0 0 58px}
 [data-menu-page="boats.seller"] [data-art-key^="vessel-"] img {width:100%;height:100%;object-fit:contain}
 [data-menu-page="boats.seller"] [data-art-key="vessel-canoe"] img {width:82%}
+[data-inventory-group=cargo] .menu-inventory-heading {font-size:.95rem;margin:.35rem 0 .5rem}
+[data-inventory-group=cargo] .menu-inventory-grid.kit-well {
+  display:block;position:relative;isolation:isolate;overflow-y:auto;height:clamp(154px,48dvh,480px);
+  border:1px solid #986b3c;border-radius:8px;box-shadow:inset 0 1px 7px #432d1890;
+  background:#c69660 url(art/ui/parch.webp) center/360px;background-blend-mode:multiply
+}
+[data-inventory-group=cargo] .kit-contents .menu-inventory-slot {
+  position:absolute;width:44px;height:44px;touch-action:none;user-select:none;cursor:grab;
+  background:none;border:0;box-shadow:none;-webkit-touch-callout:none
+}
 .boat-offer {text-align:left;color:#432f1d;padding:.35rem .4rem .1rem;line-height:1.35}
 .boat-offer h3,.boat-offer dt {margin:0;font-size:.85em;letter-spacing:.06em;text-transform:uppercase;color:#705230}
 .boat-offer p {margin:.2rem 0 .1rem;font-weight:bold;font-size:1.15em}

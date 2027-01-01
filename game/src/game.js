@@ -17151,8 +17151,10 @@
       actions.push({ id:'boats.charterWaypoint', revision:hold.revision });
       if (charterCanReturn(boatId)) actions.push({ id:'boats.returnCharter', revision:hold.revision });
     }
+    const layoutId=loading?'cargo-bag':'cargo-hold-'+boatId;
     return { contextId, title: vessel + ' hold', listKind: 'inventory', rows, actions,
-      cargoGrid:charter?undefined:loading?'Bag · Choose what to load':dock?'Hold · Choose cargo':'Hold · View only',
+      holdLayout:charter?undefined:{layoutId,saved:S.kitLayouts?.[layoutId],
+        label:loading?'Tap an item to load':dock?'Tap to unload · Drag to arrange':'View only'},
       message: rows.length ? undefined : loading ? 'Nothing to load.' : 'The hold is empty.',
       details: [formatWeight(hold.usedMg) + ' / ' + formatWeight(hold.capacityGrams * 1000) + ' · ' +
         formatWeight(hold.freeMg) + ' free', !dock&&!charter?'Move cargo aboard, at your landing or at a boat seller.':'', charter ? BoatCharters.remaining(S,A.world,boatId) +
@@ -25334,7 +25336,7 @@
     if (!item || event.button !== 0 || !surface.contains(item)) return;
     const entry = registeredMenus.current();
     const floor=item.closest('.kit-contents');
-    if (floor && ['bag.kit','services.bank'].includes(entry?.pageId) && currentMenuEntry(entry)) {
+    if (floor && ['bag.kit','services.bank','boats.hold','boats.cargo'].includes(entry?.pageId) && currentMenuEntry(entry)) {
       const key=item.dataset.menuRow, bounds=item.getBoundingClientRect(), bank=entry.pageId==='services.bank';
       item.setPointerCapture(event.pointerId);
       equipmentDrag={item,surface,entry,actor:S,key,floor,layoutId:floor.dataset.kitLayout,
@@ -25489,10 +25491,18 @@
       if(staleDevice() || !floor.contains(drag.item) || floor.dataset.kitLayout!==layoutId)return;
       if(floor.contains(document.elementFromPoint(event.clientX,event.clientY))){
         const area=floor.getBoundingClientRect();
-        const live=new Set([...floor.children].map(node=>node.dataset.menuRow));
+        const cargo=drag.entry.pageId==='boats.hold'||drag.entry.pageId==='boats.cargo';
+        const identity=cargo?MenuActivityBoats.cargoKey:id=>id;
+        const selected=identity(key);
+        const live=new Set([...floor.children].map(node=>identity(node.dataset.menuRow)));
+        if(!selected||!live.has(selected))return;
+        if(cargo){
+          const hold=liveBoatHold(drag.entry.params.subject,drag.entry.section);
+          if(!hold||layoutId!==(hold.loading?'cargo-bag':'cargo-hold-'+hold.hold.boatId))return;
+        }
         const saved=S.kitLayouts?.[layoutId];
-        const kept=Array.isArray(saved)?saved.filter(p=>Array.isArray(p)&&p[0]!==key&&live.delete(p[0])):[];
-        const moved=MenuInventory.place([...kept,[key,0,0]],key,
+        const kept=Array.isArray(saved)?saved.filter(p=>Array.isArray(p)&&p[0]!==selected&&live.delete(p[0])):[];
+        const moved=MenuInventory.place([...kept,[selected,0,0]],selected,
           (event.clientX-area.left-drag.dx)/Math.max(1,area.width-44),
           (event.clientY-area.top-drag.dy)/Math.max(1,area.height-44));
         if(!moved)return;
