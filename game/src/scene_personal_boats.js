@@ -668,7 +668,7 @@
     }
     boatControls.dataset.tile=tile;
     boatControls.dataset.options=key;
-    boatControls.replaceChildren();
+    const controls=[];
     helmGauge=null;
     let panel,deck;
     if(helm){
@@ -721,11 +721,12 @@
       }else{
         button.className='btn sm';
         button.textContent=name;
-        boatControls.append(button);
+        controls.push(button);
       }
       button.addEventListener('click',act);
     }
-    if(panel)boatControls.append(panel);
+    if(panel)controls.push(panel);
+    boatControls.replaceChildren(...controls);
   }
 
   let helmGauge=null;

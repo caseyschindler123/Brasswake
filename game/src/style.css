@@ -2968,9 +2968,10 @@ body.ui .taming-actions .btn { border-image:none; }
 .boat-controls:empty,
 #app:has(#enc:not([hidden]),#fight:not([hidden]),#view:not([hidden]),#title:not([hidden]),#sheet:not([hidden]),#coach:not([hidden])) .boat-controls { display:none; }
 .boat-controls button { min-height:44px; }
-.boat-controls:has(.helm-panel) {align-items:flex-end;pointer-events:none}
+.boat-controls:has(.helm-panel) {top:8px;bottom:auto;align-items:flex-end;flex-direction:column-reverse;pointer-events:none}
+#app:has(.helm-panel) #tracked-task {max-width:min(42vw,calc(100% - 282px - var(--rail-width,0px) - var(--edge-left,0px) - var(--edge-right,0px)))}
 .boat-controls:has(.helm-panel) button {pointer-events:auto}
-.helm-panel {width:180px;max-width:100%;text-shadow:0 1px 2px #080a0c,0 0 3px #080a0c}
+.helm-panel {width:162px;max-width:100%;text-shadow:0 1px 2px #080a0c,0 0 3px #080a0c}
 .helm-panel .stability {display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 6px;
   font:700 13px/16px var(--body);text-align:center;color:#b6f3a3;background:#101712d9;border-radius:6px 6px 0 0;padding:2px}
 .helm-panel .stability span {font-size:11px;color:#ffe8b4}
@@ -2988,7 +2989,8 @@ body.ui .taming-actions .btn { border-image:none; }
 .helm-deck [aria-pressed=true] span {background:#654113;color:#ffe889}
 .helm-deck button:disabled {opacity:.65;cursor:default}
 @media (max-width:559px),(max-height:500px){
-  .helm-panel{width:150px}
+  .helm-panel{width:144px}
+  #app:has(.helm-panel) #tracked-task {max-width:calc(100% - 248px - var(--edge-left,0px) - var(--edge-right,0px))}
   .helm-deck button {font-size:11px}
   .helm-panel .stability {font-size:12px}
 }
