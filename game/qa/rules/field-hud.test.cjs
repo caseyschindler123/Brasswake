@@ -7,6 +7,138 @@ const Tracking=require(sourcePath('task_tracking'));
 const Competition=require(sourcePath('pilgrimage_competition'));
 const Calendar=require(sourcePath('world_calendar'));
 
+test('Walking keeps ordered nearby scenery, distant exceptions, and live house references',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const start=src.indexOf('  function nearbyScenery(');
+  assert.ok(start>=0,'a short walk should not search the whole world every frame');
+  const select=new Function('HARBOUR_VESSELS',src.slice(start,src.indexOf('  function measuredVenueProp(',start))+';return nearbyScenery')({pi_dhow:1});
+  const prop=(x,kind='tree0',y=40)=>({x,y,kind});
+  const home={x:1001,y:40,w:7,h:8,walkInEstate:true};
+  let reads=0;
+  const far={get x(){reads++;return 999;},y:50,kind:'stall'};
+  const m={props:[far,prop(18),prop(840,'lamp'),prop(24),prop(31.2),prop(410,'pi_dhow'),
+    prop(51),prop(234,'pi_hull'),{...prop(530),berth:{}},prop(61,'stall',72),prop(78)],
+    blds:[{x:14,y:15,w:6,h:10},home,{x:54,y:77,w:7,h:2},{x:54,y:89,w:7,h:2},{x:850,y:39,w:5,h:7}]};
+  const exact=(set,l,t,r,b)=>[
+    set.props.filter(o=>o.x>=l&&o.x<=r&&o.y>=t&&o.y<=b||o.berth||['pi_dhow','pi_hull','lamp'].includes(o.kind)),
+    set.blds.filter(o=>o.walkInEstate||o.x+o.w>=l&&o.x<=r&&o.y+o.h>=t&&o.y<=b+7)
+  ];
+  const check=(l,t,r,b)=>{
+    const subset=select(m,l,t,r,b);
+    const got=exact(subset,l,t,r,b),expected=exact(m,l,t,r,b);
+    for(let i=0;i<2;i++){
+      assert.equal(got[i].length,expected[i].length);
+      got[i].forEach((o,j)=>assert.equal(o,expected[i][j]));
+    }
+    return subset;
+  };
+  const first=check(20,25,80,70);
+  assert(!first.props.includes(far));assert(!first.blds.includes(m.blds.at(-1)));
+  assert.equal(check(20,25,80,82),first,'outermost building row at the reuse boundary');
+  reads=0;
+  for(let j=0;j<120;j++)assert.equal(select(m,20+j/30,25,80+j/30,70),first);
+  assert.equal(reads,0,'a stationary distant object must stay out of the per-frame loop');
+  for(const x of [28,31.2,51,90,300,345,800,950,32,0])check(x,21,x+75,74);
+  check(-400,-350,980,1000);
+  m.props=[prop(23),...m.props.slice(1)];check(20,25,80,70);
+  m.blds=[{x:22,y:29,w:6,h:9},...m.blds.slice(1)];check(20,25,80,70);
+  m.blds.push({x:43,y:35,w:2,h:2});check(20,25,80,70);
+  m.blds=m.blds.slice(1);check(20,25,80,70);
+  // Restoring a new home can remove and add before the very next frame.
+  for(const mutation of ['m.blds.splice(k,1)','m.blds.push(o); m.lights.push']){
+    const at=src.indexOf(mutation);assert.ok(at>0);
+    assert.match(src.slice(at-80,at+140),/m\.fieldScenery\s*=\s*null/);
+  }
+});
+
+test('The pursuit badge skips the second roster search only when the field can rule it out',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  const select=new Function(src.slice(src.indexOf('  function fieldActors('),src.indexOf('  function minimapBounds('))+';return fieldActors')();
+  const far={x:800,y:800,fx:800,fy:800};
+  const scan=(allowed=()=>false)=>select([far],[0,0,20,20],null,allowed);
+  assert.equal(scan().checkBadge,false);
+  for(const flags of [{chase:2,npcHunter:true},{engaged:true,dying:1},{combat:{phase:'chase'},pilgrimageSpectator:true}]){
+    Object.assign(far,flags);
+    assert.equal(scan().checkBadge,true);
+    assert.equal(scan().pursuit,null);
+    for(const key of Object.keys(flags))delete far[key];
+  }
+  assert.equal(scan().checkBadge,false);
+  assert.equal(scan(false).checkBadge,true,'room roster may differ');
+  far.chase=1;assert.equal(scan(()=>true).pursuit,far);
+});
+
+test('Minimap tracking skips irrelevant stable queries and preserves forage and animal boundaries',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8');
+  let senses=0,sense,tracking=false,visible=true;
+  const P={x:0,y:0};
+  const host={farmSenses:()=>{senses++;return sense},findForage:()=>true,farmTracking:()=>tracking};
+  const tracked=new Function('P','host','Farm','clearSight','isSwimming',src.slice(src.indexOf('  function trackedFarmEntity('),
+    src.indexOf('  let farmRefreshAt='))+';return trackedFarmEntity')(P,host,{crops:{seed:{regions:[2]}}},()=>visible,()=>false);
+  const seen=(kind,x,y=0,hidden=false)=>tracked({kind,x,y,hidden,crop:'seed'});
+  for(const k of ['guard','boatseller','fish','folk','no-such-marker'])assert.equal(seen(k,1),false);
+  assert.equal(seen('farmplant',9),false);assert.equal(seen('mon',0,13),false);
+  assert.equal(senses,0);
+  assert.equal(seen('farmplant',3,4),true);
+  visible=false;assert.equal(seen('farmplant',3,4),false);
+  sense='hart';assert.equal(seen('farmplant',8,0,true),true);
+  assert.equal(seen('farmplant',8,1,true),false);
+  for(sense of ['elk','glasshorn']){
+    assert.equal(seen('mon',12),true);assert.equal(seen('farmwild',0,12),true);assert.equal(seen('mon',12,1),false);
+  }
+  sense=null;assert.equal(seen('farmwild',1),false);tracking=true;assert.equal(seen('mon',9),true);
+});
+test('A moving view classifies each tile once, preserving ice, lava and bridge water',()=>{
+  const src=fs.readFileSync(sourcePath('scene_b'),'utf8'),env=fs.readFileSync(sourcePath('scene_environment'),'utf8');
+  const water=env.slice(env.indexOf('  function paintEnvironmentGround('),env.indexOf('  function dormantTreeWeight('));
+  const begin=src.indexOf('    const ph = now / 520'),end=src.indexOf('    if(map.layout?.diagonal)diagonalRipples',begin);
+  assert.ok(begin>0&&end>begin&&water);
+  const draw=new Function('map','world','WaterDepth','Hydrology','g',water+
+    'const T=16,ox0=0,oy0=0,now=0,x0=0,x1=3,y0=2,y1=2,surface=null,environmentSeasons=null,hash=()=>0;'+
+    src.slice(begin,end)+';return vl');
+  const m={w:4,b:Array(8).fill(0).concat([0,1,2,1]),pal:[{},{},{liquid:'lava'}],regionalWaterUnder:new Set([11])};
+  const calls=[],painted=[];
+  const run=world=>draw(m,world,{surfaceWater(map,i){calls.push(i);return i!==8;}},
+    {iceAt:(map,x,y)=>x===1.5?'stable':'open'},{fillRect(){painted.push(this.fillStyle)}});
+  assert.deepEqual(run(m),[{x:2.5,y:2.5,r:34,c:2}]);
+  assert.deepEqual(painted,['#a3bcc6','#bed2d7','#ffe08a','#f0a03a','#f0a03a']);
+  assert.deepEqual(calls,[8,9,10,11]);
+  calls.length=painted.length=0;
+  m.layout={diagonal:true};m.dt={9:2};
+  run({});
+  assert.equal(painted.length,6);assert.equal(painted.at(-1),'rgba(190,220,225,.21)');
+  assert.deepEqual(calls,[8,9,10,11]);
+});
+
+test('Fallen leaves query only tree cells, including the two-cell border, in paint order',()=>{
+  const src=fs.readFileSync(sourcePath('scene_landscape'),'utf8');
+  const from=src.indexOf('  function landscapeGround('),end=src.indexOf('\n  }',from);
+  const looked=[],painted=[],m={w:8,h:8,o:new Uint8Array(64),landscape:{trails:[],trees:{get(i){looked.push(i);return {r:i}}}}};
+  const ground=new Function('map','world','gpat','landscapePiece','Landscape',src.slice(from,end+4)+';return landscapeGround')(m,m,()=>null,r=>{painted.push(r)},{visible:()=>[]});
+  m.o[0]=1;m.o[9]=1;m.o[12]=2;m.o[15]=3;m.o[36]=4;m.o[45]=3;
+  ground({},0,0,3,3,3,3);
+  assert.deepEqual(painted,[9,12,45]);
+  assert.deepEqual(looked,painted);
+  m.o[9]=0;looked.length=0;
+  ground({},0,0,3,3,3,3);
+  assert.deepEqual(looked,[12,45]);
+});
+
+test('An offscreen stadium expires its signal without computing match dates',()=>{
+  const code=fs.readFileSync(sourcePath('scene_pilgrimage'),'utf8');
+  const start=code.indexOf('  function drawPilgrimageGrounds(');
+  const pitch={mode:'official',bounds:{left:18,top:8,right:22,bottom:12},tiers:1};
+  const world={pilgrimageGrounds:new Map([[1,pitch],[2,pitch]])};
+  let calls=0;
+  const frames=[];
+  const run=new Function('world','map','host','PilgrimageCompetition','PilgrimageCompetitionGrounds',
+    'let pilgrimageSignal={start:0},tacticalClock=200,pilgrimageSignalMs=100,pilgrimageWatch,pilgrimageAmbient,paintPilgrimageStadium;'+
+    code.slice(start,code.indexOf('\n  }',start)+4)+';return (x)=>{drawPilgrimageGrounds({},0,0,x,14);return pilgrimageSignal}')(world,world,
+      {calendar:()=>++calls},{meeting:n=>({phase:n,now:{season:1}})},{paint:(g,b,pt,o)=>frames.push(o.phase)});
+  assert.equal(run(4),null);assert.equal(calls,0);
+  run(20);run(21);assert.deepEqual(frames,[1,1,2,2]);
+});
+
 test('a stationary shore view refreshes shoals, meal hints and the cast arc when the ice changes',()=>{
   const scene=fs.readFileSync(sourcePath('scene_b'),'utf8');
   const surface=fs.readFileSync(sourcePath('scene_seasonal_surface'),'utf8');
@@ -778,7 +910,7 @@ test('Phone lab variants change independent world passes and leave the hero, occ
       const K=3,surface={intersects:()=>true},prepareTerrain=()=>({count:1}),trim=noop,terrainLimit=noop;
       const paintMissingWorldGround=()=>events.push('ground');
       ${scene('    let budget = map !== world','    if(map===world)RiverSurface')}
-      const diagonalHouseholds=true,tallyView={},now=0,rdt=.02;
+      const diagonalHouseholds=true,tallyView={},now=0,rdt=.02,scenery=map;
       const drawEstateGround=noop,householdYardLayers=noop,livingDraw=noop,drawPilgrimageGrounds=()=>events.push('stadium');
       ${scene('    const simpleBuildings=','    const fishingTargets=localFishingTargets')}
       const list=[],measuredVisible=[],woodedParcels=[],regionalVisible=[],vFloor=null;
@@ -787,7 +919,7 @@ test('Phone lab variants change independent world passes and leave the hero, occ
       const tallyBuildings=(_,lots)=>{
         for(const b of lots)WORLD_BUILDING_CACHE.get(b,0,()=>({floor:mk(2,2),roof:mk(2,2),furniture:[],walls:[]}));
       };
-      ${scene('    if(!simpleBuildings){\n      for (const o of map.blds)','    const fr=(now/260')}
+      ${scene('    if(!simpleBuildings){\n      for (const o of scenery.blds)','    const fr=(now/260')}
       const visibleActors=map.ents;
       ${scene('    if(fieldLab)fieldLab.visibleNpcs=','      if (e.sv !== entityArtVer(e)) dress(e)')}
         events.push('sprite');

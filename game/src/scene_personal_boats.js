@@ -36,6 +36,7 @@
 
   function placeBoatSellers(m){
     const art=AD?.chars.extra.stall;
+    m.boatSellers=[];
     for(const dock of PersonalBoats.launchDocks){
       const faces=BoatRoutes.berths(m,dock);
       const reserved=new Set(faces.map(([, ,x,y])=>y*m.w+x));
@@ -47,14 +48,18 @@
       const at=candidates.find(at=>free(at)&&!reserved.has(at[1]*m.w+at[0]))||candidates.find(free);
       if(!at)continue;
       const [x,y]=at;
-      addEnt(m,{kind:'boatseller',role:'fisher',name:dock.bodyId?'Lake boat seller':'Boat seller',
+      const seller=addEnt(m,{kind:'boatseller',role:'fisher',name:dock.bodyId?'Lake boat seller':'Boat seller',
         job:dock.bodyId?'Lake skiffs':'Coastal skiffs',sub:'Buy a skiff',dockId:dock.id,
         x,y,r:dock.region,solid:0,ak:art,spr:folkSprite(art,'boat-seller-'+(dock.bodyId?dock.id:dock.region))});
+      m.boatSellers.push(seller);
     }
   }
 
   function nearbyBoatSeller(region) {
     if(map!==world||!P||P.boatId||P.venueFloor)return null;
+    // Fixed seller locations can rule out a distant dock. In range, use
+    // the live roster for removals, order, region and actual reach.
+    if(map.boatSellers&&!map.boatSellers.some(e=>Math.abs(e.x-P.x)<=2&&Math.abs(e.y-P.y)<=2))return;
     return map.ents.find(e=>e.kind==='boatseller'&&(!region||e.r===region)&&
       Math.abs(e.x-P.x)<=2&&Math.abs(e.y-P.y)<=2&&Number.isFinite(interactionDistance(e)));
   }
@@ -459,7 +464,11 @@
         }
       }else{
         for(const boat of boatFleet()){
-          if(canBoard(boat))buttons.push(['Board '+PersonalBoats.label(boat),()=>{if(boardBoat(boat.id))host.boatSave();}]);
+          // Landing faces are one cardinal step from the hull. A dock
+          // hold also accepts the tile next to that face.
+          const distance=Math.abs(P.x-boat.x)+Math.abs(P.y-boat.y);
+          if(distance>2)continue;
+          if(distance===1&&canBoard(boat))buttons.push(['Board '+PersonalBoats.label(boat),()=>{if(boardBoat(boat.id))host.boatSave();}]);
           if(host.openBoatHold&&boatHoldAccess(host.boatWorld(),boat.id))
             buttons.push(['Hold · '+PersonalBoats.label(boat),()=>host.openBoatHold(boat.id)]);
         }

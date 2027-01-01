@@ -236,7 +236,9 @@
     }
     // Leaf/needle fall belongs to the supporting tree, with loose irregular edges.
     for(let y=Math.max(0,y0-2);y<=Math.min(map.h-1,y1+2);y++)for(let x=Math.max(0,x0-2);x<=Math.min(map.w-1,x1+2);x++){
-      const i=y*map.w+x,o=map.landscape.trees.get(i);if(!o||map.o[i]<1||map.o[i]>3)continue;
+      const i=y*map.w+x,kind=map.o[i];
+      if(kind<1||kind>3)continue;
+      const o=map.landscape.trees.get(i);if(!o)continue;
       const s=landscapePiece(o.r,'detail4');if(!s)continue;
       const w=lw(s.c)*(.8+o.stage*.13),h=lh(s.c)*1.4;
       const season=plantSeasons(map.reg[i]);
