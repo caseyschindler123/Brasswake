@@ -1,6 +1,6 @@
 {
   "live": "110125742e7a01bb755486509bb48501b1e6c0b3",
-  "inputs": "51878b7ea73a6e674f9c9b87f5ffd7b3263f90608e78809a34c6e2b3c78dcbd8",
+  "inputs": "ce28a867f6c2134155075b7f026d982f162f1ac58315faa7460ad2dba359836d",
   "templates": [
     {
       "guide": "menus",
@@ -9,7 +9,7 @@
     }
   ],
   "dialogue": {
-    "revision": "226ca88d762f6037e890a939a11c595b3c8fa10d8b4b06facee1ab5a71936b73",
+    "revision": "02a77b011b62fd5eec965b91f2e8066caa72dd8d6d9a1c12929da10e2773d4e3",
     "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
   },
   "changes": [
@@ -20,12 +20,13 @@
         "game/src/interface/menu_character.js",
         "game/src/menu_activity_boats.js",
         "game/src/style.css",
-        "game/src/game.js"
+        "game/src/game.js",
+        "game/src/menu_activity_host.js"
       ],
       "guide": "systems/menus.md",
       "before": "",
       "after": "Bag and Boats sit together when the player has no staged changes.",
-      "why": "Keep Character and Bag together. Check real launch, hull switching, ownership, hold limits and return actions on both viewport sizes."
+      "why": "Check painted seller comparisons, individual offers, live balance, free hold placement and safe transfers on both viewport sizes."
     },
     {
       "paths": [
@@ -51,7 +52,7 @@
       "guide": "systems/fishing.md",
       "before": "",
       "after": "applies one relative weight of 1.5 to the eligible favored species.",
-      "why": "Check a real fishing patch from the skiff, reject a shore cast into a restricted pool, preserve bait and season rules, and inspect nearby town approaches."
+      "why": "Check a real fishing patch from the skiff, reject a shore cast into a restricted pool, preserve bait and season rules, and inspect nearby town approaches. Verify that a stowed catch sells once at market while cargo stays in its hold."
     },
     {
       "paths": [
