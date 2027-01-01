@@ -215,6 +215,8 @@ An arriving observer sees the remaining cast or flight without replaying its sta
 
 ## Decision log
 
+- 2027-01-01. Match the training cross-reference to the Monastery name. Combat eligibility rules are unchanged.
+
 - 2027-01-01. Keep a repeating attack through SQL errors. Allow one repair and award bounded combat power for specific readable mistakes. Hold merged kill XP for four seconds.
 
 - 2027-01-01. Planned for integration. Display remaining guided actions on the live target without spending ordinary allowances.
@@ -251,4 +253,4 @@ An arriving observer sees the remaining cast or flight without replaying its sta
 
 - 2026-12-27. Select the problem in the editable draft during the free fix. Format verified solutions for display and leave submissions and grading untouched. See [SQL checks](../../qa/rules/sql.test.cjs) and [battle controls](../../qa/journey/index.cjs).
 
-- 2026-12-27. Review paused choices, graded actions and enemy timing together. Keep dojo eligibility with training and item loss with recovery. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.
+- 2026-12-27. Review paused choices, graded actions and enemy timing together. Keep monastery eligibility with training and item loss with recovery. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.

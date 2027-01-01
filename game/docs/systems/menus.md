@@ -112,9 +112,9 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 
 ## Registered menus
 
-**Bag and bank.** Open a carried profession kit from its Bag icon. The illustrated interior keeps tools and rig slots above a scrolling collection. The weight bar shows the collection allowance, the contribution to the Bag and any excess. The collection has no slot counter. Shared recipes, bait and offerings can refer to stock in another kit. Use **Return to backpack** on packed supplies to carry them loose.
+**Bag and bank.** Open a carried profession kit from its Bag icon. Only equipment has slots. Drag goods anywhere in the open compartment. Items can overlap. Scroll at the edge to reach a long collection and choose **Organize** to spread the goods apart again. The weight bar shows the collection allowance, the contribution to the Bag and any excess. The collection has no slot counter. Shared recipes, bait and offerings can refer to stock in another kit. Use **Return to backpack** on packed supplies to carry them loose.
 
-At the bank, the small portrait opens equipped items by slot. Open a kit to deposit a specific tool, catch or stack. **Whole kit** opens a separate confirmation that checks space for the kit and every contained stack. **‹ Bag** returns to the top level. The Bank box and ordinary loose items retain their own layouts. Opening a kit and selecting an item are navigation only.
+At the bank, the small portrait opens equipped items by slot. Open a kit to deposit a specific tool, catch or stack. **Whole kit** opens a separate confirmation that checks space for the kit and every contained stack. **‹ Bag** returns to the top level. The bank remembers its kit arrangements separately from the ones in the Bag. Opening a kit and selecting an item are navigation only.
 
 Use the transfer picker to inspect an item, change quantity and review the projected load. **Unequip and deposit** and **Unassign and deposit** combine the changes in one save. Unavailable items explain the restriction. Keep quickbar references in place while the physical item is banked. A changed assignment, worn slot, count or kit manifest invalidates the old confirmation. See [inventory](inventory.md#bag-and-kits) for the custody rules.
 
@@ -197,17 +197,19 @@ Use the Ledger reader and the monastery lesson page for teaching. Keep the quest
 
 Choose **Character → SQL → Lessons and guided practice** or visit the monastery. A concept opens its Quick Reference with an example, source rows, a prediction and two results the player can reveal. **Guided Lesson** opens the Learn surface. **Resume Lesson** restores an unfinished example for this character. Use Back, Restart or the close seal to reread or pause. **Run Example** reveals the result without submitting an answer.
 
-In the right dojo, **Practice** can open a fresh question early. Both final choices complete the introduction. Outside the dojo, use **Finish for Now** or **Finish & Track Dojo**. Tracking uses the named student’s existing Journal task. Keep a pending editor draft with its activity.
+At the matching monastery, **Practice** can open a fresh question early. On the last page, choose **Begin Practice** or **Finish for Now**. Both final choices complete the introduction. Away from the monastery, choose **Finish for Now** or **Finish & Track Monastery**. Tracking uses the named student’s existing Journal task. Keep a pending editor draft with its activity.
 
 Keep disclosures inside their reader. Only open a teaching database for a source or result. Close it after the read, including on error. The current guided visit can reuse those rendered tables. No example runs on animation frames.
 
 ## Decision log
 
+- 2027-01-01. Match the lesson controls to the Monastery label. Describe free placement, edge scrolling and separate bank arrangements for all five kits.
+
 - 2027-01-01. Use the same inventory grid and kit art in the Bag and at the bank. Keep the bank quantity picker and explicit combined actions so a tap or drag cannot silently remove worn equipment or a rig. Check the counter through the protected banker journey and the bank counter rules.
 
 - 2027-01-01. Include the Birdwatching Listen button in the panel touch controls. Verify one activation per tap and the recorded sample when Web Audio is available.
 
-- 2027-01-01. Separate Quick Reference, guided reading and the handoff to the existing dojo question.
+- 2027-01-01. Separate Quick Reference, guided reading and the handoff to the existing monastery question.
 - 2027-01-01. Offer **Tap to enter** on the loading cover only when the browser blocks activation. Keep **Retry** and **Back to characters** there for recovery. Reuse Sound settings on unsupported browsers and apply the Effects checkbox’s touch handling to Music.
 
 - 2027-01-01. Share one cue across creation, travel, purchases, equipment and learning.

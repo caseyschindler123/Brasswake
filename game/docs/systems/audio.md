@@ -62,7 +62,7 @@ See the [field tests](../../qa/rules/field-sound.test.cjs) and [coastal and lake
 ## Score, effects and controls
 
 - **Sound** (`src/audio/audio.js`): contextual music, recorded outdoor sounds and generated effects; the complete classical refresh is verified at `e6075e4`, tracked in the
-  - **Suno score.** Eight towns each use a morning theme from dawn to 11 am, a daytime theme from 11 am to dusk, and a night theme from dusk to dawn. Each pair of regions shares four wilderness themes by season. Each dungeon has a theme. The tavern, dojo and card room have separate music.
+  - **Suno score.** Eight towns each use a morning theme from dawn to 11 am, a daytime theme from 11 am to dusk, and a night theme from dusk to dawn. Each pair of regions shares four wilderness themes by season. Each dungeon has a theme. The tavern, monastery and card room have separate music.
   - Outdoor transitions require five continuous seconds and crossfade over 1.6 seconds. The theme plays once. A change of hour or season during a visit leaves the music alone. A return after less than 20 minutes away resumes an interrupted theme or preserves silence. A new arrival after 20 minutes away on the audio clock can start a fresh theme. Returning to the title clears visit history.
   - The title starts on a gesture. Ordinary fights preserve area playback. Victory and death cues take priority. Music and effects have independent controls. The short cues can play through effects when music is muted. Hidden tabs stop playback. Two music requests and two cached buffers keep loading bounded.
   - Effects: prepared samples cover varied sword/fencing/bow attacks, hit/hurt/miss, creature voices, healing, transactions, rare rewards, query grades and quiet clicks. Crafting distinguishes smithing/alchemy/failure; fishing distinguishes casting/catch/empty line. Footsteps use quiet surface-dependent samples for grass, dirt, sand, snow, wood and stone. Grass remains softer than dirt. Each walking surface has four footstep samples. See [Art Style](../03_ART_STYLE.md#music-and-sound-effects) for recording guidance. Wooden doors have separate opening and closing sounds. Failed purchases and quiet passive recovery retain their current behavior.
@@ -97,6 +97,8 @@ The [controller](../../src/combat/combat_controller.js) owns the timing. The [mi
 Keep the source WAV inventory below 10 MiB (10,485,760 bytes). The [build](../01_ARCHITECTURE.md#build-test-publish) independently requires the packaged effects, field recordings and credits together to stay below 10 MiB. Music is separate. See [audio preparation](../../../arttools/music/README.md) and the [boundary tests](../../qa/rules/field-sound.test.cjs).
 
 ## Decision log
+
+- 2027-01-01. Use the Monastery name for the training venue. Its music selection is unchanged.
 
 - 2027-01-01. WebKit canceled the first Tallyport, door and swing requests during a cold arrival. Separate the initial timed requests from scene warmup. Keep original gesture activation, stall limits, sound recovery and the final playback check. A canceled character must never start destination requests after warmup.
 
