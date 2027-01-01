@@ -14659,6 +14659,17 @@
       commit: farmCommit, commitMarket:change=>farmCommit(change,{market:true}),
       commitSale:commitShopSpecialSale, mounts: Mounts, bankSlots: BANK_SLOTS,
       bankCustody: ProfessionInventory, bankWorld: () => A.worlds[A.world], bankSnapshot: slotOut,
+      bankLoad: kitLoadView,
+      bankPortrait: () => Scene.humanPortrait(app()),
+      bankLock(row) {
+        if (!row.equippedSlot && !row.assigned) return;
+        if (F || activePursuit() || rankedBout) return 'Find safety before changing equipment.';
+        if (castRuntime?.blocking() && (row.kitId==='fishing' || row.equippedSlot==='weapon'))
+          return 'Finish fishing before changing tackle.';
+        if (['weapon','shield'].includes(row.equippedSlot)) return Combat.canSwap?.({fitting:true});
+      },
+      normalizeBankEquipment:actor=>Progression.normalize(actor),
+      afterBankEquip(slot) { if (slot==='weapon'||slot==='shield') Combat.swapped?.(); renderHud(); },
       bankDescribe(row) {
         const { ref, item, count, kitId } = row;
         if (!ref) return;
@@ -14687,7 +14698,7 @@
             label = ProfessionKitView.kits[id]?.name;
             icon = WorkshopKits.art(id, item?.tier) ? 'workshop-' + id + '-' + item.tier :
               ({ fishing:'rod', field:'herbbundle', taming:'hide' })[id] ?? 'strongbox';
-            break;
+            return {label,icon};
           case 'fieldLeaves': {
             const leaf = FieldJournal.leaf(id);
             label = leaf ? fieldPageName(leaf) : 'Sealed field page'; icon = 'scroll';
@@ -14696,8 +14707,14 @@
           case 'regionalMap': label = region(Number(id)).name + ' map'; icon = 'map2'; break;
           case 'atlas': label = atlasName; icon = 'map2'; break;
           case 'fishingRod': icon = 'rod'; break;
-          case 'tools': icon ||= ({ fishing:'rod', field:'hoe', taming:'crook', alchemy:'mortar', crafting:'hammer' })[kitId]; break;
-          case 'supplies': if (kitId === 'fishing') icon ||= 'fish'; break;
+          case 'tools':
+            if(id==='taming-crook')return {label:label||'Taming crook',icon:'art/ui/crook.webp',weight:weightLabel(mass,count)};
+            if(FishingTackle.get(id))return {label:label||FishingTackle.get(id).name,icon:FishingTackle.icon('pole',id),weight:weightLabel(mass,count)};
+            icon ||= ({ field:'hoe', alchemy:'mortar', crafting:'hammer' })[kitId??item?.kitId];
+            break;
+          case 'supplies':
+            if(FishingCatalog.tackle(id))return {label:FishingCatalog.tackle(id).name,icon:FishingTackle.icon('lure',id),weight:weightLabel(mass,count)};
+            break;
           case 'catch':
             label = FishingCatalog.get(item?.id)?.name;
             icon = FishingCatalog.catchImage(item?.id) || kitCatchIcon(item?.id) || 'fish';
@@ -22825,14 +22842,30 @@
 
   // Kits reference the original stack so consuming, banking and dropping still use one balance.
   const packKey = row=>JSON.stringify(['items',row.container,row.id]);
+  function kitLoadView(actor,load=CarryLoad.stats(actor)) {
+    const normal=load.normalMg??CarryLoad.normalMg;
+    const speed=load.mg>=(load.stopMg??CarryLoad.stopMg) ? ' · Cannot move' :
+      load.mg>normal ? ' · Slower' : '';
+    const kits={};
+    for(const [id,kit] of Object.entries(load.kits??{})){
+      const {eligibleMg,allowanceMg,mg,toolsMg,physicalMg}=kit;
+      if(!allowanceMg)continue;
+      kits[id]={used:eligibleMg,max:allowanceMg,total:formatWeight(mg),
+        value:formatWeight(eligibleMg)+' / '+formatWeight(allowanceMg),
+        charge:'Bag +'+formatWeight(mg),
+        details:'Contents '+formatWeight(physicalMg)+' · Equipment '+formatWeight(toolsMg)+
+          (eligibleMg>=allowanceMg?' · Extra weight counts toward the Bag.':'')+speed};
+    }
+    return {kits,summary:'Bag '+formatWeight(load.mg)+' / '+formatWeight(normal)+speed,over:load.mg>normal};
+  }
   function kitAccepts(id,row) {
     if (!row || row.container!=='farm' && row.container!=='supplies') return false;
     const farm=row.container==='farm', key=row.id;
     if (id==='fishing') return farm && fishingKitContext().sharedRefs.some(ref=>ref.id===key);
     if (id==='field') return farm;
-    if (id==='taming') return !farm && Object.hasOwn(FOOD,key);
+    if (id==='taming') return !farm && (key==='meat' || Object.hasOwn(FOOD,key));
     if (id==='alchemy') return farm && key.startsWith('specimen:') || !farm && ['tonic','bandages'].includes(key);
-    return id==='crafting' && !farm && (key==='hides'||/^[1-8]$/.test(key));
+    return id==='crafting' && !farm && (key==='hides'||key==='sigils'||/^[1-8]$/.test(key));
   }
   function registeredBag(entry) {
     const row = (container, id, name, icon, count, operation, ref) => ({
@@ -22841,7 +22874,8 @@
     });
     const load=CarryLoad.stats(S);
     const byId=new Map(CarryLoad.entries(S).map(row=>[row.id,row]));
-    const capacity = { used: load.mg, max: CarryLoad.normalMg, label:carryLabel(load.mg) };
+    const capacity = { used: load.mg, max: load.normalMg??CarryLoad.normalMg, label:carryLabel(load.mg) };
+    const kitWeights=kitLoadView(S,load).kits;
     const equippedIds = new Set(Object.values(S.eq));
     const gearOrder = item => -RAR.indexOf(item.rarity) * 100 -
       Object.values(item.stats || {}).reduce((total, stat) => total + stat, 0);
@@ -22860,7 +22894,8 @@
     const items = [
       ...Object.entries(ProfessionKitView.kits).flatMap(([id,kit])=>{
         const owned=ProfessionInventory.view(S,A.world,id);
-        return owned.tier && !owned.banked ? [row('profession',id,kit.name,'pouch')] : [];
+        return owned.tier && !owned.banked ? [{...row('profession',id,kit.name,'pouch'),
+          kitWeight:kitWeights[id]?.total,preview:kitWeights[id]?.charge}] : [];
       }),
       ...Techniques.tomeIds.filter(id=>Techniques.ownsTome(S,id))
         .map(id=>row('tome',id,Techniques.labels[id]+' Tome','book')),
@@ -22938,20 +22973,23 @@
     };
     const packed=[];
     for (let i=items.length-1;i>=0;i--) {
-      const row=items[i],kitId=S.bagPacked?.[packKey(row)];
-      if (!kitId || !items.some(r=>r.container==='profession' && r.id===kitId) || !kitAccepts(kitId,row)) continue;
-      packed.push({...row,kitId});
+      const row=items[i],kitId=ProfessionInventory.kitForBag(S,row.container,row.id);
+      if (!kitId) continue;
+      packed.push({...project(row),kitId});
       items.splice(i,1);
     }
     if (entry?.pageId === 'bag.items' && entry.section !== 'equipment') {
-      if(S.bagPacked)S.bagPacked=Object.fromEntries(packed.map(row=>[packKey(row),row.kitId]));
+      if(S.bagPacked){
+        const retained=new Set([...items,...packed].map(packKey));
+        S.bagPacked=Object.fromEntries(Object.entries(S.bagPacked).filter(([key])=>retained.has(key)));
+      }
       const keys = [...spareGear,...items].map(packKey);
       const initial = !Array.isArray(S.bagPockets) ?
         items.filter(row=>row.container==='profession' || row.container==='tome').map(packKey) : undefined;
       S.bagPockets = MenuInventory.pockets(keys,S.bagPockets,initial);
       S.bagLayout = MenuInventory.scatter(keys.filter(key=>!S.bagPockets.includes(key)), S.bagLayout);
     }
-    return { summary: capacityText, capacityText, atlasHome, trackedItemId, packed, positions:S.bagLayout, pockets:S.bagPockets,
+    return { summary: capacityText, capacityText, atlasHome, trackedItemId, packed, kitWeights, positions:S.bagLayout, pockets:S.bagPockets,
       capacity, spareGear, otherItems: items, items: [...spareGear, ...items].map(project),
       equipment: equipment.map(project) };
   }
@@ -23550,7 +23588,7 @@
         : worn && intent.ref.s === item.slot;
     }
     const bag = registeredBag(entry);
-    const item = [...bag.items, ...bag.equipment].find(row =>
+    const item = [...bag.items, ...bag.equipment,...bag.packed.filter(r=>entry.params?.kitId===r.kitId)].find(row =>
       row.container === intent.container && row.id === intent.itemId);
     const commands = intent.type === 'bag.inspect' ? [item?.inspect] : item?.actions ?? [];
     return commands.some(command => sameBagAction(command, intent.operation, intent.ref));
@@ -24339,7 +24377,7 @@
     if (intent.operation==='unpack-stack' && entry.pageId==='bag.item' && intent.kitId===entry.params?.kitId) {
       if (!registeredBag(entry).packed.some(r=>r.kitId===intent.kitId && packKey(r)===intent.ref))
         return menuRejected('This supply is no longer in the kit.');
-      const saved=farmCommit(()=>{delete S.bagPacked[intent.ref];return true;});
+      const saved=farmCommit(()=>{(S.bagPacked??={})[intent.ref]='loose';return true;});
       if(saved!==true)return menuRejected('Unable to move the stack.');
       toast('Returned to backpack.');
       return registeredMenus.back();
@@ -24846,7 +24884,7 @@
       kitItemIcon(kitId, item, groupId) {
         if (!['tools', 'active-tool'].includes(groupId)) return undefined;
         if (kitId === 'field' && (item.id === 'farm-hoe' || item.id === 'hoe' || item.name === 'Hoe')) return 'hoe';
-        if (kitId === 'taming' && (item.id === FarmField.tools.crook.id || item.id === 'crook')) return 'crook';
+        if (kitId === 'taming' && (item.icon === 'crook'||item.id === FarmField.tools.crook.id || item.id === 'crook')) return 'art/ui/crook.webp';
       },
       command: registeredPlayerCommand,
       tasks: registeredJournalTasks, cancelTask: cancelJournalTask, journalRecords: registeredJournalRecords, markJournalRead,

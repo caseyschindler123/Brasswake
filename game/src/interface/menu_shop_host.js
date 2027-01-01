@@ -45,16 +45,40 @@ const MenuShopHost = (() => {
       } else if (root === 'services.bank' && live.section !== 'protect') {
         const custody = game.bankCustody;
         const bankContext = { actor, worldId: scope.worldId, world: game.bankWorld?.() };
+        const weight = game.bankLoad?.(actor);
         const describe = side => bank.rows(bankContext, side, custody).map(row => ({
           ...row, label: row.label ?? row.item?.name ?? row.ref?.name ?? row.ref?.id ?? row.ref?.key ?? row.id,
           icon: row.icon ?? row.item?.icon ?? row.item?.ic,
           ...(row.id.startsWith('gear:') ? game.gearFacts?.(row.item) : game.bankDescribe?.(row)),
+          reason: row.reason || (side==='bag' && game.bankLock?.(row)) || null,
           quote: bank.quote(row)
         }));
         const sides = {bag:describe('bag'), bank:describe('bank')};
         return { ...live, title: 'Bank', offers: [], services: [],
           bank: { rows:sides[live.section], sides, gold: actor.bank.gold, cash: actor.gold,
-            positions:side => bank.positions(actor.bank,side,sides[side]),
+            weight, portrait:game.bankPortrait,
+              positions:(side,visible=bank.onCounter(side,sides[side])) => bank.positions(actor.bank,side,visible),
+            preview(side,line) {
+              if(!weight || !line.count)return;
+              const draft=structuredClone(game.bankSnapshot?.(actor) ?? actor);
+              const world={atlas:structuredClone(bankContext.world?.atlas)};
+              const result=bank.transfer({actor:draft,worldId:scope.worldId,world},side,[line],custody,game.bankSlots);
+                const row=sides[side].find(item=>item.id===line.id);
+                if(!result.ok){
+                  const restricted=row?.item?.kitId && actor.professionInventory?.kits?.[row.item.kitId]?.banked;
+                  return {reason:restricted?'Withdraw the kit first.':result.reason==='capacity'?
+                    'Make room in the equipment slots first.':result.reason};
+                }
+                if(side==='bag' && row?.equippedSlot)game.normalizeBankEquipment?.(draft);
+                const projected=game.bankLoad(draft);
+                if(side==='bank' && row?.ref){
+                  const restored=bank.rows({actor:draft,worldId:scope.worldId,world},'bag',custody);
+                  const kitId=restored.find(item=>item.id===line.id)?.kitId;
+                  const kit=sides.bag.find(item=>item.ref?.store==='kits'&&item.ref.id===kitId);
+                  projected.destination=kit?.label??'Bag';
+                }
+                return projected;
+            },
             used: bank.slotsUsed(actor.bank, bankContext.world?.atlas, actor.uid), limit: game.bankSlots ?? 60 } };
       } else if (root === 'services.bank') {
         catalogData = bankProtection(live);
@@ -208,9 +232,12 @@ const MenuShopHost = (() => {
     }
 
     async function moveBank(entry, selection, side = entry.section, point) {
+      let equippedSlot;
       const result = await transact(entry, live => {
         if (!live.bank || live.root !== 'services.bank') return failed('Open the bank first.');
         const { actor } = live;
+        const reason=selection.map(line=>live.bank.sides[side]?.find(row=>row.id===line.id)?.reason).find(Boolean);
+        if(reason)return failed(reason);
         const source = game.bankSnapshot?.(actor) ?? actor;
         const draft = structuredClone(source);
         const world = game.bankWorld?.();
@@ -219,6 +246,8 @@ const MenuShopHost = (() => {
           side, selection, game.bankCustody,
           game.bankSlots, game.guideStep?.() === 'bank');
         if (!chosen.ok) return failed(chosen.reason);
+        equippedSlot=selection.map(line=>live.bank.sides[side].find(row=>row.id===line.id)?.equippedSlot).find(Boolean);
+        if(equippedSlot)game.normalizeBankEquipment?.(draft);
         if (point) {
           const destination = side === 'bank' ? 'bag' : 'bank';
           const rows = bank.rows({actor:draft,worldId:entry.worldId,world:draftWorld},destination,game.bankCustody);
@@ -238,6 +267,7 @@ const MenuShopHost = (() => {
         return committed(changed, chosen.receipt);
       });
       if (result.receipt?.advance) game.afterBankDeposit?.();
+      if (result.status==='committed' && equippedSlot)game.afterBankEquip?.(equippedSlot);
       return result;
     }
 

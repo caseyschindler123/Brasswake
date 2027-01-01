@@ -109,7 +109,7 @@ const MenuInventory = (() => {
     const original = key;
     key = fieldIcon(key);
     if (typeof key !== 'string' || original === key &&
-        !/^art\/(?:(?:fishing\/(?:gear\/|legends\/)?|profession-books\/)[a-z0-9-]+\.png|creature-sketches\/[a-z0-9-]+\.webp|field-guide\/(?:fish|plant|fungus)\.[a-z0-9-]+\.webp)$/.test(key)) return false;
+        !/^art\/(?:(?:fishing\/(?:gear\/|legends\/)?|profession-books\/)[a-z0-9-]+\.png|ui\/crook\.webp|creature-sketches\/[a-z0-9-]+\.webp|field-guide\/(?:fish|plant|fungus)\.[a-z0-9-]+\.webp)$/.test(key)) return false;
     if (slot.firstElementChild?.getAttribute('src') !== key) {
       const image = slot.ownerDocument.createElement('img');
       image.src = key;
@@ -178,6 +178,69 @@ const MenuInventory = (() => {
     const dollRegion = element('div', 'menu-inventory-doll');
     const compartments = element('div', 'menu-inventory-compartments');
     const groups = new Map();
+    let kitArt,kitMeter,shelf,storage;
+    function meter() {
+      const node=element('div','kit-meter');
+      const bar=element('meter','kit-meter-bar');
+      const summary=element('span','kit-meter-summary');
+      const detail=element('span','kit-meter-detail');
+      node.append(summary,bar,detail);
+      return {node,update(gauge){
+        node.hidden=!gauge;
+        if(!gauge)return;
+        summary.textContent=gauge.value+' · '+gauge.charge;
+        detail.textContent=gauge.details;
+        bar.max=gauge.max;
+        bar.low=gauge.max*.75;
+        bar.high=gauge.max*.99999;
+        bar.optimum=0;
+        bar.value=Math.min(gauge.max,gauge.used);
+        bar.setAttribute('aria-label','Storage allowance · '+summary.textContent+' · '+gauge.details);
+        node.title=gauge.details;
+      }};
+    }
+    function kitSource(id) {
+      return ['fishing','field','alchemy','crafting','taming'].includes(id) ? 'art/ui/open-'+id+'.webp' : '';
+    }
+    function bankHeader(record,group) {
+      const header=record.status.parentNode;
+      const kit=kitSource(group.kitId);
+      record.node.dataset.nested=String(!!group.nested);
+      record.grid.dataset.empty=group.empty||'';
+      const source=kit||'art/ui/pack-leather.webp';
+      if(record.art.getAttribute('src')!==source)record.art.src=source;
+      if(!record.meter){
+        const control=(label,target,name)=>{
+          const button=element('button','bank-organize bank-'+target);
+          button.type='button';
+          button.textContent=label;
+          button.setAttribute('aria-label',name);
+          bindSlot(button,'bank-browse',target,true);
+          return button;
+        };
+        record.worn=control('Worn','worn','Equipped items');
+        record.back=control('‹ Bag','back','Back to Bag');
+        record.whole=control('Whole kit','whole','Deposit whole kit');
+        header.insertBefore(record.worn,record.title);
+        header.insertBefore(record.back,record.title);
+        header.append(record.whole);
+        record.meter=meter();
+        record.node.append(record.meter.node);
+        Promise.resolve(group.portrait?.()).then(src=>{
+          if(!src)return;
+          const image=element('img','bank-portrait');
+          image.alt='';
+          image.draggable=false;
+          image.src=src;
+          record.worn.replaceChildren(image);
+        }).catch(()=>{}); // Keep the labeled Worn control if the portrait is unavailable.
+      }
+      record.worn.hidden=record.tidy.hidden=!!group.nested;
+      record.back.hidden=!group.nested;
+      record.whole.hidden=!kit;
+      record.whole.setAttribute('aria-pressed',String(!!group.whole));
+      record.meter.update(group.gauge);
+    }
     let bagDivider, bagContext, bagPreview, previewName, previewDetail, shellHeading, headingHome, headingNext, capacity, afterCapacity, controls;
     const page = root.closest?.('.menu-ui-surface-inventory') ?? frame;
     let lastModel, lastRows, inspectedCell, cancelOpening;
@@ -231,6 +294,22 @@ const MenuInventory = (() => {
       lastModel = model;
       lastRows = liveRows;
       frame.dataset.inventoryLayout = model.layout;
+      if(model.layout==='kit' && kitSource(model.kitId)){
+        if(!kitArt){
+          kitArt=element('img','open-kit-art');
+          kitArt.alt='';
+          kitArt.draggable=false;
+          kitMeter=meter();
+          shelf=element('div','kit-shelf');
+          storage=element('div','kit-storage');
+          compartments.append(kitArt,shelf,storage);
+          frame.append(kitMeter.node);
+        }
+        const src=kitSource(model.kitId);
+        frame.dataset.kit=model.kitId;
+        if(kitArt.getAttribute('src')!==src)kitArt.src=src;
+        kitMeter.update(model.gauge);
+      }
       frame.dataset.bankCounter = String(!!model.bank);
       frame.dataset.inventoryDoll = String(Boolean(doll));
       dollRegion.hidden = model.layout !== 'bag' || !doll;
@@ -287,6 +366,7 @@ const MenuInventory = (() => {
       const active = new Set();
       const trackedRowId = model.layout === 'bag' ? model.trackedRowId : undefined;
       inspectedCell = undefined;
+      let shelfIndex=0,storageIndex=0;
       for (const [index, group] of model.groups.entries()) {
         active.add(group.id);
         const record = groups.get(group.id) ?? createGroup();
@@ -310,7 +390,11 @@ const MenuInventory = (() => {
           bindSlot(tidy,'bank-sort',group.id,true);
           record.status.parentNode.append(tidy);
           record.tidy = tidy;
+          record.art = art;
         }
+        if(model.bank && group.id==='bag')bankHeader(record,group);
+        if(model.layout==='kit' && ['catch','supplies'].includes(group.id))
+          record.grid.dataset.empty=group.rowIds.length?'':'Empty';
         if (loose && !record.pockets) {
           const strip = element('div','pack-pockets');
           strip.setAttribute('role','group');
@@ -384,15 +468,15 @@ const MenuInventory = (() => {
             if (row.instanceId) node.dataset.id = row.instanceId;
             else delete node.dataset.id;
             node.setAttribute('aria-label', row.accessibleLabel ??
-              [row.label, quantity != null ? 'Quantity ' + quantity : row.count,
+              [row.label, row.kitWeight && 'Bag +'+row.kitWeight, quantity != null ? 'Quantity ' + quantity : row.count,
                 selectedQuantity != null ? 'Selected ' + selectedQuantity :
                   row.selected ? 'Equipped' : null, row.reason]
                 .filter(Boolean).join(' · '));
             if (row.selected != null) node.setAttribute('aria-pressed', String(row.selected));
             else node.removeAttribute('aria-pressed');
             const showCount = quantity > 1 || row.icon === 'gold' && quantity != null;
-            count.textContent = showCount ? String(model.bank ? quantity : selectedQuantity ?? quantity) : '';
-            count.hidden = !showCount;
+            count.textContent = row.slotLabel || row.kitWeight || (showCount ? String(model.bank ? quantity : selectedQuantity ?? quantity) : '');
+            count.hidden = !showCount && !row.kitWeight && !row.slotLabel;
             if (row.packKind) {
               node.dataset.packKind=row.packKind;
               node.dataset.packId=row.packId;
@@ -422,6 +506,13 @@ const MenuInventory = (() => {
         for (const [key, cell] of record.slots) if (!slots.has(key)) {
           cell.node.remove();
           record.slots.delete(key);
+        }
+        if(shelf){
+          const upper=['tools','poles','lures','guide','active-tool'].includes(group.id);
+          const target=upper?shelf:storage;
+          const next=target.children[upper?shelfIndex++:storageIndex++];
+          if(next!==record.node)target.insertBefore(record.node,next??null);
+          continue;
         }
         const parent = model.layout === 'bag' && group.id === 'kits' && headingHome ? headingHome : compartments;
         const next = parent === headingHome ? parent.children[0] : compartments.children[index + (bagDivider ? 1 : 0)];
