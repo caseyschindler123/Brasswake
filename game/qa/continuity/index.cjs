@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {settleFieldArt,reloadField} = require('../journey/player.cjs');
+const {settleFieldArt,reloadField,muteUnsupported} = require('../journey/player.cjs');
 const {key, history, account, preserved, duringFight} = require('./data.cjs');
 
 // The runner supplies a new disposable browser context per case. Seed once on
@@ -121,6 +121,7 @@ async function entry(env) {
     trip:1,rest:12,mood:{tilt:37,memory:[{id:'you',cue:'pressure',age:1}]}}};
   const original=JSON.stringify(expected);
   await boot(env,original);
+  await muteUnsupported(env);
   await act(page, 'world', 'world-2').click();
   await play(page, 'c90001').waitFor();
   const actor = page.getByRole('button', {name:/Rowan.*Supporting character/});
@@ -750,6 +751,33 @@ async function arrivalRecovery(env) {
   const use=button=>profile.startsWith('phone')?button.tap():button.click();
   await boot(env);
   const before=await read(page,'brasswake.sound');
+  const retry=page.locator('#startup-sound');
+  // With no playback API, entry must stay covered. Cancel the first actor
+  // and select another without letting the old request finish in its place.
+  await page.evaluate(()=>{
+    const keys=['AudioContext','webkitAudioContext'];
+    const original=keys.map(key=>Object.getOwnPropertyDescriptor(window,key));
+    for(const key of keys)Object.defineProperty(window,key,{value:undefined,configurable:true});
+    window.restoreAudio=()=>keys.forEach((key,i)=>{
+      if(original[i])Object.defineProperty(window,key,original[i]);
+      else delete window[key];
+    });
+  });
+  const first=play(page,'c90005');
+  if(profile==='desktop-chromium')await first.press('Enter');
+  else await use(first);
+  await retry.waitFor({timeout:65000});
+  assert.equal(await retry.innerText(),'Retry');
+  assert.match(await page.locator('#startup-status').innerText(),/Sound settings/);
+  assert.match(await page.evaluate(()=>Sound.warning()),/does not support sound/);
+  assert.ok(await page.locator('#app').evaluate(el=>el.inert));
+  await capture('sound-unsupported');
+  await use(page.locator('#startup-back'));
+  await selected(page,'c90005');
+  assert.equal(await read(page,'brasswake.sound'),before);
+  await page.evaluate(()=>restoreAudio());
+  const muted=await muteUnsupported(env);
+  const expected=muted?await read(page,'brasswake.sound'):before;
   const supported=await page.evaluate(()=>{
     if(!window.AudioContext&&!window.webkitAudioContext)return false;
     const get=window.fetch;
@@ -763,7 +791,7 @@ async function arrivalRecovery(env) {
     };
     const start=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(...args){
-      if(!this.loop&&this.buffer?.duration>20&&!window.allowMusic){
+      if(!this.loop&&this.buffer?.duration>20&&Sound.status().wanted!=='m_title'&&!window.allowMusic){
         window.deniedStarts++;
         throw Error('Synthetic destination start failure');
       }
@@ -773,7 +801,6 @@ async function arrivalRecovery(env) {
   });
   await use(play(page,'c90000'));
   if(supported){
-    const retry=page.locator('#startup-sound');
     // Two failed requests and a third held open. No click to restart loading.
     await page.waitForFunction(()=>!!window.releaseHit,null,{timeout:65000});
     assert.equal(await page.evaluate(()=>missingHits),3);
@@ -783,8 +810,31 @@ async function arrivalRecovery(env) {
     await page.evaluate(()=>releaseHit());
     await page.waitForFunction(()=>deniedStarts>0);
     await retry.waitFor();
+    assert.equal(await retry.innerText(),'Retry');
     assert.ok(await page.locator('#app').evaluate(el=>el.inert));
     await capture('sound-unavailable');
+    // Interruption after decode. Keep the real context and its decoded data.
+    // Only a trusted recovery action may unblock resume().
+    await page.evaluate(()=>{
+      const type=window.AudioContext||window.webkitAudioContext;
+      const resume=type.prototype.resume;
+      const descriptor=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state');
+      Object.defineProperty(BaseAudioContext.prototype,'state',{configurable:true,get:()=> 'suspended'});
+      type.prototype.resume=function(){
+        if(!window.allowResume)return Promise.reject(Error('Gesture required'));
+        Object.defineProperty(BaseAudioContext.prototype,'state',descriptor);
+        type.prototype.resume=resume;
+        return resume.call(this);
+      };
+    });
+    await page.getByRole('button',{name:'Tap to enter',exact:true}).waitFor();
+    assert.ok(await page.locator('#app').evaluate(el=>el.inert));
+    assert.ok(await retry.evaluate(el=>document.activeElement===el));
+    await capture('sound-activation');
+    await retry.evaluate(button=>button.addEventListener('click',event=>{window.allowResume=event.isTrusted;},{capture:true,once:true}));
+    if(profile==='desktop-chromium')await retry.press('Enter');
+    else await use(retry);
+    await page.getByRole('button',{name:'Retry',exact:true}).waitFor();
     if(profile==='desktop-chromium')await page.evaluate(()=>{window.allowMusic=true;});
     else{
       await retry.evaluate(button=>button.addEventListener('click',()=>{window.allowMusic=true;},{capture:true,once:true}));
@@ -795,9 +845,10 @@ async function arrivalRecovery(env) {
     assert.equal(audio.state,'running');
     assert.ok(audio.track&&audio.track!=='m_title'&&audio.hit);
     assert.equal(await read(page,'brasswake.sound'),before);
-  }
+    const world=(await saved(page)).worlds[0];
+    assert.equal(world.slots[world.cur].uid,'c90000');
+  }else assert.ok(muted);
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
-  if(!supported)assert.match(await page.evaluate(()=>Sound.warning()),/does not support sound/);
   const canvas=page.locator('#stage canvas.game');
   await canvas.dispatchEvent('contextlost');
   const resume=page.getByRole('button',{name:'Resume',exact:true});
@@ -838,7 +889,7 @@ async function arrivalRecovery(env) {
   await selected(page,'c90000');
   const records=JSON.parse(await read(page,'brasswake.diagnostics'));
   assert.ok(records.length<=12 && records.some(e=>e.kind==='paused'));
-  assert.equal(await read(page,'brasswake.sound'),before);
+  assert.equal(await read(page,'brasswake.sound'),expected);
   await effectsSettled(page);
 
   // The picker must offer the preceding failed display even without entering the world.

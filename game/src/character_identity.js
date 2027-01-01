@@ -82,14 +82,20 @@ const CharacterIdentity = (() => {
     }
     return null;
   }
+  // One guide per household, including while playing a supporting character.
+  function tamsinArt(account) {
+    const main=account?.slots?.[account.main];
+    return (main?.app?.body ?? (main?.look ?? 0)%2)===1 ? 'tamsin-mariner' : 'tamsin';
+  }
   function resolve(a,e) {
     const id = cast(e);
+    const maleGuide=id==='person/tamsin' && e?.tamsinArt==='tamsin-mariner';
     const row = roster[id];
     const role = id ? null : sharedRole(e);
     const uniform = row || uniforms.get(role);
-    const sex = row?.[1] || (a.combo > 5 ? 'w' : 'm');
+    const sex = maleGuide ? 'm' : row?.[1] || (a.combo > 5 ? 'w' : 'm');
     const shade = row?.[2] || palettes.skinTone(a.skinTone,a.skin);
-    let cut = row?.[3] || cutAliases[a.hairstyle] || (!a.hairstyle && sex === 'w' ? 'gathered' : 'loose');
+    let cut = maleGuide ? 'loose' : row?.[3] || cutAliases[a.hairstyle] || (!a.hairstyle && sex === 'w' ? 'gathered' : 'loose');
     if (sex === 'm' && cut === 'braid') cut = 'gathered';
     const colors = row ? hairColors[row[4]] : a.hc || hairColors[1];
     const suit = suitName(a.armorGear || a.gear?.armor || uniform?.[7] || (role==='casino-host'?'ensemble-embroidered':null)) || outfits[(a.combo-1)%5] || 'tunic';
@@ -116,7 +122,7 @@ const CharacterIdentity = (() => {
     if (!gear.head && gear.relic==='dojo-8') gear.head='dojo-8';
     if (a.murderer || e?.humanStanding === 'murderer') gear.cloak = 'death-robe';
     const hat = suit === 'hood' || suit === 'death' ? 'head-3' : cap[gear.head] || 'none';
-    const named = row?.[15] && (row[8]||null) === (gear.head||null) ? id.slice(7) : null;
+    const named = row?.[15] && (row[8]||null) === (gear.head||null) ? (maleGuide ? e.tamsinArt : id.slice(7)) : null;
     const look = {id,role,sex,shade,cut,colors,suit,hat,named,cloak:cloaks[gear.cloak] || null,
       dye:row?.[5] || a.cloth || null,trim:row?.[6] || null,metal:a.metal || null,
       armorPalette:a.armorMaterial?.palette || null,headPalette:a.headMaterial?.palette || null,
@@ -493,8 +499,16 @@ const CharacterIdentity = (() => {
     [871,54,[861,162,856,144,857,125,865,110,879,100,889,101,902,111,902,120,892,115,883,118,874,130,869,151,870,163]],
     [1117,54,[1128,165,1123,147,1125,122,1133,104,1144,96,1154,104,1146,108,1139,124,1136,143,1138,162]]
   ];
-  function tamsinCoil(g,heading,m,turn) {
-    const [u,v,points]=coil[projections[heading]-1];
+  // Separate trim for the mariner's higher, more compact coil.
+  const marinerCoil=[
+    [124,54,[89,115,93,105,101,98,110,103,117,119,117,137,111,150,101,150,105,131,102,115,96,110]],
+    [372,54,[329,117,335,105,346,99,358,104,369,119,370,137,362,152,352,150,357,131,349,114,340,111]],
+    [620,54,[595,143,591,127,594,112,606,102,619,99,632,107,644,125,643,143,636,153,634,133,627,116,616,112,605,119,602,134,606,146]],
+    [868,54,[858,151,856,131,862,113,877,101,887,104,894,114,882,111,874,119,868,137,868,152]],
+    [1116,54,[1126,151,1123,139,1125,119,1131,105,1142,100,1150,106,1141,111,1136,126,1136,149]]
+  ];
+  function tamsinCoil(g,heading,m,turn,named) {
+    const [u,v,points]=(named==='tamsin-mariner'?marinerCoil:coil)[projections[heading]-1];
     const sign=heading.includes('W')?-1:1;
     const scale=m.bodyHeight*.86/282;
     g.save();
@@ -527,7 +541,8 @@ const CharacterIdentity = (() => {
     }
   }
   function apply(canvas,look,heading,seat={}) {
-    const guide=!look.right && !look.left && ((look.named==='tamsin' && look.suit==='work') || (look.named==='reid-wagner' && look.suit==='courier'));
+    const deckhand=look.named==='tamsin'||look.named==='tamsin-mariner';
+    const guide=!look.right && !look.left && ((deckhand && look.suit==='work') || (look.named==='reid-wagner' && look.suit==='courier'));
     const travel=guide && ['turn','walk','run'].includes(seat.activity);
     const turn=travel && CharacterBank.image('roster/images/turn-'+look.named+'.webp');
     if (travel && !turn) return false;
@@ -590,7 +605,7 @@ const CharacterIdentity = (() => {
       }
     }
     if (!seat.skinPainted || !seat.headless) g.putImageData(frame,0,0);
-    if (turn && look.named==='tamsin') tamsinCoil(g,heading,m,turn);
+    if (turn && deckhand) tamsinCoil(g,heading,m,turn,look.named);
     // getImageData and putImageData operate in device pixels. The source
     // crop can leave its westward reflection on the context. Applying it
     // twice puts the replacement neck on the opposite side of the cell.
@@ -633,6 +648,6 @@ const CharacterIdentity = (() => {
     cells.set(key,out);
     return out;
   }
-  return {resolve,paths,apply,measure,item,rider,finish};
+  return {resolve,paths,apply,measure,item,rider,finish,tamsinArt};
 })();
 if (typeof module !== 'undefined') module.exports = CharacterIdentity;

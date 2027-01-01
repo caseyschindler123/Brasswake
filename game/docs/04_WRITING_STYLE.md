@@ -52,7 +52,7 @@ Write the SQL request as a modern workplace task. Start with what the learner sh
 
 Review each rendered variation alongside its reference SQL, including the easiest and withheld versions. Check singular and plural forms, dates, field names, punctuation and tappable values. Ensure a new learner can recover every requirement from the question without seeing the answer. Keep practice writes clearly identified. Check saved and campaign copies as well as newly issued questions.
 
-Use the labels the player can see. For example, the crossing uses **Run query**. A sign, heading, item caption or brief status such as "Saved" can be short when the context makes its meaning clear. Dialogue, narration, quest premises, task instructions, lessons and explanatory feedback follow the natural-prose rules above. A task instruction should state the action: "Show the names and cities of [tier]-tier customers in the [region] region" gives the player more direction than "[Tier]-tier customers in the [region] region." Feedback says what happened, where to look, or what the player can do next. Give actual numbers for rewards and healing when the game knows them.
+Use the labels the player can see. For example, the crossing uses **Run**. A sign, heading, item caption or brief status such as "Saved" can be short when the context makes its meaning clear. Dialogue, narration, quest premises, task instructions, lessons and explanatory feedback follow the natural-prose rules above. A task instruction should state the action: "Show the names and cities of [tier]-tier customers in the [region] region" gives the player more direction than "[Tier]-tier customers in the [region] region." Feedback says what happened, where to look, or what the player can do next. Give actual numbers for rewards and healing when the game knows them.
 
 People in Brasswake call their magical language SQL. Show what someone can do with it. Tamsin pulls a rope tight. Odalys moves a training dummy with two fingers. Nobody knows why SQL works. Even a master who can control a movement precisely can admit that. A character can have a personal belief about where SQL came from. Let other people disagree.
 
@@ -66,7 +66,19 @@ Use the names **SQL**, **query**, **table**, **column**, **row**, and **result**
 
 Teach in this order when a concept is new. Give the player a practical reason to use it. Explain what it does, show a small example, then let the player try it and read the result. A later exercise can assume earlier knowledge where the progression supplies it. Repeat a brief explanation or point to the relevant lesson where optional routes may have skipped it. Make a practice copy explicit before adding, changing, or deleting data. Historical restoration is a story act with its own source evidence.
 
-Useful game terms still need a first-use explanation. **SQL concepts** are the query ideas the player learns and practises. A **combat technique** is a learned move kept in the **Technique Book**. The matching character skill determines when the move becomes usable. Crafting patterns and covert notes have their own books. A **Circle** is a level of SQL difficulty. The eight-town course has advanced mixed practice beyond its regional levels. The **Ledger** is the player’s interface for looking at records. Distinguish practice copies from personal records.
+Useful game terms still need a first-use explanation. **SQL concepts** are the query ideas the player learns and practises. An **ability** adds an action beyond the basic moves. At rank 45 in the matching skill the Bookseller offers its skill tome. Explain applicable scrolls and quickbar assignment when the player gets a tome. Crafting patterns and covert notes have their own books. A **Circle** is a level of SQL difficulty. The eight-town course has advanced mixed practice beyond its regional levels. The **Ledger** is the player’s interface for looking at records. Distinguish practice copies from personal records.
+
+### Writing a SQL lesson
+
+Use Northline Office Supply’s Business Central reporting fields, row meanings and sample values for business examples. Keep characters, places, rewards and magical effects outside the data and the explanation. The first four orders introduce tables. Explain the move to bracketed names when the business examples start. State when a change affects a disposable practice copy.
+
+Begin with a question someone could answer by inspecting the table. Name the unit of one row. Give a working example. Explain the purpose and position of each new clause. Introduce punctuation when the learner needs it. Say which details they must type and which are formatting choices.
+
+Ask for a concrete prediction before showing the result. Change one part of the query, then identify what changed and what stayed the same. Give a new workplace request without supplying the answer. Let the learner choose the SQL. Keep the words that explain the decision. Cut praise, introductions and repeated definitions.
+
+For example, “Nine customer accounts are in Seattle. How many times will Seattle appear if you ask for each city once?” After showing the result, include the account number. Explain that DISTINCT compares the whole result row. All nine account numbers differ.
+
+For review, cover the answer and ask a reader to predict the rows and write a variation from the instructions alone. Record the first unsupported assumption. Verify each comparison against the actual teaching copy, including rows outside the visible preview. See [worked examples](/game/docs/systems/sql-mastery.md#worked-examples).
 
 ## Review in context
 
@@ -80,7 +92,12 @@ Choose executable checks using the environment-use guide in `game/docs/05_CODING
 
 During the prose pass, restore omitted grammar wherever brevity has made a line sound clipped. Read it aloud again in the full exchange, checking contractions, connections between thoughts and variation in rhythm. Keep a fragment when the scene gives it a natural purpose. Recheck meaning and voice after any shortening; do not treat a scan for fragments as a substitute for editorial review.
 
+Use the battle editor for every practice query. Put one short cue inside the editor’s instruction heading. Keep the question visible. Teach the new clause by changing one part of a working query, checking the rows and trying another example independently. First demonstrate Assist on the straw block. Let the result carry the reaction. Reid can celebrate a catch in his own exuberant voice.
+
 ## Decision log
+
+- 2027-01-01. Use the shared editor, the Run label and the current ability and skill tome vocabulary in instruction.
+- 2027-01-01. Require workplace language, explicit syntax, a prediction and a checked variation in teaching examples.
 
 - 2026-12-29. Review SQL wording against each result and keep game context outside the business question.
 

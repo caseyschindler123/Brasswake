@@ -7,7 +7,7 @@ const Progression = (() => {
     ['axes','Axe Fighting','Heavy overhead chops and sweeping cleaves.'], ['maces','Mace Fighting','Break guards and interrupt windups.'],
     ['archery', 'Archery', 'A safer ranged opening exchange.'], ['magery', 'Magery', 'Cast attack, healing and protective spells.'],
     ['stealing', 'Stealing', 'Lift coins or one selected item or stack with a Shadows query.'], ['hiding', 'Hiding', 'Become concealed before an approach.'],
-    ['smith', 'Blacksmithing', 'Make equipment at the workbench.'], ['alchemy', 'Alchemy', 'Make draughts and Hint Keys.'],
+    ['smith', 'Blacksmithing', 'Make equipment at the workbench.'], ['alchemy', 'Alchemy', 'Make potions and Hint Keys.'],
     ['carpentry', 'Carpentry', 'Craft household storage, beds and shelves.'], ['healing', 'Healing', 'Bind wounds during and after combat.'],
     ['fishing', 'Fishing', 'Catch rare fish and sunken treasures.'], ['eval', 'Evaluating Intelligence', 'Strengthen attack spells and study magical defenses.'],
     ['meditation', 'Meditation', 'Recover mana by gathering your thoughts.'], ['inscription', 'Inscription', 'Craft spell scrolls and strengthen wards.'],

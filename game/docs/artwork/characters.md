@@ -74,7 +74,13 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 Both character renderers [measure the crown](../character-assets/renderer-revisions.md#clothing-measurements-and-dye) through the end of the first qualifying run. A registered body height lets them skip the scan for the feet. With no height, measure the full silhouette. During garment tinting, test each row against the original inclusive dye limits before reading pixels. Keep fractional offsets and each renderer’s metal coverage. The [fitting checks](../../qa/rules/field-look.test.cjs) exercise both paths, including plate and chain hems. Cache sizes and eviction order stay unchanged.
 
+## Companion appearance
+
+Tamsin’s portrait and turn sheet follow the world’s main character, even while a supporting character is active. Use the mariner pair for a female main character. A male main character keeps the original pair. Keep one actor identity and one script across the deck, town and story scenes. See [Tamsin](../character-assets/person.md#tamsin) for packing measurements and review evidence.
+
 ## Decision log
+
+- 2027-01-01. Select both authored views from the same main character when creating the actor or opening the portrait.
 
 - 2026-12-31. Decode large mounted sheets before their first crop without expanding the bank or the two decode slots. Preserve native intermediate canvases and observe painter memory from existing replies.
 

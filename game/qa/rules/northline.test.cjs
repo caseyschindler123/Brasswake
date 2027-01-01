@@ -5,10 +5,125 @@ const Learning=require('../../src/learning');
 const Engine=require('../../src/engine');
 const World=require('../../src/world');
 const {company}=Learning;
+
+test('the game shell cannot silently replace a lesson or tutorial function',()=>{
+  const source=require('node:fs').readFileSync(require.resolve('../../src/game.js'),'utf8');
+  const functions=new Set();
+  for(const [,name] of source.matchAll(/^  (?:async )?function (\w+)\(/gm)){
+    assert.ok(!functions.has(name),'Duplicate game shell function '+name);
+    functions.add(name);
+  }
+  assert.ok(functions.size>0,'Expected the outer game shell');
+});
 let SQL;
 before(async()=>{
   SQL=await require('sql.js/dist/sql-asm.js')();
   Engine.init(SQL,World);
+});
+
+test('every lesson has a separate prediction, explanation and changed example in reading order',()=>{
+  const ids=Learning.CONCEPTS.map(c=>c.id);
+  assert.deepEqual(Object.keys(Learning.notes).sort(),[...ids].sort());
+  for(const c of Learning.CONCEPTS){
+    const note=Learning.notes[c.id], list=Learning.readingList([c.id]);
+    assert.equal(list.at(-1),c.id);
+    assert.equal(list.length,new Set(list).size);
+    for(const key of ['goal','syntax','predict','answer','next','difference','recap']){
+      assert.ok(note[key]?.trim(),c.id+' missing '+key);
+      assert.doesNotMatch(note[key],/\b(?:Brasswake|Odalys|Tamsin|gulls?|mana|stamina|gold|XP)\b/i);
+    }
+    assert.match(note.predict,/\?$/);
+    assert.notEqual(note.goal,note.next);
+    assert.notEqual(note.answer,note.difference);
+    for(const prior of c.prerequisites)assert.ok(list.indexOf(prior)>=0 && list.indexOf(prior)<list.length-1);
+    for(const key of list)assert.ok(Learning.CONCEPTS.find(x=>x.id===key).circle<=c.circle);
+  }
+  const before=(first,later)=>{
+    const order=Learning.readingList([later]);
+    assert.ok(order.includes(first)&&order.indexOf(first)<order.indexOf(later));
+  };
+  before('relation-alias','derived');
+  before('boolean','self');
+  before('correlated','exists');
+  before('update','view');
+  before('group','having');
+  before('agg','sub');
+  assert.deepEqual(Learning.practiceReading('sort',['select','sort','limit']),['limit']);
+  assert.deepEqual(Learning.practiceReading('limit',['select','sort','limit']),[]);
+  for(const c of Learning.CONCEPTS){
+    for(const task of Learning.pool(c.circle).filter(t=>t.concepts.includes(c.id))){
+      const steps=[...Learning.readingList([c.id]),...Learning.practiceReading(c.id,task.concepts)];
+      assert.equal(new Set(steps).size,steps.length);
+      assert.ok(task.concepts.every(t=>steps.includes(t)));
+    }
+  }
+  const {circles}=require('../../src/pilgrimage_campaign_text');
+  const {TOWN}=require('../../src/dojo');
+  for(const [i,assignment] of circles.entries()){
+    const task=Learning.businessById(assignment.taskId);
+    assert.equal(assignment.town,TOWN[i]);
+    assert.equal(task.r,i+1);
+    for(const key of Learning.readingList(task.concepts)){
+      assert.ok(Learning.CONCEPTS.find(c=>c.id===key).circle<=i+1,key+' premature in '+assignment.town);
+    }
+  }
+});
+
+test('guided and quick examples share real source, results and independent copies',()=>{
+  for(const lesson of Learning.CONCEPTS){
+    const id=lesson.id, steps=Learning.studySteps(id);
+    assert.equal(steps[0],'source',id);
+    assert.deepEqual(steps.slice(-5),['predict','answer','change','compare','finish'],id);
+    for(const step of steps){
+      const actor={v:1,steps:{[id]:step}};
+      const restored=Learning.studyBookmarks(JSON.parse(JSON.stringify(actor)));
+      assert.deepEqual(restored,actor,id);
+      assert.notEqual(restored.steps,actor.steps);
+    }
+    const source=Learning.studyData(SQL,lesson,'source');
+    assert.deepEqual(source.map(row=>row.name),lesson.tables,id);
+    for(const part of ['original','change']){
+      const tables=Learning.studyData(SQL,lesson,part);
+      assert.equal(tables.length,id==='transaction'?2:1,id);
+      assert.ok(tables.every(t=>t.columns.length&&t.values.length),id);
+    }
+    assert.deepEqual(Learning.studyData(SQL,lesson,'source'),source,id);
+  }
+  assert.ok(Learning.studySteps('join').length>Learning.studySteps('limit').length);
+  assert.deepEqual(Learning.studyBookmarks({v:1,steps:{retired:'finish',count:'change',join:'condition',filter:'answer'}}),
+    {v:1,steps:{filter:'answer'}});
+  for(const old of [undefined,{},null,{v:0,steps:{join:'answer'}},{v:1,steps:{select:'retired'}}]){
+    assert.deepEqual(Learning.studyBookmarks(old),{v:1,steps:{}});
+  }
+  let closed=false;
+  const Broken={Database:class { run(){throw Error('bad teaching data');} close(){closed=true;} }};
+  assert.throws(()=>Learning.studyData(Broken,Learning.CONCEPTS[0],'source'),/bad teaching data/);
+  assert.ok(closed);
+});
+
+test('worked examples prove the stated contrasts on the actual teaching copies',()=>{
+  const rows=(id,changed=false)=>{
+    const c=Learning.CONCEPTS.find(c=>c.id===id),db=new SQL.Database();
+    try{
+      db.run(c.practiceSetup);
+      const sql=changed?c.code.replace(c.change[1],c.change[2]):c.code;
+      return db.exec(sql).concat(c.inspect?db.exec(c.inspect):[]).flatMap(table=>table.values);
+    }finally{db.close();}
+  };
+  assert.deepEqual(rows('filter'),[['IT0018','Wall display mount']]);
+  assert.equal(rows('filter',true).length,17);
+  assert.equal(rows('select',true).find(([id])=>id===104)[1],850);
+  assert.equal(rows('distinct').filter(([city])=>city==='Seattle').length,1);
+  assert.equal(rows('distinct',true).filter(([city])=>city==='Seattle').length,9);
+  assert.equal(rows('group').find(([city])=>city==='Austin')[1],8);
+  assert.equal(rows('group',true).find(([city])=>city==='Austin')[1],123000);
+  assert.equal(rows('join').filter(([item,vendor])=>['Adjustable monitor arm','Acoustic divider'].includes(item)&&vendor==='Summit Components').length,2);
+  assert.ok(rows('sub').some(([item])=>item==='Acoustic divider'));
+  assert.ok(!rows('sub').some(([item])=>item==='Adjustable monitor arm'));
+  for(const changed of [false,true]){
+    assert.equal(rows('rank',changed).find(([item])=>item==='Office air filter')[2],changed?3:4);
+    assert.deepEqual(rows('transaction',changed),changed?[[7],[7]]:[[7],[5]]);
+  }
 });
 
 function reportingFixture(){
