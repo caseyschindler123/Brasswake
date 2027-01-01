@@ -4,7 +4,11 @@ The [Pilgrimage release](RELEASE_HISTORY.md#pilgrimage) adapts the [continuity b
 
 ## Synopsis
 
-Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives their name, learns about the Ledger and helps with a rope. The dialogue revision introduces SQL on deck or, if the player skips the crossing, in the practice room. After landing, Odalys teaches control. The opening incident happens once. Odalys and Hesper see the player’s hand move on its own. They duck before the blow. The player remembers the small push and waking up on the floor. Hesper catches part of the query. Nobody can explain why it worked. Tamsin is still on the ship. She sees the wreckage when Odalys sends for her. The pilgrimage gives the entrant a way to learn control, earn seven marks and compete for the title at Aldermoot.
+Tamsin rescues the player aboard the Marigold. The journey from Sunspire takes weeks, yet the player was there yesterday. Tamsin offers passage home in summer. When the player says there’s nobody left, she pauses and offers food. Edda’s embroidered name recalls the gift of sailing boots. Only after the rope tightens does Tamsin mention Odalys. Anyone who misses the crossing learns what SQL is at the monastery.
+
+Tamsin returns to the Marigold before the accident. Odalys and Hesper see the player’s hand move on its own. They duck before the blow. Hesper notices an unmatched row. Her book mentions the other end of the rope and names the player’s homeland in the margin. When Odalys sends for Tamsin, she sees the wreckage. Her night watch ceremony involved SQL and the bow ring. Nobody can yet explain the connection.
+
+The player practises control on a straw block. The Pilgrimage begins when the lesson ends. Tamsin offers further guidance there. Odalys sends the masters the player’s name and her account. They know whom to expect. Keep the incident private from bystanders. Preserve the later letter from Tamsin, the replies at Aldermoot and the separate decision over the ring.
 
 ## SQL in Brasswake
 
@@ -25,6 +29,8 @@ Use the [character personalities](CHARACTER_PERSONALITIES.md) for how each named
 The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad60538f09d83b2e52ed2559c8cd8af414e62b51/game/docs/STORY_BIBLE.md) preserves the original Trials, archive, timelines and character notes for interpreting older material. [Historical coverage](STORY_COVERAGE.md) records the earlier editorial review.
 
 ## Decision log
+
+- 2027-01-01. Keep Odalys’s first mention after the rope and let teachers know the entrant by name after M-07. Earlier anonymous and invitation branches belong to the December draft.
 
 - 2026-12-31. Refer to [Quests](story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
 

@@ -61,7 +61,7 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
     ['Bodkin Arrow Sheaf', 'Arms', 3, 4], ['Boar Spear', 'Arms', 1, 16], ['Steel Dagger', 'Arms', 1, 9], ['Dwarven Warhammer', 'Arms', 2, 55],
     ['Leather Jerkin', 'Armor', 6, 18], ['Iron Helm', 'Armor', 1, 21], ['Chain Hauberk', 'Armor', 1, 72], ['Steel Buckler', 'Armor', 1, 26],
     ['Padded Gambeson', 'Armor', 3, 15], ['Iron Greaves', 'Armor', 1, 24], ['Wool Travel Cloak', 'Armor', 3, 8], ['Kite Shield', 'Armor', 6, 31],
-    ['Healing Draught', 'Potions', 4, 6], ['Greater Healing Draught', 'Potions', 4, 19], ['Antidote Vial', 'Potions', 4, 7], ['Stamina Tonic', 'Potions', 4, 5],
+    ['Healing Potion', 'Potions', 4, 6], ['Greater Healing Potion', 'Potions', 4, 19], ['Antidote Vial', 'Potions', 4, 7], ['Stamina Tonic', 'Potions', 4, 5],
     ['Night-Eye Elixir', 'Potions', 5, 13], ['Frostward Philter', 'Potions', 5, 17], ['Fever Cordial', 'Potions', 4, 4], ['Sleeping Draught', 'Potions', 5, 9],
     ['Hardtack Crate', 'Provisions', 8, 3], ['Salt Pork Barrel', 'Provisions', 7, 12], ['Dried Apple Sack', 'Provisions', 8, 5], ['Week Rations', 'Provisions', 8, 7],
     ['Ale Keg', 'Provisions', 7, 10], ['Lamp Oil Flask', 'Provisions', 7, 2], ['Smoked Cheese Wheel', 'Provisions', 8, 6], ['Tea Brick', 'Provisions', 8, 4],

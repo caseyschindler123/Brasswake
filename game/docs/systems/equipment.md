@@ -52,7 +52,7 @@ The [catalog](../../src/economy/town_trade.js) uses fixed rolls and the ordinary
   - Failing ruins half the materials.
   - Recipes, in materials and sigils:
     - Hint Scroll 3/0
-    - Healing Draught 5/0
+    - Healing Potion 5/0
     - uncommon gear 6/0
     - rare 12/1
     - epic 20/4
@@ -60,6 +60,8 @@ The [catalog](../../src/economy/town_trade.js) uses fixed rolls and the ordinary
 - **Special dyes** come in single-use vials. Take them from eligible creature loot or starter and vault chests. The Bag shows each color and quantity alongside supplies and other items. Spare equipment shares that grid. Open the named rare collection and dungeon finds there too. Use a vial on clothing, or choose weapon glow for a glowing dye. The chosen effect lasts until replaced. Older saves retain their equipped effects and receive one vial for each collected color.
 
 ## Decision log
+
+- 2027-01-01. Use the same Healing Potion name as the Bag for the five-material recipe.
 
 - 2026-12-30. Let a player fit and remove gear in the paused Bag while safe. Verify both directions of the drag and retain the field delay.
 - 2026-12-30. Preserve artwork families and original item IDs while deriving the active combat skill, casting role and armor burden from real gear. Include the cast and basic damage multipliers in equipment comparisons.

@@ -126,6 +126,23 @@ test('a real first lesson preserves a wrong answer on reload and pays only once 
   account = reload(account);
   assert.equal(turn().cursor, cursor);
   assert.equal(account.worlds[0].slots[2].gold, 35);
+  for(const id of ['M-06','M-07']){
+    if(id==='M-07')assert.ok(act('open',id));
+    while(turn() && turn().kind!=='lesson'){
+      const beat=turn();
+      assert.ok(act('advance',play.move(beat,{action:beat.action})));
+    }
+  }
+  assert.equal(turn().lessonId,'L2-assist');
+  assert.equal(act('advance',play.move(turn(),{action:'lesson'})),false);
+  assert.match(answer('run',correct.sql).feedback,/Assist/);
+  assert.ok(act('submitLesson',{id:'L2-assist',revision:turn().revision,action:'draft',sql:wrong,assisted:true}));
+  account=reload(account);
+  assert.equal(answer('run',wrong).passed,false);
+  assert.ok(answer('run',correct.sql).passed);
+  assert.equal(turn().action,'tip-block');
+  assert.equal(act('advance',play.move(turn(),{action:'stop-block'})),false);
+  assert.equal(account.worlds[0].slots[2].gold,35);
 });
 
 test('all eight Circle assignments match the worked data and offer plain lesson notes', async () => {
@@ -188,11 +205,13 @@ test('all eight monasteries keep the recognized reader and four household visito
   const account = household(), world = account.worlds[0];
   const lead = world.slots[world.main];
   Object.assign(lead.pilgrimage.campaign, {
-    owner: lead.uid, worldId: 0, heardOffer: true, privacy: 'named', incident: 'shown'
+    owner: lead.uid, worldId: 0, completed:{'M-07':true}, privacy: 'sealed', incident: 'shown'
   });
   const saved = reload(account).worlds[0], shared = saved.pilgrimage.campaign;
   const actor = { name: 'Visiting teacher', resident: true, publicResult: true, privateTopic: true, authorizedRecipient: true };
   const personal = saved.slots[saved.main].pilgrimage.campaign;
+  assert.equal(personal.accepted,true);
+  assert.equal('privacy' in personal,false);
   for (let region = 1; region <= 8; region++) {
     const ctx = reader(lead, true, region);
     const recognized = campaign.town(personal, shared, ctx, actor);
@@ -225,7 +244,7 @@ test('all eight monasteries keep the recognized reader and four household visito
   assert.equal(meeting({ ...ctx, worldId: 1 }, recipient), undefined);
 });
 
-test('scheduled contests require the right owner and three wins per venue before the next invitation', () => {
+test('scheduled contests require the right owner and three wins per venue before qualification', () => {
   let account = household();
   const first = account.worlds[0].slots[2], ctx = reader(first);
   Object.assign(first.pilgrimage.campaign, { owner: first.uid, worldId: 0, heardOffer: true, accepted: true });
@@ -235,7 +254,7 @@ test('scheduled contests require the right owner and three wins per venue before
   assert.equal(competition.board(initial, entry).status, 'closed');
   time.elapsedMs = calendar.phaseStart(1, 'day');
   for (const [change, reason] of [[{ main: false }, 'support'], [{ openingLesson: false }, 'lesson'],
-    [{ accepted: false }, 'invitation'], [{ region: 8 }, 'qualification']]) {
+    [{ accepted: false }, 'lesson'], [{ region: 8 }, 'qualification']]) {
     assert.equal(competition.board(initial, { ...entry, ...change }).status, reason);
     assert.equal(competition.enter(initial, { ...entry, ...change }), false);
   }

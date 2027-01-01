@@ -489,7 +489,7 @@ const CartographyScreen = (() => {
       const preparation = [
         !profile.matches && profile.level ? 'Equip a weapon that uses your chosen discipline before challenging stronger quarry.' : '',
         profile.techniques.length ? 'Learned techniques within reach · ' + profile.techniques.join(', ') : '',
-        !profile.supplied ? 'Bring bandages or draughts for the return.' : ''
+        !profile.supplied ? 'Bring bandages or potions for the return.' : ''
       ].filter(Boolean).join(' ');
       return { title: 'Where can I hunt?', regionName: name(r), advice: HuntCharts.advice(r, profile, sites),
         note: [note, preparation].filter(Boolean).join(' · '),

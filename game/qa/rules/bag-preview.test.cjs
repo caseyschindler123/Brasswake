@@ -155,6 +155,14 @@ test('Bookseller tome settlement checks skill, purse and prior grants before cha
   assert.equal(reviewed.apply().status,'rejected');
   assert.equal(actor.gold,2000);
   actor.sk.swords=50;
+  assert.equal(actor.tomeLesson,undefined);
+  const first={sk:{swords:50,axes:50},gold:2000};
+  const buy=id=>skillTomeProducts(first,techniques).find(r=>r.id==='tome:'+id).apply();
+  assert.equal(buy('swords').status,'committed');
+  assert.deepEqual(first.tomeLesson,{skill:'swords'});
+  delete first.tomeLesson;
+  assert.equal(buy('axes').status,'committed');
+  assert.equal(first.tomeLesson,undefined);
   actor.tomeSkills={axes:true};
   assert.equal(reviewed.apply().status,'committed');
   assert.deepEqual(actor.tomeSkills,{axes:true,swords:true});

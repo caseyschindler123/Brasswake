@@ -613,33 +613,16 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 .story-conversation { position:relative; display:flex; min-height:0; width:min(100%,720px); }
 .story-conversation .tt-story { color:inherit; text-shadow:none; white-space:pre-line; }
 .story-conversation pre { max-width:100%; overflow:auto; font:14px/1.45 monospace; }
-/* A query takes over the story panel until the normal lesson action returns. */
-[data-story-scene]:has(.pilgrimage-study) > .pilgrimage-stage { display:none; }
-[data-story-scene] .story-conversation:has(.pilgrimage-study),
-.story-conversation .conversation-panel:has(.pilgrimage-study) {
-  width:100%;height:100%;flex:1 1 auto;
+[data-story-scene]:has(> .sql-lesson-surface) {
+  height:var(--screen-height,100%) !important; top:var(--screen-top,0px) !important;
 }
-.story-conversation #story-conversation-text:has(.pilgrimage-study) {
-  display:flex;flex:1 1 0;flex-direction:column;padding:0;background:#1d140e;color:#f7e8c9;
+.study-confirm:not([hidden]) {
+  display:flex; position:absolute; inset:0; z-index:5; background:#21160eef;
+  gap:10px; justify-content:center; align-items:center;
 }
-.story-conversation .pilgrimage-study {
-  flex:1 1 0;min-height:0;grid-template-rows:auto minmax(0,1fr);overflow:auto;
-}
-.story-conversation .pilgrimage-study > .sql-workbench { block-size:auto; }
-.pilgrimage-study .study-reference { padding:4px;background:#f4e6c8;color:#302010; }
-.story-conversation:has(.pilgrimage-study) .conversation-replies {
-  flex-wrap:nowrap;overflow:auto;
-}
-.story-conversation:has(.pilgrimage-study) .conversation-replies > button { flex-shrink:0;white-space:nowrap; }
-body.ui .story-conversation:has(.pilgrimage-study) .conversation-replies > .btn {
-  padding-inline:3px;font-size:14px;letter-spacing:normal;
-}
-#app.native-keyboard .story-conversation:has(.pilgrimage-study) :is(.conversation-head,.conversation-replies,.combat-query-instructions) { display:none; }
-#app.native-keyboard .story-conversation .pilgrimage-study { grid-template-rows:minmax(0,1fr); }
-@media (orientation:landscape) and (max-height:480px) {
-  .story-conversation .pilgrimage-study { --combat-instruction-height:clamp(66px,20dvh,94px); }
-  .story-conversation:has(.pilgrimage-study) .conversation-head { padding-block:0; }
-}
+.study-options .study-reference {padding:4px;background:#f4e6c8;color:#302010}
+.study-options button {min-height:44px}
+[data-save-result]:empty {display:none}
 .study-notes { border-block:1px solid currentColor; margin-block:8px; }
 .study-notes summary { cursor:pointer; padding:12px 0; font-weight:700; }
 .study-notes pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:5px 0 12px; }

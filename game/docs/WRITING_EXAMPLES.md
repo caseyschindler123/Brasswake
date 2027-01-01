@@ -21,32 +21,32 @@ Show both lines together. Tapping the passage or **▾** takes the player to Tam
 
 ## A choice
 
-**Odalys** “Just the people in this room. I’d like to ask some of the other teachers about it, starting with Pell in Brackwater. Would you like me to leave your name out of the letters?”
+**Tamsin** “Come on. Let’s go see my friend Odalys. She can teach you some more SQL. I’ll show you around on the way.”
 
-- **You can use my name.**
-- **Please leave it out.**
+- **Show me around**
+- **I’ll meet her there**
 
-Keep both answers available until the player chooses one. Tapping Odalys’s words cannot give permission. After the choice, show her reaction.
+Keep both replies available until the player chooses. Reading Tamsin’s words cannot start the walk.
 
 ## A conversation
 
-**You** “There’s nobody left. Even if I could get back to Sunspire, I don’t have much to go back to.”
+**Tamsin** “There’ll probably be a ship heading to Sunspire in the summer. I could help you arrange passage.”
 
-**Tamsin** “I’m sorry. I didn’t know.”
+**You** “There’s nobody left there. I don’t have much to go back to.”
 
-*She puts the letter away.*
+**Tamsin** “…”
 
 **Tamsin** “Come on. I’ll get you something to eat.”
 
-Give her time to listen and let her offer help. End there.
+Let her offer something she can do right now.
 
 ## Teaching SQL
 
 **You** “What do those orders have to do with the rope?”
 
-**Tamsin** “Nothing. The orders are just for practice. Nobody knows why SQL works. I use it every day and it still surprises me.”
+**Tamsin** “Nothing. They’re for practice. Nobody knows why the magic works.”
 
-In the lesson, show `SELECT order_id FROM orders`. Explain which column the player picked and why there are four results. Tamsin can show the player how to tighten a rope without knowing why the magic works.
+On deck, let the player run `SELECT order_id FROM orders` and see the four results. In the monastery, have them choose another column. Tamsin can show the player how to tighten a rope without knowing why the magic works.
 
 ## Character and teaching
 
@@ -63,6 +63,8 @@ His enthusiasm shows what he knows and enjoys. Use a shared memory only if this 
 The player learns exactly where to look. The interface can offer **Show example** separately.
 
 ## Decision log
+
+- 2027-01-01. Show the pause after the passage offer and preserve the one real route choice at the pier.
 
 - 2026-12-26. Show the difference between reading an exchange and answering a question about consent.
 
