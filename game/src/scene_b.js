@@ -9574,6 +9574,7 @@
         let role=roles.get(a.name);
         if(!role){
           const entity=a.name==='You'?undefined:{kind:'folk',name:a.name,r:region};
+          if(a.name==='Tamsin')entity.tamsinArt=host.tamsinArt?.();
           const look=entity?NpcAppearance.describe(entity):hero;
           const unarmed={...look,gear:{...look.gear,weapon:null,shield:null},wpn:-1,shield:-1};
           role={entity,look:unarmed,profile:paintedProfile(unarmed)};
