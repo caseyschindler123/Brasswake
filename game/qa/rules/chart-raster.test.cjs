@@ -25,6 +25,7 @@ test('Walking reuses private same-size chart surfaces and drops them on failure,
   assert.equal(open(8)===first,true,'keep the same scratch image after a band crossing');
   assert.equal(chart.miniDetail.terrain,terrain);
   assert.equal(made.length,2);
+  assert.equal(open(0,'streetDetail'),open(8,'streetDetail'));
   assert.notEqual(open(0,'townDetail'),open(8,'townDetail'));
   assert.equal(chart.miniDetail.image,first);
   fail=true;

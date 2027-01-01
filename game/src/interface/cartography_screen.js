@@ -249,7 +249,7 @@ const CartographyScreen = (() => {
       s.pos = scene.pos();
       s.region = scene.region();
       s.been[s.region] = 1;
-      selected = s.region;
+      selected = 0;
       reveal(s.pos);
       if (s.cartography.waypoint && s.cartography.waypoint.id === site.id) s.cartography.waypoint = null;
       if (adapter.afterTravel) adapter.afterTravel();
@@ -503,37 +503,172 @@ const CartographyScreen = (() => {
       return { status: 'committed', changes: { waypointId: id } };
     }
 
-    function townBounds(r) {
-      const hideout=scene.inBlackwake?.()&&r===scene.region()&&scene.blackwakeMarks?.().find(s=>s.kind==='town');
-      const center = hideout?hideout.at:Geography.towns[r];
-      if (!center) return null;
-      const reach = r === 8 ? 85 : r === 4 ? 72 : 42;
-      return [
-        Math.max(0, center[0] - reach), Math.max(0, center[1] - reach),
-        Math.min(C.width, center[0] + reach), Math.min(C.height, center[1] + reach)
-      ];
+    // Keep one viewport-sized surface. Pan and pinch reuse the same terrain
+    // until the camera needs another buffered neighborhood.
+    function personalMap({camera, frame, viewport, layer, projection, axes, listen, events,
+                          pins, cart, follow, active, recenter}) {
+      const [a,b,c,d]=axes, det=a*d-b*c;
+      const doc=frame.ownerDocument, win=doc.defaultView;
+      const canvas=doc.createElement('canvas'), ctx=canvas.getContext('2d');
+      canvas.setAttribute('aria-label','Map of Brasswake');
+      viewport.prepend(canvas);
+      const routes=layer.querySelector('.ferry-routes'), walker=layer.querySelector('.me');
+      const marks=[...pins,...(walker?[walker]:[])].map(node=>({
+        node, x:parseFloat(node.style.left)*projection.width/100,
+        y:parseFloat(node.style.top)*projection.height/100,
+        shop:node.classList.contains('cmap-service'),city:node.classList.contains('cmap-town')
+      }));
+      const plus=frame.querySelector('[data-step="1"]'),minus=frame.querySelector('[data-step="-1"]');
+      let w,h,fit,ratio,tick=0,detail,overview,coast;
+      const home=()=>{
+        const [x,y]=surface()?scene.pos():Geography.towns[state().region];
+        [camera.x,camera.y]=projection.point(x+.5,y+.5);
+        camera.scale=3;
+      };
+      const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+      const screen=(x,y)=>[(d*x-c*y)/det,(a*y-b*x)/det];
+      function terrain(s){
+        const [x,y]=screen(camera.x+projection.left,camera.y+projection.top);
+        const dx=(Math.abs(d)*w+Math.abs(c)*h)/(2*s*Math.abs(det));
+        const dy=(Math.abs(b)*w+Math.abs(a)*h)/(2*s*Math.abs(det));
+        ctx.setTransform(1,0,0,1,0,0);
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.setTransform(a*s*ratio,b*s*ratio,c*s*ratio,d*s*ratio,
+          (w/2-camera.x*s-projection.left*s)*ratio,(h/2-camera.y*s-projection.top*s)*ratio);
+        const left=Math.max(0,x-dx),right=Math.min(C.width,x+dx);
+        const top=Math.max(0,y-dy),bottom=Math.min(C.height,y+dy);
+        if(right<=left||bottom<=top)return;
+        if(s>=2 && dx<=185 && dy<=185){
+          if(!detail||left<detail.l||right>detail.r||top<detail.t||bottom>detail.b){
+            const reach=Math.max(108,Math.ceil(Math.max(dx,dy))+28);
+            const l=Math.max(0,Math.floor(x)-reach),r=Math.min(C.width,Math.floor(x)+reach);
+            const t=Math.max(0,Math.floor(y)-reach),b=Math.min(C.height,Math.floor(y)+reach);
+            detail={l,r,t,b,image:scene.townChart([l,t,r,b],mask,availableMaps(cart),revision)};
+          }
+          const {image,l,t,r,b}=detail;
+          ctx.drawImage(image,l,t,r-l,b-t);
+        }else{
+          overview ||= scene.cartographyMap(mask,availableMaps(cart),0,revision);
+          if(overview&&s<.28&&!coast){
+            coast=doc.createElement('canvas');
+            coast.width=Math.ceil(C.width/4);coast.height=Math.ceil(C.height/4);
+            const small=coast.getContext('2d');
+            small.imageSmoothingQuality='high';
+            small.drawImage(overview,0,0,coast.width,coast.height);
+          }
+          if(overview)ctx.drawImage(s<.28?coast:overview,0,0,C.width,C.height);
+        }
+      }
+      function paint(){
+        tick=0;
+        if(!active()||!w||!h)return;
+        const s=camera.scale=clamp(camera.scale,fit,16);
+        for(const [axis,size,span] of [['x',projection.width,w],['y',projection.height,h]]){
+          const edge=Math.min(size/2,span/(2*s));
+          camera[axis]=clamp(camera[axis],edge,size-edge);
+        }
+        terrain(s);
+        plus.disabled=s>=16;minus.disabled=s<=fit;
+        frame.dataset.zoom=s.toFixed(3);
+        const ox=w/2-camera.x*s,oy=h/2-camera.y*s;
+        if(routes)routes.setAttribute('viewBox',[-ox/s,-oy/s,w/s,h/s].join(' '));
+        const player=walker&&marks.at(-1);
+        const placed=player?[{u:ox+player.x*s,v:oy+player.y*s,hw:8,hh:8}]:[];
+        for(const {node,x,y,shop,city} of marks){
+          const px=ox+x*s,py=oy+y*s;
+          const priority=node===walker||node.classList.contains('waypoint');
+          const show=px>=-12&&px<=w+12&&py>=-12&&py<=h+12&&
+            (priority||(shop?s>=4:city?s<4:s>=.35));
+          if(node.hidden===show)node.hidden=!show;
+          if(!show)continue;
+          let dx=0,dy=0;
+          if(shop){
+            const hw=node.classList.contains('paired')?25:16,hh=16;
+            let clear=false;
+            for(let dist=0;dist<=150&&!clear;dist+=7)for(let j=0;j<16;j++){
+              dx=Math.round(dist*Math.cos(j*Math.PI/8));dy=Math.round(dist*Math.sin(j*Math.PI/8));
+              const u=px+dx,v=py+dy;
+              if(u<hw||v<hh||u>w-hw||v>h-hh||u>w-64&&v<170||
+                placed.some(p=>Math.abs(p.u-u)<p.hw+hw+3&&Math.abs(p.v-v)<p.hh+hh+3))continue;
+              placed.push({u,v,hw,hh});clear=true;break;
+            }
+            if(!clear){node.hidden=true;continue;}
+            node.style.marginLeft=dx+'px';node.style.marginTop=dy+'px';
+            node.style.setProperty('--leader',Math.hypot(dx,dy)+'px');
+            node.style.setProperty('--angle',Math.atan2(-dy,-dx)+'rad');
+          }
+          node.style.left=px+'px';node.style.top=py+'px';
+        }
+        follow();
+      }
+      const schedule=()=>{if(!tick)tick=win.requestAnimationFrame(paint);};
+      function resize(){
+        w=viewport.clientWidth;h=viewport.clientHeight;
+        if(!w||!h)return;
+        ratio=Math.min(2,win.devicePixelRatio||1,1500/Math.max(w,h));
+        canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+        const whole=camera.scale===fit&&fit;
+        fit=Math.min(w/projection.width,h/projection.height);
+        if(!camera.scale&&camera.survey){
+          const [l,t,r,b]=camera.survey;
+          [camera.x,camera.y]=projection.point((l+r)/2,(t+b)/2);
+          const area=C.projection(camera.survey,axes);
+          camera.scale=Math.min(w/area.width,h/area.height);
+        }else if(!camera.scale)home();
+        else if(whole)camera.scale=fit;
+        schedule();
+      }
+      const observer=new win.ResizeObserver(resize);
+      observer.observe(viewport);
+      events.push(()=>{observer.disconnect();win.cancelAnimationFrame(tick);});
+      resize();
+      const zoomAt=(next,[x,y]=[w/2,h/2])=>{
+        const s=clamp(next,fit,16);
+        camera.x+=(x-w/2)*(1/camera.scale-1/s);
+        camera.y+=(y-h/2)*(1/camera.scale-1/s);
+        camera.scale=s;schedule();
+      };
+      recenter(()=>{home();schedule();});
+      const pointers=new Map();
+      let moved=false;
+      const gesture=()=>{
+        const [p,q]=pointers.values();
+        return q?[(p[0]+q[0])/2,(p[1]+q[1])/2,Math.max(1,Math.hypot(p[0]-q[0],p[1]-q[1]))]:[...p,1];
+      };
+      const point=e=>{const rect=viewport.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top];};
+      listen(viewport,'pointerdown',e=>{
+        if(!active()||e.button>0||pointers.size>=2)return;
+        if(!pointers.size)moved=false;
+        const p=point(e);p.start=p.slice();pointers.set(e.pointerId,p);
+        if(pointers.size===2)moved=true;
+        if(!e.target.closest('button'))viewport.setPointerCapture(e.pointerId);
+      });
+      listen(viewport,'pointermove',e=>{
+        const last=pointers.get(e.pointerId);
+        if(!last||!active())return;
+        const p=point(e);p.start=last.start;
+        if(!moved&&Math.hypot(p[0]-p.start[0],p[1]-p.start[1])<5)return;
+        moved=true;
+        if(!viewport.hasPointerCapture(e.pointerId))viewport.setPointerCapture(e.pointerId);
+        const [x,y,span]=gesture();
+        pointers.set(e.pointerId,p);
+        const [nx,ny,next]=gesture();
+        camera.x+=(x-nx)/camera.scale;camera.y+=(y-ny)/camera.scale;
+        zoomAt(camera.scale*next/span,[nx,ny]);
+      });
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])
+        listen(viewport,type,e=>{if(e.target===viewport||type!=='lostpointercapture')pointers.delete(e.pointerId);});
+      listen(viewport,'click',e=>{if(moved&&e.detail){e.stopPropagation();e.preventDefault();}},true);
+      listen(viewport,'wheel',e=>{
+        if(!active())return;
+        e.preventDefault();zoomAt(camera.scale*Math.pow(1.6,-Math.sign(e.deltaY)),point(e));
+      },{passive:false});
+      return delta=>{if(!camera.scale)resize();zoomAt(camera.scale*Math.pow(1.8,delta));};
     }
 
     function includesTile(bounds, x, y) {
       const [left, top, right, bottom] = bounds;
       return x >= left && x < right && y >= top && y < bottom;
-    }
-
-    function chartLayout(r, cart, sites, town, preview) {
-      const local = town ? townBounds(r) : null;
-      const bounds = local || r && scene.cartographyBounds(r) || [0, 0, C.width, C.height];
-      if (local) {
-        for (const site of sites) {
-          if (site.r !== r || site.id.startsWith('blackwake:')!==!!scene.inBlackwake?.() ||
-            !['service','tradeStall'].includes(site.kind)) continue;
-          bounds[0] = Math.max(0, Math.min(bounds[0], site.x - 7));
-          bounds[1] = Math.max(0, Math.min(bounds[1], site.y - 7));
-          bounds[2] = Math.min(C.width, Math.max(bounds[2], site.x + 8));
-          bounds[3] = Math.min(C.height, Math.max(bounds[3], site.y + 8));
-        }
-      }
-      const image = town && scene.pos() ? scene.townChart(bounds, mask, availableMaps(cart), revision) : raster(bounds, preview, cart);
-      return { image, bounds };
     }
 
     function drawSketch(parent, { townX, townY, shipX, shipY, width, height, left, top, land }) {
@@ -568,10 +703,12 @@ const CartographyScreen = (() => {
       if (!usable()) return null;
       let root, renderedRegion, active = false, zoom = 0, marker, query = '', sort = 'name';
       let regionId = kind === 'atlas' ? 0 : kind === 'chart' ? entity.r : selected || scene.region() || actor.region;
-      const local = kind === 'personal' && !C.hasMap(current(), regionId) && surface() ? townBounds(regionId) : null;
-      let mode = kind === 'personal'
-        ? (local && includesTile(local, ...scene.pos()) ? 'town' : 'region')
-        : kind;
+      const personal=kind==='personal',camera={};
+      if(personal&&selected){
+        camera.survey=scene.cartographyBounds(selected);
+        selected=0;
+      }
+      let mode=personal?'world':kind;
       const handlers = new WeakMap();
       const landmarkControls = new WeakSet();
       const events = [];
@@ -600,7 +737,7 @@ const CartographyScreen = (() => {
       }
       function facts() {
         const cart = current(), all = catalogue(), known = all.filter(site => visible(site, cart)||
-          mode==='town'&&site.r===regionId&&townBusiness(site));
+          personal&&townBusiness(site));
         const visibleIds = new Set(known.map(site => site.id));
         const discovered = known.concat(recordedLandmarks(all).filter(site => !visibleIds.has(site.id)));
         const publicSites = publicCatalogue().filter(site =>
@@ -637,7 +774,6 @@ const CartographyScreen = (() => {
       function switchView(nextMode, nextRegion = regionId) {
         mode = nextMode;
         regionId = nextRegion;
-        if (kind === 'personal') selected = regionId;
         zoom = 0;
         marker = null;
         draw();
@@ -655,7 +791,8 @@ const CartographyScreen = (() => {
         const previous = renderedRegion === paintKey ? root.querySelector('.cmap-viewport') : null;
         const pan = previous ? [previous.scrollLeft, previous.scrollTop] : null;
         renderedRegion = paintKey;
-        const town = mode === 'town', visual = chartLayout(r, cart, sites, town, kind === 'chart' ? r : 0);
+        const town=personal, bounds=r&&scene.cartographyBounds(r)||[0,0,C.width,C.height];
+        const visual={bounds,image:personal?'':raster(bounds,kind==='chart'?r:0,cart)};
         const axes = kind === 'personal' && scene.chartAxes ? scene.chartAxes() : [1, 0, 0, 1];
         const [a, b, c, d] = axes;
         const projection = C.projection(visual.bounds, axes);
@@ -668,18 +805,6 @@ const CartographyScreen = (() => {
         const reader = add(root, 'section', 'cmap-reader');
         reader.setAttribute('aria-label', kind === 'personal' ? 'Personal map' : 'Regional survey');
         const canSwitchRegion = kind !== 'chart' && selectable.length > 1 && mode !== 'world';
-        if (kind === 'personal') {
-          const modes = add(reader, 'nav', 'cmap-mode');
-          modes.setAttribute('aria-label', 'Map views');
-          for (const [key, label] of [['town', 'Town'], ['region', 'Region'], ['world', 'World']]) {
-            const control = button(modes, label, () => {
-              switchView(key);
-              root.querySelector('[data-map-mode="' + key + '"]')?.focus({ preventScroll: true });
-            }, { pressed: key === mode });
-            control.dataset.mapMode = key;
-          }
-          if (r && !canSwitchRegion) add(modes, 'small', 'cmap-place', name(r));
-        }
         if (canSwitchRegion) {
           const regions = add(reader, 'select');
           regions.setAttribute('aria-label', 'Region');
@@ -699,6 +824,7 @@ const CartographyScreen = (() => {
         const frame = add(reader, 'div', 'wmap cmap-frame' + (r ? ' cmap-region' : '') + (town ? ' cmap-local' : ''));
         frame.dataset.mode = 'registered';
         if(!r)frame.classList.add('cmap-ocean');
+        if(personal)frame.classList.add('cmap-continuous');
         frame.style.aspectRatio = projection.width + ' / ' + projection.height;
         frame.style.setProperty('--chart-ratio', projection.width / projection.height);
         frame.dataset.zoom = '0';
@@ -715,28 +841,32 @@ const CartographyScreen = (() => {
               top: -100 * projection.top / projection.height + '%', width: 100 * projection.w / projection.width + '%',
               height: 100 * projection.h / projection.height + '%', transformOrigin: '0 0',
               transform: 'matrix(' + [a,b,c,d,0,0].join(',') + ')' });
-            const north = add(frame, 'span', 'cmap-north');
-            north.setAttribute('aria-label', 'North');
-            const arrow = add(north, 'i', '', '↑');
-            arrow.setAttribute('aria-hidden', 'true');
-            arrow.style.transform = 'rotate(' + Math.atan2(-c, d) + 'rad)';
-            add(north, 'span', '', 'N');
           }
         }
+        if (b || c) {
+          const north = add(frame, 'span', 'cmap-north');
+          north.setAttribute('aria-label', 'North');
+          const arrow = add(north, 'i', '', '↑');
+          arrow.setAttribute('aria-hidden', 'true');
+          arrow.style.transform = 'rotate(' + Math.atan2(-c, d) + 'rad)';
+          add(north, 'span', '', 'N');
+        }
+        let changeScale;
         const tools = add(frame, 'div', 'cmap-zoom');
         tools.setAttribute('role', 'group');
         tools.setAttribute('aria-label', 'Map zoom');
         const step = (label, delta) => {
-          const control = button(tools, label, () => updateZoom(zoom + delta), {
+          const control = button(tools, label, () => personal ? changeScale(delta) : updateZoom(zoom + delta), {
             disabled: delta < 0 && !zoom, text: delta < 0 ? '−' : '+'
           });
           control.dataset.step = delta;
+          if(personal)landmarkControls.add(control);
         };
         const updateZoom = (next, anchor) => {
           zoom = Math.max(0, Math.min(zoomLevels.length - 1, next));
           setZoom(frame, zoom, anchor);
         };
-        button(tools, 'Done', () => {
+        if(!personal)button(tools, 'Done', () => {
           updateZoom(0);
           tools.querySelector('[data-step="1"]').focus({ preventScroll: true });
         }, { className: 'cmap-done' });
@@ -812,9 +942,9 @@ const CartographyScreen = (() => {
           const css = townPin ? 'pin cmap-town' : service ? 'cmap-service' + (town ? '' : ' compact') : 'cmap-dot ' + site.kind;
           const capital = townPin && site.r === 8 ? ' · Capital' : '';
           const pin = button(layer, destinationLabel(site) + capital, () => selectSite(site, pin),
-            { className: css + (cart.waypoint?.id === site.id ? ' waypoint' : ''), text: townPin || service ? '' : '◆' });
+            { className: css + (cart.waypoint?.id === site.id ? ' waypoint' : ''), text: '' });
           if (townPin) {
-            add(pin, 'b', '', site.r);
+            if(!personal)add(pin, 'b', '', site.r);
             add(pin, 'span', '', site.name + capital);
           }
           if (service) {
@@ -841,90 +971,67 @@ const CartographyScreen = (() => {
           pins.push(pin);
           if (marker === site.id) selectSite(site, pin);
         }
-        if(town&&root.ownerDocument.defaultView.ResizeObserver){
-          // Keep the pin anchored at its door, including after zoom or rotation.
-          const observer=new root.ownerDocument.defaultView.ResizeObserver(()=>{
-            const w=layer.clientWidth,h=layer.clientHeight;
-            if(!w||!h)return;
-            const placed=[];
-            for(const pin of pins.filter(p=>p.classList.contains('cmap-service'))){
-              const x=parseFloat(pin.style.left)*w/100,y=parseFloat(pin.style.top)*h/100;
-              const a=pin.offsetWidth/2,b=pin.offsetHeight/2;
-              let choice;
-              for(let d=0;d<240&&!choice;d+=6)for(let j=0;j<16;j++){
-                const dx=Math.round(d*Math.cos(j*Math.PI/8)),dy=Math.round(d*Math.sin(j*Math.PI/8));
-                const u=x+dx,v=y+dy;
-                if(u<a||v<b||u>w-a||v>h-b||placed.some(p=>Math.abs(p.u-u)<p.a+a+3&&Math.abs(p.v-v)<p.b+b+3))continue;
-                choice={u,v,a,b,dx,dy};break;
-              }
-              if(!choice)continue;
-              placed.push(choice);
-              pin.style.marginLeft=choice.dx+'px';pin.style.marginTop=choice.dy+'px';
-              pin.style.setProperty('--leader',Math.hypot(choice.dx,choice.dy)+'px');
-              pin.style.setProperty('--angle',Math.atan2(-choice.dy,-choice.dx)+'rad');
+        if(personal){
+          changeScale=personalMap({camera,frame,viewport,layer,projection,axes,listen,events,pins,cart,
+            active:()=>active&&root?.isConnected,
+            recenter:run=>landmarkControls.add(button(tools,'Center on me',run,{text:'◎'})),
+            follow:()=>{
+              if(!marker)return;
+              const pin=pins.find(node=>node.dataset.mapPin===marker);
+              if(pin&&!pin.hidden)placeMarkerCard(frame,pin,root);
+              else placeCard.style.visibility='hidden';
             }
           });
-          observer.observe(layer);
-          events.push(()=>observer.disconnect());
-        }
-        if (town && !pan && root.ownerDocument.defaultView.ResizeObserver) {
-          const observer = new root.ownerDocument.defaultView.ResizeObserver(() => {
-            if (zoom || viewport.scrollWidth <= viewport.clientWidth) return;
-            const walker = layer.querySelector('.me');
-            const fraction = walker ? parseFloat(walker.style.left) / 100 : .5;
-            viewport.scrollLeft = layer.clientWidth * fraction - viewport.clientWidth / 2;
-          });
-          observer.observe(viewport);
-          events.push(() => observer.disconnect());
-        }
-        listen(viewport, 'scroll', () => {
-          const marked = pins.find(node => node.dataset.mapPin === marker);
-          if (marked) placeMarkerCard(frame, marked, root);
-        }, { passive: true });
-        const pointers = new Map();
-        let pinchSpan;
-        const span = () => {
-          const [first, second] = pointers.values();
-          return second && Math.hypot(first[0] - second[0], first[1] - second[1]);
-        };
-        viewport.style.touchAction = 'none';
-        listen(viewport, 'pointerdown', event => {
-          if (!active || !usable() || event.target.closest('button') || event.button > 0) return;
-          viewport.setPointerCapture(event.pointerId);
-          pointers.set(event.pointerId, [event.clientX, event.clientY]);
-          pinchSpan = span();
-        });
-        listen(viewport, 'pointermove', event => {
-          const previous = pointers.get(event.pointerId);
-          if (!previous || !active || !usable()) return;
-          pointers.set(event.pointerId, [event.clientX, event.clientY]);
-          if (pinchSpan) {
-            const distance = span();
-            const ratio = distance / pinchSpan;
-            if (ratio < .8 || ratio > 1.25) {
-              updateZoom(zoom + (ratio > 1 ? 1 : -1));
-              pinchSpan = distance;
-            }
-          } else viewport.scrollBy(previous[0] - event.clientX, previous[1] - event.clientY);
-          const pin = pins.find(node => node.dataset.mapPin === marker);
-          if (pin) placeMarkerCard(frame, pin, root);
-        });
-        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-          listen(viewport, type, event => {
-            pointers.delete(event.pointerId);
+        } else {
+          listen(viewport, 'scroll', () => {
+            const marked = pins.find(node => node.dataset.mapPin === marker);
+            if (marked) placeMarkerCard(frame, marked, root);
+          }, { passive: true });
+          const pointers = new Map();
+          let pinchSpan;
+          const span = () => {
+            const [first, second] = pointers.values();
+            return second && Math.hypot(first[0] - second[0], first[1] - second[1]);
+          };
+          viewport.style.touchAction = 'none';
+          listen(viewport, 'pointerdown', event => {
+            if (!active || !usable() || event.target.closest('button') || event.button > 0) return;
+            viewport.setPointerCapture(event.pointerId);
+            pointers.set(event.pointerId, [event.clientX, event.clientY]);
             pinchSpan = span();
           });
+          listen(viewport, 'pointermove', event => {
+            const previous = pointers.get(event.pointerId);
+            if (!previous || !active || !usable()) return;
+            pointers.set(event.pointerId, [event.clientX, event.clientY]);
+            if (pinchSpan) {
+              const distance = span();
+              const ratio = distance / pinchSpan;
+              if (ratio < .8 || ratio > 1.25) {
+                updateZoom(zoom + (ratio > 1 ? 1 : -1));
+                pinchSpan = distance;
+              }
+            } else viewport.scrollBy(previous[0] - event.clientX, previous[1] - event.clientY);
+            const pin = pins.find(node => node.dataset.mapPin === marker);
+            if (pin) placeMarkerCard(frame, pin, root);
+          });
+          for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            listen(viewport, type, event => {
+              pointers.delete(event.pointerId);
+              pinchSpan = span();
+            });
+          }
+          listen(viewport, 'wheel', event => {
+            if (!active || !usable()) return;
+            if (zoom && !event.ctrlKey && !event.metaKey && (event.deltaX || event.shiftKey)) return;
+            event.preventDefault();
+            const rect = viewport.getBoundingClientRect();
+            updateZoom(zoom - Math.sign(event.deltaY), [event.clientX - rect.left, event.clientY - rect.top]);
+          }, { passive: false });
         }
-        listen(viewport, 'wheel', event => {
-          if (!active || !usable()) return;
-          if (zoom && !event.ctrlKey && !event.metaKey && (event.deltaX || event.shiftKey)) return;
-          event.preventDefault();
-          const rect = viewport.getBoundingClientRect();
-          updateZoom(zoom - Math.sign(event.deltaY), [event.clientX - rect.left, event.clientY - rect.top]);
-        }, { passive: false });
         if (kind === 'chart') add(root, 'p', '', 'Choose a waypoint to follow on foot, by ferry, or under sail.');
         if (kind === 'personal') add(root, 'p', 'cmap-map-guidance',
-          'The white dot marks you. Explore to add places to your map.');
+          'Pinch to zoom. Explore to add places to your map.');
         if (cart.waypoint && kind === 'personal') {
           const waypoint = add(root, 'div', 'row cmap-current-waypoint');
           const site = knownDestination(cart.waypoint.id, cart);

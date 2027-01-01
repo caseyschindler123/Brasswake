@@ -76,9 +76,9 @@ Regional surveys and local waypoints govern travel. The [release history](../REL
 - **Surveys in the Bag.** Purchased regional surveys open their region from an item card. The household's unplaced Grand Atlas appears as a furnishing card. After installation the Bag displays the house that holds it. Tamsin’s coastal sketch stays in the starter map view.
 
 - The [Town shop pins](settlements.md#finding-a-shop) identify public businesses for free on arrival. Tap a pin for the trade and the roles on duty. Enter a business to remember its picture on the minimap. These pins do not buy a survey, chart the intervening streets or unlock paid travel.
-- Town, Region, World, dungeon, wall and Atlas charts support zoom and panning. Tapping a plotted place opens its name and waypoint action beside the marker. The card follows the pin through pan and zoom and fits inside the visible chart. Personal map directories search and sort discovered destinations. Recorded discoveries and owned homes can serve as walking waypoints. Dungeon waypoints follow surveyed passages on the current floor and end when the floor changes. Tamsin's arrival sketch supports zoom during onboarding. Survey ownership and Atlas installation still govern fast travel.
+- Personal, dungeon, wall and Atlas charts support zoom and panning. Tapping a plotted place opens its name and waypoint action beside the marker. The card follows the pin through pan and zoom and fits inside the visible chart. Personal map directories search and sort discovered destinations. Recorded discoveries and owned homes can serve as walking waypoints. Dungeon waypoints follow surveyed passages on the current floor and end when the floor changes. Tamsin's arrival sketch supports zoom during onboarding. Survey ownership and Atlas installation still govern fast travel.
 
-A player-set waypoint can be toggled from a map marker or a destination row. The personal map keeps Town, Region and World views, with search and a compact region selector. The selected task has its own direct bearing to the person, object or entrance.
+A player-set waypoint can be toggled from a map marker or a destination row. The personal map opens near the player. Pan, pinch or use the zoom controls from world scale to individual shop doors. The center control returns to the player. Search lists discovered destinations. A viewport-sized canvas uses one buffered neighborhood for street detail. The selected task has its own direct bearing to the person, object or entrance.
 
 The field can skip a second pursuit search only after a complete roster scan finds no possible chase, engagement or combat chase. Offscreen flags count. Keep the normal badge check on partial rosters and venue floors. Ask about animal senses only for plants within eight tiles and wild animals or monsters within twelve. Still test sight, abilities and individual reveal ranges. See the [field checks](../../qa/rules/field-hud.test.cjs).
 
@@ -108,9 +108,11 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 
 ## Dry bridge passages
 
-**Planned for the quay update.** Enter the opening beneath the high fixed stairs from a dry bank. Continue straight to the other side or turn back. The stairs still lead onto the deck. The moving Market Bridge and river channels keep their existing rules. The movement check uses a separate ground route only between two open mouths. Restore a saved `waterFooting` of `underpass` only on the surveyed passage cells and clear it on departure. An older save on the same tile stays on the stairs.
+Enter the opening beneath the high fixed stairs from a dry bank. Continue straight to the other side or turn back. The stairs still lead onto the deck. The moving Market Bridge and river channels keep their existing rules. The movement check uses a separate ground route only between two open mouths. Restore a saved `waterFooting` of `underpass` only on the surveyed passage cells and clear it on departure. An older save on the same tile stays on the stairs.
 
 ## Decision log
+
+- 2027-01-01. One camera follows the world and streets. Keep survey rights, markers and private areas distinct from terrain visibility.
 
 - 2027-01-01. Separate terrain from discovered places across the surface map, local map, minimap and field guides. Keep dungeon exploration, secret islands, old discoveries and travel checks separate.
 
@@ -122,7 +124,7 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 - 2026-12-31. Use the same surface for projecting water and interpreting swimmer taps. At North Street a one-pixel offset could otherwise redirect a swimmer to the next cell.
 - 2026-12-31. Preserve the deep channel beside bridge decks even when a nearby bank stencil suggests wading. North Street combines a walkable deck with a two-way swim underneath. Use bank distance on the older atlas as well as explicitly named river types.
 
-- 2027-01-01. Planned. Separate pedestrian bank passages from stair and channel movement on fixed bridges. Keep player visibility tied to the same obstruction setting as buildings.
+- 2027-01-01. Separate pedestrian bank passages from stair and channel movement on fixed bridges. Keep player visibility tied to the same obstruction setting as buildings.
 - 2026-12-31. Skip unnecessary bridge and rail lookups and check the generated rail endpoints.
 
 - 2026-12-31. Use a shared underwater profile for natural shores. Preserve authored water identities and the dry outline. Use the existing four-tile shore stencil to fit exposure, bed material and depth at generation. Reuse the near-shore byte grid for the fitted bed, about 6.8 MiB retained per surface world. The [shore tests](../../qa/rules/shore-bed.test.cjs) cover distinct beach and ledge footing, continuous immersion, ice, decks and lava.

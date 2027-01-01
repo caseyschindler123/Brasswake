@@ -39,6 +39,21 @@ async function run(ctx){
   });
   assert.deepEqual(failures,[],'Loose fish and plants have transparent edges and visible artwork');
   await use('#minimap');
+  const camera=page.locator('.cmap-continuous');
+  await page.waitForFunction(()=>Number(document.querySelector('.cmap-continuous')?.dataset.zoom)>0);
+  assert.equal(await camera.locator('.me:visible').count(),1);
+  assert.equal(await camera.locator('.cmap-service:visible').count(),0);
+  assert.equal(await page.locator('[data-map-pin="town2"],[data-map-destination="town2"]').count(),0);
+  for(let i=0;i<9&&await button('Zoom out').isEnabled();i++){
+    const from=Number(await camera.getAttribute('data-zoom'));
+    await use(button('Zoom out'));
+    await page.waitForFunction(s=>Number(document.querySelector('.cmap-continuous')?.dataset.zoom)<s,from);
+  }
+  assert.ok(await button('Zoom out').isDisabled());
+  assert.equal(await camera.locator('.cmap-dot:visible').count(),0);
+  await checkpoint(ctx,'world-discoveries');
+  await use(button('Center on me'));
+  await page.waitForFunction(()=>Number(document.querySelector('.cmap-continuous')?.dataset.zoom)===3);
   await use(button('Zoom in'));
   const pins=page.locator('.cmap-local .cmap-service');
   const smith=pins.filter({has:page.locator('span',{hasText:'Blacksmith'})});
@@ -46,9 +61,9 @@ async function run(ctx){
   assert.match(await smith.locator('.service-emblem').first().evaluate(e=>getComputedStyle(e).backgroundImage),/shop-signs\.webp/);
   const coin=pins.filter({hasText:'Bank'}).first().locator('.service-emblem').first();
   assert.equal(await coin.evaluate(e=>e.style.backgroundPosition),'100% 60%');
-  await page.waitForFunction(()=>document.querySelector('.cmap-local .cmap-service')?.style.marginLeft);
+  await page.waitForFunction(()=>document.querySelector('.cmap-local .cmap-service:not([hidden])')?.style.marginLeft);
   const labels=await pins.evaluateAll(els=>{
-    const boxes=els.map(p=>p.getBoundingClientRect());
+    const boxes=els.filter(p=>!p.hidden).map(p=>p.getBoundingClientRect());
     for(let i=0;i<boxes.length;i++)for(let j=0;j<i;j++){
       const a=boxes[i],b=boxes[j];
       if(a.right>b.left&&b.right>a.left&&a.top<b.bottom&&b.top<a.bottom)throw Error('Overlapping pins '+i+' and '+j);

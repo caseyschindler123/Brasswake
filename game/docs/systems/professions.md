@@ -86,7 +86,7 @@ At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, S
 
 ## Decision log
 
-- 2027-01-01. Planned for the quays release. Include field guides in existing and new kits, share the tome layout and sell individual reports as bindable pages.
+- 2027-01-01. Include field guides in existing and new kits, share the tome layout and sell individual reports as bindable pages.
 
 - 2026-12-31. Avoid cloning a whole carer at maturity and guard stale estate references.
 

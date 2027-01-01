@@ -1197,7 +1197,7 @@
         const ctx=c.getContext('2d');
         return ctx&&!ctx.isContextLost?.();
       };
-      const pair=kind==='miniDetail'&&cache&&reusable(cache.terrain)&&reusable(cache.image)?cache:null;
+      const pair=(kind==='miniDetail'||kind==='streetDetail')&&cache&&reusable(cache.terrain)&&reusable(cache.image)?cache:null;
       if(pair)chart[kind]=null;
       const terrain=localChartTerrain(world,bounds,scale,pair?.terrain);
       const image=pair?.image||mk(terrain.width,terrain.height);
@@ -1212,9 +1212,9 @@
   }
 
   function townChart(bounds, mask, maps, revision) {
-    const scale=Math.max(1,Math.min(14,Math.floor(1440/Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]))));
-    const image=localChart(bounds,scale,mask,maps,revision,'townDetail');
-    return world.cartography.townDetail.url ||= image.toDataURL();
+    const scale=Math.max(1,Math.min(5,Math.floor(1080/Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]))));
+    const image=localChart(bounds,scale,mask,maps,revision,'streetDetail');
+    return image;
   }
 
   function cartographyInsideHome(home) {

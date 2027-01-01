@@ -19,7 +19,7 @@ The menu project gives activities shared controls while keeping their own layout
 
 The play surface centers the character during free movement. The joystick sits on the left and actions and their customizable slots sit on the right. In landscape, the three menu shortcuts sit beside or below the actions. The world camera starts at 115%. Under Settings, Character visibility, choose a starting zoom from 115% to 200%. Older lower values open at 115%. Pinching or using the trackpad stays within those limits and leaves the saved setting unchanged. The menus and controls keep their size. Tap the minimap to open the map. People and creatures are passable to the player. Walls, fixtures and locked encounter doors block movement. In open water, depth and footing determine whether you wade or swim.
 
-**Inspecting a shop.** Tap a street emblem to see its [painted sign](../ARTWORK.md#shop-signs). The board gives the business, its local name when known and the services offered. A second tap anywhere on the board closes it. Escape and the accessible Close control follow the same path. Walk inside to transact. The Town map keeps its separate staff list.
+**Inspecting a shop.** Tap a street emblem to see its [painted sign](../ARTWORK.md#shop-signs). The board gives the business, its local name when known and the services offered. A second tap anywhere on the board closes it. Escape and the accessible Close control follow the same path. Walk inside to transact. Zoom in on the map for shop pins and staff lists.
 
 **Character details.** Tap a skill or attribute to see the rank and cap. A weapon skill shows current equipment. Expand a technique to see its requirements and cost. A rank that changes health, stamina, mana, power or defence shows its effect. Use the minus and plus controls to change the proposal one point at a time. The pair appears when a change or undo is possible. Retraining reverses the direction of spending. Review and confirm the draft on the existing Character page.
 
@@ -234,4 +234,4 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 - 2026-12-27. Keep menu return behavior, phone layout and query drafts together. Follow the activity guide for the transaction. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.
 
-- 2027-01-01 (planned) · The Bookseller carries researched pages. Each profession kit supplies its own guide. Inspecting the Dock Cat offers a direct link to her entry.
+- 2027-01-01. The Bookseller carries researched pages. Each profession kit supplies its own guide. Inspecting the Dock Cat offers a direct link to her entry.

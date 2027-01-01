@@ -1,6 +1,6 @@
 # Story coverage register
 
-## Guide handoffs, January 1, 2027 (planned)
+## Guide handoffs, January 1, 2027
 
 Tamsin points out the Bookseller and the market stallkeeper. Reid introduces the guide inside each kit, distinguishes blessed books from loose tools and acknowledges meeting the cat without assuming trust. Phone WebKit covered the Bookseller doorway, first and repeated workshop and nursery visits, the cat introduction and the banked pole refusal followed by a successful kit handoff. Prepared saves isolate the stops. The independent review includes the Stationer’s offer in Aldermoot. Physical phone untested.
 
