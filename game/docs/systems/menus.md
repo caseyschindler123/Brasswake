@@ -110,7 +110,7 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 
 **Retail shops.** Use [the shared stallkeeper](../guides/menus.md) for ordinary retail, including specialists, rural sellers and the Wayfarer. Keep the same counter when a seller changes stock or moves to another building. Show only supported sections in Buy, Sell, Services order. A single section opens directly. Keep Sell available to buyers even when the current bag contains nothing eligible.
 
-Specialists handling other sellers’ goods offer **All**, **Shop Stock** and **Traded Goods** on Buy. The [source filter](economy.md#secondhand-counters) persists across an item review. A new visit starts with All. Each Bookseller lists all seven skill tomes. Gray covers indicate a rank, ownership or payment restriction. Open one to check terms. Ask the Bookseller for a field report under Services.
+Specialists handling other sellers’ goods offer **All**, **Shop Stock** and **Traded Goods** on Buy. The [source filter](economy.md#secondhand-counters) persists across an item review. A new visit starts with All. Each Bookseller lists all seven skill tomes at skill 45 for 500 gold apiece and offers a daily selection of regional research pages at 100 gold each. Gray covers indicate a rank, ownership or payment restriction. Open one to check terms. Ask the Bookseller for a field report under Services.
 
 Use quantity controls for supplies. Inspect unique stock and compare gear through `shop.offer` from Buy. Review ordinary sales through `market.sale-review`. Catch and hide buyers keep their own settlement rules under Sell. Preserve service destinations, Back, Close, focus, prices and eligibility. Treatment, stabling and household trading retain their dedicated screens.
 
@@ -233,3 +233,5 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 - 2026-12-27. Keep the first tap in the Bag grid and open details on the second activation of the same item.
 
 - 2026-12-27. Keep menu return behavior, phone layout and query drafts together. Follow the activity guide for the transaction. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.
+
+- 2027-01-01 (planned) · The Bookseller carries researched pages. Each profession kit supplies its own guide. Inspecting the Dock Cat offers a direct link to her entry.

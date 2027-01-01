@@ -7386,7 +7386,7 @@
       for (const e of selection?.markers||map.ents) {
         if (e.x<sx0 || e.y<sy0 || e.x>=sx0+mw || e.y>=sy0+mh) continue;
         if (map.dungeonFloor && !map.discovered[e.y*map.w+e.x]) continue;
-        if (cd && !cd.maps[e.r] && !Cartography.exploredAt(cd.mask,e.x,e.y)) continue;
+        if (cd && !Cartography.exploredAt(cd.mask,e.x,e.y)) continue;
         const color = e.kind==='caveEntry' ? (host.caveDiscovered?.(e.endpointId)?'#b8a895':null)
           : e.kind==='caveExit' ? '#e5cd92'
           : e.kind==='npc' ? (host.mark(e)?'#f3c95a':'#d8d0c0') : e.kind==='node' ? host.hue(e.r)

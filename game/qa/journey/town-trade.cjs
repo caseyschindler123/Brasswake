@@ -18,8 +18,28 @@ async function run(ctx){
     {rooms:95,counters:124,homes:49,homesteads:56,outbuildings:11,harbour:15});
   await use(button('I’ll ask the Armorer'));
   await checkpoint(ctx,'forge-bays');
+  const failures=await page.evaluate(async()=>{
+    const plants=Object.keys(FarmPlantAtlas.crops).map(c=>'plant-'+c).concat(Object.keys(FarmPlantAtlas.wild));
+    const keys=plants.map(c=>'farmGoods/specimen:'+c).concat(FishingCatalog.species.map(x=>'catch/'+x.id));
+    const slot=document.createElement('div'),canvas=document.createElement('canvas'),bad=[];
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    for(const key of keys){
+      slot.replaceChildren();
+      if(!MenuInventory.paintKitArt(slot,key)){bad.push(key);continue;}
+      const img=slot.firstChild;
+      await img.decode();
+      canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+      ctx.drawImage(img,0,0);
+      const {data}=ctx.getImageData(0,0,canvas.width,canvas.height);
+      let clear=0,solid=0;
+      for(let i=3;i<data.length;i+=4){if(data[i]<5)clear++;if(data[i]>200)solid++;}
+      if(clear<.11*canvas.width*canvas.height||!solid)bad.push(key);
+    }
+    return bad;
+  });
+  assert.deepEqual(failures,[],'Loose fish and plants have transparent edges and visible artwork');
   await use('#minimap');
-  await use(button('Town'));
+  await use(button('Zoom in'));
   const pins=page.locator('.cmap-local .cmap-service');
   const smith=pins.filter({has:page.locator('span',{hasText:'Blacksmith'})});
   await smith.waitFor();

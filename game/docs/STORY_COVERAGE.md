@@ -1,5 +1,9 @@
 # Story coverage register
 
+## Guide handoffs, January 1, 2027 (planned)
+
+Tamsin points out the Bookseller and the market stallkeeper. Reid introduces the guide inside each kit, distinguishes blessed books from loose tools and acknowledges meeting the cat without assuming trust. Phone WebKit covered the Bookseller doorway, first and repeated workshop and nursery visits, the cat introduction and the banked pole refusal followed by a successful kit handoff. Prepared saves isolate the stops. The independent review includes the Stationer’s offer in Aldermoot. Physical phone untested.
+
 Start with the [playable scene map](pilgrimage/README.md#checking-a-playable-scene), [story bible](STORY_BIBLE.md) and [Pilgrimage coverage](#pilgrimage-coverage). The December 25–26 reviews cover the adaptation. Source review, SQL execution and an observed player journey establish different facts.
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with current checks selected from the inventory. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.

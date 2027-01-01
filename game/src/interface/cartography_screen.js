@@ -138,7 +138,7 @@ const CartographyScreen = (() => {
     function visible(site, cart, preview = 0) {
       if(site.kind==='tradeStall')return false;
       if(scene.blackwakePlaceVisible?.(site.x,site.y)===false)return false;
-      if(site.kind==='personalboat'||site.kind==='boatdock')return !preview||site.r===preview;
+      if(site.kind==='personalboat')return !preview||site.r===preview;
       if(site.kind==='service')return !!(state().services&&state().services[site.id])&&(!preview||site.r===preview);
       // Visiting the corresponding offshore island reveals a farther bearing.
       // A map-shop preview alone never reveals expedition destinations.
@@ -148,10 +148,10 @@ const CartographyScreen = (() => {
         return !!site.lead&&C.exploredAt(mask,...site.lead);
       }
       if(site.bankGuide&&!preview&&site.r===scene.region())return true;
-      if (preview) return site.r === preview;
+      if (preview && site.r !== preview) return false;
       if (['hunt','sailingsite'].includes(site.kind) && cart.waypoint?.id === site.id) return true;
       const s = state();
-      return (site.kind==='stairs'&&!!s.knownEntrances?.[site.r]) || C.hasMap(cart, site.r) || C.exploredAt(mask, site.x, site.y) ||
+      return (site.kind==='stairs'&&!!(s.knownEntrances?.[site.r]||s.dungeons?.[site.r])) || C.exploredAt(mask, site.x, site.y) ||
         (site.kind === 'poi' && !!(s.poi && s.poi[site.id] || s.known && s.known[site.r])) ||
         (site.kind === 'fish' && !!(s.fishd && s.fishd[site.id] || s.known && s.known[site.r]));
     }
@@ -193,24 +193,7 @@ const CartographyScreen = (() => {
 
     function fieldChart(shading){
       const w=C.width,h=C.height;
-      const base=scene.cartographyMap(mask,availableMaps(current()),0,revision);
-      const canvas=document.createElement('canvas');
-      canvas.width=w;canvas.height=h;
-      const g=canvas.getContext('2d');
-      g.drawImage(base,0,0,w,h);
-      // Show only the surveyed coastline under unexplored black cells. No roads,
-      // landmarks, biomes, resources or travel rights are added to the chart.
-      const imageData=g.getImageData(0,0,w,h),pixels=imageData.data;
-      for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){
-        const land=Geography.land(x,y);
-        for(let dy=0;dy<4;dy++)for(let dx=0;dx<4;dx++){
-          const offset=((y+dy)*w+x+dx)*4;
-          if(pixels[offset]||pixels[offset+1]||pixels[offset+2])continue;
-          pixels[offset]=land?114:41;pixels[offset+1]=land?106:68;pixels[offset+2]=land?80:80;pixels[offset+3]=255;
-        }
-      }
-      g.putImageData(imageData,0,0);
-      const url=canvas.toDataURL();
+      const url=raster([0,0,w,h],0,current());
       const at=(x,y)=>'left:'+100*(x+.5)/w+'%;top:'+100*(y+.5)/h+'%';
       const image='<img alt="Chart of Brasswake" src="'+url+'" draggable="false">';
       const shade=shading?'<img class="field-range" alt="Known habitat" src="'+shading+'" draggable="false">':'';
@@ -621,6 +604,7 @@ const CartographyScreen = (() => {
         const visibleIds = new Set(known.map(site => site.id));
         const discovered = known.concat(recordedLandmarks(all).filter(site => !visibleIds.has(site.id)));
         const publicSites = publicCatalogue().filter(site =>
+          (visibleIds.has(site.id) || site.kind==='hunt') &&
           (kind === 'chart' || site.kind !== 'hunt') &&
           (!site.expedition || kind!=='chart'&&visibleIds.has(site.id)));
         const r = mode === 'world' ? 0 : regionId;
@@ -714,6 +698,7 @@ const CartographyScreen = (() => {
         }
         const frame = add(reader, 'div', 'wmap cmap-frame' + (r ? ' cmap-region' : '') + (town ? ' cmap-local' : ''));
         frame.dataset.mode = 'registered';
+        if(!r)frame.classList.add('cmap-ocean');
         frame.style.aspectRatio = projection.width + ' / ' + projection.height;
         frame.style.setProperty('--chart-ratio', projection.width / projection.height);
         frame.dataset.zoom = '0';
@@ -939,8 +924,7 @@ const CartographyScreen = (() => {
         }, { passive: false });
         if (kind === 'chart') add(root, 'p', '', 'Choose a waypoint to follow on foot, by ferry, or under sail.');
         if (kind === 'personal') add(root, 'p', 'cmap-map-guidance',
-          C.hasMap(cart, regionId) ? 'Your regional map shows the surveyed ground in muted colours.' :
-            'The white dot marks your position. Walking charts the terrain around you.');
+          'The white dot marks you. Explore to add places to your map.');
         if (cart.waypoint && kind === 'personal') {
           const waypoint = add(root, 'div', 'row cmap-current-waypoint');
           const site = knownDestination(cart.waypoint.id, cart);
@@ -1019,7 +1003,7 @@ const CartographyScreen = (() => {
           listen(sketch, 'toggle', () => {
             if (sketch.open && !sketch.querySelector('svg')) {
               drawSketch(sketch, adapter.sketch());
-              add(sketch, 'p', '', 'This rough chart helped you find Tallyport. Walking records discovered ground. The sketch grants neither a survey nor fast travel.');
+              add(sketch, 'p', '', 'This rough chart helped you find Tallyport. Walking adds places to your map. The sketch grants neither a survey nor fast travel.');
             }
           });
         }

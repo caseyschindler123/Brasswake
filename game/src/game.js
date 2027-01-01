@@ -12033,7 +12033,7 @@
       if (A.learning?.introduced?.[lesson.id]) extra('print-'+lesson.id,lesson.title,'scroll');
     const note = role==='jeweler' ? 'Sell dungeon keepsakes and trophies against funded orders.' :
       role==='bookseller' ? 'Skill tomes are blessed. Buy and sell unused scrolls here.' :
-      role==='stationer' ? 'Field guides are at the Bookseller.' :
+      role==='stationer' ? 'The Bookseller sells pages for your field guides.' :
       role==='printer' ? 'Read study sheets from your unlocked lessons for free.' :
       role==='dye' ? 'Bring a vial to preview the color. Application is free.' : undefined;
     return {title:tradeTitle(vendor),balance:{label:'Purse',amount:S.gold},services,products,note,
@@ -13765,6 +13765,11 @@
           return { status: 'committed' };
         }
         if (command.kind === 'lesson') {
+          if (command.op === 'guide') {
+            const params={kitId:'taming',bookId:'creatures',entryId:FieldJournal.dockCat};
+            return registeredGuideAvailable(params) ? registeredMenus.push({pageId:'bag.guide.entry',params})
+              : menuRejected('Bring your Tamer’s Kit.');
+          }
           if (command.op === 'kit') return registeredPlayer.openKit('taming');
           if (command.op !== 'cat-practice' || fieldPracticeCat() !== frame.entity) return menuRejected('The cat has moved.');
         }
@@ -18347,7 +18352,7 @@
   }
   function kitGoodIcon(id) {
     if (id.startsWith('seed:')) return 'seed';
-    if (id.startsWith('crop:')) return FieldGuideArt.illustration('plants', 'plant.' + id.slice(5))?.image ?? 'herbs';
+    if (id.startsWith('crop:')) return 'plant-' + id.slice(5);
     const species = OutdoorEcology.item(id);
     return species && (FieldGuideArt.illustration(species.category === 'fish' ? 'fishing' : 'plants',
       species.category + '.' + species.key)?.image || (species.category === 'fish' ? 'fish' : 'herbs'));
@@ -18434,9 +18439,9 @@
     },
     lesson(entity) {
       if(entity.kind!=='fieldcat')return null;
-      return {title:'Dock Cat',note:'See its preferred food in your Tamer’s Kit.',options:[
-        {id:'kit',label:'Look inside Tamer’s Kit'},
-        ...(fieldPracticeCat()===entity?[{id:'cat-practice',label:'Practise with the Dock Cat'}]:[])
+      return {title:'Dock Cat',icon:'dock-cat',details:'Docile · Likes fish',options:[
+        ...(fieldPracticeCat()===entity?[{id:'cat-practice',label:'Practise with the Dock Cat'}]:[]),
+        {id:'guide',label:'View field guide'}
       ]};
     },
     tool:id=>FarmField.hasTool(S,id,fieldContext()),
@@ -18974,7 +18979,7 @@
       replies=returned?['rough','fine','unsure','new','why']:['unsure','new','why'];
     }
     if(!line && progress.cat && reidSeen('cat')){
-      line=['You made friends with the Dock Cat! What did you think of her?','Your field guide keeps track of the animals you find. Take it along when you go exploring.'];
+      line=['You’ve met the Dock Cat! What did you think of her?','Your field guide keeps track of the animals you find. Take it along when you go exploring.'];
       replies=['catGood','catOnly'];
     }
     if(!line && !progress.atPier && ReidLessons.completed(S,'fishing') && progress.seen?.pier && reidSeen('fishing-report')){
@@ -19010,9 +19015,9 @@
   // Reid has one workshop lesson. Like the bench, it covers both workshop kits.
   const reidKits={oats:['field'],water:['field'],taming:['taming'],fishing:['fishing'],tonic:['alchemy','crafting']};
   const reidGift={
-    field:'Here, take this Field Satchel. See the green sprig sticking out the side? That’s where you can keep your seeds and wild oats.',
-    taming:'Here’s your Tamer’s Kit. See the lead coiled up on the side? I’ve put a shepherd’s crook inside.',
-    fishing:'I’ve tucked a float under the handle of your Tackle Box. There’s a pole and two lures inside.',
+    field:'Here’s your Field Satchel. See the sprig sticking out? I tucked an Herbalist’s Atlas in there to help you tell the plants apart.',
+    taming:'Here’s your Tamer’s Kit. There’s a shepherd’s crook inside and a Field Guide to Creatures.',
+    fishing:'I’ve packed a pole and two lures in your Tackle Box. Have a look at Fishing Waters in there when you land your first fish.',
     alchemy:'Here’s your Alchemist’s Case. Look for the blue bottle on the side. You can keep your first draught in there.',
     crafting:'Take this Artisan’s Toolbox for the workshop. See the hammer sticking out? That’s where your tools go when you’re done at the bench.'
   };
@@ -19063,11 +19068,11 @@
     }
     if(loan)lines.push('You can borrow what you need at the workshop.');
     if(given && ReidLessons.see(S,'blessed-kits'))
-      lines.push('The kits are blessed. If you fall, you’ll keep them. You might still lose what’s inside.');
+      lines.push('The kits are blessed. If you fall, you’ll keep them and your guides. You can still lose tools and supplies.');
     return ready ? 'ready' : 'recover';
   }
   const reidDirections={
-    taming:{line:['Have you met the Dock Cat? I love that cat. There’s a free page about her in your Tamer’s Kit.',
+    taming:{line:['Have you met the Dock Cat? I love that cat. She’s got her own page in your field guide.',
       'Meet me on the quay. I’ve brought some fish for her. Give her time to come to you before you offer her any.'],
       objective:'Choose the Dock Cat on the quay and earn her trust.'},
     oats:{
@@ -22773,9 +22778,9 @@
       const tome=theft?'theft':id;
       if(Techniques.tomeIds.includes(tome)){
         const owned=Techniques.ownsTome(S,tome), rank=Techniques.tomeRank(actor,tome);
-        moves.push({name:Techniques.labels[tome]+' Tome',rank:50,tome,
-          status:owned?'Owned':rank>=50?'Eligible':'Locked',
-          description:owned?'Open this blessed book in your bag.':'Bookseller · '+Techniques.tomePrice.toLocaleString('en-US')+' gold'+(theft?' · Requires 50 in Stealth, Stealing, Snooping or Hiding.':'')});
+        moves.push({name:Techniques.labels[tome]+' Tome',rank:Techniques.tomeRequirement,tome,
+          status:owned?'Owned':rank>=Techniques.tomeRequirement?'Eligible':'Locked',
+          description:owned?'Open this blessed book in your bag.':'Bookseller · '+Techniques.tomePrice.toLocaleString('en-US')+' gold'+(theft?' · Requires '+Techniques.tomeRequirement+' in Stealth, Stealing, Snooping or Hiding.':'')});
         for(const move of Techniques.tomeMoves(tome)){
           if(move.skill!==id && !(move.also&&id==='stealth'))continue;
           const learned=!!S.techniques?.learned?.[move.id],met=Techniques.skillProgress(actor,move).met;
@@ -24378,7 +24383,8 @@
             portraitHTML(CE, 'menu-ui-portrait-image');
         } else if (key === 'dock-cat') {
           const cat = document.createElement('img');
-          cat.src = Scene.farmPortrait('a11');
+          cat.src = FieldGuideArt.illustration('creatures',FieldJournal.dockCat).image;
+          cat.style.mixBlendMode = 'multiply';
           cat.alt = '';
           slot.append(cat);
         } else if (key === 'hoe' && !ArtData.icons?.at?.hoe) {
@@ -24392,7 +24398,7 @@
           /^plant-(barley|carrot|clover|duskflower|glassbell|pear|silverthorn)$/.test(key)) {
           const crop = key === 'oat-bundle' ? 'oats' : key.slice(6);
           const img = document.createElement('img');
-          img.src = 'art/field-guide/plant.' + crop + '.webp';
+          const art = FarmArt.render(crop); if (!art) return; img.src = art.toDataURL();
           img.alt = '';
           slot.append(img);
         } else if (typeof key === 'string' && key.startsWith('blueprint-') && Estates.plan(key.slice(10))) {

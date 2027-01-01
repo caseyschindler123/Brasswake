@@ -774,7 +774,7 @@ const FarmScreen = (() => {
       }
       if (view === 'lesson') {
         const lesson = host.lesson?.(entity, key);
-        return lesson && { title: lesson.title, note: lesson.note,
+        return lesson && { title: lesson.title, note: lesson.note, details: lesson.details, icon: lesson.icon,
           actions: lesson.options.map(option => liveBinding(option.id, option.label, option.id, key, { kind: 'lesson' })) };
       }
       if (view === 'guide') {

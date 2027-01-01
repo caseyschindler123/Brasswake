@@ -122,15 +122,15 @@ test('Dirty chart reads stay clipped and independent from previews, ice and priv
   };
   const map=revision=>scene.cartographyMap(mask,{},0,revision);
   const chart=map(0);
-  assert.deepEqual(fog,[[0,0,m.w,64],[0,64,m.w,64],[0,128,m.w,5]]);
-  assert.deepEqual(pixel(chart,259,64),[0,0,0,255]);
+  assert.deepEqual(fog,[]);
+  assert.deepEqual(pixel(chart,259,64),[1,2,4,255]);
   const preview=scene.cartographyMap(mask,{},2,0);
   assert.notEqual(chart,preview);
-  assert.equal(fog.length,3);
+  assert.equal(fog.length,0);
   assert.notEqual(pixel(preview,20,1)[0],0);
-  assert.deepEqual(pixel(preview,259,64),[0,0,0,255]);
-  // Begin within a run. The short final strip must not overwrite the
-  // earlier reveal just below this 68-row dirty rectangle.
+  assert.deepEqual(pixel(preview,259,64),[1,2,4,255]);
+  // Personal sightings on either side of a strip boundary must leave
+  // the shared geography unchanged.
   reveal(259,76);reveal(20,1);map(1);
   reveal(259,4);reveal(259,68);reveal(259,64);
   assert.equal(map(2),chart);
@@ -151,8 +151,8 @@ test('Dirty chart reads stay clipped and independent from previews, ice and priv
   reveal(m.w-1,m.h-1);
   assert.deepEqual(pixel(map(3),m.w-1,m.h-1),[16,32,48,255]);
   mask.fill(0);
-  assert.deepEqual(pixel(map(4),m.w-1,m.h-1),[0,0,0,255]);
-  assert.deepEqual(fog.at(-1),[m.w-4,m.h-1,4,1]);
+  assert.deepEqual(pixel(map(4),m.w-1,m.h-1),[16,32,48,255]);
+  assert.deepEqual(fog,[]);
   assert.equal(allocations(),2);
   assert.equal(m.mini,undefined);
 });
