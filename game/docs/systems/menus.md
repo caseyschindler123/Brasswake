@@ -185,7 +185,7 @@ A first skill tome purchase guides the player from Bag through Show all and the 
 
 Use the Ledger reader and the monastery lesson page for teaching. Keep the question and worked SQL beside the explanation on wide screens. Stack them in reading order on narrow screens. Keep the existing editor separate from the lesson layout. The result disclosure belongs to the current reader and must work with keyboard, mouse and touch.
 
-### Planned lesson controls
+### Lesson controls
 
 Choose **Character → SQL → Lessons and guided practice** or visit the monastery. A concept opens its Quick Reference with an example, source rows, a prediction and two results the player can reveal. **Guided Lesson** opens the Learn surface. **Resume Lesson** restores an unfinished example for this character. Use Back, Restart or the close seal to reread or pause. **Run Example** reveals the result without submitting an answer.
 

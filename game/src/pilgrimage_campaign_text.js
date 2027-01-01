@@ -62,7 +62,7 @@ const PilgrimageCampaignText = (() => {
     155: [["Tamsin","We’ll start at the pier. Give me a shout if you want to stop."]],
     156: [["Tamsin","I’ll stay with the ship. You’ll find Odalys in the practice room."]],
     158: [["Odalys Brine","Hello! I’m Odalys. How can I help you?"]],
-    160: [["You","I’d love to learn some SQL."]],
+    160: [["You","I’m [Name]. I’d love to learn some SQL."]],
     164: [["Odalys Brine","SQL is a magical language. A query can make even a gentle push much stronger."]],
     170: [["Odalys Brine","Of course! Come stand beside me and watch the dummy."]],
     178: [["Odalys Brine","You got all four dates right. Now give the dummy a push."]],

@@ -38,7 +38,7 @@ Keep both replies available until the player chooses. Reading Tamsin’s words c
 
 **Tamsin** “Come on. I’ll get you something to eat.”
 
-Let her offer something she can do right now.
+Let Tamsin offer something they can do right now.
 
 ## Teaching SQL
 

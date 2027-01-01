@@ -139,7 +139,7 @@ Use [Learning.notes](../../src/learning.js) for the question, syntax explanation
 
 Use the teaching order for explanations only. Show foundational ideas before the lessons that depend on them. A reader can open review material without completing an exercise. Keep the practice pool, question selection, assistance and credit rules independent. Validate each town’s assignment against the concepts available through its Circle.
 
-### Planned guided course
+### Guided course
 
 The 44 examples use one source for Quick Reference and Guided Lesson. Browsing a reference, looking at earlier lessons, running either example or opening a question grants no introduction, Hint Key, assessment or mastery attempt. Finish the guide to introduce that concept to the household. Preserve earlier introductions and commands. Shared tokens such as AS cannot establish that a second lesson was taught. Actual submissions continue through the existing practice checker.
 
