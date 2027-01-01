@@ -8173,7 +8173,7 @@
   function portraitHTML(entity,className=''){
     if(!entity)return '';
     if(ART && illustratedSpeakers.has(entity.name)){
-      const slug=entity.name.toLowerCase().replaceAll(' ','-');
+      const slug=entity.name==='Tamsin'?CharacterIdentity.tamsinArt(A):entity.name.toLowerCase().replaceAll(' ','-');
       return paintedSpeaker('named/'+slug,className);
     }
     const look=ART&&(entity.npcLook||NpcAppearance.describe(entity));
@@ -17054,6 +17054,7 @@
       context.road=!!(running && S.horse?.mounted && Scene.onRidingRoad());
       return scale*Mounts.speed(S.horse,ordinary,speed,running?1:0,context);
     }, inspectService: inspectServiceLocation, ghostMoved: updateEstateGroundPreview, runMul: () => (gift('run') ? 1.15 : 1)*(mounted()?1:ActorRig.armorRunScale(CharacterIdentity.item(itemById(S.eq?.armor)))), keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
+    tamsinArt: () => CharacterIdentity.tamsinArt(A),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => Dungeons.get(r)?.name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
     watersRevision:()=>A?.worlds?.[A.world]?.watersRevision,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],

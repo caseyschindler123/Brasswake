@@ -1438,6 +1438,7 @@
     e.fx = e.x; e.fy = e.y;
     if (e.dir == null) e.dir = 'f';
     if (e.solid == null) e.solid = 1;
+    if(e.name==='Tamsin'||e.kind==='guide')e.tamsinArt=host.tamsinArt?.();
     const look = e.presentationLook || NpcAppearance.describe(['reid','tamsin'].includes(e.lessonRole)?{...e,kind:'folk'}:e);
     // Keep the original appearance seed when a street extra changes locations.
     if(streetResident(e))e.pokerOrigin={kind:e.kind,r:e.r,name:e.name,x:e.x,y:e.y};

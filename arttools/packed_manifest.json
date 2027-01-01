@@ -11380,6 +11380,15 @@
     ]
   },
   {
+    "path": "art/p/named/tamsin-mariner.webp",
+    "size": 37498,
+    "sha256": "2c43bf80dce510096488744dacce30486fd678e8a28b2d8722ce0d60e7690642",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/p/named/tamsin.webp",
     "size": 37396,
     "sha256": "5f39c44f18c1f291485a419651fc01baca4060b9bb44fe6a4621cda02c309a62",
@@ -45888,6 +45897,15 @@
     "path": "art/characters/bodies/named/images/turn-scrivener-hale-quarto.webp",
     "size": 94710,
     "sha256": "d70f9f1e559b8f3e5106e97a1fe1d6a52cdd1a399cc11767e16c6a2536f99671",
+    "dimensions": [
+      1240,
+      344
+    ]
+  },
+  {
+    "path": "art/characters/bodies/named/images/turn-tamsin-mariner.webp",
+    "size": 89964,
+    "sha256": "d432c6754fde1b5c0cdcb6f476dd52d536f7bb3f0b7afb42c16017642adb6113",
     "dimensions": [
       1240,
       344
