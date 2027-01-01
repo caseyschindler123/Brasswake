@@ -19629,7 +19629,7 @@
   }
 
   function registeredContext(entry) {
-    return A && /^(start\.|settings\.|dev\.)/.test(entry.pageId) ? {} : null;
+    return A && /^(start\.|settings(?:\.|$)|dev\.)/.test(entry.pageId) ? {} : null;
   }
 
   function currentMenuEntry(entry) {

@@ -118,7 +118,7 @@ async function satchel(ctx) {
 async function run(ctx) {
   const {page,log} = ctx;
   await page.addInitScript(recordLoops);
-  await enter({...ctx,soundSettings:true},'Nell',{});
+  await enter(ctx,'Nell',{});
   const arrival=await page.evaluate(()=>window.arrivalAudio);
   log('When the cover closed '+JSON.stringify(arrival));
   assert.ok(arrival);

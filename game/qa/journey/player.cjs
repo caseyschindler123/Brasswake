@@ -137,6 +137,7 @@ async function frames({page, log, hosted}, fault = false) {
 async function muteUnsupported(ctx) {
   const {page,log}=ctx;
   if(await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext)))return false;
+  if(await page.evaluate(()=>!Sound.pref().mu&&!Sound.pref().fx))return true;
   const {use,button}=controls(ctx);
   log('No Web Audio API. Choosing mute in the roster settings.');
   await use(button('Sound settings'));
@@ -168,7 +169,7 @@ async function enter(ctx, tag, supplies) {
 
   const play = async () => {
     await page.locator('#artload').waitFor({state:'hidden', timeout:60000});
-    if(ctx.soundSettings)await muteUnsupported(ctx);
+    await muteUnsupported(ctx);
     await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
     await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
     await page.waitForFunction(() => Scene.debug().viewSettled);

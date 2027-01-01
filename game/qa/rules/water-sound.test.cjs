@@ -250,9 +250,8 @@ test('missing Web Audio or an unavailable device blocks enabled sound only',asyn
     assert.equal(await Sound.prepareArrival(state),issue);
     assert.equal(Sound.startArrival(state),issue);
     if(api==='absent')assert.match(Sound.warning(),/does not support sound/);
-    for(const settings of [{mu:0},{fx:0},{mu:0,fx:0},{muVolume:0,fxVolume:0}]){
+    for(const [settings,required] of [[{mu:0},true],[{fx:0},true],[{mu:0,fx:0},false],[{muVolume:0,fxVolume:0},false]]){
       const other=mixer(null,null,settings,api);
-      const required=settings.mu===0&&settings.fx!==0 || settings.fx===0&&settings.mu!==0;
       assert.equal(await other.Sound.prepareArrival(state),required?issue:null);
       assert.equal(other.Sound.startArrival(state),required?issue:null);
       assert.deepEqual(other.requests,[]);
@@ -277,9 +276,26 @@ test('the entry gesture starts the same suspended mixer synchronously and releas
   assert.ok(nodes.every(n=>n.stopped&&!n.out));
   const muted=mixer(null,null,{muVolume:0,fx:0});
   muted.ctx.state='suspended';
-  muted.ctx.resume=()=>assert.fail('Muted entry should not resume sound');
+  muted.ctx.resume=async()=>{attempts++;};
   muted.Sound.activateEntry();
+  assert.equal(attempts,2);
   assert.deepEqual(muted.nodes,[]);
+});
+
+test('interrupting the mixer as an entry loop starts releases partial playback',async()=>{
+  const {Sound,state,ctx,nodes}=mixer();
+  const mix=()=>({water:{ocean:.7}});
+  assert.equal(await Sound.prepareArrival(state,mix),null);
+  const create=ctx.createBufferSource;
+  ctx.createBufferSource=()=>{
+    const node=create(),start=node.start;
+    node.start=function(...args){start.apply(this,args);ctx.state='suspended';};
+    return node;
+  };
+  assert.equal(Sound.startArrival(state,mix),'activation');
+  Sound.cancelEntryAudio();
+  assert.equal(Sound.status().effects.voices,0);
+  assert.ok(nodes[0].stopped&&!nodes[0].out);
 });
 
 test('a late activation or returning from the background releases the cover without another tap',async()=>{

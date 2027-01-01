@@ -974,7 +974,7 @@ const Sound = (() => {
     try {
       node.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
       node.connect(master);
-      node.onended = clearActivation;
+      node.onended = () => { if (activationSource === node) clearActivation(); };
       node.start();
     } catch { clearActivation(); }
   });
@@ -1408,7 +1408,8 @@ const Sound = (() => {
     if (issue || !available() || (!level('mu') && !level('fx'))) return issue;
     const {track, beds, mix} = arrivalPlan(context, ambience);
     if ((level('mu') && track !== entryAudio.track) || [...beds.values()].some(b => !b)) return 'missing';
-    const active = new Set(fxVoices);
+    const active = new Set(fxVoices), previous = cur;
+    let failure;
     try {
       if (mix?.crowd && townCrowd(context)) {
         mixCrowd(mix.crowd, beds);
@@ -1426,14 +1427,22 @@ const Sound = (() => {
         stopCur(XFADE);
         startTrack(track);
       }
-      return entryIssue();
+      failure = entryIssue();
     } catch {
-      // A later start may fail after earlier loops were admitted. Don't
-      // leave those voices playing behind the cover or on the picker.
-      for (const voice of [...fxVoices]) if (!active.has(voice)) stopVoice(voice, fxVoices);
       report('audio');
-      return 'playback';
+      failure = 'playback';
     }
+    if (!failure) return null;
+    // Starts can throw or the device can suspend in the middle of the mix.
+    // Discard this attempt's nodes before a retry or return to the picker.
+    for (const voice of [...fxVoices]) if (!active.has(voice)) stopVoice(voice, fxVoices);
+    if (cur && cur !== previous) {
+      const { node, gain } = cur;
+      cur = node.onended = null;
+      try { node.stop(); } catch {}
+      node.disconnect(); gain.disconnect();
+    }
+    return failure;
   }
   async function prepareEntry(context, ambience, retrying=false) {
     pickerWarmAt = null;

@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {settleFieldArt,reloadField} = require('../journey/player.cjs');
+const {settleFieldArt,reloadField,muteUnsupported} = require('../journey/player.cjs');
 const {key, history, account, preserved, duringFight} = require('./data.cjs');
 
 // The runner supplies a new disposable browser context per case. Seed once on
@@ -121,6 +121,7 @@ async function entry(env) {
     trip:1,rest:12,mood:{tilt:37,memory:[{id:'you',cue:'pressure',age:1}]}}};
   const original=JSON.stringify(expected);
   await boot(env,original);
+  await muteUnsupported(env);
   await act(page, 'world', 'world-2').click();
   await play(page, 'c90001').waitFor();
   const actor = page.getByRole('button', {name:/Rowan.*Supporting character/});
@@ -775,7 +776,7 @@ async function arrivalRecovery(env) {
   await selected(page,'c90005');
   assert.equal(await read(page,'brasswake.sound'),before);
   await page.evaluate(()=>restoreAudio());
-  const muted=await require('../journey/player.cjs').muteUnsupported(env);
+  const muted=await muteUnsupported(env);
   const expected=muted?await read(page,'brasswake.sound'):before;
   const supported=await page.evaluate(()=>{
     if(!window.AudioContext&&!window.webkitAudioContext)return false;
