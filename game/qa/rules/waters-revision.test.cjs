@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const worlds=require('../../src/character_worlds');
 
-test('fresh waters are a household choice and normalization never moves a legacy household',()=>{
+test('occupied legacy households wait for the fitted surface before moving anyone',()=>{
   const account=worlds.fresh();
   const [legacy,fresh]=account.worlds;
   assert.equal(fresh.watersRevision,1);
@@ -25,11 +25,16 @@ test('fresh waters are a household choice and normalization never moves a legacy
   assert.equal(again.worlds[again.world].watersRevision,0);
   assert.equal(again.slots[0].uid,'old-angler');
 });
-test('terrain revision is strict, scoped and independent of surface survey migration',()=>{
+test('unused households receive the new survey immediately while occupied households await validation',()=>{
   for(const value of [false,0,null,'1',{},[]]){
     const a=worlds.fresh();a.worlds[1].watersRevision=value;
+    a.worlds[2].watersRevision=value;
+    a.worlds[2].slots[4]={uid:'inactive',surfaceRevision:1,pos:[946,1986]};
     const saved=worlds.normalize(a);
-    assert.equal(saved.worlds[1].watersRevision,0);
+    assert.equal(saved.worlds[1].watersRevision,1);
+    assert.deepEqual(saved.worlds[1].slots,Array(5).fill(null));
+    assert.equal(saved.worlds[2].watersRevision,0);
+    assert.deepEqual(saved.worlds[2].slots[4].pos,[946,1986]);
     assert.equal(saved.worlds[0].watersRevision,1);
   }
 });

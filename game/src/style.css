@@ -770,6 +770,7 @@ table.demo-t .hc { background: rgba(36, 102, 173, .16); } table.demo-t tr.hr td 
 .query-pair .query-solution { border-color: #35745a; background: #e6efdd; }
 .query-pair b { font: 700 12px var(--body); }
 .query-pair pre { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.35 var(--mono); color: #332b24; }
+.query-pair .query-insertion { display:inline-block; height:1em; border-left:2px solid #a3381e; vertical-align:text-bottom; }
 .query-pair mark { color: inherit; background: #f5c0a3; text-decoration: underline; text-underline-offset: 3px; border-radius: 2px; }
 .query-solution mark { background: #b9d8ab; }
 .query-feedback .btn { align-self: flex-start; min-height: 34px; }
@@ -3582,7 +3583,7 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 .field-atlas .field-chart .field-range{filter:drop-shadow(0 0 2px #ffe06b)}
 .profession-group .profession-items button img{max-width:54px;max-height:54px;object-fit:contain}
 .field-atlas.hide-pins .field-pin,.field-atlas.hide-range .field-range,.farm-sheet .creature-book-row[hidden]{display:none}
-.field-atlas button[aria-pressed=false]{opacity:.7;text-decoration:line-through}
+.field-atlas .field-layers button[aria-pressed=false]{opacity:.7;text-decoration:line-through}
 .field-missing{border:1px dashed currentColor;padding:12px;opacity:.8}
 
 /* Full-width phone scene. The inset belongs to the controls, not the canvas. */
@@ -4616,3 +4617,29 @@ aside.wildlife-sketch {pointer-events:none}
 }
 .cmap-continuous .cmap-town { margin-top:19px; background:#342316de; color:#fff1c8; padding:3px 6px; border-radius:4px; border:1px solid #b88c50; }
 .cmap-continuous .cmap-town span { color:inherit; font-size:12px; line-height:14px; }
+.cmap-continuous .cmap-zoom .has-layers {color:#ffdc84;box-shadow:inset 0 -3px #eab657}
+.cmap-continuous > .habitat-pin {position:absolute;top:5px;left:6px;z-index:8}
+.cmap-continuous .habitat-panel {
+  position:absolute;z-index:10;inset:5px auto auto 5px;width:min(310px,calc(100% - 63px));max-height:calc(100% - 10px);
+  display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid #ad935e;border-radius:7px;
+  color:#f7e3c4;background:#231d18fa;box-shadow:0 3px 10px #0006;text-align:left;box-sizing:border-box;
+}
+.cmap-continuous .habitat-panel[hidden]{display:none}
+.habitat-heading,.habitat-row {display:flex;align-items:stretch;gap:5px}
+.habitat-heading {justify-content:space-between;flex:none}
+.habitat-list {overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.habitat-list input {display:block;width:100%;box-sizing:border-box;margin:4px 0;min-height:40px;padding:6px;font-size:16px;background:#fff4d9;color:#281b12;border-radius:4px}
+.habitat-list small {display:block;white-space:normal;font:400 14px/1.2 var(--body);padding:3px;color:#f2dbb1}
+.habitat-row {margin:3px 0}
+.habitat-row>button:first-child {flex:1;text-align:left;border-left:3px solid var(--habitat,#75614d);white-space:normal}
+.cmap-continuous .habitat-panel button,.cmap-continuous .habitat-pin {
+  min-height:44px;min-width:44px;line-height:1.1;font:600 16px/1.15 var(--body);padding:6px 8px;
+  color:#ffedcb;background:#403227;border:1px solid #796747;border-radius:4px;cursor:pointer
+}
+.cmap-continuous .habitat-panel .habitat-row>button:first-child {border-left:3px solid var(--habitat,#75614d)}
+.habitat-list .habitat-row button[aria-pressed=true]::before {content:'✓ ';color:#c9f2d3}
+.cmap-continuous .habitat-panel button[aria-pressed=true],.cmap-continuous .habitat-pin[aria-pressed=true] {
+  background:#365349;color:#f7ffe4;box-shadow:inset 0 -2px #8ec7a1;
+}
+.field-atlas .cmap-continuous .field-pin {z-index:8;margin:-12px 0 0 13px}
+.field-study[data-book="birds"] .study-left figure {display:grid;place-items:center}

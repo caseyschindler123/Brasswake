@@ -218,6 +218,25 @@ function survey() {
   for (const {id,failure} of routes) if (failure) failures.push('route '+id+' '+JSON.stringify(failure));
   const sightlines = [];
   const {movementTile,movementClear} = Scene.debug();
+  if(!world.livingWaters||world.livingIslands?.sites.length!==24)failures.push('Missing island survey');
+  for(const site of world.livingIslands?.sites||[]){
+    const {id,landing:[x,y]}=site,hull=id.startsWith('R')?'offshore-boat':'coastal-skiff';
+    const returnable=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>
+      BoatRoutes.suitableLanding(world,{id:1,hull,x:x+dx,y:y+dy,land:[x,y]},[],[x,y]));
+    if(!returnable||!BoatRoutes.dry(world,x,y))failures.push('No island return at '+id);
+  }
+  if(world.surfaceEntrances.size!==8)failures.push('Missing dungeon entrance');
+  for(const {x,y,entrance:{site,landing}} of world.surfaceEntrances.values()){
+    for(const [[a,b],[u,v]] of [[landing,[x,y]],[[x,y],landing]]){
+      const foot={x:a,y:b,fx:a,fy:b};
+      Movement.advanceOnFoot(foot,u-a,v-b,Math.hypot(u-a,v-b),movementTile,undefined,movementClear);
+      if(Math.hypot(foot.fx-u,foot.fy-v)>.001)failures.push('Blocked dungeon sill '+site.id);
+    }
+    if(movementClear(x,y,x-1,y-1))failures.push('Open dungeon back wall '+site.id);
+  }
+  // This swim tap ends on dry ground beyond a ridge, with a clear detour one tile south.
+  if(!world.solid[1745*world.w+548]||Movement.segmentClear(547,1746,550,1745,movementTile)||
+      !Movement.segmentClear(547,1746,550,1746,movementTile))failures.push('Split Shingle ridge or detour');
   // The design audit reports foreground art overlap as well as actual obstructions.
   // Keep sightline diagnostics visible and move through each flagged doorway both ways.
   for (const {b,d,obstacle} of Scene.townEntranceAudit()) {

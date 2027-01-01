@@ -172,6 +172,36 @@ test('read tasks isolate writes and the private sandbox can be reset', () => {
   assert.deepEqual(Engine.runSandbox(rows).rows, starting);
 });
 
+test('combat gives credit for demonstrated filters and top-N structure without changing mastery',()=>{
+  const setup="CREATE TABLE [Purchase Line] ([Document No.] TEXT,[Line No.] INTEGER,[Location Code] TEXT,[No.] TEXT, Quantity INTEGER);"+
+    "INSERT INTO [Purchase Line] VALUES "+Array.from({length:9},(_,i)=>
+      "('D"+i+"',1,"+(i<5?"'SEA','IT0002'":"'PDX','IT0001'")+","+(i+1)+")").join(',')+';';
+  const report='SELECT [Document No.], [Line No.] FROM [Purchase Line]';
+  const either=report+" WHERE [Location Code]='SEA' OR [No.]='IT0001'";
+  const highest='SELECT [Document No.], [Line No.], Quantity FROM [Purchase Line] ORDER BY Quantity DESC, [Document No.], [Line No.] LIMIT 4';
+  for(const [reference,sql,quality,marked] of [
+    [either,either.replace(' OR ',' AND '),.4,['OR']],
+    [highest,highest.replaceAll('Quantity','[Quantity]').replace(' DESC, [Document No.]',''),.5,['DESC','[Document No.]']],
+    [report+' WHERE Quantity < 3',report,.25,['WHERE Quantity < 3']]
+  ]){
+    const task={practiceSetup:setup,sql:reference},raw=Engine.grade(task,sql);
+    const result=Feedback.combatGrade(task,sql,raw);
+    assert.equal(result.ok,false);
+    assert.equal(result.grade,'partial');
+    assert.equal(Feedback.power(result),quality);
+    assert.equal(raw.quality,0);
+    const comparison=Feedback.prepare(task,sql,result,Engine);
+    assert.deepEqual(comparison.diff.solution.ranges.map(r=>comparison.solution.slice(r.start,r.end)),marked);
+    assert.equal(Feedback.combatGrade(task,reference,Engine.grade(task,reference)).quality,1);
+    assert.equal(Feedback.combatGrade(task,'SELECT 1',Engine.grade(task,'SELECT 1')).quality,0);
+  }
+  const task={practiceSetup:setup,sql:either},changed=either.replace('SEA','sea');
+  const raw=Engine.grade(task,changed);
+  assert.equal(Feedback.combatGrade(task,changed,raw),raw);
+  const higher={...raw,quality:.8};
+  assert.equal(Feedback.combatGrade(task,either.replace(' OR ',' AND '),higher).quality,.8);
+});
+
 test('grading distinguishes wrong values, missing duplicates, order and techniques', () => {
   const task = { practiceSetup: 'CREATE TABLE t(n); INSERT INTO t VALUES (1),(2),(1),(NULL);',
     sql: 'SELECT n FROM t ORDER BY n', order: [0] };

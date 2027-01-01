@@ -36,6 +36,7 @@ const Landscape = (() => {
     if(habitat==='desert'||habitat==='volcanic')
       return {region:5,species:0,stunted:true,snag:habitat==='desert'||u<.14};
     if(habitat==='ridge'||habitat==='alpine')return {region:7,stunted:habitat==='ridge'};
+    if(habitat==='scrub'&&north?.border&&north.region!==3)return north;
     if(habitat==='scrub')return u<.18?{region:5,species:0,stunted:true}:{region:3,stunted:true};
     if(north)return north;
     if(habitat==='marsh'||habitat==='lake'||habitat==='river')return {region:2};
@@ -161,8 +162,11 @@ const Landscape = (() => {
     const chunks=new Map(),trees=new Map(),trails=[],orchards=[],stats={trees:0,details:0,ground:0,gardens:0,regions:Array(9).fill(0)};
     const buildingCells=new Set(), climate={};
     const northern=m.north&&(typeof NorthernBiomes==='undefined'?require('./northern_biomes'):NorthernBiomes);
-    const paintFamily=(x,y,reg,biome)=>northern?.northern(reg)
-      ? northern.foliage(x,y,reg,biome,m.north.at(x,y,climate)) : null;
+    const paintFamily=(x,y,reg,biome)=>{
+      const patch=m.north?.border?.(x,y,reg);
+      if(patch)return {region:patch,stunted:patch===3,border:true};
+      return northern?.northern(reg)?northern.foliage(x,y,reg,biome,m.north.at(x,y,climate)):null;
+    };
     for(const b of m.blds||[])for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)buildingCells.add(y*m.w+x);
     const add=(x,y,r,slot,flags,height=0)=>{
       const cx=Math.floor((flags&TENDED?x:detailX(x,y))/CHUNK);

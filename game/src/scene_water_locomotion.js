@@ -125,7 +125,10 @@
     P.wading = initialMode === 'wade' || initialMode === 'ride-water';
     P.waterRide = initialMode === 'ride-water';
     // Leave the established dry gait, stairs and tile events on their current path.
-    if (initialMode === 'walk' && !P.swim && waterFoot.ice !== 'stable') {
+    // A water tap can reach eight tiles. Finish its dry portion in the same
+    // bounded steps so the hero cannot jump from a bank over a ridge.
+    if (initialMode === 'walk' && !P.swim && waterFoot.ice !== 'stable' &&
+        !(target && target === P.waterTapGoal)) {
       if (!manual && !target) return false;
       const nx = manual ? P.x + manual[0] : target[0];
       const ny = manual ? P.y + manual[1] : target[1];

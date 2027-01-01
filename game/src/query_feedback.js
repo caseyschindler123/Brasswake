@@ -4,7 +4,73 @@ const QueryFeedback = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const tokens = sql => Array.from(String(sql).matchAll(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|[\w]+|!=|<>|<=|>=|[^\s]/g))
     .filter(m => !/^(--|\/\*)/.test(m[0]) && m[0] !== ';')
-    .map(m => ({ text: m[0], at: m.index, end: m.index + m[0].length, key: /^['"]/.test(m[0]) ? m[0] : m[0].toUpperCase() }));
+    .map(m => ({ text: m[0], at: m.index, end: m.index + m[0].length, key: /^['"]/.test(m[0]) ? m[0] : (/^\[[a-z_]\w*\]$/i.test(m[0]) ? m[0].slice(1,-1) : m[0]).toUpperCase() }));
+  // Align independently changed tokens in short comparisons. Formatting and
+  // harmless bracket quoting do not turn matching clauses into one big edit.
+  function aligned(a,b) {
+    const x=tokens(a),y=tokens(b);
+    if(x.length>160||y.length>160)return difference(a,b);
+    const costs=Array.from({length:x.length+1},()=>new Uint8Array(y.length+1));
+    for(let i=x.length-1;i>=0;i--)for(let j=y.length-1;j>=0;j--)
+      costs[i][j]=x[i].key===y[j].key?1+costs[i+1][j+1]:Math.max(costs[i+1][j],costs[i][j+1]);
+    const left=[],right=[];
+    const mark=(list,start,end,length)=>{
+      const at=list[start]?.at??length;
+      if(end>start+1&&list[end-1].key===',')end--;
+      return {start:at,end:end===start?at:list[end-1].end};
+    };
+    for(let i=0,j=0;i<x.length||j<y.length;){
+      if(i<x.length&&j<y.length&&x[i].key===y[j].key){i++;j++;continue;}
+      const u=i,v=j;
+      while((i<x.length||j<y.length)&&x[i]?.key!==y[j]?.key){
+        if(j===y.length||i<x.length&&costs[i+1][j]>=costs[i][j+1])i++;
+        else j++;
+      }
+      left.push(mark(x,u,i,a.length));right.push(mark(y,v,j,b.length));
+    }
+    const group=ranges=>({...ranges[0],ranges});
+    return left.length?{yours:group(left),solution:group(right)}:difference(a,b);
+  }
+  // Combat only. A single verified change to a simple SELECT can earn a
+  // floor even when the result has no overlap. Leave SQL mastery untouched.
+  function combatGrade(task,sql,res) {
+    if(res.ok||res.err||task.kind==='dml'||!['rowcount','values'].includes(res.why)||
+       !res.got||!res.want||!res.want.rows.length||sql.length>8000)return res;
+    const keys=s=>tokens(s).map(t=>t.key);
+    const a=keys(sql),b=keys(task.sql),from=b.indexOf('FROM');
+    if(a[0]!=='SELECT'||from<2||a.length>160||b.length>160||
+       b.some((k,i)=>i&&['SELECT','UNION','INTERSECT','EXCEPT','JOIN','WITH'].includes(k)))return res;
+    const same=(x,y)=>x.length===y.length&&x.every((k,i)=>k===y[i]);
+    const credit=(quality,advice)=>({...res,quality:Math.max(quality,res.quality||0),grade:'partial',advice});
+    const where=b.indexOf('WHERE'),order=b.indexOf('ORDER');
+    if(where>from+1&&order<0){
+      if(same(a,b.slice(0,where))&&!b.includes('LIMIT'))
+        return credit(.25,'You chose the right columns and table. Add the requested filter.');
+      const changes=b.map((k,i)=>k!==a[i]?i:-1).filter(i=>i>=0);
+      if(a.length!==b.length||changes.length!==1||changes[0]<=where)return res;
+      const i=changes[0],op=b[i];
+      if((op==='OR'&&a[i]==='AND'||op==='AND'&&a[i]==='OR')&&!b.includes('BETWEEN'))
+        return credit(.4,op==='OR'?'Both filters are correct. AND requires both to match. Use OR to include a row when either matches.':
+          'Both filters are correct. OR accepts either match. Use AND to require both.');
+      const compare=['=','<>','!=','>','>=','<','<='];
+      if(compare.includes(op)&&compare.includes(a[i]))
+        return credit(.4,'The filter uses the right values. Check the comparison operator and the boundary.');
+    }
+    const limit=b.indexOf('LIMIT');
+    if(order<=from||limit!==b.length-2||b[order+1]!=='BY'||!same(a.slice(0,order+2),b.slice(0,order+2))||
+       !same(a.slice(-2),b.slice(-2)))return res;
+    const column=b[order+2],desc=b[order+3]==='DESC';
+    const actual=a.slice(order+2,-2),expected=b.slice(order+2,limit);
+    if(actual[0]!==column||!desc||actual[1]==='DESC')return res;
+    const rest=actual.slice(actual[1]==='ASC'?2:1),ties=expected.slice(2);
+    const lead='You chose the right columns and limit. Add DESC after '+tokens(task.sql)[order+2].text+' to select the largest values first.';
+    if(same(rest,ties))return credit(.55,lead);
+    if(ties[0]===','&&ties[2]===','&&same(rest,ties.slice(2))){
+      const parts=tokens(task.sql);
+      return credit(.5,lead+' Break ties by '+parts[order+5].text+' before '+parts[order+7].text+'.');
+    }
+    return res;
+  }
   function difference(a, b) {
     const x = tokens(a), y = tokens(b); let start = 0, tail = 0;
     while (start < x.length && start < y.length && x[start].key === y[start].key) start++;
@@ -52,6 +118,7 @@ const QueryFeedback = (() => {
   function explain(task, yours, res, {showPower=true} = {}) {
     if (res.err) return res.err;
     if (res.ok) return '';
+    if (res.advice) return res.advice;
     if (res.why === 'order') return 'You found the right rows. Change their sorting order.';
     if (res.why === 'colorder') return 'You found the right values. Put the columns in the requested order.';
     if (res.why === 'must') return res.msg;
@@ -90,7 +157,7 @@ const QueryFeedback = (() => {
     const limitFix = corrected && /\bLIMIT\s*$/i.test(solution.slice(0, diff.solution.start)) && /^\d+$/.test(replacement) && Number(replacement) === res.info?.wantRows;
     const returned = res.got?.rows.length;
     const counts = res.got && res.want ? `${returned} row${returned === 1 ? '' : 's'} returned · ${res.want.rows.length} needed` : '';
-    return { yours, solution, corrected, diff, message: limitFix ? `Use LIMIT ${replacement} to return the requested ${replacement} rows.` : explain(task, yours, res, options), counts };
+    return { yours, solution, corrected, diff:aligned(yours,solution), message: limitFix ? `Use LIMIT ${replacement} to return the requested ${replacement} rows.` : explain(task, yours, res, options), counts };
   }
   function power(res, { shown = false, hint = 0 } = {}) {
     if (shown) return RULES.shownPower;
@@ -108,6 +175,14 @@ const QueryFeedback = (() => {
     };
   }
   function code(sql, range, full, limit) {
+    if(full&&range.ranges){
+      let at=0,out='';
+      for(const {start,end} of range.ranges){
+        out+=esc(sql.slice(at,start))+(start===end?'<mark class="query-insertion"></mark>':'<mark>'+esc(sql.slice(start,end))+'</mark>');
+        at=end;
+      }
+      return out+esc(sql.slice(at));
+    }
     const { before, token, after } = excerpt(sql, range, full, limit);
     return esc(before) + (token ? '<mark>' + esc(token) + '</mark>' : '') + esc(after);
   }
@@ -127,6 +202,19 @@ const QueryFeedback = (() => {
         span.textContent = text;
         parent.append(span);
       }
+    }
+    if(range?.ranges){
+      let at=0;
+      for(const {start,end} of range.ranges){
+        append(pre,sql.slice(at,start));
+        const mark=document.createElement('mark');
+        if(start===end)mark.className='query-insertion';
+        else append(mark,sql.slice(start,end));
+        pre.append(mark);
+        at=end;
+      }
+      append(pre,sql.slice(at));
+      return pre;
     }
     append(pre,before);
     if (token) {
@@ -162,7 +250,7 @@ const QueryFeedback = (() => {
   function solutionCard(document, model) {
     const label = model.correct ? 'Your query' : model.corrected ? 'Corrected query' : 'One correct solution';
     const text = displaySolution(model.solution);
-    const mark = model.error || model.correct ? null : difference(model.yours, text).solution;
+    const mark = model.error || model.correct ? null : aligned(model.yours, text).solution;
     return queryCard(document, label, text, mark, 'query-solution');
   }
 
@@ -220,6 +308,6 @@ const QueryFeedback = (() => {
     const expand = long ? `<button class="btn sm quiet" data-a="fcompare" aria-expanded="${open}">${open ? 'Show less' : solution ? 'Full queries' : 'Full query'}</button>` : '';
     return `<section class="query-feedback${free ? ' query-fix' : ''}" aria-label="${solution ? 'Query comparison' : 'Query feedback'}">${bar}${explanation}<div class="query-pair"><div class="query-yours"><b>Your query</b><pre>${code(model.yours, model.diff.yours, open, limit)}</pre></div>${pair}</div>${counts}${expand}${free ? '<p class="cap2">Edit and try again. Another query that cannot run uses your turn.</p>' : ''}</section>`;
   }
-  return { RULES, tokens, difference, explain, prepare, power, displaySolution, queryPair, queryDisclosure, repairView, html };
+  return { RULES, combatGrade, tokens, difference, explain, prepare, power, displaySolution, queryPair, queryDisclosure, repairView, html };
 })();
 if (typeof module !== 'undefined') module.exports = QueryFeedback;

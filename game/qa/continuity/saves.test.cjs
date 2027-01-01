@@ -15,6 +15,47 @@ function householdCode(from,to,context){
   return require('node:vm').runInNewContext(code,context);
 }
 
+test('a failed water survey write leaves the original household intact and a retry commits every slot together',()=>{
+  const A=worlds.normalize(saves.accountFrom(account())),world=A.worlds[0];
+  world.watersRevision=0;
+  world.surfaceRevision=1;
+  world.fishingLayout=4;
+  world.homes=[{id:'old-home',x:10,y:10,w:5,h:5,chest:[{id:'shield'}]}];
+  world.fishingSupply={v:1,played:40,cells:{'946,1986':7000},actors:{}};
+  const cast={id:'0:c90000:cast:1',phase:'waiting',context:{stance:[946,1986],waterTile:[945,1986]}};
+  Object.assign(world.slots[0],{pos:[946,1986],fishingLayout:4,waterFooting:null,cartography:{explored:'known'},
+    boats:{fleet:[{id:'keel',x:144,y:64,hold:['cargo']}]},fishingCast:{world:0,actor:'c90000',sequence:1,active:cast}});
+  Object.assign(world.slots[4],{pos:[11,12],fishingLayout:4});
+  const S=structuredClone(world.slots[0]),before=JSON.stringify(A);
+  const helpers={};
+  householdCode('  function moveHouseholdWithHome(', '  function homesUp(',helpers);
+  let fail=true,raw=before;
+  const state={A,S,deviceSnapshot:before,calendarWorld:()=>world,staleDevice:()=>false,slotOut:structuredClone,
+    structuredClone,now:()=>1800000000000,WorldTransaction:require('../../src/world_transaction'),
+    WorldTransitions:require('../../src/core/world_transitions'),calendarApplyEvent(){},...helpers,
+    Scene:{cartographyAtlas(){},restoreHomes(homes,moved){
+      const home=homes[0];home.x+=4;moved(home,[10,10],[4,0]);
+    },stageSurface(draft,restoring,id){
+      assert.equal(restoring,true);assert.equal(id,0);assert.equal(draft.watersRevision,0);
+      assert.deepEqual(draft.slots[0].pos,[946,1986]);draft.slots[0].pos=[946,1985];return true;
+    }},
+    WorldExpansionSave:expansion,FishingSupply:require('../../src/fishing_supply'),dayKey:()=>1,
+    Hydrology:{successor:id=>id},commitDevice(value){if(fail)throw Error('storage full');raw=value;},
+    deviceSave:{},drawSaveStatus(){},Cloud:{},linkS(){}};
+  householdCode('  function calendarOwner()', '  function calendarTick()', state);
+  assert.equal(state.calendarPersist(world.calendar,[],true),false);
+  assert.equal(raw,before);assert.equal(JSON.stringify(A),before);assert.deepEqual(S.pos,[946,1986]);
+  fail=false;
+  assert.equal(state.calendarPersist(world.calendar,[],true),true);
+  const restored=worlds.normalize(saves.accountFrom(JSON.parse(raw))),w=restored.worlds[0];
+  assert.equal(w.watersRevision,1);assert.equal(world.watersRevision,1);
+  assert.deepEqual(w.slots[0].pos,[946,1985]);assert.deepEqual(w.slots[4].pos,[15,12]);
+  assert.deepEqual(w.slots[0].fishingCast.active,cast);assert.equal(w.fishingSupply.cells['946,1986'],7000);
+  assert.equal(w.slots[0].cartography.explored,'known');assert.deepEqual(w.slots[0].boats.fleet[0].hold,['cargo']);
+  assert.equal(w.homes[0].x,14);assert.equal(w.homes[0].chest[0].id,'shield');
+  assert.equal(restored.worlds[1].watersRevision,0);
+});
+
 test('crop settlement failure leaves the map reveal and world-owned records attached for a retry',()=>{
   const Farm=require('../../src/farm');
   for(const active of [true,false]){

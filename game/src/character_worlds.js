@@ -50,9 +50,6 @@ const CharacterWorlds = (() => {
   }
   function normalizeWorld(value, index, era) {
     const source = record(value) ? value : {}, world = freshWorld();
-    // Only a freshly created household opts in. Old surveys retain their original
-    // ground even if a slot is empty or the account is upgraded more than once.
-    world.watersRevision=source.watersRevision===1?1:0;
     world.estateVersion=source.estateVersion===1?1:0;
     if (record(source.cardRooms)) world.cardRooms = clone(source.cardRooms);
     const criminalRules = typeof CriminalLaw === 'undefined' ? require('./criminal_law') : CriminalLaw;
@@ -86,6 +83,10 @@ const CharacterWorlds = (() => {
     // Trading validates before use. Never reset an unreadable account.
     if (source.worldMarket!==undefined)world.worldMarket=clone(source.worldMarket);
     if (Array.isArray(source.homes)) world.homes = clone(source.homes);
+    // An occupied household earns its survey stamp only after the final
+    // terrain has been checked and the household transaction has committed.
+    if (source.watersRevision !== 1 && (world.slots.some(Boolean) || world.homes.length))
+      world.watersRevision=0;
     if (Array.isArray(source.householdRecovery)) world.householdRecovery = clone(source.householdRecovery);
     if (record(source.farm)) world.farm = farmRules.normalize(source.farm,world.homes);
     if (record(source.atlas)) world.atlas = clone(source.atlas);

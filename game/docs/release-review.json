@@ -1,338 +1,333 @@
 {
-  "live": "4212ec95b35684cca9983d014f64ab3859a5bf0c",
-  "inputs": "e216f9a12df1ff639f2525cc471188cd6aef7a2999affa59ff8497be7ee11acc",
+  "live": "35e9aed166b89e715e0fb242b1027711cbd5f3bd",
+  "inputs": "4567e83c851385baca8292f97b64f557dbe790240dffba35ca5568bfbc6a037c",
   "templates": [
-    {
-      "guide": "menus",
-      "example": "game/src/interface/menu_components.css",
-      "reason": "Use the shared workbench field, reference controls and prompt for every first-day SQL exercise. Attach guidance without opening another conversation."
-    },
-    {
-      "guide": "dialogue",
-      "example": "game/src/pilgrimage_campaign_scenes.js",
-      "reason": "Use saved player readings, independent choices and staged actions for the crossing, the class and interrupted conversations."
-    },
     {
       "guide": "quests",
       "example": "game/src/quests.js",
-      "reason": "Use the live quest and activity records to settle the guided hunt and optional profession steps on actual outcomes."
+      "reason": "Keep regional errands, saved discoveries and old page numbers tied to their original location IDs."
+    },
+    {
+      "guide": "dialogue",
+      "example": "game/src/town_dialogue.js",
+      "reason": "Use the existing contact prompt and single paid response. The Minstrel gives a practical observation and returns to the existing exit."
     },
     {
       "guide": "buildings",
-      "example": "game/src/tallyport_plan.js",
-      "reason": "Use Tallyport’s existing town square and workstations as stable contacts for the guide and lesson waypoints."
+      "example": "game/src/scene_venues.js",
+      "reason": "Training Hall doorways, stairs, cutaway and floor state already support entering a measured building on either screen size."
     },
     {
-      "guide": "menus",
-      "example": "game/src/interface/menu_market.js",
-      "reason": "The Armorer sells existing gear through the same Buy tab and confirmation as every other shop."
-    },
-    {
-      "example": "game/src/interface/menu_ledger.js",
-      "guide": "menus",
-      "reason": "Reuse the First SQL lesson reference in the Ledger reader and the current lesson layout in the monastery. Keep the real practice action and editor unchanged."
-    },
-    {
-      "guide": "assets",
-      "example": "game/src/character_roster.js",
-      "reason": "Keep a single named actor with a paired authored portrait and five-view body. Use the same registration and projection rules as the original."
+      "guide": "creatures",
+      "example": "game/src/dungeons.js",
+      "reason": "Use the wildlife opponent and ordinary weapon approach for an available wild sighting so an offer and a kill cannot both pay."
     },
     {
       "guide": "menus",
       "example": "game/src/game.js",
-      "reason": "Open sound through the existing roster gesture and keep recovery buttons on the loading cover."
+      "reason": "The cash table already has a seat profile, minimum wager, settlement and explicit wager submission. Keep the new purchase in that profile."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/menu_sql_workbench.js",
+      "reason": "Preserve the existing Last Action comparison, Assist display, prompt, draft and recovery states."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_bag.js",
+      "reason": "Use the Bag destination and its existing measured carry state for the load bar and penalty. The Bag capacity panel already replays a missing touch click for a connected control on the active page. Apply the same checks to Listen in Birdwatching."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/interface/menu_shell.js",
+      "reason": "Reuse the personal chart and guide reader with their existing return route, filters, zoom and waypoint controls."
+    },
+    {
+      "guide": "quests",
+      "example": "game/src/world_transaction.js",
+      "reason": "Use the checked household draft to fit the new terrain and restore each occupied or unused slot together."
     }
   ],
   "dialogue": {
-    "revision": "022567d0483a44a7cdcf9cef088ff286c53c285e8018e272640b94dc538aa409",
+    "revision": "d5a3c496df8c2db8ce65daf403f08ef632162272b998a9bf257c88b67adeb4ec",
     "writers": [
-      "introguide",
-      "story",
       "field",
-      "professions",
-      "companion",
-      "lessons",
-      "audio"
+      "landmarks"
     ],
-    "reviewer": "dialogue-check",
+    "reviewer": "reader",
     "verdict": "approved",
-    "authority": "confirmed",
-    "coverage": "The Marigold sleeve, rope and landing use the same Tamsin script with either portrait.",
-    "reading": "The independent reader checked both landings, the glove gift after the sailing boots, the return to the ship, the unexpected query, Hesper’s partial observation and the decision at the monastery. The student now gives Odalys their name on either route. The teacher letters, embroidered sleeve, tournament and later ring choice share one Tamsin script. Reid now celebrates the potion without assuming it was the player’s first. The reader rechecked the repairs, the writing example and the separate classroom cue. The reader checked the guide routing repair against the same play order and confirmed the order-date, blessed weapon and catch screens.",
-    "play": "Chromium and emulated WebKit covered the rescue, sleeve, menus, rope, saved pier choice, Armorer and defence, solo introduction, dates, dummy, Assist, block and automatic campaign. Touch journeys used actual combat and equipping controls. The square, kits, animal, workshops and rewards used staged saves and positions. The independent reader checked captures of the name and potion. Later variants and graduation received source review. No physical handset or uninterrupted full campaign run."
+    "authority": "routine",
+    "coverage": "In desktop Chromium, Silas the Minstrel offered A song.",
+    "reading": "A fresh reader flagged unreachable saved pages and two obsolete tips. After repair the reader confirmed both journal routes, the six practical Minstrel lines, vault conditions, retained memories and departure without a second charge.",
+    "play": "With a synthetic Pilgrimage slot, verified blank and sparse Unusual Findings, opened page two, then bought A song from Silas. Three gold bought twelve health and the revised vault tip. Checked both victory wording and Carry on with synthetic result data."
   },
   "changes": [
     {
       "paths": [
-        "game/src/bundle.json",
+        "game/src/character_worlds.js",
         "game/src/game.js",
-        "game/src/interface/menu_components.css",
-        "game/src/interface/tutorial_focus.css",
-        "game/src/interface/tutorial_focus.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "",
-      "after": "It attaches an outline to the live control or positions a marker over the projected world contact.",
-      "why": "The shared focus controller observes the actual next action. Checked reduced motion, incorrect menu choices, pause and cleanup across the ship, Bag and town walk."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/interface/menu_quickbar.js",
-        "game/src/techniques.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "",
-      "after": "A first skill tome purchase guides the player from Bag through Show all and the ability detail.",
-      "why": "The counter test follows a failed purchase and a committed purchase into the character and quickbar controls. Reviewed rank, scroll and Bookseller rules against the inventory guide."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign_lessons.js",
-        "game/src/pilgrimage_play.js",
-        "game/src/scene_ship.js",
-        "game/src/story/prologue.js",
-        "game/src/style.css"
-      ],
-      "guide": "story/arrival.md",
-      "before": "Tamsin shows the four practice orders before asking for the first order number.",
-      "after": "Run the complete `SELECT order_id FROM orders` without typing.",
-      "why": "The deck journey checks visited menus, an interruption, skip cancellation and the actual rope submission. Reviewed the saved cargo route and first mention of Odalys."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_components.css",
-        "game/src/menu_activity_combat.js",
-        "game/src/pilgrimage_campaign_lessons.js",
-        "game/src/pilgrimage_play.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "after": "Keep the current instruction beside the disclosure arrow and the task below it.",
-      "why": "The editor ownership test requires the battle adapter for story practice. Compared field, keys, returned dates, Assist and compact landscape in the Ledger and on the dummy."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/scene_cartography.js",
-        "game/src/story/harbour_walk.js"
-      ],
-      "guide": "story/arrival.md",
-      "before": "After the rope lesson, Tamsin checks what she told Odalys.",
-      "after": "On the pier, choose the walk or go straight to Odalys.",
-      "why": "The landing journey preserves both decisions and reopens them after leaving. Checked the stop list, prompts and waypoints against the current map."
-    },
-    {
-      "paths": [
-        "game/src/economy/town_trade.js",
-        "game/src/game.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/story/harbour_walk.js"
-      ],
-      "guide": "systems/economy.md",
-      "before": "The harbour lesson opens the glove comparison over the Armorer’s stall.",
-      "after": "The single gift covers at least the current price, with a ten-gold minimum.",
-      "why": "The real counter test and receipt tests check price, existing gloves, wrong identity and a single payment. Reviewed the Buy flow and current permanent stock."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/pilgrimage_campaign.js",
-        "game/src/pilgrimage_campaign_lessons.js",
-        "game/src/pilgrimage_campaign_scenes.js",
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/pilgrimage_campaign_towns.js",
-        "game/src/story/pilgrimage_performance.js",
-        "game/src/story/pilgrimage_stage.js"
-      ],
-      "guide": "story/pilgrimage.md",
-      "before": "Conversations keep every saved cursor.",
-      "after": "Earlier anonymous mark visits continue at the reading.",
-      "why": "Campaign tests cover both ship histories, saved landing and letter choices, first strike, teacher recognition and the later ring choice. The playable adaptation supersedes the dated manuscript."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/menu_activity_dojo.js",
-        "game/src/pilgrimage_campaign.js",
-        "game/src/pilgrimage_campaign_lessons.js",
-        "game/src/pilgrimage_campaign_scenes.js",
-        "game/src/pilgrimage_campaign_text.js",
-        "game/src/pilgrimage_campaign_towns.js",
-        "game/src/pilgrimage_competition.js"
-      ],
-      "guide": "story/dojos.md",
-      "before": "Accept it to start the official route.",
-      "after": "Enter tournaments at your own pace. Entry is free.",
-      "why": "The first SQL journey checks the required assisted block and automatic course before Tamsin offers the walk. Registration still requires the normal board."
-    },
-    {
-      "paths": [
-        "game/src/combat/combat_controller.js",
-        "game/src/game.js",
-        "game/src/scene_cartography.js",
-        "game/src/story/first_day.js"
-      ],
-      "guide": "systems/combat.md",
-      "before": "",
-      "after": "The guided gull’s Next SQL counter reads the separate five-action lesson balance.",
-      "why": "The gull journey checks target, Attack, live SQL, loot and equipment. Reviewed basic repeats, assisted effects, return and weapon identity against saved and ordinary combat."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/story/first_day.js",
-        "game/src/story/harbour_walk.js"
+        "game/src/progression_reset.js",
+        "game/src/scene_b.js"
       ],
       "guide": "systems/saves.md",
+      "before": "A newly created household records `watersRevision` 1.",
+      "after": "Generate Living Waters for every household.",
+      "why": "World-slot-resume, migration failure and restore checks cover the full household and dry landing. Checked gameplay and both geography guides."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "New households start with revised",
+      "after": "New and returning characters share the revised",
+      "why": "Reconciled the player overview with saves, habitat, fishing and the actual existing surface load."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js"
+      ],
+      "guide": "world/living-channels.md",
+      "before": "Existing saves keep their original terrain.",
+      "after": "Every surface generation starts with `Geography.selectWaters(true)`.",
+      "why": "Compared the inherited and fresh streams with the saved positions and routes in world-slot-resume."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js"
+      ],
+      "guide": "world/living-islands.md",
+      "before": "Only the new-world generator calls `LivingIslands.prepare`.",
+      "after": "Call `LivingIslands.prepare` for every generated world",
+      "why": "Checked 24 return points in field-surface and removed the old map exception from both geography guides."
+    },
+    {
+      "paths": [
+        "game/src/player/movement.js",
+        "game/src/scene_b.js",
+        "game/src/scene_combat.js",
+        "game/src/scene_seasonal_surface.js",
+        "game/src/scene_water_locomotion.js",
+        "game/src/world/seasonal_surface.js"
+      ],
+      "guide": "MOUNTAINS_AND_CAVES.md",
       "before": "",
-      "after": "Old resale checkpoints go to the next introduction.",
-      "why": "The blessed original stays bound. Check interrupted equipment, missing gifts and pause records with the harbour rules and the save guide."
+      "after": "Sweep the traveler’s footprint over the full step.",
+      "why": "The Split Shingle shore crossing and combat approach must respect corner sweeps. Checked the mountain and movement guidance."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js",
+        "game/src/world/dungeon_surface_entrances.js"
+      ],
+      "guide": "DUNGEON_DESIGN.md",
+      "before": "",
+      "after": "The barred right bay at the Sealed Stacks blocks walking",
+      "why": "Checked all eight measured doors and traced the two refitted sites in field-surface and dungeon-movement."
+    },
+    {
+      "paths": [
+        "game/src/rendering/landscape.js",
+        "game/src/rendering/northern_biomes.js",
+        "game/src/scene_b.js",
+        "game/src/world/habitat_atlas.js"
+      ],
+      "guide": "03_ART_STYLE.md",
+      "before": "",
+      "after": "Use stable mainland transition patches for ground, tree families and map palettes.",
+      "why": "Check the original landscape fingerprint, both sides of a mainland line and paired field timing. Keep the habitat and movement rules independent."
     },
     {
       "paths": [
         "game/src/game.js",
         "game/src/interface/cartography_screen.js",
-        "game/src/learning/reid_lessons.js",
         "game/src/scene_b.js",
         "game/src/scene_cartography.js",
-        "game/src/scene_tallyport_layout.js",
-        "game/src/story/first_day.js",
-        "game/src/story/task_tracking.js",
-        "game/src/tallyport_plan.js"
+        "game/src/scene_regional_diagonal.js",
+        "game/src/scene_venues.js",
+        "game/src/scene_world.js"
       ],
-      "guide": "story/arrival.md",
-      "before": "introduces Reid Wagner at the Tallyport nursery.",
-      "after": "Meet Reid Wagner in the town square after the monastery",
-      "why": "The square replaces the nursery meeting point. Check the guided handoff, companion route, one-lesson farewell and later departure against the town layout."
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "Enter the ruined tower through the broken shell.",
+      "why": "The rural-landmarks journey enters the original anchors and checks the one-time chest. Reviewed the floor and recovery guidance."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/interface/farm_screen.js",
-        "game/src/interface/fishing_panels.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/interface/menu_profession.js",
-        "game/src/interface/menu_services.js",
-        "game/src/interface/profession_kit_view.js",
-        "game/src/interface/profession_merchant_view.js",
-        "game/src/inventory/workshop_kit_panel.js",
-        "game/src/learning/reid_lessons.js",
-        "game/src/profession_curriculum.js",
+        "game/src/scene_b.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_venues.js"
+      ],
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "Follow the watchtower stairs to a walkable open deck.",
+      "why": "The deck checks wider sight and a repeatable survey. The map and guides still require personal species evidence."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/scene_b.js",
+        "game/src/scene_venues.js"
+      ],
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "Rest on the bench by the altar.",
+      "why": "The rural-landmarks route covers the shrine seat, daily healing, pursuit denial, errand and failed save. Checked the eight door approaches."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_session_views.js",
         "game/src/quests.js",
         "game/src/scene_b.js",
-        "game/src/story/task_tracking.js"
+        "game/src/scene_world.js"
+      ],
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "The eight weathered journal posts are retired.",
+      "why": "Checked story coverage, the revised Minstrel pool, both journal branches, champion summary and historical pages. Removed the misleading roadside lead."
+    },
+    {
+      "paths": [
+        "game/src/field_journal.js",
+        "game/src/game.js",
+        "game/src/interface/cartography_screen.js",
+        "game/src/interface/field_guide_view.js",
+        "game/src/scene_b.js",
+        "game/src/style.css"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "Pin to map keeps its areas visible across visits.",
+      "why": "Habitat-map checks a guide preview, route, reload and independent pin. Compared the field guides and walking minimap rules."
+    },
+    {
+      "paths": [
+        "game/src/field_journal.js",
+        "game/src/game.js",
+        "game/src/interface/field_guide_view.js"
       ],
       "guide": "systems/professions.md",
-      "before": "",
-      "after": "The character keeps items, completed receipts, the planted crop and the cat’s trust across interruptions.",
-      "why": "The lesson matrix checks six kit routes, a banked kit, pausing from Bag, trust, planting, supplied recipes and stock. Reviewed housing, gathering and workshop gates separately."
-    },
-    {
-      "paths": [
-        "game/src/economy/career_contracts.js",
-        "game/src/economy/town_trade.js",
-        "game/src/game.js",
-        "game/src/interface/menu_market.js",
-        "game/src/interface/menu_market_host.js",
-        "game/src/interface/menu_profession.js",
-        "game/src/interface/menu_services.js",
-        "game/src/interface/profession_kit_view.js",
-        "game/src/interface/profession_merchant_view.js",
-        "game/src/inventory/workshop_kit_panel.js",
-        "game/src/learning/practice_scenarios.js",
-        "game/src/menu_activity_combat.js",
-        "game/src/pilgrimage_competition.js",
-        "game/src/profession_curriculum.js",
-        "game/src/progression.js",
-        "game/src/quests.js",
-        "game/src/scene_ship.js",
-        "game/src/world.js"
-      ],
-      "guide": "systems/economy.md",
-      "before": "",
-      "after": "| Healing Potion | 7 × circle |",
-      "why": "The item identity and price stay unchanged. Checked local prices, the ship, work orders, action labels, combat and recipe references for the retired name."
-    },
-    {
-      "after": "Use the Ledger reader and the monastery lesson page for teaching.",
-      "guide": "systems/menus.md",
-      "before": "",
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_input.js",
-        "game/src/interface/menu_ledger.js",
-        "game/src/style.css"
-      ],
-      "why": "Use the lesson surface to compare the query and the observed result. Opening a worked example never requires input in the SQL editor."
-    },
-    {
-      "after": "Keep the practice pool, question selection, assistance and credit rules independent.",
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "paths": [
-        "game/src/learning.js"
-      ],
-      "why": "Separate the prerequisite reading order and worked examples from the unchanged mastery and practice logic."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/menu_ledger.js",
-        "game/src/learning.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/sql-mastery.md",
-      "before": "",
-      "after": "The 44 examples use one source for Quick Reference and Guided Lesson.",
-      "why": "Check original and changed results and step resumption separately from completed introductions. Keep practice and scoring on the shared paths."
-    },
-    {
-      "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/",
-        "game/src/character_data.js",
-        "game/src/character_identity.js",
-        "game/src/rendering/field_painter.js",
-        "game/src/scene_b.js",
-        "game/src/game.js"
-      ],
-      "guide": "artwork/characters.md",
-      "before": "",
-      "after": "Tamsin’s portrait and turn sheet follow the world’s main character, even while a supporting character is active.",
-      "why": "The roster test switches active slots and the deck journeys check both portraits. Keep the story and identity stable when restoring an account."
+      "before": "Use View Map on the species page for the gold habitat layer",
+      "after": "Only observations create personal markers.",
+      "why": "Species pages preserve evidence, including older counts without coordinates. Check the book return and guide route in habitat-map."
     },
     {
       "paths": [
         "game/src/audio/audio.js",
-        "game/src/interface/menu_session.js",
-        "game/src/interface/menu_session_views.js",
-        "game/src/shell.html",
-        "game/src/interface/menu_input.js",
-        "game/src/game.js"
+        "game/src/audio/field_sound.js",
+        "game/src/field_journal.js",
+        "game/src/game.js",
+        "game/src/scene_b.js"
       ],
       "guide": "systems/audio.md",
       "before": "",
-      "after": "Only actual destination playback and ready effects can release the loading cover.",
-      "why": "Check the first visible frame on new and restored stories, intentionally muted channels, unsupported browsers and interrupted or denied audio activation."
+      "after": "Keep at most one recent perch per eligible resident profile",
+      "why": "Field-sound and coast-sound check voice spacing, real playback and wildlife habitat. The Birdwatching reader excludes previews and interruption."
     },
     {
       "paths": [
-        "game/src/player/companion.js",
+        "game/src/poker_room.js"
+      ],
+      "guide": "world/settlements.md",
+      "before": "Two or three people usually play at 7 a.m.",
+      "after": "The 7 a.m. draw targets three to five opponents.",
+      "why": "Rechecked the room overview and seating tests for the time of day and relief players, with existing visitors and breaks."
+    },
+    {
+      "paths": [
+        "game/src/poker_room.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "Each cash game has two to five opponents",
+      "after": "Each cash game normally seats three to five opponents",
+      "why": "Scheduling and shortage tests keep the gallery separate and respect returning visitors. Checked the settlement description too."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/menu_activity_games.js",
+        "game/src/poker_session.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "",
+      "after": "Pot, 1.25× and 1.5× are available throughout.",
+      "why": "The poker table journey previews a size before submission. Verified blind and limper cases and legal action boundaries with the existing settlement model."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/menu_activity_games.js",
+        "game/src/poker_chips.js",
+        "game/src/poker_session.js"
+      ],
+      "guide": "systems/card-room.md",
+      "before": "",
+      "after": "Tap your own stack in a cash game.",
+      "why": "Purse rollback, duplicate purchase and an actual queued top-up after a fold protect settlement. Checked the Open and interrupted cash rules."
+    },
+    {
+      "paths": [
+        "game/src/combat/combat_controller.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "committing a full reveal or a failed final answer",
+      "after": "The second miss or full reveal retires that question.",
+      "why": "Boost and combat-miss protect repeated attacks, held drafts and bounded retries. Checked the independent mastery rules."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/query_feedback.js",
+        "game/src/style.css"
+      ],
+      "guide": "systems/combat.md",
+      "before": "Lower overlap, wrong shape and failed execution give 0%.",
+      "after": "Combat separately recognizes narrow mistakes",
+      "why": "The SQL examples distinguish a changed connective from a missing direction and tie. Verified first-attempt mastery and Assist still use their own rules."
+    },
+    {
+      "paths": [
         "game/src/scene_b.js"
       ],
-      "guide": "story/arrival.md",
+      "guide": "systems/combat.md",
       "before": "",
-      "after": "A player can pass underneath, but the route under the stairs has no turn onto the deck.",
-      "why": "The first walk exposed an impossible turn from below the bridge. Keep the player’s footway open and use the ramp for guide routes. Check the approach, return and closed-ramp case."
+      "after": "Kill XP floats above the hero for four seconds",
+      "why": "Field HUD checks merging and expiry without changing the XP earned. Compared combat and character progression."
+    },
+    {
+      "paths": [
+        "game/src/combat/combat_controller.js",
+        "game/src/dungeons.js",
+        "game/src/farm_field.js",
+        "game/src/game.js",
+        "game/src/scene_b.js"
+      ],
+      "guide": "world/wilderness.md",
+      "before": "",
+      "after": "Select a free wild sighting and use Attack to hunt or Tame to make an offer.",
+      "why": "Exercised a startled pelican in the field and reviewed reserved, protected, stale and retired lives against the taming and combat rules."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_inventory.css"
+      ],
+      "guide": "systems/inventory.md",
+      "before": "",
+      "after": "The slim gauge under Bag fills to 80 lb.",
+      "why": "Field HUD checks the normal limit and both overload warnings. The inventory and movement guides still use the same load."
+    },
+    {
+      "paths": [
+        "game/src/interface/menu_input.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "",
+      "after": "A single tap on Listen plays the recorded call once.",
+      "why": "Reproduced a lost Listen activation in Linux WebKit and verified one successful tap, the new audio sample and the map route after the repair."
     }
   ]
 }

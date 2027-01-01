@@ -61,7 +61,7 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 
 ## 3. World
 
-New households start with revised [river bends and stream pockets](world/living-channels.md) and [24 island landings](world/living-islands.md). Existing households keep their geography. Both surveys show bank height and underwater footing. In revised worlds, follow a town fishing bank on the map and inspect the green water for [seasonal signs and rare catches](systems/living-fisheries.md).
+New and returning characters share the revised [river bends and stream pockets](world/living-channels.md) and [24 island landings](world/living-islands.md). An existing world [upgrades automatically](systems/saves.md) when you enter the field. Keep your character, belongings and discoveries. A traveler displaced by a new channel resumes on dry ground. Follow a town fishing bank on the map and inspect the green water for [seasonal signs and rare catches](systems/living-fisheries.md).
 
 [Regions, Circles and public buildings](world/settlements.md)
 
@@ -240,6 +240,8 @@ Use the painted shortcuts to check recovery or change the loadout. Tap the time 
 A creature variant keeps its base XP at every character level. After a hunt, compare [specialist offers](systems/economy.md) or buy [display kits](systems/housing.md#weapon-racks-and-armor-stands) for the home. A fitted item leaves your Bag until you take it down.
 
 ## Decision log
+
+- 2027-01-01. Bring revised inland waters, island landings and fishing grounds to existing worlds during ordinary play.
 
 - 2026-12-31. Keep terrain selection with the household and connect fishing hints to water players can reach.
 

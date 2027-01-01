@@ -152,7 +152,7 @@ const FieldGuideView = (() => {
     if (image) figure.append(image);
     add(left,'em',rank);
     const right=add(sheet,'div',null,'study-right');
-    add(right,'h4',{creatures:'Field notes',plants:'Plant notes',fishing:'Fishing notes'}[book]);
+    add(right,'h4',{creatures:'Field notes',plants:'Plant notes',fishing:'Fishing notes',birds:'Bird calls'}[book]);
     if (note) {
       // An identification can precede the first sighting. Keep the range private.
       for (const text of note) add(right,'div',text,'study-identification');
