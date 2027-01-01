@@ -50,6 +50,19 @@ test('each fitted crest runs fast, its own pool runs slow, and a stream stays wa
   }
 });
 
+test('a rough-water return arrow retraces turns without inventing a route on load',()=>{
+  const t=[];
+  assert.equal(Water.retreat(t,44,5,3),'');
+  assert.equal(Water.retreat(t,8,5,1),'');
+  assert.equal(Water.retreat(t,9,5,2),'←');
+  assert.equal(Water.retreat(t,10,4,3),'↙');
+  assert.equal(Water.retreat(t,9,5,2),'←');
+  assert.equal(Water.retreat(t,8,5,0),'');
+  assert.equal(Water.retreat(t,20,5,2),'');
+  for(let x=0;x<=150;x++)Water.retreat(t,x,2,x?3:0);
+  assert.equal(t.length,0);
+});
+
 test('open water, a sheltered landing and a fresh pond use different exposure rules',()=>{
   const w=480,h=480,n=w*h;
   const m={w,h,t:new Uint8Array(n).fill(4),b:new Uint8Array(n),freshwater:new Set(),hydrology:{}};

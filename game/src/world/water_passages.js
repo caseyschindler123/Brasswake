@@ -114,6 +114,27 @@ const WaterPassages=(()=>{
     boat.chopTime=level<2&&!boat.instability?0:Math.min(2,grace+time);
     return boat.instability>=1;
   }
+  // Guide the pilot back over water this hull actually crossed. Never
+  // guess a shortcut through a cliff or show a bearing after a load.
+  function retreat(trail,x,y,level){
+    const last=trail.at(-1);
+    if(level<2){
+      trail.length=0;
+      trail.push([x,y]);
+      return '';
+    }
+    if(!last)return '';
+    if(Math.max(Math.abs(x-last[0]),Math.abs(y-last[1]))>1){
+      trail.length=0;
+      return '';
+    }
+    const i=trail.findIndex(p=>p[0]===x&&p[1]===y);
+    if(i>=0)trail.length=i+1;
+    else if(trail.length<128)trail.push([x,y]);
+    else trail.length=0;
+    const back=trail.at(-2);
+    return back?['↖','↑','↗','←','','→','↙','↓','↘'][4+back[0]-x+3*(back[1]-y)]:'';
+  }
   function fitPools(m,hydro){
     // Keep running streams wadeable. Fit a short bed of gravel and a
     // deeper centre in slack water beyond the rapid, away from crossings.
@@ -132,6 +153,6 @@ const WaterPassages=(()=>{
       }
     }
   }
-  return {sites,seaChart,band,bands,risk,advance,fitPools};
+  return {sites,seaChart,band,bands,risk,advance,retreat,fitPools};
 })();
 if(typeof module!=='undefined')module.exports=WaterPassages;

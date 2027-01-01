@@ -136,6 +136,7 @@
   }
   function endBoatTrip(boat,face){
     boat.land=face;
+    seaNotice='';lastSounding=null;
     if(!boat.charterId)PersonalBoats.stow(boat);
     boatGuide=null;
     host.boatOccupy(null);
@@ -324,9 +325,11 @@
     if(!last||last.boat!==boat||last.x!==x||last.y!==y||last.dx!==dx||last.dy!==dy){
       const level=Hydrology.danger(world,x,y,boat.hull);
       const next=(dx||dy)?Hydrology.danger(world,x+dx*6,y+dy*6,boat.hull):level;
-      lastSounding={boat,x,y,dx,dy,level,next};
+      const trail=last?.boat===boat?last.trail:[];
+      const back=WaterPassages.retreat(trail,x,y,level);
+      lastSounding={boat,x,y,dx,dy,level,next,trail,back};
     }
-    const {level,next}=lastSounding;
+    const {level,next,back}=lastSounding;
     if(running&&!locked&&!host.inputBlocked?.()){
       const previous=boat.instability||0,grace=boat.chopTime||0;
       if(WaterPassages.advance(boat,level,dt)&&recoverCapsizedBoat(boat)){
@@ -339,7 +342,7 @@
     const lost=Math.min(3,Math.floor((boat.instability||0)*3));
     const message=level>=3?'Capsize risk':level===2?'Turn back':next>=2?'Rough water ahead':
       level===1||next===1?'Chop ahead':boat.instability?'Steadying':'';
-    seaNotice=message?'▰'.repeat(3-lost)+'▱'.repeat(lost)+' '+message:'';
+    seaNotice=message?'▰'.repeat(3-lost)+'▱'.repeat(lost)+' '+message+(back?' '+back:''):'';
     return false;
   }
 
