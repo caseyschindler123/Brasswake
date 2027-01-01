@@ -1,6 +1,6 @@
 {
   "live": "35e9aed166b89e715e0fb242b1027711cbd5f3bd",
-  "inputs": "709261f3565b7e26964b3ac9fedaab5bb2796614a973d388e1ebcca1428ea385",
+  "inputs": "4567e83c851385baca8292f97b64f557dbe790240dffba35ca5568bfbc6a037c",
   "templates": [
     {
       "guide": "quests",
@@ -35,7 +35,7 @@
     {
       "guide": "menus",
       "example": "game/src/interface/menu_bag.js",
-      "reason": "Use the Bag destination and its existing measured carry state for the load bar and penalty."
+      "reason": "Use the Bag destination and its existing measured carry state for the load bar and penalty. The Bag capacity panel already replays a missing touch click for a connected control on the active page. Apply the same checks to Listen in Birdwatching."
     },
     {
       "guide": "menus",
@@ -49,7 +49,7 @@
     }
   ],
   "dialogue": {
-    "revision": "01286f8f3b2ba887a6dd65f0100d1655eefe08e164f9acf24b0b2794223adefa",
+    "revision": "d5a3c496df8c2db8ce65daf403f08ef632162272b998a9bf257c88b67adeb4ec",
     "writers": [
       "field",
       "landmarks"
@@ -319,6 +319,15 @@
       "before": "",
       "after": "The slim gauge under Bag fills to 80 lb.",
       "why": "Field HUD checks the normal limit and both overload warnings. The inventory and movement guides still use the same load."
+    },
+    {
+      "paths": [
+        "game/src/interface/menu_input.js"
+      ],
+      "guide": "systems/menus.md",
+      "before": "",
+      "after": "A single tap on Listen plays the recorded call once.",
+      "why": "Reproduced a lost Listen activation in Linux WebKit and verified one successful tap, the new audio sample and the map route after the repair."
     }
   ]
 }
