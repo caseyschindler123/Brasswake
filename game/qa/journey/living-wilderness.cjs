@@ -11,7 +11,7 @@ async function traveler(ctx) {
   const origin = new URL(url).origin;
   assert.equal(new URL(url).hostname,'localhost');
   const seed = account(), home = seed.worlds[0], owner = home.slots[0];
-  home.farm = {v:1,books:{creatures:true},stable:{capacity:1,animals:{}}};
+  home.farm = {v:1,books:{},stable:{capacity:1,animals:{}}};
   owner.food = {fish:2};
   owner.professionInventory = {v:1,owner:owner.uid,worldId:0,revision:0,deathSerial:0,
     kits:{taming:{tier:1}},tools:{},supplies:{}};
@@ -109,8 +109,13 @@ async function sketchTame(ctx) {
   assert.match(await card.textContent(),/New creature.*Open field sketch/);
   await use(card);
   const detail='[data-menu-page="bag.guide.entry"]:visible';
+  await see(detail+' .study-left',/Harbor Gull/);
+  await see(detail+' .study-right',/Sightings/);
+  const notes=page.locator(detail+' .field-study summary');
+  await use(notes);
   await see(detail,/Discovered\s*·\s*1/);
   await see(detail,/Taming\s*·\s*Beginner/);
+  await use(notes);
   const sketch=page.locator(detail+' figure.creature-paper img[alt="Harbor Gull illustration"]');
   await sketch.waitFor();
   assert.match(await sketch.getAttribute('src'),/creature-sketches\/b102\.webp$/);

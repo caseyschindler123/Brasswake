@@ -1451,6 +1451,6 @@ test('town signs use whole, distinct paintings and advertise services without a 
   }
   assert.equal(boards.size,8);
   const shared=signs.inspect({type:'cartographer',types:['cartographer','books'],r:4,name:'Four Fords Map Room'});
-  assert.deepEqual(shared.services,['Consult charts and buy maps','Buy tomes and field guides','Trade technique pages']);
+  assert.deepEqual(shared.services,['Consult charts and buy maps','Buy tomes and field pages','Trade technique pages']);
   assert.equal(shared.board,null);
 });

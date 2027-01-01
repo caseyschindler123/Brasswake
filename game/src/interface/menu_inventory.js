@@ -90,7 +90,7 @@ const MenuInventory = (() => {
       return true;
     }
     if (typeof key !== 'string' ||
-        !/^art\/(?:(?:fishing\/(?:gear\/|legends\/)?|profession-books\/)[a-z0-9-]+\.png|field-guide\/(?:fish|plant|fungus)\.[a-z0-9-]+\.webp)$/.test(key)) return false;
+        !/^art\/(?:(?:fishing\/(?:gear\/|legends\/)?|profession-books\/)[a-z0-9-]+\.png|creature-sketches\/[a-z0-9-]+\.webp|field-guide\/(?:fish|plant|fungus)\.[a-z0-9-]+\.webp)$/.test(key)) return false;
     if (slot.firstElementChild?.getAttribute('src') !== key) {
       const image = slot.ownerDocument.createElement('img');
       image.src = key;
@@ -334,6 +334,8 @@ const MenuInventory = (() => {
             const quantity = typeof row.count === 'number' ? row.count : undefined;
             const selectedQuantity = model.layout === 'grid' && row.selected ? row.selectedQuantity ?? 1 : undefined;
             node.dataset.menuRow = row.id;
+            if(row.fieldLeaf)node.dataset.fieldLeaf=row.fieldLeaf;
+            else delete node.dataset.fieldLeaf;
             const spot = positions && positions.get(row.id);
             if (spot) {
               node.style.left = 'calc(' + (100 * spot.x) + '% - ' + (44 * spot.x) + 'px)';

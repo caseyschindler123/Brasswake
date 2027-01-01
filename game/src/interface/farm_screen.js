@@ -2,7 +2,7 @@
 const FarmScreen = (() => {
   const {crops,animals,seed,sample,seasons:FarmSeasonRules}=Farm;
   const FarmCareerRules=FarmField.careers;
-  const {books,price:bookPrice}=FieldJournal;
+  const {books}=FieldJournal;
   const skills={farming:'Farming',harvesting:'Foraging',taming:'Animal Taming'};
   const numerals=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
   const circle=c=>numerals[c]||c;
@@ -109,7 +109,7 @@ const FarmScreen = (() => {
     }
     function book(view,entity,id) {
       if(!host.reading(view))return;
-      if(!FieldJournal.owned(f(),view,id))return toast(books[view]+' · '+bookPrice+' gold at a field bookseller.');
+      if(!FieldJournal.owned(f(),view,id,s()))return;
       parentCreature=lastCreature=null;
       guidePage=listScroll=creatureScroll=0;
       return id?open({plants:'plant',creatures:'creature',fishing:'fishpage'}[view],entity,id):open(view,entity);
@@ -367,7 +367,7 @@ const FarmScreen = (() => {
         return open('creature',entity,key);
       }
       if(op==='return'){
-        if(['creatures','plants','fishing'].includes(view)||title&&!f().books[title])return host.returnKit();
+        if(['creatures','plants','fishing'].includes(view)||title&&!FieldJournal.owned(f(),title,null,s()))return host.returnKit();
         if(view==='creature'){
 
           open('creatures',entity);
@@ -376,7 +376,7 @@ const FarmScreen = (() => {
         }
         if(view==='plant'||view==='fishpage'){
           const index=view==='plant'?'plants':'fishing';
-          if(!f().books[index])return host.close();
+          if(!FieldJournal.owned(f(),index,null,s()))return host.close();
           open(index,entity);
           restoreGuideFocus('entry',currentKey,listScroll);
         }
@@ -779,9 +779,9 @@ const FarmScreen = (() => {
       }
       if (view === 'guide') {
         const book = frame.params.book;
-        if (!book) return { title: 'Field guide', actions: Object.keys(books).filter(id => FieldJournal.owned(farm, id))
+        if (!book) return { title: 'Field guide', actions: Object.keys(books).filter(id => FieldJournal.owned(farm, id,null,actor))
           .map(id => farmLink(id, books[id], 'guide', { book: id })) };
-        if (!FieldJournal.owned(farm, book) || !(host.reading?.(book) ?? true)) return null;
+        if (!FieldJournal.owned(farm, book,null,actor) || !(host.reading?.(book) ?? true)) return null;
         if (!key) return { title: books[book], rows: FieldJournal.entries(book).map(([id, species]) => ({
           ...farmLink(id, species.name, 'guide', { book, key: id }),
           reason: FieldJournal.sealed(actor, book, id) ? 'This entry is sealed.' : null

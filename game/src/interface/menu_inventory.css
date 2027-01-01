@@ -384,6 +384,107 @@
 #stage .ground-loot .ico {
   display:block; pointer-events:none; transform:scale(.65); filter:drop-shadow(0 3px 2px #24160896);
 }
+/* The existing tome spread, with larger field plates and a single enlarged leaf on narrow screens. */
+[data-menu-page="bag.kit"] [data-field-leaf] { touch-action:none;user-select:none;-webkit-touch-callout:none }
+[data-menu-page="bag.kit"] [data-inventory-group="guide"] .menu-inventory-grid {background:none;border:none}
+[data-menu-page="bag.kit"] [data-menu-action="bag.readGuide"] {background:none;border:none}
+:is([data-menu-page="bag.guides"],[data-menu-page="bag.guide.entry"]) .menu-ui-content {
+  container-type:size;padding:0;touch-action:pan-y
+}
+[data-menu-page="bag.guides"] .menu-ui-introduction {padding:3px 6px 1px}
+[data-menu-page="bag.guides"] .menu-ui-summary {margin:0;min-width:0}
+.field-index-controls {display:grid;grid-template-columns:1fr 1fr minmax(0,1.1fr);gap:5px}
+.field-index-controls :is(input,button) {min-width:0;width:100%;padding:0 4px;height:44px;font-size:15px}
+.field-index-controls button[aria-pressed=true] {background:#63361b;color:#ffecc8}
+.field-index-controls input {border:1px solid #96541a99;border-radius:4px;background:#faedce99;color:#50371f}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome], .study-book {
+  display:grid;box-sizing:border-box;background:url(art/ui/open-tome.webp) center/100% 100% no-repeat;
+  grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7%;padding:5cqh 8% 6cqh;
+  border:none;box-shadow:none;margin:0
+}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome]:not([hidden]){
+  grid-template-rows:repeat(4,minmax(50px,1fr));grid-auto-flow:column;row-gap:0;height:calc(100cqh - 49px)
+}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-row{
+  background:none;border:0;border-radius:0;border-bottom:1px solid #96591955;min-width:0;min-height:0
+}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-row:nth-child(4n) {border:none}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-row-main {
+  display:flex;align-items:center;justify-content:start;gap:4px;padding:0;min-width:0;min-height:44px;
+  background:none;border:none;text-align:left
+}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-icon {
+  display:block;flex:none;width:23%;height:clamp(38px,13cqh,74px);min-width:0;margin:0;transform:none;overflow:hidden
+}
+[data-menu-page="bag.guides"] .menu-ui-icon img {width:100%;height:100%;object-fit:contain;display:block}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-row-copy {min-width:0;padding:0}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-row-label {
+  font:400 clamp(15px,3.8cqw,19px)/1 'IM Fell English',Georgia,serif;overflow-wrap:anywhere
+}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-row-note {
+  display:block;font:500 clamp(13px,3.5cqw,15px)/1.05 var(--body,serif);color:#794221
+}
+[data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-stock-locked .menu-ui-icon {opacity:.32}
+[data-menu-page="bag.guides"] .menu-ui-total {font-size:14px;font-style:italic;text-align:center}
+:is([data-menu-page="bag.guides"],[data-menu-page="bag.guide.entry"]) .menu-ui-dock {
+  display:flex;align-items:center;justify-content:center;gap:8px;padding:0 5px;border-top:0
+}
+#app :is([data-menu-page="bag.guides"],[data-menu-page="bag.guide.entry"]) .menu-ui-dock .menu-ui-actions {
+  display:flex;gap:8px;align-items:center;flex:none;justify-content:center;width:auto
+}
+#app :is([data-menu-page="bag.guides"],[data-menu-page="bag.guide.entry"]) .menu-ui-dock .menu-ui-button {
+  border:none;border-image:none;background:none;box-shadow:none;color:#674022;text-shadow:none;
+  min-width:44px;min-height:44px;padding:2px 8px;font:30px/1 Georgia,serif
+}
+#app [data-menu-page="bag.guide.entry"] .menu-ui-dock .menu-ui-button[data-menu-action="guide.map"] {
+  font:700 17px var(--body);white-space:nowrap;display:flex;justify-content:center;align-items:center;gap:7px
+}
+#app :is([data-menu-page="bag.guides"],[data-menu-page="bag.guide.entry"]) .menu-ui-dock-info {flex:none}
+#app [data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-row-main {width:100%;touch-action:pan-y}
+#app [data-menu-page="bag.guides"] .menu-ui-message {
+  display:grid;place-items:center;background:url(art/ui/open-tome.webp) center/100% 100% no-repeat;
+  margin:0;padding:14% 56% 14% 10%;text-align:center;min-height:calc(100cqh - 49px);font:italic 17px/1.3 'IM Fell English',Georgia,serif
+}
+[data-menu-page="bag.guide.entry"] [data-menu-action="guide.map"]::before {
+  content:'';background:url(art/i/map.webp) center/contain no-repeat;width:26px;height:26px
+}
+.field-study {--ink:#80421e}
+.field-study[data-book="plants"] {--ink:#405930}
+.field-study[data-book="fishing"] {--ink:#244f56}
+.study-book {height:calc(100cqh - 34px);min-height:233px;grid-template-rows:minmax(0,1fr)}
+.study-left,.study-right {display:flex;flex-direction:column;min-height:0;min-width:0;text-align:center;justify-content:space-evenly}
+.study-left h3 {margin:0;font:400 clamp(20px,3.8cqw,29px)/1.1 'IM Fell English',Georgia,serif}
+.study-left em {font:italic 17px/1.1 'IM Fell English',Georgia,serif;color:var(--ink)}
+.study-book .study-left figure {position:relative;isolation:auto;display:block;min-height:0;flex:1;margin:0;border:none;background:none;box-shadow:none;padding:0;width:100%;max-width:none}
+.study-book .study-left figure img {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);object-fit:contain;max-width:100%;max-height:100%;width:100%;height:100%;margin:0}
+.study-book .study-left figure img[src*="field-guide/"],[data-menu-page="bag.guides"] .menu-ui-icon img[src*="field-guide/"] {
+  aspect-ratio:1;width:auto;height:auto;max-width:100%;max-height:100%;mix-blend-mode:darken;
+  filter:brightness(1.12);mask-image:radial-gradient(ellipse 50% 50%,black 78%,transparent 100%)
+}
+.study-book .study-left figure img[src*="creature-sketches/"],[data-menu-page="bag.guides"] .menu-ui-icon img[src*="creature-sketches/"] {mix-blend-mode:multiply}
+.study-right h4 {font:700 15px/1.1 var(--head,Georgia);font-variant:small-caps;color:var(--ink);margin:0;padding-bottom:5px;border-bottom:1px solid #94561988}
+.study-right dl {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 6px;flex:1;margin:0;font:500 clamp(14px,2.4cqw,17px)/1.1 var(--body,serif)}
+.study-right dt {text-align:left;color:#6e4629}
+.study-right dd {margin:0;text-align:right;font-weight:700;text-transform:capitalize}
+.study-records {display:flex;border-top:1px solid #96591955;align-items:center;padding-top:6px;font:500 14px/1.1 var(--body,serif)}
+.study-records div {flex:1}
+.study-records div+div {border-left:1px solid #96591955}
+.study-records strong {display:block;color:var(--ink);font-size:17px}
+.field-study details {padding:0 12px}
+.field-study summary {min-height:34px;line-height:34px;text-align:center;font-style:italic;cursor:pointer}
+.field-study li {margin-block-end:5px}
+@container (max-width:490px) {
+  [data-menu-page="bag.guides"] .menu-ui-rows[data-tome]:not([hidden]) {min-height:358px}
+  [data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-row-main {flex-direction:column;gap:1px;text-align:center;justify-content:center}
+  [data-menu-page="bag.guides"] .menu-ui-rows[data-tome] .menu-ui-icon {width:88%;height:clamp(32px,9.8cqh,65px);flex-shrink:1;min-height:24px}
+  [data-menu-page="bag.guides"] .menu-ui-icon img[src*="field-guide/"] {margin:auto}
+  .study-book {background-size:193% 100%;background-position:right center;grid-template-columns:1fr;grid-template-rows:45% 55%;padding:7cqw 14% 9cqw 10%;min-height:410px}
+  .study-left h3 {font-size:24px}
+  .study-left em {border-bottom:1px solid #96591955;padding-bottom:6px}
+  .study-right h4 {display:none}
+  .study-right dl {font-size:16px}
+}
+
 /* Keep the first tap outside the card from walking or using a different item. */
 #registered-menu:has(> [data-menu-page="loot"]:not([hidden],[inert]) .ground-preview) {
   pointer-events:auto; touch-action:manipulation;
@@ -503,7 +604,7 @@
 #app .menu-ui-page[data-menu-page=character] .menu-ui-rows[data-tome] .menu-ui-row-main{grid-template-columns:34px minmax(0,1fr);column-gap:3px}
 
 #app .menu-inventory .bag-paperdoll .dollsec::before {mask-image:radial-gradient(ellipse closest-side,#000 86%,transparent);opacity:.13}
-#app .menu-ui-rows[data-tome] .menu-ui-row-main .menu-ui-icon{pointer-events:auto;touch-action:none;width:32px;height:32px}
+#app [data-menu-page=character] .menu-ui-rows[data-tome] .menu-ui-row-main .menu-ui-icon{pointer-events:auto;touch-action:none;width:32px;height:32px}
 
 /* Only Bag floats over the field. Keep the portrait on its own parchment. */
 #app > .menu-ui-host > [data-menu-page="bag.items"] {
