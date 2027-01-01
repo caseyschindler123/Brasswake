@@ -16,7 +16,7 @@ const MenuActivityCombat = (() => {
       fixtures: ['combat.live', 'combat.stealing'],
       actions: [
         button('combat.choose', 'Choose action', 'primary'), button('combat.utility','Support action'),
-        button('combat.backstab','Backstab'), button('combat.draught','Use healing draught'),
+        button('combat.backstab','Backstab'), button('combat.draught','Use Healing Potion'),
         button('combat.scroll','Toggle prepared scroll'), help, show, button('combat.assist','Assist'), submit,
         button('combat.flee', 'Flee', 'destructive'), button('combat.prize', 'Choose target'), finish] },
     { id: 'combat.help', title: 'Query help', family: 'fieldGuide', entryPoints: ['combat.help'],

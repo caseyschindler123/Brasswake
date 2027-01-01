@@ -52,7 +52,7 @@ Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss we
 
 - **Permanent stock.** Every forge keeps four 20-gold weapons and basic armor from 8 gold. Public towns also carry regional gear. Blackwake uses basic gear only. Public jewelers offer rings and amulets for gold, skill gain or luck. Featured jewelry has a second bonus and costs twice the regular price.
 - **Daily limits.** The local calendar date determines the day number, counting 1 January 1970 as day one. The four-day sequence pairs sword, fencing, bow and magic weapons with a coat, kite shield, travelling cloak and scholar’s robe. Each character can buy one of each featured weapon, armor piece and jewel per town per day. The same rule applies to the provision pack of two dark breads and an apple and the Hint Key shared by Bookseller, Hermit and Tinker. A second counter or a return to a previous date uses the same record. Sleep leaves the rotation unchanged.
-- **Regional supplies.** Multiply base food prices by 1 + 0.45 × (Circle − 1) and round half up. The Wayfarer charges 8 × Circle for a draught and 3 × Circle for a ration. The ordinary town and countryside prices below apply to local remedies, keys and materials.
+- **Regional supplies.** Multiply base food prices by 1 + 0.45 × (Circle − 1) and round half up. The Wayfarer charges 8 × Circle for a potion and 3 × Circle for a ration. The ordinary town and countryside prices below apply to local remedies, keys and materials.
 - **Resale.** Appraise earned gear at three times the sum of stats plus 4, 12, 35, 90 or 250 by rarity. For retail gear use the lower of appraisal and 75% of the actual purchase price rounded down. Carry that cost through upgrades. Free grants pay nothing. Keep equipped items, protected starters and uniques out of quick sales.
 - **Buyers.** Stallkeepers and Provisioners accept mixed eligible goods. The Weaponsmith buys unworn weapons and the Armorer buys unworn protection. All four share the existing local buyer account. Hides start at 3 gold and known spare ability scrolls pay 20 × Circle. Review the goods and total before selling. Preserve charter shares, seasonal quotes, travelling trader rules and private fences.
 
@@ -99,7 +99,7 @@ An offer lasts 10–30, 30–90, 90–180 or 180–480 active minutes according 
 | Sink | Cost |
 |---|---|
 | Pages per book per circle | 10, 60, 100, 140, 180, 220, 260, 300 |
-| Healing Draught | 7 × circle |
+| Healing Potion | 7 × circle |
 | Five bandages | 3 × circle |
 | Material | 6 × circle |
 | Hint key | 22 × circle (one a day) |
@@ -116,9 +116,9 @@ An offer lasts 10–30, 30–90, 90–180 or 180–480 active minutes according 
 
 ### Forge affordability
 
-A 2026-12-27 rules sample used 20,000 [ordinary hostile rolls](../../src/combat/creature_loot.js) per setting and Circle. Round each purse to the nearest gold. Ignore bonuses, gear drops, elites and failed fights. Charge one draught and five bandages per ten wins. This costs 10 × Circle in town, or 11 × Circle with a road draught. The table divides the posted weapon and jerkin total by net gold per win.
+A 2026-12-27 rules sample used 20,000 [ordinary hostile rolls](../../src/combat/creature_loot.js) per setting and Circle. Round each purse to the nearest gold. Ignore bonuses, gear drops, elites and failed fights. Charge one potion and five bandages per ten wins. This costs 10 × Circle in town, or 11 × Circle with a road potion. The table divides the posted weapon and jerkin total by net gold per win.
 
-| Circle | Pair, gold | Surface net, gold | Surface wins | Surface wins with road draught | Dungeon wins |
+| Circle | Pair, gold | Surface net, gold | Surface wins | Surface wins with road potion | Dungeon wins |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | I | 80 | 6.79 | 11.78 | 11.95 | 8.01 |
 | II | 150 | 9.70 | 15.46 | 15.78 | 10.44 |
@@ -164,6 +164,8 @@ The same first-home basket including skiff and tome was affordable in 194 runs w
 | Workshop and wages | With practiced SQL at rank 90, bought inputs left 1,914 on Circle I swords and a 10,731 loss on Circle VIII. Supplied orders at 170 gold and 203 XP, three per 12 movement minutes, modeled 1,894 gold and 2,262 XP. Master contracts returned 1,123 and 1,908 after failures | Test supplied orders without an item to resell. Preserve earned stages, contract limits and a single elapsed clock |
 
 ## Decision log
+
+- 2027-01-01. Use Healing Potion in the counter and Bag for the same existing item. Keep its prices and saved identity.
 
 - 2027-01-01. Sell blessed skill tomes at Booksellers. Filter [traded goods](../../qa/journey/secondhand.cjs) by the origin of the listing independently of item quality.
 

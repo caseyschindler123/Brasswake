@@ -672,7 +672,7 @@ const TallyportPlan = ((geography, townPlan) => {
   const nursery={
     beds:[1,4].flatMap(x=>[0,1,2].map(row=>({at:nurseryTile(x,row),row:row+1}))),
     fence:[0,5].flatMap(x=>[0,1,2,3].map(y=>nurseryTile(x,y))),
-    reid:nurseryTile(6,0),
+    reid:tile(312,930),
     stand:nurseryTile(3,2),
   };
   const streets=roads.map(([name,x,y,...details])=>[name,...tile(x,y),...details]);

@@ -111,7 +111,7 @@ const ProfessionMerchantView = (() => {
     }
     if (role.tonic) {
       add('bandages', 'Five bandages', 'bandage', 3 * region, () => { actor.bandages = (actor.bandages ?? 0) + 5; });
-      add('draught', 'Healing Draught', 'draught', 7 * region, () => { actor.tonics++; });
+      add('draught', 'Healing Potion', 'draught', 7 * region, () => { actor.tonics++; });
     }
     if (role.mats) add('material', material, 'mat' + region, 6 * region, () => {
       actor.mats[region] = (actor.mats[region] ?? 0) + 1;

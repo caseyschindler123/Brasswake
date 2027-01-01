@@ -138,18 +138,49 @@ async function nursery(ctx) {
     await button('Got it').waitFor({state:'hidden'});
     return lines.join('\n');
   };
+  const tapStep=async (id,step)=>{
+    const key='reid-'+id+'-'+step;
+    const target=page.locator('[data-tutorial-focus="'+key+'"]');
+    await target.waitFor({state:'visible'});
+    assert.equal(await page.locator('[data-tutorial-focus]').count(),1);
+    await use(target);
+  };
+  const equip=async (id,tool='tool')=>{
+    await tapStep(id,'bag');
+    await tapStep(id,'kit');
+    await tapStep(id,'choose-'+tool);
+    await tapStep(id,'equip-'+tool);
+  };
+  const pause=async id=>{
+    ctx.log('Pause '+id);
+    await use('[data-tutorial-pause]:visible');
+    await page.waitForFunction(()=>!__bw.S.reidLessons.active&&!document.querySelector('[data-tutorial-focus],[data-tutorial-blocked]'));
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+  };
   const first=await meet('tonic');
   assert.match(first,/Alchemist’s Case/);
-  assert.match(first,/Artisan’s Toolbox/);
-  assert.match(first,/kits are blessed/);
-  assert.match(first,/grind the herbs/);
+  assert.doesNotMatch(first,/Artisan’s Toolbox/);
+  assert.match(first,/kit is blessed/);
   const stock=()=>page.evaluate(()=>{
     const {kits,tools}=__bw.S.professionInventory;
-    return ['alchemy','crafting'].map(key=>[kits[key].tier,tools[kits[key].selection.tool.id].count]);
+    return ['alchemy','crafting'].map(key=>kits[key]?
+      [kits[key].tier,tools[kits[key].selection.tool?.id]?.count||0]:null);
   });
+  assert.deepEqual(await stock(),[[1,0],null]);
+  await equip('tonic');
+  await tapStep('tonic','close');
+  await page.locator('[data-tutorial-step="reid-tonic-world"]').waitFor();
+  assert.deepEqual(await stock(),[[1,1],null]);
+  await pause('tonic');
+  assert.doesNotMatch(await meet('tonic'),/kit is blessed|Here’s your Alchemist/);
+  assert.deepEqual(await stock(),[[1,1],null]);
+  await pause('tonic');
+  assert.match(await meet('crafting'),/Artisan’s Toolbox/);
+  await equip('crafting');
+  await page.locator('[data-tutorial-focus="reid-crafting-close"]').waitFor();
   assert.deepEqual(await stock(),[[1,1],[1,1]]);
-  assert.doesNotMatch(await meet('tonic'),/kits are blessed|Here’s your Alchemist/);
-  assert.deepEqual(await stock(),[[1,1],[1,1]]);
+  await pause('crafting');
+  await page.locator('#registered-menu').waitFor({state:'hidden'});
   await page.evaluate(()=>{__bw.S.fishingRod={id:'starter-rod',banked:true}});
   const recovery=await meet('fishing');
   assert.match(recovery,/pole at the bank/);

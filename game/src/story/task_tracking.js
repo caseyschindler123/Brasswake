@@ -143,9 +143,6 @@ const TaskTracking = (() => {
     const {town,lesson,job}=choice;
     if(town)delete actor.townQuests[town.id];
     else if(lesson){
-      const progress=context.reid.state(actor);
-      if(lesson==='oats')delete progress.gathered;
-      if(lesson==='fishing')context.reid.accompany(actor,false);
       context.reid.select(actor,null);
     }else if(job)delete actor.er.a[job.id];
     else delete actor.sqlLesson;
