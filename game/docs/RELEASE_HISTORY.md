@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Loose profession kits and the Four Fords waterfront
+
+On 2027-01-01 UTC [PR #164](https://github.com/caseyschindler123/Brasswake/pull/164) shipped `b41dbfaba4ff66a683b5b3f763254e1a84f14499`. Open any of the five [profession kits](systems/inventory.md#bag-and-kits) to move loose goods across the lining. Only equipment uses slots. A meter shows how much the collection adds to the Bag. At the bank, open a kit to deposit one stack, select **Whole kit** to store it together or tap the portrait to bank worn equipment. Herring, lures and the crook have distinct artwork.
+
+Purse coins weigh 8 g each. The Provisioner sells three permanent backpack upgrades that scale with Strength. Eligible [purchases](systems/economy.md#buying-and-selling) can draw from the personal bank. [Cash poker](systems/card-room.md) offers a choice of funding source and settles to that bank. Four Fords has level waterfront walks, seven fishable piers and six moored boats. The world map blends mainland region colors, and lesson directions use Monastery.
+
+All 1,004 local checks, 229 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53194805917) and 27 [hosted journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53201124845) passed. Tested archive SHA-256 was `7df5f74318c1ffbdb868bd9e8a24abc5758141dadc421b8c8b99fafd09fd3ea5`. Package SHA-256 was `9dbce2df5fe76aa4d7f23a1f77e9dd1799d9ea9e34487be87e8a51d74d04b8cd`. Served HTML SHA-256 was `14748e21f82c8cac3b8d7c9c155895e3597aeb1408146193a7ea135a450d188b`.
+
+The harvest check now verifies both stacks in the Field Satchel and again after unpacking. After WebKit canceled three requests, destination audio preparation moved after scene warmup. The loading screen still requires playback. One local phone comparison measured 0.32 seconds more for this step. Paired walks kept the 95th percentile frame interval at 33.3 ms. Tests used synthetic characters and emulated phones. Windows WebKit lacked Web Audio. Linux WebKit verified playback. Physical phones, individual saves and long-term economy pacing remain unmeasured.
+
 ## Living Waters for existing worlds and walkable landmarks
 
 On 2027-01-01 UTC [PR #162](https://github.com/caseyschindler123/Brasswake/pull/162) shipped `110125742e7a01bb755486509bb48501b1e6c0b3`. Existing [households](systems/saves.md) adopt Living Waters on entry. The upgrade keeps their characters, possessions and discoveries together and checks positions against the revised channels, banks and island landings. If placement or saving fails, the prior household stays intact.
