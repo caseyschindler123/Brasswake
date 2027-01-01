@@ -6,6 +6,7 @@ const CarryLoad = (() => {
   const charters = typeof BoatCharters === 'undefined' ? require('./boat_charters') : BoatCharters;
   const catalog = typeof FishingCatalog === 'undefined' ? require('./fishing_catalog') : FishingCatalog;
   const pound = 453592.37;
+  const stopAt = limit => Math.round((Math.round(limit*2/pound)/2+40)*pound);
   const normalMg = Math.round(80*pound), stopMg = Math.round(120*pound);
   const whole = n => Number.isSafeInteger(n) && n >= 0;
   const positive = n => whole(n) && n > 0;
@@ -13,9 +14,14 @@ const CarryLoad = (() => {
   const scalar = new Set(['meat','bandages','tonics','hints','runes','blessd','gscr','prepared']);
   const mapped = new Set(['mats','food','farmGoods','scr','dyes','houseGoods','furniture','tools','supplies',
     'rigs','fishingRod','fieldLeaves']);
-  function factor(mg) {
-    if (mg <= normalMg) return 1;
-    return mg >= stopMg ? 0 : 1 - .02*(mg/pound - 80);
+  function capacity(actor,tier=actor?.backpackTier) {
+    const strength=Number.isFinite(actor?.attr?.str)?Math.max(0,Math.min(100,actor.attr.str)):0;
+    const lbs=80+([1,2,3].includes(tier)?strength*tier/2:0);
+    return {normalMg:Math.round(lbs*pound),stopMg:Math.round((lbs+40)*pound)};
+  }
+  function factor(mg,limit=normalMg) {
+    if (mg <= limit) return 1;
+    return mg >= stopAt(limit) ? 0 : 1 - .02*(mg-limit)/pound;
   }
   function context(actor) {
     const s = actor?.professionInventory;
@@ -33,7 +39,8 @@ const CarryLoad = (() => {
     const {ref:{store,id:key},count,item} = entry;
     if (!token(key) || !positive(count)) return null;
     let ref;
-    if (store === 'inv' || store === 'pscr' || store === 'deeds') ref={store,value:item};
+    if (store === 'gold') ref={store:'coinage',key:'gold'};
+    else if (store === 'inv' || store === 'pscr' || store === 'deeds') ref={store,value:item};
     else if (store === 'catch') {
       if (item?.consignment || item?.pending || item?.packedFor || item?.boatId) return null;
       ref={kind:'catch',item};
@@ -44,7 +51,7 @@ const CarryLoad = (() => {
     const weight=mass.measure(ref,store === 'pscr' ? 1 : count);
     const mg=store === 'pscr' && weight ? weight.mg * count : weight?.mg;
     if (!positive(mg)) return null;
-    const rare=['rare','epic','legendary','unique'].includes(item?.rarity) || item?.unique ||
+    const rare=store==='gold' || ['rare','epic','legendary','unique'].includes(item?.rarity) || item?.unique ||
       ['gscr','blessd','pscr','runes'].includes(store) ||
       store === 'catch' && ['rare','legendary'].includes(catalog.get(item.id)?.value);
     const equipment=store === 'inv' || store === 'tools';
@@ -56,7 +63,7 @@ const CarryLoad = (() => {
       item?.quest || item?.questItem || item?.bound || item?.essential;
     return {id:store+':'+key,store,key,ref,item,kitId:entry.kitId || item?.kitId,count,mg,minutes,estimated:!!weight.estimated,
       confirm:!!(rare || item?.bless || item?.blessed || item?.ins),worn:!!entry.equippedSlot,
-      droppable:!bound && !entry.equippedSlot};
+      droppable:!bound && !entry.equippedSlot && !entry.reason};
   }
   function rows(c) {
     const result=inventory.listCarried(c);
@@ -78,9 +85,39 @@ const CarryLoad = (() => {
       return [row];
     });
   }
+  // One charge per physical stack. A kit covers its eligible contents once,
+  // however many selectors or recipes refer to them. Tools always weigh in full.
+  const shares={fishing:20,field:35,taming:100,alchemy:100,crafting:100};
+  function charge(kit,extra=0) {
+    return Math.round(Math.max(0,kit.eligibleMg+extra-kit.allowanceMg)*kit.percent/100);
+  }
   function stats(actor) {
-    const mg=mass.sumMg(entries(actor).map(row=>row.mg)) ?? Number.MAX_SAFE_INTEGER;
-    return {mg,factor:factor(mg)};
+    const limits=capacity(actor), kits={}, state=context(actor)?.actor.professionInventory;
+    for(const [id,percent] of Object.entries(shares)){
+      const box=state?.kits?.[id], allowanceMg=box&&!box.banked?Math.round(inventory.allowance(id,box.tier)*pound):0;
+      if(allowanceMg)kits[id]={allowanceMg,percent,mg:0,physicalMg:0,eligibleMg:0,toolsMg:0,excessMg:0};
+    }
+    let total=0;
+    for(const row of entries(actor)){
+      const kit=Object.hasOwn(kits,row.kitId)?kits[row.kitId]:null;
+      if(!kit){total+=row.mg;continue;}
+      kit.physicalMg+=row.mg;
+      const eligible=row.store==='catch'||row.kitId!=='fishing' &&
+        ['mats','hide','meat','food','tonics','farmGoods','bandages'].includes(row.store);
+      if(!eligible)kit.toolsMg+=row.mg;
+      else kit.eligibleMg+=row.kitId==='crafting' && row.key==='hide'?900000*row.count:row.mg;
+    }
+    for(const kit of Object.values(kits)){
+      kit.excessMg=Math.max(0,kit.eligibleMg-kit.allowanceMg);
+      kit.mg=kit.toolsMg+charge(kit);
+      total+=kit.mg;
+    }
+    const mg=whole(total)?total:Number.MAX_SAFE_INTEGER;
+    return {...limits,mg,kits,factor:mg>=limits.stopMg?0:factor(mg,limits.normalMg)};
+  }
+  function project(load,id,extraMg){
+    const kit=load.kits[id];
+    return load.mg+(kit?charge(kit,extraMg)-charge(kit):extraMg);
   }
 
   // Serial numbers are never reused, even after pruning the last pile.
@@ -94,12 +131,14 @@ const CarryLoad = (() => {
   }
   function migrate(actor) {
     const c=context(actor);
-    if (!c || actor.carryVersion != null || actor.carryStore != null) return false;
-    actor.carryVersion=1;
-    if (stats(actor).mg > normalMg) actor.carryStore={...blank(c),relief:true};
+    if (!c || (actor.carryVersion!=null && actor.carryVersion!==1) ||
+        (actor.carryStore!=null && !state(c))) return false;
+    actor.carryVersion=2;
+    const load=stats(actor);
+    if (load.mg > load.normalMg) (actor.carryStore ||= blank(c)).relief=true;
     return true;
   }
-  const relief = actor => state(context(actor))?.relief === true && stats(actor).mg > normalMg;
+  const relief = actor => state(context(actor))?.relief === true && stats(actor).mg > capacity(actor).normalMg;
   const live = (p,i,now) => p.map === 'bank' ? i?.until === null : whole(i?.until) && i.until > now;
   function prune(actor,now) {
     const s=state(context(actor));
@@ -202,6 +241,6 @@ const CarryLoad = (() => {
     return true;
   }
 
-  return Object.freeze({normalMg,stopMg,factor,entries,stats,drop,take,piles,prune,migrate,relief,store});
+  return Object.freeze({normalMg,stopMg,capacity,project,factor,entries,stats,drop,take,piles,prune,migrate,relief,store});
 })();
 if (typeof module !== 'undefined') module.exports = CarryLoad;
