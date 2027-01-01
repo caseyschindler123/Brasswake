@@ -239,7 +239,7 @@ const Geography = ((original,geography) => {
     name:'Highwatch River',kind:'river',region:7,habitat:'river-run',points:tuples(points),
   }));
   const westTarnOutlet={bodyId:'highwatch-river',reachId:'highwatch-west-tarn-outlet',name:'Highwatch River',
-    kind:'stream',region:7,habitat:'river-run',points:tuples([[1340,299],[1343,319],[1351,330],[1355,344]])};
+    kind:'stream',region:7,habitat:'river-run',points:tuples(atlas.watershed.west||[[1340,299],[1343,319],[1351,330],[1355,344]])};
   const streamReaches=atlas.watershed.streams.map((points,i)=>({
     bodyId:'stream-'+String(i+1).padStart(2,'0'),name:'Stream',kind:'stream',habitat:'river-run',
     points:tuples(i<7?points.slice().reverse():points),
@@ -393,7 +393,7 @@ const Geography = ((original,geography) => {
       return Math.round(5+6*Math.min(1,progress*8)+8*Math.max(0,(progress-.82)/.18));
     },codeOf(trunk),rural,true);
     for(const reach of [...northReaches.slice(1),westTarnOutlet]){
-      const width=reach.kind==='river'?5:reach.points.length>15?3:1;
+      const width=reach.kind==='river'?5:1;
       channel(reach.points,width,codeOf(reach),rural,true);
     }
     for(const [index,reach] of streamReaches.entries()){

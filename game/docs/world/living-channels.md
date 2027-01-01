@@ -10,11 +10,19 @@ Water winds around broad bends in the meadow, beside roots in the woods and thro
 
 ## Select the survey
 
-Every surface generation starts with `Geography.selectWaters(true)`. Use the returned atlas, also available through `Geography.waterAtlas()`, for currents and river rendering. The original atlas remains available for comparison checks. On the earlier atlas, (946, 1986) was dry ground. Check that a walker there reaches the new stream bank when another character in the same world enters play.
+Every surface generation starts with `Geography.selectWaters(true)`. Use the returned atlas, also available through `Geography.waterAtlas()`, for currents and river rendering. The original atlas remains available for comparison checks. On the original atlas, (948, 1986) was dry ground. Check that a walker there reaches the new stream bank when another character in the same world enters play.
 
-Hand-authored controls run downstream. Reverse the first seven tributaries for fitting and return them to source order for the normal geography pass. Preserve original stream widths and Highwatch width stations through curve subdivision. Retain the existing receiver search, terminal pool brush and one-cell diagonal corner rule. Keep the Haverly bridge tangent, Kell rock spur and receiving water at tributary mouths intact. If a shape change moves a crossing or splits a reach, pin the approach and fit the curve again. Check the running channel independently from the terminal pool.
+Surveyed control points run downstream. Reverse the first seven tributaries for fitting and return them to source order for the normal geography pass. Preserve original stream widths and Highwatch width stations through curve subdivision. Retain the existing receiver search, terminal pool brush and one-cell diagonal corner rule. Keep the Haverly bridge tangent, Kell rock spur and receiving water at tributary mouths intact. If a shape change moves a crossing or splits a reach, pin the approach and fit the curve again. Check the running channel independently from the terminal pool.
 
 In revised worlds the woodland path north of Tallyport stays clear through the eastern fork and the short walk beside it. The existing path fitter removes only scattered trees and loose stones. Keep protected terrain, residents and buildings in place.
+
+## Riverfleet survey
+
+**Planned.** The second survey moves 42 stream courses, three main rivers, the Highwatch trunk, its three feeders and the western fork of Four Fords. Keep Streams 06, 15 and 25 and the two engineered Tallyport reaches fixed. The fitter indexes bends along the first survey and maps Highwatch width stations back to the original points. Changing the number of knots in the first fit requires rechecking every downstream index. Keep the West Tarn brook one cell wide even after subdivision.
+
+The Highwatch relief follows the trunk for roughly 296 tiles at Slate Narrows and 620 more around Split Tooth and White Stair. The two shorter Kell reaches follow roughly 161 and 84 tiles. These lengths include the open approaches. Check both banks, the full keel sweep and the channel between each pool and its downstream exit. A centerline clear of land alone cannot establish passage.
+
+The ten dry ledges in `LivingChannels.gorges` pair with adjacent launch water. Check reachable footing after mountain placement and both skiff headings after hydrology. Keep the launches outside the restricted fishing lanes. Deeper cuts extend at most three cells through the adjacent gravel bank. Preserve protected water, deeper runs and wadeable streams. For each upper and lower berth, use the dry ledge as the landing face in `BoatRoutes.suitableLanding`. Sweep five cells toward midstream and back with `BoatRoutes.skiffRouteStep`. Repeat after fitting final current and hull rules.
 
 ## Read the bed
 
@@ -23,6 +31,8 @@ Apply `LivingChannels.fitBed` after the base bed and shore colors exist. The fit
 Only the sheltered side pockets of streams 01, 05, 18, 24, 26, 38 and 39 have a fishing exception. Add the East Tarn stair and Four Fords pool tail to the same sparse landing index. Each profile requires the correct water body, connected wet cover and a clear surface. An ice-covered landing returns to the usual ice rules. The ordinary line, gear, timing, stock and patch checks still apply. A wet tile alone never proves that a cast is available.
 
 ## Decision log
+
+- 2027-01-01. Planned. Keep wider breaks through Highwatch stone for overland access at both ends. Retain Stream 19’s terminal pool beside the trunk, preserve every outlet and keep all 31 crest and pool pairs on open water.
 
 - 2027-01-01. Build the destination survey before validating anyone's saved position, including in worlds with the earlier surface stamp.
 

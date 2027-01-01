@@ -1767,6 +1767,13 @@
       ridges.push(art);
       if(added)m.rockAudit.ridges.push({art,added});
     }
+    // Gorge slopes already follow the fitted shoulders. Never thicken one
+    // into a recovery ledge, boat lane or the swept edge of a route.
+    for(const {base,x,y,w:width,h,r} of MountainTerrain.ridgeGroups(LivingChannels.gorgeStamps(m),w)){
+      const art={r,kind:'sc_ridge0',x:x-1,y,w:width+1,h:h+1,rockBase:y,joinedRidge:true};
+      rockFootings.set(art,Uint32Array.from(base).sort());
+      ridges.push(art);
+    }
     // Offshore trails already follow the surveyed rock footprint.
     for(const {art,cells} of m.livingIslands?.ridges||[]){
       rockFootings.set(art,cells);
@@ -4168,6 +4175,22 @@
     }
     yield 0.72;
     fitRuralLandmarks(m);
+    {
+      const reserved=new Set(rockReserved),overlaps=savedPlotGuard();
+      // The final ledger is fitted later. Keep the surveyed town and
+      // ferry approaches including both corners of each diagonal.
+      for(const path of m.existingTravelPaths.values()){
+        for(let j=0;j<(path?.length||0);j++){
+          const [x,y]=path[j],[u,v]=path[j-1]||path[j];
+          reserved.add(ix(x,y));reserved.add(ix(u,y));reserved.add(ix(x,v));
+        }
+      }
+      for(const [x,y,r] of m.saddle?.path||[])for(let d=-r;d<=r;d++)reserved.add(ix(x,y+d));
+      LivingChannels.fitGorges(m,waterAtlas,i=>protectedRockCell(m,i,reserved)||
+        m.regionalGradeCells.has(i)||m.regionalLanes.has(i)||m.pavedWallSteps?.has(i)||
+        m.campDeck.has(i)||m.campSpawnCells.has(i)||m.fixedCampCells.has(i)||
+        m.landmarkCells?.has(i)||m.measuredStairs.has(i)||overlaps(i%WW,Math.floor(i/WW)));
+    }
     fitSurfaceEntrances(m,EE,lamp,visibleRocks);
     const fittedReachable=chartReachable(m);
     fitTownNpcApproaches(m,fittedReachable);
