@@ -431,7 +431,8 @@ const BoatRoutes = (() => {
   const CAST_RANGE=5;
   const SHORE_CAST_RANGE=CAST_RANGE, BOAT_CAST_RANGE=CAST_RANGE;
   const withinCastRange=(sx,sy,x,y)=>(x-sx)**2+(y-sy)**2<=CAST_RANGE**2;
-  const hydro = (m,x,y) => m?.hydrology ? hydrology.sample(m,x,y) : null;
+  const hydro = (m,x,y) => m?.hydrology ? hydrology.sample(m,x+.5,y+.5) : null;
+  const poolAt = (m,x,y) => m.hydrology ? hydrology.poolAt?.(m,x,y) : null;
   const onIce = (m,x,y) => m?.hydrology && hydrology.iceAt(m,x,y)==='stable';
   const castLane=(m,x,y)=>wet(m,x,y)&&!onIce(m,x,y)&&!m.harbourHullWater?.has(cell(m,x,y));
 
@@ -447,7 +448,7 @@ const BoatRoutes = (() => {
   function holdsFish(m,x,y,surface){
     const code=m.waterBed?.[cell(m,x,y)],level=code&7;
     if(!level)return true;
-    if(level===1||surface?.hazard==='rapids')return false;
+    if(level===1)return false;
     if(level>=4)return true;
     const material=code>>3, pool=surface?.kind==='pool',pond=surface?.kind==='pond';
     // A shallow ledge, reed margin or submerged cobble needs connected refuge.
@@ -473,7 +474,10 @@ const BoatRoutes = (() => {
     if(!m||!Number.isInteger(x)||!Number.isInteger(y)||!castLane(m,x,y))return false;
     return fishingTarget(m,x,y,hydro(m,x,y));
   }
-  function fishingTarget(m,x,y,surface) {
+  function fishingTarget(m,x,y,surface,pool=poolAt(m,x,y)) {
+    // Test the crest before the unmeasured bed, ice hole and stream exceptions.
+    if(surface?.hazard==='rapids')return false;
+    if(pool)return surface.ice==='open'&&!surface.deck&&(m.waterBed?.[cell(m,x,y)]&7)!==1;
     if (surface?.ice === 'hole') return true;
     if (surface?.kind === 'stream') {
       return !!(m.livingWaters && !surface.deck && surface.ice==='open' &&
@@ -508,21 +512,22 @@ const BoatRoutes = (() => {
 
   function shoreCastClear(m,sx,sy,x,y) {
     if (!m || !Number.isInteger(sx) || !Number.isInteger(sy) || !castWater(m,x,y)) return false;
-    return clearFromBank(m,sx,sy,x,y,hydro(m,x,y));
+    return !poolAt(m,x,y)?.boat && clearFromBank(m,sx,sy,x,y,hydro(m,x,y));
   }
   function clearFromBank(m,sx,sy,x,y,target) {
     if (onIce(m,sx,sy)) {
       const stand = hydro(m,sx,sy);
+      if(stand?.hazard==='rapids')return false;
       return target?.ice === 'hole' && target.bodyId === stand.bodyId && Math.abs(sx-x)+Math.abs(sy-y) === 1;
     }
     if (target?.ice === 'hole') return false;
-    return dry(m,sx,sy)&&withinCastRange(sx,sy,x,y)&&clearCastLane(m,sx,sy,x,y);
+    return dry(m,sx,sy)&&withinCastRange(sx,sy,x,y)&&hydro(m,sx,sy)?.hazard!=='rapids'&&clearCastLane(m,sx,sy,x,y);
   }
 
   function fishingStances(m,x,y,target) {
     for(let dy=-SHORE_CAST_RANGE;dy<=SHORE_CAST_RANGE;dy++)for(let dx=-SHORE_CAST_RANGE;dx<=SHORE_CAST_RANGE;dx++){
       const sx=x+dx,sy=y+dy;
-      if(withinCastRange(sx,sy,x,y)&&passable(m,sx,sy)&&clearCastLane(m,sx,sy,x,y))return true;
+      if(withinCastRange(sx,sy,x,y)&&passable(m,sx,sy)&&hydro(m,sx,sy)?.hazard!=='rapids'&&clearCastLane(m,sx,sy,x,y))return true;
       if((!m.seen||m.seen[cell(m,sx,sy)]||onIce(m,sx,sy))&&clearFromBank(m,sx,sy,x,y,target))return true;
     }
     return false;
@@ -532,8 +537,20 @@ const BoatRoutes = (() => {
     if(!m||m.ship||m.dungeon||m.venue||!Number.isInteger(x)||!Number.isInteger(y)||!wet(m,x,y))return null;
     const surface = hydro(m,x,y);
     if (surface?.ice === 'stable' || surface?.kind === 'lava') return null;
-    const i=cell(m,x,y), openWater=surface?.ice!=='hole'&&passable(m,x,y),
-      patchReachable=!m.harbourHullWater?.has(i)&&fishingTarget(m,x,y,surface)&&(openWater||fishingStances(m,x,y,surface));
+    const pool=poolAt(m,x,y),i=cell(m,x,y),openWater=surface?.ice!=='hole'&&passable(m,x,y),
+      patchReachable=!m.harbourHullWater?.has(i)&&fishingTarget(m,x,y,surface,pool)&&
+        (openWater||(!pool?.boat&&fishingStances(m,x,y,surface)));
+    // A surveyed slack pocket can shelter fish even in a one-tile stream.
+    // Keep existing refuge and discovery identities where surveys meet.
+    if(pool){
+      const local=m.livingWaters&&LivingChannels.profile(m,x,y);
+      const stream=surface.kind==='stream',cold=pool.name==='Slate Narrows'||pool.name==='White Stair'||pool.name==='North Spill';
+      return {bodyId:surface.bodyId||surface.reachId,reachId:surface.reachId,region:m.reg[i]||1,
+        salinity:'fresh',depth:stream?'shallow':fishingDepth(m,i,pool.boat?'deep':'mid'),
+        substrate:stream?'gravel':'rock',cover:stream?'timber':'boulders',current:'slow',
+        habitat:stream?'gravel-inflow':cold?'cold-inflow':'river-pool',...local,
+        quietPool:pool.name,gorge:pool.boat,openWater:local?local.openWater&&openWater:openWater,patchReachable};
+    }
     if(m.livingWaters && surface?.ice!=='hole'){
       const local=LivingChannels.profile(m,x,y)||LivingIslands.profile(m,x,y);
       if(local)return {...local,patchReachable,openWater:local.openWater&&openWater};
@@ -579,13 +596,16 @@ const BoatRoutes = (() => {
     if(outOfRange&&!includeDistant)return null;
     if (actor.swimming || !castWater(m,x,y)) return null;
     const profile=waterProfile(m,x,y);
-    if (!profile) return null;
+    if (!profile || !inside(m,sx,sy)) return null;
+    const stand=hydro(m,sx,sy);
+    if(stand?.hazard==='rapids')return null;
+    if(profile.gorge && (!boatId || hull!==catalog.riverboat.id || actor.wading || actor.mounted ||
+       stand?.deck || !castLane(m,sx,sy) || poolAt(m,sx,sy)?.name!==profile.quietPool))return null;
     if (actor.wading) {
       // Only a live on-foot origin opts in. Chart banks, patch discovery and
       // migration probes must keep their existing dry-shore requirements.
       if (boatId || actor.mounted || !m.hydrology || sx===x&&sy===y ||
           hydrology.iceAt(m,x,y)!=='open' || !castLane(m,sx,sy) || m.boatObstacles?.has(cell(m,sx,sy))) return null;
-      const stand=hydrology.sample(m,sx+.5,sy+.5);
       if (stand.ice!=='open' || stand.footing!=='wade' || !clearCastLane(m,sx,sy,x,y)) return null;
     } else if (boatId) {
       if (profile.iceHole !== undefined || !passable(m,sx,sy,hull) || !clearCastLane(m,sx,sy,x,y)) return null;
