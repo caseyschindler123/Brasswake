@@ -129,7 +129,7 @@ async function run(ctx) {
   await visit(tip);
   await use(tip);
   await use(dialog.getByRole('button',{name:'Stop',exact:true}));
-  for(const words of [/safe to use SQL/,/two students/,/Hesper’s mark/,/The Pilgrimage/,/rank 50/,/stadium board/]){
+  for(const words of [/safe to use SQL/,/two students/,/Hesper’s mark/,/The Pilgrimage/,new RegExp('rank '+require('../../src/techniques').tomeRequirement+', you can buy its tome from the Bookseller'),/stadium board/]){
     await body.filter({hasText:words}).waitFor();
     assert.equal(await page.evaluate(()=>__bw.S.pilgrimage.campaign.accepted),false);
     await use(dialog.locator('[data-dialogue-next]'));

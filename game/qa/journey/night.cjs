@@ -338,6 +338,18 @@ async function bout(ctx) {
   const {button, use, see} = controls(ctx);
   await open(ctx,'dojo',{style:'mixed'});
   const editor=ctx.page.locator('#sql:visible');
+  async function startQuestion(){
+    const begin=button('Begin Practice');
+    await editor.or(begin).first().waitFor();
+    if(await begin.isVisible()){
+      await see('#enc',/Before practice/);
+      assert.equal(await editor.count(),0);
+      await use(begin);
+    }
+    await editor.waitFor();
+    assert.equal(await editor.inputValue(),'');
+  }
+  await startQuestion();
   await editor.fill('SELECT missing_column FROM missing_table');
   await use(button('Run'));
   await see('#enc', /That query did not run/);
@@ -349,6 +361,7 @@ async function bout(ctx) {
   await checkpoint(ctx,'dojo-retry');
   await use(button('Next question'));
   for (let score = 1; score <= 3; score++) {
+    await startQuestion();
     await submitExample(ctx);
     await see('#enc', /That worked/);
     await see('#enc',new RegExp('You ' + score + ' · specialist 0'));
