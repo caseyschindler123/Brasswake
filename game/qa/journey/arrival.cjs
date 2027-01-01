@@ -227,6 +227,8 @@ module.exports.deckMenus = async function deckMenus(ctx) {
   await use(page.locator('dialog [data-tutorial-focus="rope"]'));
   await see(story,/rope went tight/i);
   await progressUntil(page.locator(story).filter({hasText:/friend Odalys/}));
+  await use(answer);
+  await see('#tracked-task',/Walk down the gangplank/);
 };
 
 // Enter at the first demonstration. All choices, edits, submissions and scene

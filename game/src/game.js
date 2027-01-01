@@ -9042,6 +9042,9 @@
       menu.replaceChildren(back,leave);back.focus({preventScroll:true});
     });
     const name=$('#boat-name');if(name)name.addEventListener('keydown',e=>{if(e.key==='Enter')boatName();});
+    // The mast and plank have no movement event until the player starts walking.
+    // Update the tracked instruction when the saved scene gives back control.
+    renderTrackedHud();
     fitPanel();
   }
   function characterMenu(){
@@ -25406,11 +25409,11 @@
     const cue=(id,target,text,lock=true)=>({id,target,text,lock,speaker:lesson.id==='L1'?'Tamsin':'Odalys',
       allow:'.combat-query-key,.combat-query-reference,.combat-query-instructions,.story-secondary,.sql-inline-help,.sql-assist-key'});
     if(run.hidden)return null;
-    if(lesson.id==='L1')return {...cue('rope',run,'Tap Run to pull the rope tight.'),allow:'.story-secondary'};
+    if(lesson.id==='L1')return {...cue('rope',run,'Tap Run to pull the rope tight.'),allow:'.story-secondary,.combat-query-instructions>summary'};
     if(lesson.id==='L2-assist' && !lesson.assisted && !session.assisted){
       const confirm=slot.querySelector('.sql-workbench-help:not([hidden]) .sql-workbench-help-actions button:not([hidden])');
       return {...cue(confirm?'confirm-help':'assist',confirm||slot.querySelector('.sql-assist-key'),
-        confirm?'Choose Use Assist. Help is free in practice.':'If you get stuck, tap Assist for help.'),allow:'.story-secondary,.sql-workbench-help-actions'};
+        confirm?'Choose Use Assist. Help is free in practice.':'If you get stuck, tap Assist for help.'),allow:'.story-secondary,.sql-workbench-help-actions,.combat-query-instructions>summary'};
     }
     const sql=editor.value.trim();
     if(lesson.id==='L2-assigned' && sql===FirstDay.deckTask.sql){
