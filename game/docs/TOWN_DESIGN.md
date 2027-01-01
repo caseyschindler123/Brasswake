@@ -290,7 +290,20 @@ For a home built outside its region use the blueprint style in both preview and 
 
 The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier atlas](atlas/2026-12-05-town-atlas.html). Validate the survey with the [reviewer](atlas/review-eight-walks.cjs) and run the [compiler](atlas/compile-eight-walks.cjs) with --check from any directory. The generated header preserves the compiler’s original path for byte compatibility. Historical source labels in art manifests refer to their original revisions. Use Git at 00855c2d for original provenance and [field art](artwork/field.md) for current references.
 
+## Rural landmarks
+
+Keep the original survey IDs and coordinates for the ruined tower, watchtower and wayside shrine in each region. Route the player to a clear exterior door, then to the appropriate stair or furnishing. Match the Training Hall’s doorway, cutaway, stair passage and local floor restore. Reuse the regional wall, chart desk, altar and seat artwork and the existing closed and open chest. A landmark does not need a sign to perform its action.
+
+- Enter the ruined tower through the broken shell. Descend to its cellar to search the chest. A character who searched the old site already owns its reward. Keep the chest open on their return.
+- Follow the watchtower stairs to a walkable open deck. The wider camera shows the actual surroundings. Surveying the chart reveals regional places, including homesteads and fishing sites. It supplies no species sightings.
+- Rest on the bench by the altar. Sit again on later visits. Healing is limited to once per game day at that shrine and requires escaping pursuit first. Preserve access behind the Cinderwick shrine.
+- A lost item can still be found at the relevant fixture even after the ordinary benefit was used. Save the item and the benefit together. Recovery from a cellar or deck uses the ground stair landing.
+
+The eight weathered journal posts are retired. Preserve existing pages. Keep directional signs, the Marigold and the separate harbor lookout.
+
 ## Decision log
+
+- 2027-01-01 — Replace the 24 rural interaction signs with walkable rooms. Keep original discovery and reward keys and check door approaches, interior contacts and return landings across all eight regions.
 
 - 2027-01-01. Place solid counters beside the actual roads fitted for this world. A reserved route includes both shoulders and the two corner cells of each diagonal step. If an existing pitch conflicts, refit it locally before recording directions and keep its awning, sign and customer approach together. Verify all 135 routes and every street counter in the same world.
 

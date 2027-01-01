@@ -154,7 +154,6 @@ const Content = (() => {
     "“I try each new cut on a scrap of wood first. Last week that saved a good piece of ash.”",
     "“I saw a gilded creature by the road. I’ve heard they carry rare pages for the Book of Arms.”",
     "“I found an old chest by the fence. I’d have missed it if I’d stayed on the road.”",
-    "“I met a woman carrying loose journal pages this spring. She left one under a stone by a signpost.”",
     "“There’s a keeper on the last floor of each vault. To open the chest, collect the seals on the earlier floors and defeat the keeper.”"
   ];
 

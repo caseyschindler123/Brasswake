@@ -285,6 +285,81 @@
 
   const VENUE_STOREY_HEIGHT = 38;
 
+  // Use the original reserved parcels. The atlas keeps the surveyed site,
+  // even where the south door needs a neighbouring bay for its dry approach.
+  function fitRuralLandmarks(m){
+    m.ruralLandmarks=new Map();
+    for(const b of m.blds){
+      const site=b.ruralSite;
+      if(!site)continue;
+      const {pk,id,name,r}=site;
+      const shrine=pk==='shrine',tower=pk==='tower';
+      b.x=site.x-2;b.w=5;b.h=shrine?4:5;b.by=(b.y+b.h)*T-1;
+      const offset=[2,3,1].find(dx=>chartOpen(m,b.x+dx,b.y+b.h));
+      if(offset==null)throw Error('No clear landmark approach for '+id);
+      worldBuilding(m,b,{id,name,doors:[{side:'south',offset}]});
+      b.furniture=[];
+      const door=b.plan.doors[0];
+      for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){
+        const cell=(b.y+y)*m.w+b.x+x;
+        m.venueRoofs.set(cell,b);
+        m.landmarkCells.set(cell,b);
+      }
+      b.approach=[b.x+door.outside.x,b.y+door.outside.y];
+      for(const p of [door,door.inside,door.outside]){
+        const i=(b.y+p.y)*m.w+b.x+p.x;
+        m.doorApproaches.add(i);m.keep[i]=1;
+      }
+      m.ruralLandmarks.set(id,b);
+      if(shrine){
+        regionalFittedFloor(b,[['shrine',2.92,.56,1.44,.91],['seat',.72,.69,1.52,.52]]);
+        b.bench=addEnt(m,{kind:'poi',pid:id,pk,r,name,sub:'Rest',
+          x:b.x+1,y:b.y+1,solid:0,venueId:id,ruralSite:site});
+        continue;
+      }
+      const floor=tower?1:-1,x=b.x+1,y=b.y+2;
+      const v={id,type:pk,r,name:tower?'Observation deck':'Tower cellar',building:b,
+        floor,stair:{x,y},street:[x,y+floor],landing:[x,y-floor]};
+      m.venues.set(id,v);
+      m.venueStairs.set(y*m.w+x,v);
+      if(tower)b.storeyLift=VENUE_STOREY_HEIGHT;
+      regionalFittedFloor(b,[[tower?'scrollShelf':'caskRack',2.88,.96,1.01,.63]]);
+    }
+  }
+
+  function ruralUpper(m,v,b){
+    const {pk,id,r,name}=v.building.ruralSite;
+    const chest=pk==='ruin',opened=chest&&host.ruinSearched(id);
+    b.furniture=[];
+    regionalFittedFloor(b,chest?[[r%2?'cargo':'caskRack',3.06,2.88,1.22,.69]]:[['seaChart',2.93,.38,1.63,.81]]);
+    const e=addEnt(m,{kind:'poi',pid:id,pk,r,name,sub:chest?(opened?'Inspect chest':'Open chest'):'Survey',
+      ok:chest?(opened?'chestopen':'chest'):null,
+      x:3,y:1,venueFloor:v,venueId:id,ruralSite:v.building.ruralSite});
+    e.x+=v.building.x;e.y+=v.building.y;e.fx=e.x;e.fy=e.y;
+    return m;
+  }
+
+  function insideRuralLandmark(e){
+    const b=world?.ruralLandmarks?.get(e.pid);
+    if(!b||map!==world||P.venueSteps)return false;
+    if(e.pk==='shrine')return !P.venueFloor&&buildingContainsPlayer(b)&&b.bench===e;
+    const floor=world.venues.get(e.pid);
+    return !!floor&&P.venueFloor===floor&&floor.room?.ents.includes(e);
+  }
+
+  function useRuralFixture(e){
+    if(!insideRuralLandmark(e)||!Number.isFinite(interactionDistance(e)))return;
+    if(e.pk==='ruin'&&host.ruinSearched(e.pid)){
+      e.ok='chestopen';e.obj=spr(e.ok,e.r);e.sub='Inspect chest';
+    }else if(e.pk==='shrine'&&!host.mounted?.()){
+      if(!world.occ.has(e.y*world.w+e.x)&&playerMovementClear(P.fx,P.fy,e.x,e.y)){
+        P.path=[];P.moving=false;
+        P.x=P.fx=e.x;P.y=P.fy=e.y;
+        P.restSeat=e;P.d8=0;
+      }
+    }
+  }
+
   function venueGroundStair(m,b,type,name,floor=1) {
     if(!b)return;
     const id=b.plan.id, candidates=[];
@@ -672,6 +747,7 @@
     }
     m.entry=[landing[0]-building.x,landing[1]-building.y];
     m.solid[(stair.y-building.y)*w+stair.x-building.x]=1;
+    if(building.ruralSite)return ruralUpper(m,mother,b);
     // An open well in the centre of the study gallery overlooks the mats
     // and equipment below. Reserve it before fitting the scribe and desks.
     if(type==='dojo'||type==='casino'){
@@ -761,7 +837,7 @@
   function venueRoom(v){
     if(v.room)return v.room;
     const room=v.room=v.measuredLevel?measuredUpper(v):v.type==='estate'?estateUpper(v):venueUpper(v);
-    if(v.r>1&&v.type!=='estate')fitRegionalInterior(room,v.building,room.blds[0],v);
+    if(!v.building.ruralSite&&v.r>1&&v.type!=='estate')fitRegionalInterior(room,v.building,room.blds[0],v);
     return room;
   }
   function fitRegionalStairWidths(m){
@@ -992,7 +1068,7 @@
     P.fx=nextX;
     P.x=Math.round(P.fx);P.y=Math.round(P.fy);
     P.venueSteps=null;
-    if(changed){P.venueFloor=floor;host.venueChanged?.();}
+    if(changed){P.venueFloor=floor;if(stair.type==='tower')size();host.venueChanged?.();}
   }
   function venueStairFace(flight){
     const [left,right]=venueStairEdges(flight),[first,last]=venueStairMouths(flight);
@@ -1105,6 +1181,7 @@
     go(world,...v.street);
     P.venueFloor=v;
     [P.x,P.y]=[P.fx,P.fy]=at;
+    if(v.type==='tower')size();
     return true;
   }
   function casinoGalleryFront(g,b,x,upperSill,groundSill) {

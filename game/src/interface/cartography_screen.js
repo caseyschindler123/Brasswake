@@ -164,11 +164,12 @@ const CartographyScreen = (() => {
     function recordedLandmarks(publicSites) {
       const s = state(), publicIds = new Set(publicSites.map(p => p.id));
       const saved = scene.sites().filter(p => !publicIds.has(p.id) && (
-        p.kind === 'poi' && s.poi && s.poi[p.id] || p.kind === 'lair' && s.lairs && s.lairs[p.id] ||
+        p.kind === 'poi' && (s.poi?.[p.id] || s.known?.[p.r]) || p.kind === 'lair' && s.lairs && s.lairs[p.id] ||
         p.kind === 'home' && s.known && s.known[p.r]));
       const targets = Object.values(s.er && s.er.a || {}).map(job => {
         const id = job.type === 'deliver' ? job.to : job.type === 'find' && !job.found ? job.at : job.id;
-        const site = scene.sites().find(p => p.id === id);
+        const site = publicSites.find(p => p.id === id && p.kind === 'poi') ||
+          scene.sites().find(p => p.id === id);
         return site ? { ...site, kind: 'errand' } : null;
       }).filter(Boolean);
       const owned = (homes() || []).filter(h=>scene.blackwakePlaceVisible?.(h.x,h.y)!==false)

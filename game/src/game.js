@@ -15919,7 +15919,6 @@
     ltable: e => DP.table(e),
     dtravel: e => DP.interact(e), dreturn: e => DP.interact(e), dcache: e => DP.interact(e), dlever: e => DP.interact(e), dgate: e => DP.interact(e), dsecret: e => DP.interact(e), dlore: e => DP.interact(e),
     exit() { if(DG)DP.exit(); },
-    page: collectIlvaPage
   };
   const BRASS = '#f3c95a';
   let boatQuote=null, boatSaveTimer=0;
@@ -17362,6 +17361,7 @@
     tamsinArt: () => CharacterIdentity.tamsinArt(A),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => Dungeons.get(r)?.name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
+    ruinSearched: id=>!!S?.poi?.[id],
     homeRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => HOMES[(r * 3 + k * 4) % HOMES.length]), roamRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => ROAMERS[(r + k) % ROAMERS.length]), settler: role => SETTLE[role], settlerName: (hid, role) => FIRST[hsh(hid) % FIRST.length] + ' the ' + SETTLE[role].n, stockName: t => STOCK[t] || 'Animal', place: pk => PLACES[pk],
     tpls: r => BOUNTIES.filter(b => b.r === r).map(b => b.id), habitat: t => HAB[t] || 'open', wild: (r, h) => (WILD[r] || []).filter(w => w[1] === h || (h === 'coast' && w[1] === 'water') || (h === 'water' && w[1] === 'coast')).map(w => w[0]), hunts: t => !!HUNT[t], cacheOpen: id => S.cache[id] === dayKey(),
     manualMotion:(distance,run)=>{if(run&&distance>0&&CONCEAL.hidden){Sneaking.reveal(CONCEAL);toast('Running gave you away.');renderHud();}},
@@ -17445,7 +17445,7 @@
       if (e.kind === 'poi') { const kd = PLACES[e.pk][3]; if (Object.values(S.er.a).some(x => x.type === 'find' && x.at === e.pid && !x.found)) return ['!', BRASS]; return kd === 'tale' || (kd === 'heal' ? S.poi[e.pid] === dayKey() : S.poi[e.pid]) ? null : ['✦', '#ffffff']; } if (e.kind === 'npc') { if (t === 1 && e.i === 0 && (gid() === 'page' || (!gOn() && S.tut === 0))) return ['!', BRASS]; return townQuestOption(e) ? ['!', '#ffffff'] : null; }
       if (e.kind === 'boss') return S.boss[t] ? null : ['!', '#ff6a4a']; if (e.kind === 'tavern') return !S.rum[RUMORS[t - 1].id] && rumorReady(t) ? ['?', '#d9b8ff'] : null;
       if (e.kind === 'board') return S.stats.ok >= 4 && !(S.rounds && S.rounds.day === dayKey() && S.rounds.tasks.every(x => x.done)) ? ['!', '#8fe8cf'] : null;
-      if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'page' && !S.jr[t]) return ['★', BRASS]; if (e.kind === 'corpse') return !e.empty && (e.mine || e.adventurer) ? ['✦', BRASS] : null; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
+      if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'corpse') return !e.empty && (e.mine || e.adventurer) ? ['✦', BRASS] : null; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
     },
     beforeInteract(e) {AMBUSH=backstabReason(e)===null?{e,owner:S,at:Scene.pos()}:null;},
     interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU || ODX) return; Combat.selectContact(e);CE = e;
@@ -17530,8 +17530,8 @@
       worldContactEntity = button.hidden ? undefined : n;
       if(button.hidden)return;
       button.toggleAttribute('data-rear',!!rear);
-      const name=rear ? (backstabReason(n)===null?'Backstab ready':'Behind target') : n.name;
-      const label=rear ? name+' · '+n.name : n.name;
+      const name=rear ? (backstabReason(n)===null?'Backstab ready':'Behind target') : n.ruralSite?n.sub:n.name;
+      const label=rear||n.ruralSite ? name+' · '+n.name : n.name;
       if(button.getAttribute('aria-label')!==label){
         button.setAttribute('aria-label',label);
         button.firstElementChild.textContent=name;
@@ -21301,56 +21301,69 @@
 
   function inspectRuralLandmark(entity) {
     const place = PLACES[entity.pk];
-    if (!place) return;
+    if (!place || entity.ruralSite && !Scene.ruralReach(entity)) return;
     const r = entity.r, kind = place[3], daily = kind === 'heal';
     if (daily && activePursuit()) return toast('Lose your pursuer before resting.');
     coach('place');
     const seen = daily ? S.poi[entity.pid] === dayKey() : Boolean(S.poi[entity.pid]);
     const notes = [];
-    const lost = Object.values(S.er.a).find(job => job.type === 'find' && job.at === entity.pid && !job.found);
-    if (lost) {
-      lost.found = 1;
-      notes.push('You find ' + lost.x + '. ' + lost.from + ' will want it back.');
-    }
-    if (kind === 'tale') notes.push(TALES[hsh(entity.pid) % TALES.length]);
-    else if (seen) notes.push(daily ? 'You have rested here today.' : 'There is nothing more here.');
-    else {
-      S.poi[entity.pid] = daily ? dayKey() : 1;
-      let reward;
-      switch (kind) {
-        case 'gold': reward = { gold: rint(14, 30) * r }; break;
-        case 'loot': {
-          reward = { gold: rint(12, 26) * r,
-            items: [makeItem(rollRarity(luck(), entity.pk === 'ruin' ? 2 : 1), r)], scrolls: [] };
-          if (rnd() < .3) {
-            const pages = unopenedPages(PAGES.filter(page => ['craft', 'shadow'].includes(page.book) && page.c === r &&
-              !page.rare));
-            if (pages.length) reward.scrolls.push(pick(pages).id);
+    let treasure=false;
+    function collect(){
+      const lost = Object.values(S.er.a).find(job => job.type === 'find' && job.at === entity.pid && !job.found);
+      if (lost) {
+        lost.found = 1;
+        notes.push('You find ' + lost.x + '. ' + lost.from + ' will want it back.');
+      }
+      if (kind === 'tale') notes.push(TALES[hsh(entity.pid) % TALES.length]);
+      else if (seen) notes.push(daily ? 'You have rested here today.' :
+        kind === 'view' ? 'Your map already shows this region’s landmarks.' : 'There is nothing more here.');
+      else {
+        S.poi[entity.pid] = daily ? dayKey() : 1;
+        let reward;
+        switch (kind) {
+          case 'gold': reward = { gold: rint(14, 30) * r }; break;
+          case 'loot': {
+            reward = { gold: rint(12, 26) * r,
+              items: [makeItem(rollRarity(luck(), entity.pk === 'ruin' ? 2 : 1), r)], scrolls: [] };
+            if (rnd() < .3) {
+              const pages = unopenedPages(PAGES.filter(page => ['craft', 'shadow'].includes(page.book) && page.c === r &&
+                !page.rare));
+              if (pages.length) reward.scrolls.push(pick(pages).id);
+            }
+            break;
           }
-          break;
+          case 'food': reward = { food: { [pick(['cheese', 'loaf', 'apple', 'honey'])]: 2 } }; break;
+          case 'key': S.hints++; notes.push('+1 Hint Key'); break;
+          case 'skill': {
+            const id = bestWeapon(), improved = gain(id, rv(id), 2);
+            notes.push(improved ? rpgName(id) + ' · ' + gainValue(improved) :
+              'The stones have nothing left to teach you.');
+            break;
+          }
+          case 'heal': notes.push('+' + heal(maxHp()) + ' health'); break;
+          case 'view':
+            S.known[r] = 1;
+            notes.push('Your map now marks the homesteads, fishing spots, and places to explore in ' + region(r).name + '.');
+            break;
         }
-        case 'food': reward = { food: { [pick(['cheese', 'loaf', 'apple', 'honey'])]: 2 } }; break;
-        case 'key': S.hints++; notes.push('+1 Hint Key'); break;
-        case 'skill': {
-          const id = bestWeapon(), improved = gain(id, rv(id), 2);
-          notes.push(improved ? rpgName(id) + ' · ' + gainValue(improved) :
-            'The stones have nothing left to teach you.');
-          break;
+        if (reward) {
+          const receipt = grant(reward);
+          treasure=true;
+          notes.push(...bitsOf(receipt), ...receipt.items.map(item => item.name),
+            ...receipt.scrolls.map(page => page.name));
         }
-        case 'heal': notes.push('+' + heal(maxHp()) + ' health'); break;
-        case 'view':
-          S.known[r] = 1;
-          notes.push('Your map now marks the homesteads, fishing spots, and places to explore in ' + region(r).name + '.');
-          break;
       }
-      if (reward) {
-        const receipt = grant(reward);
-        Scene.FX.treasure(entity.x, entity.y);
-        notes.push(...bitsOf(receipt), ...receipt.items.map(item => item.name),
-          ...receipt.scrolls.map(page => page.name));
-      }
+      return true;
     }
-    save();
+    if(entity.ruralSite){
+      const committed=farmCommit(collect);
+      if(committed!==true)return toast(committed);
+      Scene.useRuralFixture(entity);
+    }else{
+      collect();
+      save();
+    }
+    if(treasure)Scene.FX.treasure(entity.x, entity.y);
     renderHud();
     Scene.refresh();
     return registeredPlacesOpen('map.location', { vendor: entity, report: {
@@ -21379,17 +21392,6 @@
       title: entity.name, description: 'The Marigold is moored at Tallyport’s quay.'
     } });
   }
-  function collectIlvaPage(entity) {
-    if (!isMain()) return toast('A page of Ilva Thorne’s journal. ' + mainName() + ' is the one following her trail.');
-    const id = entity.r;
-    if (!JOURNAL[id - 1] || staleDevice()) return;
-    if (!S.jr[id]) {
-      const saved = farmCommit(() => { S.jr[id] = 1; return true; });
-      if (saved !== true) return toast(typeof saved === 'string' ? saved : 'Could not save this journal page.');
-    }
-    return registeredResult(registeredPlayer.readStoryRecord('ilva-page-' + id));
-  }
-
   function travelCave(entity) {
     if (Q || F || DU || SB || DG || boatActive() || Scene.piloting() || activePursuit() ||
         FishingCast.get(S, A.world)) return;
@@ -21475,7 +21477,6 @@
 
       case 'folk': return presentTownFolk(entity);
       case 'venuefolk': return presentVenueFolk(entity);
-      case 'page': return collectIlvaPage(entity);
       case 'journal': return registeredResult(registeredPlayer.openJournal());
       case 'board': return registeredResult(registeredPlayer.openDailyDrills());
 
@@ -23016,7 +23017,7 @@
       const pages = Object.keys(S.jr).map(Number).filter(id => JOURNAL[id - 1]);
       const records = pages.sort((a, b) => a - b).map(id => ({
         id: 'ilva-page-' + id, label: 'Page ' + id + ' · ' + tName(id),
-        note: pages.length + ' of 8 pages found', details: JOURNAL[id - 1], icon: 'scroll'
+        note: tName(id), details: JOURNAL[id - 1], icon: 'scroll'
       }));
       const memories = isMain() && S.letter ? IlvaStory.memories(S) : [];
       records.push(...memories.map(id => ({
