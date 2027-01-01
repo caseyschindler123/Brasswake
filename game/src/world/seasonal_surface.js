@@ -106,9 +106,9 @@ const SeasonalSurface = (() => {
   function recover(draft, needsBank, findBank) {
     function repair(record, key, region) {
       const p = record?.[key];
-      if (!pair(p) || !needsBank(p)) return true;
+      if (!pair(p) || !needsBank(p,record)) return true;
       const at = findBank(p, region);
-      if (!pair(at) || needsBank(at)) return false;
+      if (!pair(at) || needsBank(at,record)) return false;
       record[key] = at;
       return true;
     }

@@ -112,6 +112,8 @@ Enter the opening beneath the high fixed stairs from a dry bank. Continue straig
 
 ## Decision log
 
+- 2027-01-01. Planned for integration. Check the full swept foot area between movement samples. Finish a water tap on land in short steps. For an automatic attack or pursuit starting beside a diagonal corner, step back to the current tile centre when the direct step clips a wall. Keep a clear route through the painted [dungeon sills](../DUNGEON_DESIGN.md#measured-surface-entrances).
+
 - 2027-01-01. One camera follows the world and streets. Keep survey rights, markers and private areas distinct from terrain visibility.
 
 - 2027-01-01. Separate terrain from discovered places across the surface map, local map, minimap and field guides. Keep dungeon exploration, secret islands, old discoveries and travel checks separate.
