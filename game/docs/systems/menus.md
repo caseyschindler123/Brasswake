@@ -27,7 +27,9 @@ Startup shows a full-screen loading cover while the shell prepares the title. Ti
 
 Under Settings, Character visibility, **Door and stair guides** starts on. Green lines brighten as you approach an entrance. Inside a [walk-in building](../TOWN_DESIGN.md), lines mark exits and openings on the current floor. A green chevron at a stair landing points along the steps and disappears during the climb. The switch affects only the guides. The device remembers it alongside the camera settings.
 
-The loading cover waits for [enabled destination sounds](audio.md#entering-play). Missing recordings and failed starts retry automatically. **Retry now** tries immediately. Use **Start sound** only when the browser needs another tap. When entering from the roster, **Back to characters** cancels the wait. A persistent drawing failure pauses play and offers **Resume** on the same cover. The game checks the display again before returning control.
+Selecting a character or pressing **Begin** starts [enabled destination sounds](audio.md#entering-play) under the loading cover. If the browser requires another gesture, use **Tap to enter** there or press Enter on the focused button. Missing recordings and failed starts retry automatically. **Retry** tries immediately. When entering from the roster, **Back to characters** cancels the wait. A persistent drawing failure pauses play and offers **Resume** on the same cover. The game checks the display again before returning control.
+
+On browsers without Web Audio, entry stays blocked while sound is required. The roster offers **Sound settings** on these browsers. It opens the Sound section of Settings. Turn off Music and Effects to enter in silence. The game keeps the chosen levels.
 
 Tap an outlined creature nameplate to select it. A neutral name is white, a hostile name warm, a boss name violet and the selected target gold. The action rail shows when moves can be used. Pressing the equipped Attack or Spark runs toward the selected creature when positioning is the only missing condition. Once in range, a required query opens automatically. Manual movement cancels the approach. Area music continues through ordinary fights. Active boss fights use the boss theme.
 
@@ -194,6 +196,7 @@ Keep disclosures inside their reader. Only open a teaching database for a source
 ## Decision log
 
 - 2027-01-01. Separate Quick Reference, guided reading and the handoff to the existing dojo question.
+- 2027-01-01. Offer **Tap to enter** on the loading cover only when the browser blocks activation. Keep **Retry** and **Back to characters** there for recovery. Reuse Sound settings on unsupported browsers and apply the Effects checkbox’s touch handling to Music.
 
 - 2027-01-01. Share one cue across creation, travel, purchases, equipment and learning.
 - 2027-01-01. Keep clickable guard and creature names clear of projected shop signs. The entire painted shop sign dismisses on tap. Let its header fill the board so the standard short menu header cannot clip the Close target. Verify the emblem, text and corners in town trade.

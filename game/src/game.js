@@ -8679,6 +8679,7 @@
   }
   function playSlot(i) {
     if(!A.slots[i]||entry?.working||loadError||staleDevice())return;
+    Sound.activateEntry();
     const switching=i!==A.cur;
     if(switching){
       const outgoing=saveBeforeSessionSwitch();
@@ -8717,7 +8718,9 @@
     const ticketIs=id=>DeletionRules.valid(DELETE,A) && id===String(sessionDeletionId);
     function available(page,params){
       if(!A)return false;
-      if(page==='settings')return !registeredStartup&&!!S?.path;
+      if(page==='settings')return registeredStartup
+        ? !PracticeBoot.active&&!loadError&&!staleDevice()&&!entry?.working&&!Sound.supported()
+        : !!S?.path;
       if(page.startsWith('dev.'))return registeredStartup&&PracticeBoot.active&&
         (page==='dev.practice'||!!scenario(params.targetId));
       if(PracticeBoot.active)return false;
@@ -8765,7 +8768,7 @@
             'world-'+(index+1),{used:world.slots.filter(Boolean).length,limit:NSLOT}
           ]));
           return {worldId:worldId(),sectionCounts,slots:slots(),busy:entry?.working,retry:!!entry?.error,
-            versionBadge:Offline.status().badge,
+            soundSettings:!Sound.supported(),versionBadge:Offline.status().badge,
             entryStatus:entry?.error||(worldWarmup&&!worldWarmup.done?'Preparing world…':'')};
         }
         case 'settings.saves.recovery': {
@@ -8798,6 +8801,7 @@
           return {kind,label,phrase,consequences,ticketId:String(sessionDeletionId)};
         }
         case 'settings':
+          if(registeredStartup)return {soundOnly:true,sound:Sound.pref(),soundWarning:Sound.warning()};
           return {context:'World '+(A.world+1)+' · '+(isMain()?'Main character':'Supporting character')+' · '+rankName(),
             practice:PracticeBoot.active, units:weightPrefs.current(), sound:Sound.pref(), soundWarning:Sound.warning(),
             versionBadge:PracticeBoot.active?undefined:Offline.status().badge,
@@ -9101,7 +9105,9 @@
       const p=PATHS.find(path=>path.id===CR.path), nm=CR.name, rev=S.rev;
       const look=LOOK0[p.id]+CR.app.body;
       const weapon=p.id==='warrior'&&['swords','archery','axes','maces'].includes(CR.weapon)?CR.weapon:WSTART[p.id];
-      const slot=CR.slot; if (A.slots[slot]) return menuRejected('That character slot is occupied.'); syncA();
+      const slot=CR.slot; if (A.slots[slot]) return menuRejected('That character slot is occupied.');
+      Sound.activateEntry();
+      syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
       resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id,weapon)); Progression.normalize(S); S.hp = maxHp(); S.eq.weapon = StarterWeapon.bind(S,give(starterItem(weapon)),'creation').id; for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
       if (!calendarWorld().pilgrimage) PilgrimageState.initialize(calendarWorld(),A.world,pilgrimageRules(),false);
@@ -18127,7 +18133,8 @@
     return c;
   }
   function soundUp() {
-    Sound.init(() => openingPresentation() ? {
+    // A story card over the restored scene still belongs to that location.
+    Sound.init(() => registeredStartup ? {
       title: true, entering: !!entry, picker: !entry && !loadError && registeredMenus?.current()?.pageId === 'start.world'
     } : sceneSoundContext(), recordFault, () => entry?.activated?.());
     const g = Engine.grade; Engine.grade = (t, q) => { const r = g(t, q); if (r && !r.err && r.grade) Sound.sfx(r.grade); return r; };
@@ -19817,7 +19824,7 @@
   }
 
   function registeredContext(entry) {
-    return A && /^(start\.|settings\.|dev\.)/.test(entry.pageId) ? {} : null;
+    return A && /^(start\.|settings(?:\.|$)|dev\.)/.test(entry.pageId) ? {} : null;
   }
 
   function currentMenuEntry(entry) {
@@ -25395,8 +25402,11 @@
     request.waitingSound=true;
     const activation=issue==='activation';
     const button=$('#startup-sound');
-    button.textContent=activation?'Start sound':'Retry now';
-    request.soundMessage=activation?'Tap to start sound.':'Waiting for sound. Retrying automatically…';
+    const unsupported=issue==='unsupported';
+    button.textContent=activation?'Tap to enter':'Retry';
+    request.soundMessage=activation?'Your browser needs permission to play sound.':
+      unsupported?'This browser cannot play sound. Return to characters to turn off Music and Effects in Sound settings.':
+      'Sound could not start. Retrying automatically…';
     let timer;
     const wake=()=>request.choice?.();
     try {
@@ -25407,9 +25417,9 @@
         // Visibility and connectivity can also change while we wait.
         document.addEventListener('visibilitychange',wake);
         window.addEventListener('online',wake);
-        if(!document.hidden&&!activation)timer=setTimeout(wake,delay);
+        if(!document.hidden&&!activation&&!unsupported)timer=setTimeout(wake,delay);
         paintEntry(false);
-        if(activation&&!document.hidden)button.focus({preventScroll:true});
+        if((activation||unsupported)&&!document.hidden)button.focus({preventScroll:true});
       });
     } finally {
       clearTimeout(timer);
@@ -25450,7 +25460,7 @@
       await waitForSound(request,issue,delay);
       if(!entryStillCurrent(request))return;
       if(!activation)delay=Math.min(delay*2,10000);
-      if(!document.hidden&&issue==='missing')await prepareSound(request);
+      if(!document.hidden&&(issue==='missing'||issue==='unsupported'))await prepareSound(request);
     }
   }
   async function runEntry(request){
@@ -25539,7 +25549,7 @@
 
   $('#startup-sound').addEventListener('click',()=>{
     if(!entry?.choice)return;
-    Sound.unlock();
+    Sound.activateEntry();
     entry?.choice?.();
   });
   $('#startup-back').addEventListener('click',()=>{
