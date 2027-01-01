@@ -82,17 +82,17 @@ const Prologue = (() => {
       recognition: { title: 'A familiar name', text: '“' + recognition(path, who, realm) + '”' },
       question: { title: 'An impossible journey', text: `“But how did you end up all the way out here? ${realm} is weeks away by ship. Were you sailing with someone?”` },
       where: { title: 'Bound for Tallyport', text: '“Yesterday?” Tamsin looks out to sea. “I’m glad we found you.”\n\n“You’re off the coast of Brasswake. We should reach Tallyport in another three days if the weather holds. Try to get some rest.”' },
-      walk: { title: 'Find your feet', text: 'The next morning, you feel well enough to go up on deck. Walk around the mast with the movement stick or arrow keys. Tap Tamsin to talk to her.' },
+      walk: { title: 'Find your feet', text: 'The next morning, you feel well enough to go up on deck. Walk around the mast with the movement stick or arrow keys. Tap Tamsin to talk.' },
       decktalk: { title: 'Feeling better', text: '“Look at you, walking around already! How are you feeling?”' },
       chart: { title: 'A map for the journey', text: '“I drew you a map of the coast. It’s not very good, but it shows where we’re landing.”',
         instruction: 'Tap Map. It fills in as you explore. Tap × to come back to the deck.' },
-      kit: { title: 'Your things', text: '“We put a Healing Draught and some bandages in with your things, just in case.”',
-        instruction: 'Tap Bag. Tap an item to see what it does, or tap a gear slot to change what you’re wearing.' },
+      kit: { title: 'Your things', text: '“We put a Healing Potion and some bandages in with your things, just in case.”',
+        instruction: 'Tap Bag to see your supplies and equipment.' },
       hero: { title: 'Find your strength', text: '“It’ll take time to get your strength back.”',
-        instruction: 'Open Character. You earn XP from battles and work. Choose Skills or Attributes to spend the points you earn as you level up.' },
-      ledger: { title: 'Your book', text: '“The Ledger keeps track of your lessons and techniques.”',
+        instruction: 'Open Character to review your skills and attributes.' },
+      ledger: { title: 'Your book', text: '“The Ledger tracks your SQL lessons and progress.”',
         instruction: 'Open the Ledger to see your progress. Tap × to return to the deck.' },
-      cargo: { title: 'Help with the rope', text: '“Before we land, can you help me tie this rope to the cleat? That’s the metal hook on the rail.”' },
+      cargo: { title: 'Help with the rope', text: '“Pull it tight and wrap it around the cleat.”' },
       arrival: { title: 'Tallyport', text: 'Bram says, “Watch your step going down. The ship’s still moving a little.”', instruction: 'Walk down the gangplank to meet Tamsin on the pier.' }
     };
     return beats[p.phase] || null;

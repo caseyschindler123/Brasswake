@@ -6,7 +6,7 @@ This page is safe to share. All linked volumes contain spoilers, including stage
 
 ## Checking a playable scene
 
-The books preserve the December 22 draft, including alternate lines and earlier staging. For current continuity start with the [story bible](../STORY_BIBLE.md). Check the [saved route](../../src/pilgrimage_campaign.js) before choosing a line.
+The books preserve the December 22 draft, including alternate lines and earlier staging. For Tamsin’s current pronouns, follow the [character rule](../STORY_BIBLE.md#characters-and-continuity). For current continuity start with the [story bible](../STORY_BIBLE.md). Check the [saved route](../../src/pilgrimage_campaign.js) before choosing a line.
 
 | Manuscript | Playable adaptation |
 | --- | --- |

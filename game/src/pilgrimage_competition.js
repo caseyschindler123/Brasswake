@@ -78,8 +78,8 @@ const PilgrimageCompetition = (() => {
     "tad": {
       "entry": "I’ve put that frog back in the water. I’m ready now.",
       "again": "The field’s clear. Shall we start?",
-      "win": "I couldn’t get my healing draught open in time.",
-      "loss": "When you backed off, I had time to drink my healing draught."
+      "win": "I couldn’t get my Healing Potion open in time.",
+      "loss": "When you backed off, I had time to drink my Healing Potion."
     },
     "pell": {
       "entry": "Let’s both wait for the bell before we move.",
@@ -203,7 +203,7 @@ const PilgrimageCompetition = (() => {
       {
         "id": "tamsin",
         "label": "Tamsin.",
-        "answer": "How does she spell it?"
+        "answer": "How do they spell it?"
       },
       {
         "id": "odalys",
@@ -443,8 +443,7 @@ const PilgrimageCompetition = (() => {
     else if (award) status = 'award';
     else if (draw) status = draw.region === region ? 'resume' : 'elsewhere';
     else if (region === 8 ? personal.title : personal.marks[region]) status = 'complete';
-    else if (!context.openingLesson) status = 'lesson';
-    else if (!context.accepted) status = 'invitation';
+    else if (!context.openingLesson || !context.accepted) status = 'lesson';
     else if (next !== region) status = 'qualification';
     else if (personal.blocked[region] >= timing.now.absoluteDay) status = 'settlement';
     else status = timing.eligible ? 'eligible' : 'closed';

@@ -118,6 +118,8 @@ const MenuInput = (() => {
       if (!disclosure || disclosure.firstElementChild !== summary || !summary.closest('.menu-ui-workspace')) return null;
       // These settled reviews own their text directly, without a live SQL editor.
       const pageId = summary.closest('[data-menu-page]')?.dataset.menuPage;
+      if ((pageId === 'ledger.lessons.reader' || pageId === 'ledger.reference') &&
+          disclosure.matches('details.lesson') && disclosure.closest('.lesson-demo')) return disclosure;
       if (pageId === 'ledger.circle' && disclosure.closest('.sql-study')) return disclosure.closest('[data-registered-activity="mastery"]');
       if (disclosure.closest('.combat-query-reference')) return disclosure.closest('.sql-workbench');
       if (pageId === 'loot' && disclosure.matches('details.loot-sql-review')) return disclosure;
@@ -382,7 +384,7 @@ const MenuInput = (() => {
       const checkbox = event.target;
       if (!event.isTrusted || event.pointerType !== 'mouse' || ctx?.area !== host || ctx.dialog ||
           ctx.entry.pageId !== 'settings' || !checkbox.isConnected || checkbox.disabled ||
-          !checkbox.matches?.('input[type="checkbox"][data-session-field="fx"],input[type="checkbox"][data-session-field="passageGuides"]') ||
+          !checkbox.matches?.('input[type="checkbox"]:is([data-session-field="mu"],[data-session-field="fx"],[data-session-field="passageGuides"])') ||
           checkbox.closest('[aria-disabled="true"]')) return false;
       const page = checkbox.closest('[data-menu-page]');
       const released = pointers.get(lastReleased);

@@ -52,11 +52,11 @@ const MenuLedger = (() => {
     'ledger.progress.skills': { title: 'Character SQL skills', next: ['ledger.progress.skill'] },
     'ledger.progress.skill': { title: 'SQL skill details' },
     'ledger.lessons.intro': { title: 'First SQL lesson', parents: ['lessons'], workspace: 'first-sql-reference' },
-    'ledger.lessons.reader': { title: 'Lesson', parents: ['lessons'], next: ['ledger.lessons.practice', 'ledger.lessons.history'] },
+    'ledger.lessons.reader': { title: 'Lesson', parents: ['lessons'], workspace: 'lesson-reference', next: ['ledger.lessons.practice', 'ledger.lessons.history'] },
     'ledger.lessons.history': { title: 'Lesson history', next: ['ledger.lessons.history'] },
     'ledger.lessons.dojo': { title: 'Monastery training', entryPoints: ['dojo.learn'], parents: ['lessons'], next: ['ledger.lessons.specialist', 'ledger.lessons.reader'] },
     'ledger.lessons.specialist': { title: 'Specialist practice', entryPoints: ['student'], next: ['ledger.lessons.reader'] },
-    'ledger.lessons.practice': { title: 'Guided practice', workspace: 'guided-lesson' },
+    'ledger.lessons.practice': { title: 'Practice', workspace: 'guided-lesson' },
     'ledger.lessons.drillList': { title: 'Daily drills', entryPoints: ['board'], parents: ['lessons'], next: ['ledger.lessons.drill', 'ledger.lessons.feedback'] },
     'ledger.lessons.drill': { title: 'Daily drill', workspace: 'daily-drill', next: ['ledger.lessons.feedback'] },
     'ledger.lessons.feedback': { title: 'Drill feedback' },
@@ -67,7 +67,7 @@ const MenuLedger = (() => {
     'ledger.exams.feedback': { title: 'Exam feedback' },
     'ledger.help': { title: 'SQL help', parents: ['sandbox', 'lessons'] }
   };
-  const ownerCommands = new Set(['lesson.learn', 'lesson.practice', 'lesson.dojo', 'drill.prepare', 'drill.begin',
+  const ownerCommands = new Set(['lesson.guide', 'lesson.track', 'lesson.practice', 'lesson.dojo', 'drill.prepare', 'drill.begin',
     'lesson.watch', 'exam.start', 'exam.answer', 'exam.reference']);
   const linkId = pageId => 'open.' + pageId;
   const examSelect = action('ledger.examSelect', 'Select answer');

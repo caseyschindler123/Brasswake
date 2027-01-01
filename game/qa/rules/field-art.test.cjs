@@ -31,11 +31,11 @@ test('only superseded armed sheets leave the legacy bank and none is still addre
   const names=Object.keys(legacy.files);
   const replaced=names.filter(k=>!characterAsset(prefix+k));
   assert.equal(replaced.length,209);
-  assert.equal(names.length-replaced.length,980);
+  assert.equal(names.length-replaced.length,981);
   for(const [alias,file] of Object.entries(legacy.paths)){
     assert.equal(routes[alias],characterAsset(prefix+file)?file:undefined,alias);
   }
-  assert.equal(Object.keys(routes).length,1170);
+  assert.equal(Object.keys(routes).length,1171);
   assert(!runtime('character_field').includes('CharacterArmed.draw('));
   const source=runtime('rendering/field_painter');
   const art=JSON.parse(source.match(/^const artPaths=(\{.*\});$/m)[1]);
@@ -553,5 +553,27 @@ test('the two-hand fishing line stays in until the painted release, preserving t
     assert.equal(payout({...waiting(1069),reduced:true},true),0);
     assert.equal(payout({...waiting(1070),reduced:true},true),1);
     assert.equal(payout({phase:'bite'},true),1);
+  }
+});
+
+test('Tamsin follows the main character across the ship, walk and later visits without changing identity',()=>{
+  const api=require('../../src/character_identity');
+  const slots=[{app:{body:0}},{app:{body:1}}];
+  assert.equal(api.tamsinArt({main:1,cur:0,slots}),'tamsin-mariner');
+  assert.equal(api.tamsinArt({main:0,cur:1,slots}),'tamsin');
+  assert.equal(api.tamsinArt({main:0,slots:[{look:5}]}),'tamsin-mariner');
+  assert.equal(api.tamsinArt({main:-1,slots}),'tamsin');
+  for(const kind of ['guide','folk','reidtamsin']){
+    for(const main of [0,1,0]){
+      const tamsinArt=api.tamsinArt({main,slots});
+      const cast=api.resolve({combo:6,wpn:-1},{kind,name:'Tamsin',tamsinArt});
+      assert.equal(cast.id,'person/tamsin');
+      assert.equal(cast.sex,main?'m':'w');
+      assert.equal(cast.suit,'work');
+      assert.equal(cast.named,tamsinArt);
+      const key='roster/images/turn-'+tamsinArt+'.webp';
+      assert.ok(api.paths(cast).includes(key));
+      assert.ok(legacy.files[legacy.paths[key]]);
+    }
   }
 });

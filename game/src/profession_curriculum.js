@@ -19,7 +19,7 @@ const ProfessionCurriculum = (() => {
     ['taming', 'Animal taming', ['taming'], 'stallkeep', 'animal tracking and care'],
     ['fishing', 'Fishing', ['fishing'], 'farmmarket', 'casting and landing fish'],
     ['smith', 'Blacksmithing', ['smith'], 'bench', 'forge production'],
-    ['alchemy', 'Alchemy', ['alchemy'], 'bench', 'draught preparation'],
+    ['alchemy', 'Alchemy', ['alchemy'], 'bench', 'potion preparation'],
     ['carpentry', 'Carpentry', ['carpentry'], 'bench', 'furniture production'],
     ['inscription', 'Inscription', ['inscription'], 'bench', 'inscribing scrolls and wards'],
     ['rogue', 'Rogue trades', ['hiding', 'stealth', 'stealing', 'lockpicking'], 'bench', 'locks and quiet approaches'],

@@ -46,7 +46,22 @@ A successful SQL harvest yields seeds and a sample from farm crops. Foraging yie
 
 The Hoe tills and plants through field taps on eligible plots. At the farmhouse, one SQL answer settles a selected group of ready crops from the same Circle. Each crop retains its own result and receipt. A Shepherd’s crook starts eligible taming with the appropriate bait, skill and stall requirements. The card room offers single-zero roulette and standard blackjack. Separate SQL practice does not use a live wager.
 
-- During Reid’s Water lesson, approach the teaching beds and choose **Town nursery**. Select **Visit nursery** to open the care sheet. Wandering townspeople leave the nursery interaction tile clear.
+## Learning with Reid
+
+After the monastery, meet Reid Wagner in the Tallyport square. He follows the player during each lesson. Any one success unlocks Tamsin’s farewell. The remaining choices stay available. When all six are complete, say goodbye to Reid to start his travels. Earlier graduates stay on the road.
+
+Choose a lesson to pin the destination and collect a missing kit once. Open the Bag, select the kit and equip the indicated tool. Existing selections count. The container is blessed. Recover missing contents or withdraw a banked kit before returning. A pause clears the escort and restores the earlier pin unless the player has since changed it. Select the same lesson again to continue. The character keeps items, completed receipts, the planted crop and the cat’s trust across interruptions. A paid wild animal attempt and the Dock Cat’s practice record remain separate.
+
+| Activity | Kit and actual completion |
+| --- | --- |
+| Fishing | Choose a pole and lure in the Tackle Box. At the end of the pier tap green water and set the hook. The first marker holds at the centre. A private Harbor Sprat avoids daily stock and lure loss. Only the character’s confirmed pier landing counts. See [fishing](fishing.md). |
+| Foraging | Use the Field Satchel. Gather wild oats on the verge beyond the gate. A successful SQL harvest gives seed and bundles. The practice patch remains available on failure. The market quiz is retired. A saved successful harvest counts. |
+| Farming | Use the Field Satchel and hoe at the nursery. Plant the supplied oat seed in Row 2, then water the planted row through the care sheet and SQL exercise. The nursery covers seed and planting cost. The introduction explains weeding halfway to harvest. Permanent plots use the property rules above. |
+| Alchemy | Equip the mortar in the Alchemist’s Case. At the Harbour Workshop choose the supplied Healing Potion recipe. A correct query gives one potion. The Bag and Alchemist’s Case show the same stack. |
+| Crafting | Equip the hammer in the Artisan’s Toolbox. Build a storage chest from the supplied recipe in Equipment at the same workbench. The ordinary carpentry reward goes to the character’s fittings. Smithing uses the same kit. Inscription and paid careers remain in the existing workshops and profession curriculum. |
+| Taming | Equip the crook. Read the Dock Cat’s free entry in the Tamer’s Kit. On the quay use the supplied fish and SQL to build trust, using Soothe to recover Patience. The cat stays on the quay. Wild companions need their own stall. |
+
+**Development rule.** Extend [ReidLessons](../../src/learning/reid_lessons.js) and the real activity together. Reuse the registered kit, recipe, nursery and taming controls. Select one visible next action from current ownership, tool selection and receipts. Never pay for previewing a menu. Preserve old completion, revalidate the active character and world at settlement and test a stale or failed submission. The supplied workshop variants use the normal recipe and reward, require correct SQL and cost no personal materials. They do not change ordinary success rolls or mastery. Exercise [real kit actions](../../qa/journey/walk-ashore.cjs) and [receipt boundaries](../../qa/rules/livelihood.test.cjs) after any change.
 
 ## Field guides and discovery
 
@@ -86,6 +101,7 @@ At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, S
 
 ## Decision log
 
+- 2027-01-01. Move Reid to the square, separate crafting from alchemy, and guide six optional activities through the live Bag and activity menus.
 - 2027-01-01. Keep the full illustration, compact facts, records and View map together on the open guide. An identification before the first sighting shows Nell’s note directly without revealing a sealed range. The companion chart holds extended observations.
 
 - 2027-01-01. Include field guides in existing and new kits, share the tome layout and sell individual reports as bindable pages.

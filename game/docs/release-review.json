@@ -1,192 +1,328 @@
 {
-  "live": "1b03c00a4158e70619abe1876a5e8ff8a97f0db3",
-  "inputs": "6f192beba8a734afef5bac759c43f7aa8f8635f44258734144a95419ee6fcbbc",
+  "live": "4212ec95b35684cca9983d014f64ab3859a5bf0c",
+  "inputs": "5d0066b5582f62f05baf57e2fa0695da230e96ac6ebf6c3fa630f3c88a6d1c04",
   "templates": [
     {
       "guide": "menus",
-      "example": "game/src/interface/menu_bag.js",
-      "reason": "Reuse drag, assignment, stack controls and registered menu ownership for bank and book navigation."
+      "example": "game/src/interface/menu_components.css",
+      "reason": "Use the shared workbench field, reference controls and prompt for every first-day SQL exercise. Attach guidance without opening another conversation."
+    },
+    {
+      "guide": "dialogue",
+      "example": "game/src/pilgrimage_campaign_scenes.js",
+      "reason": "Use saved player readings, independent choices and staged actions for the crossing, the class and interrupted conversations."
+    },
+    {
+      "guide": "quests",
+      "example": "game/src/quests.js",
+      "reason": "Use the live quest and activity records to settle the guided hunt and optional profession steps on actual outcomes."
     },
     {
       "guide": "buildings",
       "example": "game/src/tallyport_plan.js",
-      "reason": "Use the authored market, bridge and doorway plan to keep collision, walking levels and sign anchors consistent."
+      "reason": "Use Tallyport’s existing town square and workstations as stable contacts for the guide and lesson waypoints."
     },
     {
-      "guide": "dialogue",
-      "example": "game/src/town_dialogue.js",
-      "reason": "Use the existing greeting, repeated gift and refusal branches with the live route and speaker continuity."
+      "guide": "menus",
+      "example": "game/src/interface/menu_market.js",
+      "reason": "The Armorer sells existing gear through the same Buy tab and confirmation as every other shop."
+    },
+    {
+      "example": "game/src/interface/menu_ledger.js",
+      "guide": "menus",
+      "reason": "Reuse the First SQL lesson reference in the Ledger reader and the current lesson layout in the monastery. Keep the real practice action and editor unchanged."
+    },
+    {
+      "guide": "assets",
+      "example": "game/src/character_roster.js",
+      "reason": "Keep a single named actor with a paired authored portrait and five-view body. Use the same registration and projection rules as the original."
+    },
+    {
+      "guide": "menus",
+      "example": "game/src/game.js",
+      "reason": "Open sound through the existing roster gesture and keep recovery buttons on the loading cover."
     }
   ],
   "dialogue": {
-    "revision": "228d6716c0a764d2f5fb7b4b24f2a798f79447265893b757e39cb32513147de7",
+    "revision": "796eb83ea94631a41ccc7c78801728fbc4a2d59598f9094196c55a755ee1b4c5",
     "writers": [
-      "quay-editor"
+      "introguide",
+      "story",
+      "field",
+      "professions",
+      "companion",
+      "lessons",
+      "audio"
     ],
-    "reviewer": "reader-b",
+    "reviewer": "dialogue-check",
     "verdict": "approved",
-    "authority": "routine",
-    "coverage": "Tamsin points out the Bookseller and the market stallkeeper. Reid introduces the guide inside each kit, distinguishes blessed books from loose tools and acknowledges meeting the cat without assuming trust.",
-    "reading": "Independent review in play order separated market directions from page purchases and clarified the meeting-only cat response. Nell’s identification appears on the uncharted page with no habitat. The revised text keeps the kit grant distinct from tools that can be lost.",
-    "play": "Phone Chromium covered Tamsin at the Bookseller, the Stationer, the interrupted armorer gift, first and repeat nursery lessons and the banked pole recovery. The new Tackle Box opened Fishing Waters at zero discoveries. Chromium confirmed Nell’s Liberty Cap note on the page at three sizes. Desktop Chromium confirmed inspection alone gave no trust. Synthetic saves, no physical phone."
+    "authority": "confirmed",
+    "coverage": "The Marigold sleeve, rope and landing use the same Tamsin script with either portrait.",
+    "reading": "The independent reader checked both landings, the glove gift after the sailing boots, the return to the ship, the unexpected query, Hesper’s partial observation and the decision at the monastery. The student now gives Odalys their name on either route. The teacher letters, embroidered sleeve, tournament and later ring choice share one Tamsin script. Reid now celebrates the potion without assuming it was the player’s first. The reader rechecked the repairs, the writing example and the separate classroom cue.",
+    "play": "Chromium and emulated WebKit covered the rescue, sleeve, menus, rope, saved pier choice, Armorer and defence, solo introduction, dates, dummy, Assist, block and automatic campaign. Touch journeys used actual combat and equipping controls. The square, kits, animal, workshops and rewards used staged saves and positions. The independent reader checked captures of the name and potion. Later variants and graduation received source review. No physical handset or uninterrupted full campaign run."
   },
   "changes": [
     {
       "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/"
+        "game/src/bundle.json",
+        "game/src/game.js",
+        "game/src/interface/menu_components.css",
+        "game/src/interface/tutorial_focus.css",
+        "game/src/interface/tutorial_focus.js"
       ],
-      "guide": "systems/inventory.md",
+      "guide": "systems/menus.md",
       "before": "",
-      "after": "Drag an item across to move it. Dragging a stack moves it all.",
-      "why": "Ship the painted strongbox separately while preserving the source and transparent margins."
+      "after": "It attaches an outline to the live control or positions a marker over the projected world contact.",
+      "why": "The shared focus controller observes the actual next action. Checked reduced motion, incorrect menu choices, pause and cleanup across the ship, Bag and town walk."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/interface/menu_bag.js",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_inventory.css",
-        "game/src/interface/menu_inventory.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/style.css"
-      ],
-      "guide": "systems/inventory.md",
-      "before": "",
-      "after": "The **Bank box** sits below the **Bag** in portrait and beside it in landscape.",
-      "why": "Use the same free placement controls and preserve the transaction checks in both directions."
-    },
-    {
-      "paths": [
-        "game/src/field_guide_art.js",
-        "game/src/game.js",
-        "game/src/interface/menu_inventory.js"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "Use the authored transparent catch pictures for fishing entries, including Channel Herring.",
-      "why": "Loose specimen icons need visibly transparent margins across the complete catalogue."
-    },
-    {
-      "paths": [
-        "game/src/field_guide_art.js",
-        "game/src/field_journal.js",
-        "game/src/game.js",
-        "game/src/interface/farm_screen.js",
-        "game/src/interface/field_guide_view.js",
-        "game/src/interface/fishing_panels.js",
-        "game/src/interface/menu_bag.js",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_inventory.css",
-        "game/src/interface/menu_inventory.js",
-        "game/src/interface/menu_player_host.js",
-        "game/src/interface/menu_shop.js",
-        "game/src/interface/profession_merchant_view.js",
-        "game/src/inventory/field_kits.js",
-        "game/src/profession_inventory.js",
-        "game/src/world/service_places.js"
-      ],
-      "guide": "systems/professions.md",
-      "before": "A household pays once per title.",
-      "after": "The Tamer’s Kit includes the Field Guide to Creatures",
-      "why": "Kit ownership supplies the book. Purchased research binds to that book without claiming personal observations."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/interface/profession_merchant_view.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_quickbar.js",
         "game/src/techniques.js"
       ],
-      "guide": "systems/inventory.md",
-      "before": "Each public Bookseller sells blessed skill tomes for 1,000 gold each when the associated skill reaches rank 50.",
-      "after": "Each public Bookseller sells blessed skill tomes for 500 gold each when the associated skill reaches rank 45.",
-      "why": "Match the first rank 45 techniques and retain the earlier Quiet Step threshold and existing grants."
+      "guide": "systems/menus.md",
+      "before": "",
+      "after": "A first skill tome purchase guides the player from Bag through Show all and the ability detail.",
+      "why": "The counter test follows a failed purchase and a committed purchase into the character and quickbar controls. Reviewed rank, scroll and Bookseller rules against the inventory guide."
     },
     {
       "paths": [
         "game/src/game.js",
+        "game/src/pilgrimage_campaign_lessons.js",
+        "game/src/pilgrimage_play.js",
+        "game/src/scene_ship.js",
+        "game/src/story/prologue.js",
+        "game/src/style.css"
+      ],
+      "guide": "story/arrival.md",
+      "before": "Tamsin shows the four practice orders before asking for the first order number.",
+      "after": "Run the complete `SELECT order_id FROM orders` without typing.",
+      "why": "The deck journey checks visited menus, an interruption, skip cancellation and the actual rope submission. Reviewed the saved cargo route and first mention of Odalys."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_components.css",
+        "game/src/menu_activity_combat.js",
+        "game/src/pilgrimage_campaign_lessons.js",
+        "game/src/pilgrimage_play.js",
+        "game/src/style.css"
+      ],
+      "guide": "systems/sql-mastery.md",
+      "before": "",
+      "after": "Keep the current instruction beside the disclosure arrow and the task below it.",
+      "why": "The editor ownership test requires the battle adapter for story practice. Compared field, keys, returned dates, Assist and compact landscape in the Ledger and on the dummy."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/scene_cartography.js",
         "game/src/story/harbour_walk.js"
       ],
       "guide": "story/arrival.md",
-      "before": "",
-      "after": "The Tackle Box includes Fishing Waters.",
-      "why": "Reid supplies the illustrated book and Tamsin directs page purchases to the Bookseller."
+      "before": "After the rope lesson, Tamsin checks what she told Odalys.",
+      "after": "On the pier, choose the walk or go straight to Odalys.",
+      "why": "The landing journey preserves both decisions and reopens them after leaving. Checked the stop list, prompts and waypoints against the current map."
+    },
+    {
+      "paths": [
+        "game/src/economy/town_trade.js",
+        "game/src/game.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/story/harbour_walk.js"
+      ],
+      "guide": "systems/economy.md",
+      "before": "The harbour lesson opens the glove comparison over the Armorer’s stall.",
+      "after": "The single gift covers at least the current price, with a ten-gold minimum.",
+      "why": "The real counter test and receipt tests check price, existing gloves, wrong identity and a single payment. Reviewed the Buy flow and current permanent stock."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/interface/menu_inventory.css",
-        "game/src/interface/menu_inventory.js",
-        "game/src/scene_b.js",
-        "game/src/scene_combat.js",
-        "game/src/style.css"
+        "game/src/pilgrimage_campaign.js",
+        "game/src/pilgrimage_campaign_lessons.js",
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/pilgrimage_campaign_towns.js",
+        "game/src/story/pilgrimage_performance.js",
+        "game/src/story/pilgrimage_stage.js"
       ],
-      "guide": "systems/menus.md",
-      "before": "A second tap anywhere on the board closes it.",
-      "after": "A second tap anywhere on the board closes it.",
-      "why": "Reserve the painted face before routing clickable names. Dismiss a shop sign from its painting or text using the same input handler."
+      "guide": "story/pilgrimage.md",
+      "before": "Conversations keep every saved cursor.",
+      "after": "Earlier anonymous mark visits continue at the reading.",
+      "why": "Campaign tests cover both ship histories, saved landing and letter choices, first strike, teacher recognition and the later ring choice. The playable adaptation supersedes the dated manuscript."
     },
     {
       "paths": [
+        "game/src/game.js",
+        "game/src/menu_activity_dojo.js",
+        "game/src/pilgrimage_campaign.js",
+        "game/src/pilgrimage_campaign_lessons.js",
+        "game/src/pilgrimage_campaign_scenes.js",
+        "game/src/pilgrimage_campaign_text.js",
+        "game/src/pilgrimage_campaign_towns.js",
+        "game/src/pilgrimage_competition.js"
+      ],
+      "guide": "story/dojos.md",
+      "before": "Accept it to start the official route.",
+      "after": "Enter tournaments at your own pace. Entry is free.",
+      "why": "The first SQL journey checks the required assisted block and automatic course before Tamsin offers the walk. Registration still requires the normal board."
+    },
+    {
+      "paths": [
+        "game/src/combat/combat_controller.js",
+        "game/src/game.js",
+        "game/src/scene_cartography.js",
+        "game/src/story/first_day.js"
+      ],
+      "guide": "systems/combat.md",
+      "before": "",
+      "after": "The guided gull’s Next SQL counter reads the separate five-action lesson balance.",
+      "why": "The gull journey checks target, Attack, live SQL, loot and equipment. Reviewed basic repeats, assisted effects, return and weapon identity against saved and ordinary combat."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/story/first_day.js",
+        "game/src/story/harbour_walk.js"
+      ],
+      "guide": "systems/saves.md",
+      "before": "",
+      "after": "Old resale checkpoints go to the next introduction.",
+      "why": "The blessed original stays bound. Check interrupted equipment, missing gifts and pause records with the harbour rules and the save guide."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
         "game/src/interface/cartography_screen.js",
+        "game/src/learning/reid_lessons.js",
         "game/src/scene_b.js",
         "game/src/scene_cartography.js",
-        "game/src/style.css"
-      ],
-      "guide": "world/movement.md",
-      "before": "The personal map keeps Town, Region and World views, with search and a compact region selector.",
-      "after": "The personal map opens near the player.",
-      "why": "Use one bounded viewport through street and world scales, preserving personal knowledge and travel rights."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_combat.js",
-        "game/src/scene_regional_grade.js",
         "game/src/scene_tallyport_layout.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/scene_trade.js",
-        "game/src/scene_venues.js",
-        "game/src/scene_water_locomotion.js",
-        "game/src/scene_world.js",
+        "game/src/story/first_day.js",
+        "game/src/story/task_tracking.js",
         "game/src/tallyport_plan.js"
       ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "Enter the opening beneath the high fixed stairs from a dry bank.",
-      "why": "Use the actual dry crossing for underpasses and keep deck, channel and pedestrian levels separate."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_combat.js",
-        "game/src/scene_regional_grade.js",
-        "game/src/scene_tallyport_layout.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/scene_trade.js",
-        "game/src/scene_venues.js",
-        "game/src/scene_water_locomotion.js",
-        "game/src/scene_world.js",
-        "game/src/tallyport_plan.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "A street counter occupies its own cell even when the attendant uses a human sprite.",
-      "why": "Fit market counters clear of every route, shoulder and diagonal turn. Keep the matching awning, directions, approach and quay cat lane clear."
+      "guide": "story/arrival.md",
+      "before": "introduces Reid Wagner at the Tallyport nursery.",
+      "after": "Meet Reid Wagner in the town square after the monastery",
+      "why": "The square replaces the nursery meeting point. Check the guided handoff, companion route, one-lesson farewell and later departure against the town layout."
     },
     {
       "paths": [
         "game/src/game.js",
-        "game/src/interface/field_guide_view.js",
-        "game/src/interface/menu_components.js",
-        "game/src/interface/menu_inventory.css"
+        "game/src/interface/farm_screen.js",
+        "game/src/interface/fishing_panels.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_profession.js",
+        "game/src/interface/menu_services.js",
+        "game/src/interface/profession_kit_view.js",
+        "game/src/interface/profession_merchant_view.js",
+        "game/src/inventory/workshop_kit_panel.js",
+        "game/src/learning/reid_lessons.js",
+        "game/src/profession_curriculum.js",
+        "game/src/quests.js",
+        "game/src/scene_b.js",
+        "game/src/story/task_tracking.js"
       ],
       "guide": "systems/professions.md",
       "before": "",
-      "after": "View map sits on the page below the counts.",
-      "why": "Keep the entire spread visible on short phones and move supplemental observations into the range chart."
+      "after": "The character keeps items, completed receipts, the planted crop and the cat’s trust across interruptions.",
+      "why": "The lesson matrix checks six kit routes, a banked kit, pausing from Bag, trust, planting, supplied recipes and stock. Reviewed housing, gathering and workshop gates separately."
+    },
+    {
+      "paths": [
+        "game/src/economy/career_contracts.js",
+        "game/src/economy/town_trade.js",
+        "game/src/game.js",
+        "game/src/interface/menu_market.js",
+        "game/src/interface/menu_market_host.js",
+        "game/src/interface/menu_profession.js",
+        "game/src/interface/menu_services.js",
+        "game/src/interface/profession_kit_view.js",
+        "game/src/interface/profession_merchant_view.js",
+        "game/src/inventory/workshop_kit_panel.js",
+        "game/src/learning/practice_scenarios.js",
+        "game/src/menu_activity_combat.js",
+        "game/src/pilgrimage_competition.js",
+        "game/src/profession_curriculum.js",
+        "game/src/progression.js",
+        "game/src/quests.js",
+        "game/src/scene_ship.js",
+        "game/src/world.js"
+      ],
+      "guide": "systems/economy.md",
+      "before": "",
+      "after": "| Healing Potion | 7 × circle |",
+      "why": "The item identity and price stay unchanged. Checked local prices, the ship, work orders, action labels, combat and recipe references for the retired name."
+    },
+    {
+      "after": "Use the Ledger reader and the monastery lesson page for teaching.",
+      "guide": "systems/menus.md",
+      "before": "",
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_input.js",
+        "game/src/interface/menu_ledger.js",
+        "game/src/style.css"
+      ],
+      "why": "Use the lesson surface to compare the query and the observed result. Opening a worked example never requires input in the SQL editor."
+    },
+    {
+      "after": "Keep the practice pool, question selection, assistance and credit rules independent.",
+      "guide": "systems/sql-mastery.md",
+      "before": "",
+      "paths": [
+        "game/src/learning.js"
+      ],
+      "why": "Separate the prerequisite reading order and worked examples from the unchanged mastery and practice logic."
+    },
+    {
+      "paths": [
+        "game/src/game.js",
+        "game/src/interface/menu_ledger.js",
+        "game/src/learning.js",
+        "game/src/style.css"
+      ],
+      "guide": "systems/sql-mastery.md",
+      "before": "",
+      "after": "The 44 examples use one source for Quick Reference and Guided Lesson.",
+      "why": "Check original and changed results and step resumption separately from completed introductions. Keep practice and scoring on the shared paths."
+    },
+    {
+      "paths": [
+        "arttools/packed_manifest.json",
+        "game/art/",
+        "game/src/character_data.js",
+        "game/src/character_identity.js",
+        "game/src/rendering/field_painter.js",
+        "game/src/scene_b.js",
+        "game/src/game.js"
+      ],
+      "guide": "artwork/characters.md",
+      "before": "",
+      "after": "Tamsin’s portrait and turn sheet follow the world’s main character, even while a supporting character is active.",
+      "why": "The roster test switches active slots and the deck journeys check both portraits. Keep the story and identity stable when restoring an account."
+    },
+    {
+      "paths": [
+        "game/src/audio/audio.js",
+        "game/src/interface/menu_session.js",
+        "game/src/interface/menu_session_views.js",
+        "game/src/shell.html",
+        "game/src/interface/menu_input.js",
+        "game/src/game.js"
+      ],
+      "guide": "systems/audio.md",
+      "before": "",
+      "after": "Only actual destination playback and ready effects can release the loading cover.",
+      "why": "Check the first visible frame on new and restored stories, intentionally muted channels, unsupported browsers and interrupted or denied audio activation."
     }
   ]
 }

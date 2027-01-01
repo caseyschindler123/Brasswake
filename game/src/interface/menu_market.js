@@ -22,7 +22,7 @@ const MenuMarket = (() => {
     cashout: 'Withdraw to bag', bankout: 'Withdraw to bank' };
   const serviceIcons = {
     'market.field-supplies': 'seed', 'market.practice': 'scroll',
-    'shop.scroll-sales': 'scroll', reidoats: 'oat-bundle'
+    'shop.scroll-sales': 'scroll'
   };
   const walletControls = ['wallet-amount', 'wallet-more', 'wallet-less', 'wallet-apply', 'wallet-cancel'];
   const standControls = ['units-amount', 'ask-amount', 'units-down', 'units-up', 'ask-down', 'ask-up', 'stand-apply', 'stand-cancel'];

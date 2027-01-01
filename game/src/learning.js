@@ -9,7 +9,7 @@ const Learning = (() => {
       question:'List every order number in the orders table.',
       code:'SELECT order_id FROM orders;',
       body:'SELECT chooses a column. FROM names the table. All four orders appear in the result. Without a sorting rule, the rows can appear in any order.',
-      change:['Add the amount','order_id','order_id, order_total'],
+      change:['Add the order total','order_id','order_id, order_total'],
       tables:['orders'],
       practiceSetup:"CREATE TABLE orders(order_id INTEGER UNIQUE, customer_id INTEGER, order_total INTEGER, order_date TEXT); INSERT INTO orders VALUES (101,8,125,'2026-02-08'), (104,9,850,'2026-02-04'), (102,8,320,'2026-02-13'), (103,7,75,'2026-02-10');"
     }
@@ -21,9 +21,9 @@ const Learning = (() => {
     examples[id]={question,code,body,change,inspect,tables,practiceSetup};
   }
   demo('filter','Item','Which items are blocked?',
-    'SELECT [No.], Description FROM Item WHERE Blocked=1',
+    'SELECT [No.], Description\nFROM Item\nWHERE Blocked = 1',
     'Each row is one catalog item. Blocked stores 1 for yes and 0 for no. WHERE keeps rows that pass the test.',
-    ['Find unblocked items','Blocked=1','Blocked=0']);
+    ['Find unblocked items','Blocked = 1','Blocked = 0']);
   demo('null','Vendor Ledger Entry','Which entries lack a due date?',
     'SELECT [Entry No.], [Document Type] FROM [Vendor Ledger Entry] WHERE [Due Date] IS NULL',
     'NULL means there is no value. Test it with IS NULL. The brackets keep spaces and punctuation inside a single name.',
@@ -39,7 +39,7 @@ const Learning = (() => {
   demo('limit','Customer','Which three customers have the highest credit limits?',
     'SELECT [No.], Name FROM Customer ORDER BY [Credit Limit (LCY)] DESC, [No.] LIMIT 3',
     'Sort before taking three. The customer number settles any tie at the cutoff. LCY means local currency, US dollars here.',
-    ['Keep five','LIMIT 3','LIMIT 5']);
+    ['Show five customers','LIMIT 3','LIMIT 5']);
   demo('in','Vendor','Which vendors are in Seattle or Portland?',
     "SELECT Name FROM Vendor WHERE City IN ('Seattle','Portland')",
     'IN checks a list of possible values. Quotation marks identify text values.',
@@ -47,7 +47,7 @@ const Learning = (() => {
   demo('between','Item','Which items cost between $35 and $55, inclusive?',
     'SELECT Description, [Unit Cost] FROM Item WHERE [Unit Cost] BETWEEN 35 AND 55',
     'BETWEEN includes both endpoints. Look for items at exactly $35 and $55.',
-    ['Exclude the lower endpoint','35 AND','36 AND']);
+    ['Raise the minimum to $36','35 AND','36 AND']);
   demo('like','Vendor','Which vendor names begin with C?',
     "SELECT Name FROM Vendor WHERE Name LIKE 'C%'",
     'The percent sign stands for any number of characters. An underscore stands for one character.',
@@ -59,7 +59,7 @@ const Learning = (() => {
   demo('text','Item','What are the first four characters of each item description?',
     'SELECT [No.], SUBSTR(Description,1,4) FROM Item',
     'SUBSTR starts at position one and takes four characters. UPPER and LOWER change the display case.',
-    ['Capitalize the sample','SUBSTR(Description,1,4)','UPPER(SUBSTR(Description,1,4))']);
+    ['Show uppercase letters','SUBSTR(Description,1,4)','UPPER(SUBSTR(Description,1,4))']);
   demo('arithmetic','Item','What is the difference between list price and unit cost for each item?',
     'SELECT [No.], [Unit Price] - [Unit Cost] FROM Item',
     'Each row uses its own price and cost. Parentheses make the subtraction happen before scaling the difference.',
@@ -83,7 +83,7 @@ const Learning = (() => {
   demo('having','Sales Invoice Line','Which invoices have more than one line?',
     'SELECT [Document No.], COUNT(*) FROM [Sales Invoice Line] GROUP BY [Document No.] HAVING COUNT(*)>1',
     'WHERE filters individual lines. HAVING tests the groups after counting.',
-    ['Require three lines','>1','>2']);
+    ['Require at least three lines','>1','>2']);
   demo('case','Item','Which items need a price review because their unit price is at least $150?',
     "SELECT Description, CASE WHEN [Unit Price]>=150 THEN 'Review' ELSE 'Standard' END FROM Item",
     'CASE takes the first true branch. ELSE covers every remaining row.',
@@ -111,7 +111,7 @@ const Learning = (() => {
   demo('self','Item','Which pairs of products share a vendor?',
     'SELECT a.[No.], b.[No.] FROM Item a JOIN Item b ON a.[Vendor No.]=b.[Vendor No.] AND a.[No.]<b.[No.]',
     'The aliases give one table two roles. Using less than gives each pair once. Compare the row count after allowing reversed pairs.',
-    ['Allow reversed pairs','<b.[No.]','<>b.[No.]']);
+    ['Include reversed pairs','<b.[No.]','<>b.[No.]']);
   demo('sub','Item','Which items cost more than the average unit price?',
     'SELECT Description FROM Item WHERE [Unit Price]>(SELECT AVG([Unit Price]) FROM Item)',
     'The inner query produces one value. The outer query compares each price with that value.',
@@ -193,6 +193,368 @@ const Learning = (() => {
     'An index provides an access path and adds work on writes. Leading keys matter. A small teaching sample cannot establish a speed gain.',
     ['Add status as a second key','(doc)','(doc,status)'],"SELECT name FROM pragma_index_info('lookup') ORDER BY seqno");
 
+  // Read-only teaching copy. The editor, practice forms and evidence keep their own contracts.
+  const notes = Object.create(null);
+  function explain(id, goal, syntax, predict, answer, next, difference) {
+    notes[id] = { goal, syntax, predict, answer, next, difference };
+  }
+  explain('select',
+    "Show the order number for each order.",
+    "Each row is one order. SELECT names the column to show. FROM names the table. The semicolon ends the statement.",
+    "Will the result show the order totals too?",
+    "Only order_id appears. There are four orders, so you get four rows.",
+    "Show each order number followed by its total.",
+    "A comma separates column names. The columns appear in the order you list them. Order 104 now has 850 beside it.");
+  explain('filter',
+    "List the number and description of each blocked item.",
+    "Each row is one item. In Blocked, 1 means blocked and 0 means unblocked. After FROM Item, write WHERE Blocked = 1 to keep only blocked items.",
+    "Will you see a Blocked column in the result?",
+    "No. WHERE checks Blocked. SELECT shows the item number and description.",
+    "List the number and description of each unblocked item.",
+    "Changing 1 to 0 picks the 17 unblocked items. The two columns stay the same.");
+  explain('null',
+    "Find vendor entries with no due date.",
+    "NULL means a value is missing. Write IS NULL after the column name to find rows with no value there.",
+    "Would a recorded date pass this test?",
+    "Only entries without a due date qualify. Comparing a value to NULL with = cannot find these entries.",
+    "Find vendor entries with a recorded due date.",
+    "IS NOT NULL reverses the test. Each entry now has a due date, even though the report only shows its number and document type.");
+  explain('boolean',
+    "List unblocked items with a unit cost above $100.",
+    "Put AND between two tests to require both. Here 0 means unblocked and > means greater than.",
+    "Would an unblocked item costing $100 qualify?",
+    "No. The item passes the first test, but its cost must exceed $100 to pass the second.",
+    "List items that are unblocked or cost more than $100.",
+    "With OR, either test is enough. An unblocked item qualifies at any cost, and a costly item qualifies even when blocked.");
+  explain('sort',
+    "List item numbers and prices, lowest price first.",
+    "Write ORDER BY after the table name. SQL sorts from low to high unless you add DESC. A second column after a comma settles ties.",
+    "If two items cost the same, which comes first?",
+    "The lower item number comes first. Sorting moves each number and price together.",
+    "Show the highest prices first.",
+    "DESC reverses the price order. The item numbers still run from low to high within a tie.");
+  explain('limit',
+    "Find the three customers with the highest credit limits.",
+    "Sort by credit limit in descending order. Put LIMIT 3 at the end to keep the first three rows. LCY means local currency.",
+    "What decides who gets the last spot in a tie?",
+    "The lower customer number wins the tie. Without ORDER BY, LIMIT alone cannot tell you who has the most credit.",
+    "Find the five customers with the highest credit limits.",
+    "LIMIT 5 keeps two more customers. The first three stay in place because the sorting rule stayed the same.");
+  explain('in',
+    "List vendors in Seattle or Portland.",
+    "After the column name, write IN and a list in parentheses. Put single quotes around each text value and commas between values.",
+    "Does a vendor need an address in both cities?",
+    "No. A match with any one value in the list is enough.",
+    "Include vendors in Boise.",
+    "A third value inside the parentheses adds Boise to the choices. Each vendor still contributes at most one row.");
+  explain('between',
+    "Show items with unit costs from $35 through $55.",
+    "Write BETWEEN followed by the lower value, AND and the upper value. The range includes both ends.",
+    "Does an item costing exactly $35 qualify?",
+    "Yes. The test includes $35, $55 and every cost between them.",
+    "Raise the minimum unit cost to $36.",
+    "The new range starts at $36. Costs below $36 drop out, including $35.");
+  explain('like',
+    "Find vendors whose names start with C.",
+    "LIKE compares text with a pattern in single quotes. A percent sign matches any number of characters, even none.",
+    "Can the C come after another letter in this pattern?",
+    "The C comes first in 'C%'. The rest of the name can be any length.",
+    "Find vendor names containing C anywhere.",
+    "The extra % lets C appear anywhere. Here SQLite also matches a lowercase c, as in Pinecrest Displays.");
+  explain('distinct',
+    "List each customer city once.",
+    "Nine customer accounts are in Seattle. Write DISTINCT immediately after SELECT to keep one copy of each different result row.",
+    "How many times will Seattle appear?",
+    "Once. All nine accounts give the same result when you show only City.",
+    "Show the city and account number together.",
+    "Each account number differs. The nine Seattle rows now differ too, so DISTINCT keeps all nine.");
+  explain('text',
+    "Show the first four characters of each item description.",
+    "Write SUBSTR followed by three values in parentheses. Give the text, the starting position and the number of characters. Position 1 is the first character.",
+    "What does the 4 control?",
+    "It sets the length of the extract. Each item number stays beside its shortened description.",
+    "Show those four characters in uppercase.",
+    "UPPER surrounds the whole SUBSTR expression. It changes the letters in the result and leaves the stored description alone.");
+  explain('arithmetic',
+    "Find the difference between unit price and unit cost for each item.",
+    "Put the minus sign between the two column names after SELECT. SQL subtracts the cost from the price on the same row.",
+    "Will all items share one answer?",
+    "Each item gets its own difference. There is still one row per item.",
+    "Find the difference for ten units of each item.",
+    "Parentheses make SQL subtract first. The * outside multiplies the whole difference by ten.");
+  explain('alias',
+    "Show the value of the quantity still due on each sales line.",
+    "Multiply outstanding quantity by unit price. Write AS and a name after that calculation to label the result column.",
+    "Which heading will appear above the calculated value?",
+    "The heading is remaining. The document and line numbers identify the sales line.",
+    "Label the amount in US dollars.",
+    "The heading changes to remaining_usd. Renaming the column leaves every amount unchanged.");
+  explain('date',
+    "Show the expected receipt month for each purchase order.",
+    "In SQLite, strftime takes a format and a date. In '%Y-%m', %Y gives the four-digit year and %m gives the month.",
+    "Could two Januarys in different years look the same here?",
+    "No. The year comes first, so each January has a different label.",
+    "Show the month each order was placed.",
+    "The format stays the same. The date now comes from Order Date, which can be earlier than the expected receipt month.");
+  explain('agg',
+    "Count the items in the catalog.",
+    "COUNT(*) counts rows. Write it after SELECT. Here each row represents one catalog item.",
+    "Will the result have a row for every item?",
+    "One number answers the question. There are 18 items in this copy.",
+    "Find the highest unit price.",
+    "MAX takes the column to compare inside parentheses. The highest price is $363.");
+  explain('group',
+    "Count the customer accounts in each city.",
+    "Write GROUP BY City after the table name. That puts accounts in the same city together. COUNT(*) counts the rows in each group.",
+    "Austin has eight accounts. How many result rows will they produce?",
+    "One row shows Austin beside 8. Each other city also has its own count.",
+    "Add up the credit limits in each city.",
+    "SUM adds the amounts in its column. Austin still has one row. It now shows a combined credit limit of 123000.");
+  explain('having',
+    "Find invoices with more than one line.",
+    "Group the lines by document number. Write HAVING after GROUP BY to test the count for each invoice.",
+    "Will an invoice with exactly two lines qualify?",
+    "Yes. HAVING keeps the whole group when its count exceeds one. WHERE would test individual lines before counting.",
+    "Keep only invoices with at least three lines.",
+    "COUNT(*) > 2 drops the two-line invoices. A three-line invoice still qualifies.");
+  explain('case',
+    "Label each item for price review if its unit price is at least $150.",
+    "Start with CASE. Put a test after WHEN and the label to use after THEN. ELSE gives the other label. Finish with END.",
+    "What label would an item priced at exactly $150 receive?",
+    "It would get Review because >= includes the stated price. Every item still appears.",
+    "Raise the review price to $200.",
+    "Prices from $150 up to but excluding $200 now get Standard. The number of items stays the same.");
+  explain('safe-math',
+    "Find how many units are outstanding per unit shipped.",
+    "Divide outstanding units by shipped units with /. NULLIF turns a zero divisor into NULL. Multiplying by 1.0 first lets SQLite keep fractions.",
+    "What can you report if no units have shipped?",
+    "The ratio is undefined, so you see NULL. Zero would suggest there are no outstanding units.",
+    "Find the fraction of ordered units still outstanding.",
+    "The divisor is now the quantity ordered. A line with all its units outstanding has a fraction of 1.");
+  explain('rounding',
+    "Show each vendor’s average item price to two decimal places.",
+    "AVG finds the mean price in each group. Wrap it in ROUND and put the number of decimal places after the comma.",
+    "Which happens first, averaging or rounding?",
+    "SQL calculates the average before it rounds. Vendor V0001 has an average of about 123.67.",
+    "Round each average to the nearest dollar.",
+    "Changing 2 to 0 removes the fractional dollars. The same average rounds to 124.");
+  explain('relation-alias',
+    "Show the item number and description for each product.",
+    "Write AS i after Item to give the table a short name. In i.Description, the period separates the table name from its column.",
+    "Does the period inside [No.] do the same thing?",
+    "No. The period in [No.] belongs to the column name. The period after i tells SQL where to find that column.",
+    "Include the vendor number for each item.",
+    "The column i.[Vendor No.] comes from Item too. You can read the number without opening the vendor table.");
+  explain('join',
+    "Show the supplier’s name beside each item description.",
+    "Item i and Vendor v give the tables short names. JOIN connects them. ON pairs each item’s [Vendor No.] with the vendor’s [No.].",
+    "The monitor arm and acoustic divider both list V0001. Which supplier will you see beside each?",
+    "Look up V0001 in Vendor. Summit Components appears beside both items because each match gives one row.",
+    "Include the supplier’s city.",
+    "Adding v.City shows another fact from each matching vendor. The same items still match.");
+  explain('outer',
+    "Count the sales lines for each item, including items with no sales.",
+    "Start with Item. LEFT JOIN keeps each item even when ON finds no sales line. Count the line numbers with COUNT(l.[Line No.]).",
+    "What count should an item with no match get?",
+    "Zero. COUNT ignores the missing line number. COUNT(*) would count the row that LEFT JOIN kept.",
+    "Leave out items without sales lines.",
+    "JOIN keeps only matching pairs. The two items that had a count of zero disappear.");
+  explain('self',
+    "List each pair of different items from the same vendor once.",
+    "Give Item two names, a and b. Match their vendor numbers. Use < between the item numbers to keep the smaller number first.",
+    "Can an item pair with itself?",
+    "No. An item number cannot be smaller than itself. That same rule also excludes reversed pairs.",
+    "Show both orders of each pair.",
+    "The symbol <> means different. It still excludes an item paired with itself, but each pair now appears twice.");
+  explain('sub',
+    "List the items priced above the catalog average.",
+    "The SELECT inside parentheses is a subquery. AVG returns one number, about 129.72. The outer WHERE compares each unit price with that number.",
+    "Which qualifies, the $91 monitor arm or the $173 acoustic divider?",
+    "Of these two items, only the divider costs more than the average. The outer SELECT shows its description.",
+    "List items priced below the average.",
+    "Changing > to < keeps the same average. The $91 monitor arm now qualifies.");
+  explain('exists',
+    "List customers who have placed an order.",
+    "Write EXISTS before a query in parentheses. Match the order’s customer number to the current account. SELECT 1 is enough because only the presence of a row matters.",
+    "Will five orders give one customer five rows?",
+    "No. EXISTS asks whether any match exists. Each qualifying account contributes one row.",
+    "List customers with no orders.",
+    "NOT EXISTS keeps an account only when the inner query finds no matching order.");
+  explain('derived',
+    "Find the average invoice total.",
+    "Write a query in parentheses after FROM. Inside it, sum the lines for each invoice and name that sum total. The outer query reads those totals as a table called t.",
+    "Does a three-line invoice count three times in the average?",
+    "No. Grouping first gives each invoice one total and the same weight in the average.",
+    "Find the largest invoice total.",
+    "MAX picks the largest of the same invoice totals. The inner query stays unchanged.");
+  explain('correlated',
+    "Find each vendor’s most expensive items, including ties.",
+    "Inside the subquery, x refers to items being compared. The i outside it identifies the current item. Matching their vendor numbers makes the maximum specific to that vendor.",
+    "What if two items share the highest price for a vendor?",
+    "Both match the same maximum. This copy has seven qualifying items from six vendors.",
+    "Find the least expensive items for each vendor.",
+    "MIN changes the comparison price for each vendor. The rule for ties stays the same.");
+  explain('cte',
+    "Find invoices totaling more than $500.",
+    "Start with WITH, a name and AS. Put the query that adds each invoice’s lines in parentheses. The next SELECT can use invoices as a table.",
+    "Does the $500 test apply to each line or to the invoice total?",
+    "It applies to the total. For example, invoice SI0001 qualifies with a total of $748.",
+    "Find invoices totaling more than $1,000.",
+    "The named query still adds the same lines. The higher threshold now excludes SI0001.");
+  explain('union',
+    "List every city with a customer or vendor account once.",
+    "Put UNION between two SELECT statements. Their columns line up by position, so both queries need the same number of columns.",
+    "How often will a city appear if both tables contain it?",
+    "Once. UNION removes repeated result rows, including repeats that came from just one table.",
+    "Show one city entry per account.",
+    "UNION ALL keeps repeats. Now 50 customer rows and 6 vendor rows produce 56 entries.");
+  explain('coalesce',
+    "Flag vendor entries with a missing due date.",
+    "Put the preferred value first in COALESCE. Follow it with a comma and the text to display if that value is NULL.",
+    "What happens to a due date that is already present?",
+    "It stays visible. COALESCE uses the first value that is not NULL.",
+    "Use the document type when the date is missing.",
+    "Replacing the quoted message with [Document Type] reads the fallback from each entry.");
+  explain('window',
+    "Show each item’s price beside the average for all items.",
+    "Put OVER () after AVG to calculate across all the rows while keeping a separate row for each item.",
+    "Will the average change from one item to the next?",
+    "No. Each item appears beside the same average of about $129.72. Without OVER, a single average would summarize the catalog.",
+    "Compare each price with the highest price.",
+    "MAX reads the same set of items. Each row now shows the highest price, $363, beside its own price.");
+  explain('partition',
+    "Show each item beside its vendor’s average price.",
+    "Inside OVER, write PARTITION BY and the vendor number column. Each average now uses only items from the same vendor.",
+    "How many items contribute to the average for V0001?",
+    "The three items supplied by V0001 share one average. Each keeps its own row.",
+    "Show how many items each vendor supplies.",
+    "COUNT(*) uses the same vendor groups. Every item now shows the size of its group.");
+  explain('rank',
+    "Rank items from highest price to lowest.",
+    "Put ORDER BY inside OVER to tell RANK how to assign positions. The final ORDER BY controls how the report displays tied items.",
+    "The $363 item ranks first. Two items tie at $231. What rank does the $182 air filter get?",
+    "Fourth. Both $231 items rank second, but together they take two places. The next item ranks fourth.",
+    "Keep consecutive rank numbers after a tie.",
+    "DENSE_RANK counts different prices. The air filter now ranks third because only two prices are higher.");
+  explain('lag',
+    "Show the previous line’s quantity beside each invoice line.",
+    "LAG reads the preceding row in the order inside OVER. PARTITION BY starts over at each invoice, and ORDER BY sets the line sequence.",
+    "What appears on the first line of a new invoice?",
+    "NULL. There is no preceding line on that invoice. The last line of the previous invoice does not carry over.",
+    "Show the next line’s quantity.",
+    "LEAD looks ahead instead. Now the last line of each invoice has no neighbor to show.");
+  explain('frame',
+    "Show the running amount after each line of an invoice.",
+    "Inside OVER, ROWS BETWEEN sets the first and last rows to add. UNBOUNDED PRECEDING starts at the first line. CURRENT ROW ends at this line.",
+    "Which lines contribute to the third total?",
+    "Lines one through three. The sum starts over with the next invoice.",
+    "Add just the current and preceding lines.",
+    "1 PRECEDING starts one row back. The third total now adds only the second and third lines.");
+  explain('create',
+    "Create a practice table for numbered comments.",
+    "After CREATE TABLE, give the table a name. Inside parentheses, list each column and its type. INTEGER holds whole numbers and TEXT holds words.",
+    "Which column identifies a note?",
+    "PRIMARY KEY identifies each note by id. The check lists the columns in the new table. A 1 under pk marks the key.",
+    "Require a comment on every note.",
+    "NOT NULL rules out a missing comment. In the check, notnull changes to 1 for comment.");
+  explain('constraints',
+    "Allow only one assignment per document.",
+    "Put UNIQUE after the column definition to reject repeated values. NOT NULL also requires a document number.",
+    "Could two different IDs refer to the same document?",
+    "No. The table has a separate uniqueness rule on doc. The check counts one unique index for that rule.",
+    "Allow more than one assignment per document.",
+    "Removing UNIQUE drops that index. Each assignment still needs a distinct id and a document number.");
+  explain('insert',
+    "Add a review for three units on document C.",
+    "After INSERT INTO, name the table and list the columns in parentheses. Supply the values in the same order. Single quotes mark text.",
+    "Which column receives the number 3?",
+    "The third value goes to units, the third column in the list. The new review has id 4.",
+    "Add a second review for document C.",
+    "A comma separates the two sets of values. Rows 4 and 5 share a document but have different IDs.");
+  explain('delete',
+    "Remove closed reviews from the practice copy.",
+    "Write DELETE FROM and the table name. Use WHERE to specify the rows to remove. Leaving out WHERE removes every row.",
+    "Which review will disappear?",
+    "Only review 2 has status 'closed'. Reviews 1 and 3 remain in the copy.",
+    "Remove only closed reviews for document B.",
+    "Adding AND requires both conditions. Document B has no closed reviews, so all three rows remain.");
+  explain('update',
+    "Mark review 1 as closed in the practice copy.",
+    "UPDATE names the table. SET gives a column its new value. WHERE limits the change to the selected rows.",
+    "Will any units change?",
+    "No. SET changes only status. Review 1 now shows closed, with the same document and quantity.",
+    "Close review 3 instead.",
+    "The example starts from the original copy. Changing the ID in WHERE closes review 3 and leaves review 1 marked 'new'.");
+  explain('transaction',
+    "Try changing the quantity on review 3 to seven, then undo it.",
+    "BEGIN starts a transaction. A semicolon ends each statement. Read the changed quantity before using ROLLBACK to undo the change.",
+    "What quantity will you see after the undo?",
+    "The first check shows 7 inside the transaction. After ROLLBACK, the second check shows the original 5.",
+    "Keep the correction in the practice copy.",
+    "COMMIT keeps the change. Both checks show 7. The example still runs in a disposable copy.");
+  explain('view',
+    "Save a report that lists new reviews.",
+    "After CREATE VIEW, name the view. Write AS followed by the SELECT statement that defines the report.",
+    "Which reviews will the view show?",
+    "Reviews 1 and 3 have status 'new'. Reading pending runs the saved query against the current rows.",
+    "Close review 1 and read the view again.",
+    "Review 1 no longer matches the saved condition. The view now shows only review 3.");
+  explain('index',
+    "Create an index for looking up reviews by document.",
+    "After CREATE INDEX, give the index a name. After ON, name the table and put the lookup columns in parentheses.",
+    "Which column will the index use first?",
+    "The index starts with doc. The check lists the indexed columns in order. The reviews themselves stay the same.",
+    "Index status within each document.",
+    "The index uses doc first and status second. This can help a search that specifies both values.");
+
+  const recap = {
+    select:'List the columns after SELECT and the table after FROM. Use a comma between column names.',
+    filter:'Use WHERE to choose rows. Use SELECT to choose columns.',
+    null:'Use IS NULL for missing values and IS NOT NULL for recorded values.',
+    boolean:'AND requires both tests to pass. OR requires at least one.',
+    sort:'ORDER BY sorts the rows. Give a second column to settle ties.',
+    limit:'Put LIMIT after ORDER BY to keep a specific number of rows from the sorted result.',
+    in:'Use IN to test whether a value matches any entry in a list.',
+    between:'BETWEEN includes the lower and upper values.',
+    like:'In a LIKE pattern, % matches any number of characters.',
+    distinct:'DISTINCT keeps one copy of each combination of values you show.',
+    text:'SUBSTR takes the text, the starting position and the number of characters.',
+    arithmetic:'Use parentheses around the part of a calculation you want SQL to do first.',
+    alias:'Use AS to give a result column a heading.',
+    date:'Use strftime with a format and a date to show the parts you need.',
+    agg:'COUNT(*) counts rows. MAX returns the largest value in a column.',
+    group:'GROUP BY gives each group its own result row.',
+    having:'WHERE tests rows before grouping. HAVING tests the groups.',
+    case:'CASE returns the result for the first test that passes.',
+    'safe-math':'Use NULLIF with zero to return NULL when the divisor is zero.',
+    rounding:'To round an average, put AVG inside ROUND.',
+    'relation-alias':'Use a short table name followed by a period to identify the source of a column.',
+    join:'Use ON to say which rows match. JOIN gives you a row for each matching pair.',
+    outer:'LEFT JOIN keeps every row from the left table, even if there is no match.',
+    self:'Give the same table two names to compare one row with another.',
+    sub:'A query in parentheses can supply a single value for a comparison.',
+    exists:'EXISTS checks whether the inner query finds at least one matching row.',
+    derived:'A query in parentheses after FROM supplies rows for the outer query.',
+    correlated:'Refer to the current outer row inside a subquery to change which rows it checks.',
+    cte:'WITH gives a query a name you can use in the rest of the statement.',
+    union:'UNION removes repeated rows. UNION ALL keeps them.',
+    coalesce:'COALESCE returns the first value that is not NULL.',
+    window:'OVER () lets you show a calculation across rows without losing the individual rows.',
+    partition:'PARTITION BY starts a separate calculation for each group.',
+    rank:'RANK leaves gaps after ties. DENSE_RANK keeps the ranks consecutive.',
+    lag:'LAG reads an earlier row and LEAD reads a later row in the order you specify.',
+    frame:'The start and end of a window frame determine which rows contribute to each total.',
+    create:'CREATE TABLE defines the columns. A primary key identifies each row.',
+    constraints:'UNIQUE prevents repeated values. NOT NULL requires a value.',
+    insert:'List the values in the same order as the columns in INSERT INTO.',
+    delete:'Check the rows with SELECT before using the same WHERE condition in DELETE.',
+    update:'SET gives the new value. WHERE chooses which rows to change.',
+    transaction:'ROLLBACK undoes changes in a transaction. COMMIT keeps them.',
+    view:'A view saves a query and reads the current data when you use it.',
+    index:'An index can help you look up rows using its leading columns.'
+  };
+  for(const [id,note] of Object.entries(notes))note.recap=recap[id];
+
   const CONCEPTS = [];
   function lesson(id, circle, title, prerequisites, commands) {
     const lesson = examples[id];
@@ -248,6 +610,58 @@ const Learning = (() => {
   lesson('index', 8, 'Creating a lookup index', ['create'], ['CREATE INDEX']);
 
   const byId = new Map(CONCEPTS.map(c => [c.id, c]));
+  // Reading order only. Revisit ideas used by an example without marking them learned.
+  const supporting = {
+    self:['boolean'], exists:['correlated'], derived:['relation-alias'],
+    delete:['boolean'], view:['update']
+  };
+  function readingList(ids) {
+    const ordered=new Set();
+    function visit(id) {
+      const c=byId.get(id);
+      if(!c || ordered.has(id))return;
+      for(const prior of [...c.prerequisites,...(supporting[id] || [])])visit(prior);
+      ordered.add(id);
+    }
+    for(const id of ids)visit(id);
+    return [...ordered];
+  }
+  // Result screens share the prediction's position. A saved answer always
+  // re-runs on a clean teaching copy and never goes through the grader.
+  function studySteps(id) {
+    if(!byId.has(id))return [];
+    return ['source', ...(id==='join'?['lookup']:[]), 'syntax',
+      ...(id==='filter'?['condition']:[]), 'predict','answer','change','compare','finish'];
+  }
+  function studyBookmarks(value) {
+    const steps={};
+    if(value?.v===1)for(const {id} of CONCEPTS){
+      const step=value.steps?.[id];
+      if(step&&studySteps(id).includes(step))steps[id]=step;
+    }
+    return {v:1,steps};
+  }
+  function studyCode(c,changed=false) {
+    const [,find,replace]=c.change;
+    return changed?c.code.replace(find,replace):c.code;
+  }
+  function studyData(SQL,c,part) {
+    const db=new SQL.Database();
+    try {
+      db.run(c.practiceSetup);
+      if(part==='source')return c.tables.map(name=>{
+        const [record]=db.exec('SELECT * FROM '+company.quote(name));
+        return {name,...record};
+      });
+      const result=db.exec(studyCode(c,part==='change'));
+      if(c.inspect)result.push(...db.exec(c.inspect));
+      return result;
+    } finally { db.close(); }
+  }
+  function practiceReading(id, concepts=[]) {
+    const covered=new Set(readingList([id]));
+    return readingList(concepts).filter(key=>!covered.has(key));
+  }
   const {company, curriculum, families:FAMILIES} = course;
   function specialists(circle) {
     // Keep prerequisite techniques in the examples, but introduce each only
@@ -982,6 +1396,6 @@ const Learning = (() => {
     return task;
   }
 
-  return { CONCEPTS, FAMILIES, company, business, businessById, practice, tokens, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
+  return { notes, studySteps, studyBookmarks, studyCode, studyData, readingList, practiceReading, CONCEPTS, FAMILIES, company, business, businessById, practice, tokens, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
 })();
 if (typeof module !== 'undefined') module.exports = Learning;

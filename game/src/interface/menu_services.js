@@ -4,8 +4,6 @@ const MenuServices = (() => {
   const curriculumHosts = new Set(['farmnursery', 'stallkeep', 'farmmarket', 'bench', 'healer',
     'specialist', 'cartographer', 'master', 'student', 'odalys']);
   const offer = (id, label, sectionId, icon) => ({ id, label, sectionId, icon, role: 'secondary' });
-  const oats = offer('reidoats', 'Show your oats to the baker', 'quest', 'book_craft');
-  const brew = offer('reidbrew', 'Brew with the workshop’s supplies', 'quest', 'draught');
   const fish = offer('fishcounteroffer', 'Fish market', 'services', 'fish');
   const sponsored = offer('ordersponsorbench', 'Issued workshop order', 'jobs', 'scroll');
   const curriculum = offer('curriculum', 'Profession lessons and jobs', 'learn', 'book_craft');
@@ -23,7 +21,7 @@ const MenuServices = (() => {
 
   function collect(context) {
     if (!validScope(context) || !context.reachable || !context.serviceOpen) return [];
-    const { kind, region, reid, sponsoredOrderId, inspectionId, townQuest } = context;
+    const { kind, sponsoredOrderId, inspectionId, townQuest } = context;
     const actions = [];
     const seen = new Set();
     function add(definition, subject = '', label = definition.label) {
@@ -39,8 +37,6 @@ const MenuServices = (() => {
         ? 'Report back · ' + townQuest.title : townQuest.title || townQuest.label;
       add(quest, [townQuest.id, townQuest.phase], label);
     }
-    if (context.lessonBench && reid?.active === 'tonic') add(brew, 'tonic');
-    if (kind === 'farmmarket' && region === 1 && reid?.active === 'oats' && reid.gathered) add(oats, 'oats');
     if (fishHosts.has(kind)) add(fish, 'catch');
     if (curriculumHosts.has(kind) && context.curriculumEligible) add(curriculum);
     if (kind === 'bench' && sponsoredOrderId) add(sponsored, sponsoredOrderId);
@@ -82,7 +78,7 @@ const MenuServices = (() => {
     const pages = [{
       id: 'dialogue.town', owner: 'G', family: 'directory', title: 'Town conversation',
       entryPoints: ['npc'], sections: [], availability: entry => current(host, entry)?.kind === 'npc',
-      provider: view, actions: [quest, brew, oats, fish, curriculum, sponsored, inspection, talk].map(declaration),
+      provider: view, actions: [quest, fish, curriculum, sponsored, inspection, talk].map(declaration),
       inputMode: 'menu', exitPolicy: { close: 'scene' },
       states: ['first', 'repeat', 'quest', 'working', 'report', 'complete', 'unavailable'],
       fixtures: ['town-first-meeting', 'town-quest-before', 'town-quest-after'], slots: []

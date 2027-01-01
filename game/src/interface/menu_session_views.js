@@ -35,6 +35,7 @@ const MenuSessionViews = (() => {
       })),
       actions: [
         ...(data.retry ? [action('retry', 'Try again')] : []),
+        ...(data.soundSettings ? [action('soundSettings', 'Sound settings', undefined, !data.busy, loadingReason)] : []),
         action('saves', 'Your saves'), action('offline', 'Offline play'),
         action('practiceMode', 'Developer mode'),
         action('crashTesting', 'Crash testing'),
@@ -49,6 +50,17 @@ const MenuSessionViews = (() => {
   ] : [];
 
   function settings(data) {
+    const sound = [
+      toggle('mu', 'Music', !!data.sound.mu, 'sound'),
+      range('muVolume', 'Music volume', data.sound.muVolume, 0, 100, '%', 'sound'),
+      toggle('fx', 'Effects', !!data.sound.fx, 'sound'),
+      range('fxVolume', 'Effects volume', data.sound.fxVolume, 0, 100, '%', 'sound')
+    ];
+    const soundGroup = { id: 'sound', label: data.soundWarning ? 'Sound · ' + data.soundWarning : 'Sound' };
+    if (data.soundOnly) return {
+      summary: 'To play without sound on this browser, turn off Music and Effects.',
+      form: form(sound, { layout: 'settings', groups: [soundGroup] })
+    };
     const rows = [];
     const session = (id, label) => row(id, id, label, undefined, true, undefined, 'Session');
     if (!data.practice) rows.push(session('saves', 'Your saves'), session('offline', 'Offline play'));
@@ -60,10 +72,7 @@ const MenuSessionViews = (() => {
       { ...select('units', 'Weight units', data.units,
         choices([['imperial', 'Pounds and ounces'], ['metric', 'Grams and kilograms']])),
         live: true, choiceTarget: true },
-      toggle('mu', 'Music', !!data.sound.mu, 'sound'),
-      range('muVolume', 'Music volume', data.sound.muVolume, 0, 100, '%', 'sound'),
-      toggle('fx', 'Effects', !!data.sound.fx, 'sound'),
-      range('fxVolume', 'Effects volume', data.sound.fxVolume, 0, 100, '%', 'sound'),
+      ...sound,
       toggle('brighterNights', 'Brighter nights', !!data.brighterNights, 'environment'),
       toggle('reducedEffects', 'Reduced visual effects', !!data.reducedEffects, 'environment'),
       ...data.reveal.map(control => range(control.id, control.label, control.value, control.min, control.max,
@@ -81,7 +90,7 @@ const MenuSessionViews = (() => {
       summary: data.context,
       subtitle: data.versionBadge,
       form: form(fields, { layout: 'settings', saveStatus: data.saveStatus, groups: [
-        { id: 'sound', label: data.soundWarning ? 'Sound · ' + data.soundWarning : 'Sound' }, { id: 'environment', label: 'Environment' }, { id: 'visibility', label: 'Character visibility' }
+        soundGroup, { id: 'environment', label: 'Environment' }, { id: 'visibility', label: 'Character visibility' }
       ] }),
       listKind: 'catalogue', rows
     };

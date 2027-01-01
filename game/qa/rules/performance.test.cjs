@@ -42,7 +42,7 @@ test('two distinct pushes lead to the smaller attempt, warning and a committed i
 });
 
 test('the entire crossing stays on deck including the sleeve and both pulls',()=>{
-  for(const [id,turns] of [['M-02',[74,80,86]],['M-04',['action:117',118,123]]]){
+  for(const [id,turns] of [['M-02',[74,82,85]],['M-04',['action:117',118,123]]]){
     for(const n of turns)assert.equal(stage(id,n),null,id+' '+n);
   }
 });
@@ -56,10 +56,11 @@ test('visits carry visible people, a letter, an exit, an arrival and the stopped
   assert.ok(actor(at('M-07',247,0),'Tamsin').x>384);
   assert.ok(actor(at('M-07',247),'Tamsin').x<384);
   assert.ok(at('M-07',257).coil);
+  assert.equal(at('M-07',2741).block,undefined);
   assert.equal(at('M-07','action:tip').angle,0);
   assert.ok(at('M-07','action:stop').angle>0);
-  assert.equal(at('M-07','action:stop').angle,at('M-07',298).angle);
-  assert.equal(at('M-07',298).still,true);
+  assert.equal(at('M-07','action:stop').angle,at('M-07',300).angle);
+  assert.equal(at('M-07',300).still,true);
 });
 
 test('stage can finish early without mutating either outcome or any return',()=>{
@@ -86,15 +87,15 @@ test('stage can finish early without mutating either outcome or any return',()=>
   }
 });
 
-test('authored and resumed positions resolve for both branches including private replies',()=>{
+test('authored and resumed positions resolve for both branches including prior readings',()=>{
   const {script}=require('../../src/pilgrimage_campaign_scenes');
   const slips=['M-09','M-10','M-11','M-12','M-13','M-14','M-15','M-19'];
-  const info={slips,masters:slips.map(s=>sites[s][1]),marks:()=>7,slipText:()=>''};
+  const info={slips,marks:()=>7};
   const positions=new Set();
   for(const branch of ['A','B'])for(const sceneId of Object.keys(sites)){
     const returning=branch==='B';
     const state={branch,deckPassed:returning,letters:{},scenes:{},completed:{},slips:Object.fromEntries(slips.map(k=>[k,{}]))};
-    const row={variant:{returning,anonymous:returning,recap:returning,mayReply:true},answers:{}};
+    const row={variant:{returning,recap:returning,mayReply:true},answers:{}};
     const beats=script(state,{},{name:'Aster',startingClass:'mage'},sceneId,row,info);
     assert.ok(beats.length,sceneId);
     for(const beat of beats){

@@ -5,7 +5,7 @@ const PilgrimagePerformance=(()=>{
   const od='Odalys Brine',hes='Hesper Coyle',tam='Tamsin',sor='Sorrel Ashby',ness='Ness Corrigan',bram='Bram Tull';
   const sites={
     'M-01':['deck',tam,bram], 'M-02':['deck',tam], 'M-03':['deck',tam], 'M-04':['deck',tam],
-    landing:['pier',tam,bram], invitation:['hall',od,hes],
+    landing:['pier',tam,bram],
     'M-05':['hall',od,hes], 'M-06':['hall',od,hes], 'M-07':['hall',od,hes],
     'M-08':['gate',sor], 'M-09':['splinter',hes,od], 'M-10':['cart','Pell Rushing'],
     'M-11':['cloth','Sela Marrow'], 'M-12':['brace','Gus Harrow'], 'M-13':['iron',ness],
@@ -28,8 +28,7 @@ const PilgrimagePerformance=(()=>{
     if(k==='action:demo-a')return 890;
     if(k==='action:demo-b')return 891;
     if(k.includes('trace'))return 833;
-    if(k.includes('privacy'))return 281;
-    if(k.includes('invitation'))return 310;
+    if(k==='line:2731'||k==='line:2741')return 274;
     if(k.includes('decision')||k.includes('confirm'))return 916;
     return Number(k.match(/^(?:line|choice|action):(?:reply-)?(\d+)/)?.[1]||0);
   }
@@ -90,7 +89,7 @@ const PilgrimagePerformance=(()=>{
     const teacher=find(od),master=find(hes),sailor=find(tam);
     if(set==='hall'){
       const intro=id==='M-05',incident=id==='M-06',after=id==='M-07';
-      const broken=incident&&n>=184||after||id==='invitation'||id==='R1';
+      const broken=incident&&n>=184||after||id==='R1';
       f.dummy=broken?'wreck':'whole';
       f.target=[227,184];
       Object.assign(player,{x:86,y:203});
@@ -160,6 +159,7 @@ const PilgrimagePerformance=(()=>{
             sailor.x=446;sailor.y=180;walk(sailor,333,218,220,1610);
             if(t>=1610){sailor.face=3;sailor.p=0;}
           }
+          if(n===274){sailor.face=3;teacher.face=6;master.face=2;}
           f.coil=true;
         }
         if(n>=291){

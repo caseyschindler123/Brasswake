@@ -4,7 +4,11 @@ The [Pilgrimage release](RELEASE_HISTORY.md#pilgrimage) adapts the [continuity b
 
 ## Synopsis
 
-Tamsin pulls the stranger from the sea. Aboard the Marigold, the player gives their name, learns about the Ledger and helps with a rope. The dialogue revision introduces SQL on deck or, if the player skips the crossing, in the practice room. After landing, Odalys teaches control. The opening incident happens once. Odalys and Hesper see the player’s hand move on its own. They duck before the blow. The player remembers the small push and waking up on the floor. Hesper catches part of the query. Nobody can explain why it worked. Tamsin is still on the ship. She sees the wreckage when Odalys sends for her. The pilgrimage gives the entrant a way to learn control, earn seven marks and compete for the title at Aldermoot.
+Tamsin rescues the player aboard the Marigold. The journey from Sunspire takes weeks, yet the player was there yesterday. Tamsin offers passage home in summer. When the player says there’s nobody left, Tamsin pauses and offers food. Edda’s embroidered name recalls the gift of sailing boots. Only after the rope tightens does Tamsin mention Odalys. Anyone who misses the crossing learns what SQL is at the monastery.
+
+Tamsin returns to the Marigold before the accident. Odalys and Hesper see the player’s hand move on its own. They duck before the blow. Hesper notices an unmatched row. Her book mentions the other end of the rope and names the player’s homeland in the margin. Odalys sends for Tamsin, who sees the wreckage on arrival. Tamsin used SQL at the bow ring during their night watch ceremony. Nobody can yet explain the connection.
+
+The player practises control on a straw block. The Pilgrimage begins when the lesson ends. Tamsin offers further guidance there. Odalys sends the masters the player’s name and her account. They know whom to expect. Keep the incident private from bystanders. Preserve the later letter from Tamsin, the replies at Aldermoot and the separate decision over the ring.
 
 ## SQL in Brasswake
 
@@ -13,6 +17,8 @@ SQL is a magical language. People use it to do physical work, from pulling a rop
 The order examples and office sales reports are examples for learning SQL. Keep the characters’ everyday accounts and lists separate from the magic. Teach the actual query and its result, then describe what the character did.
 
 ## Characters and continuity
+
+Tamsin keeps the same name and uses they, them and their in both appearances. Keep one script across dialogue, narration, directions, letters and Quests. Use Tamsin’s name when a pronoun could refer to someone else.
 
 Use the [character personalities](CHARACTER_PERSONALITIES.md) for how each named speaker responds and the [writing examples](WRITING_EXAMPLES.md) for ordinary conversation. Story facts and knowledge still come from the applicable scene and saved route. Keep each speaker’s motives and remove attempts at jokes. Reid is smart, friendly, passionate and goofy. He gives his full attention to the person and the subject he’s teaching.
 
@@ -26,13 +32,17 @@ The [earlier story bible](https://github.com/caseyschindler123/Brasswake/blob/ad
 
 ## Decision log
 
+- 2027-01-01. Keep Tamsin’s name, pronouns and dialogue the same across both appearances.
+
+- 2027-01-01. Keep Odalys’s first mention after the rope and let teachers know the entrant by name after M-07. Earlier anonymous and invitation branches belong to the December draft.
+
 - 2026-12-31. Refer to [Quests](story/pilgrimage.md#marks-and-discoveries) for the entrant’s personal records and tournament reminders.
 
 - 2026-12-28. Planned for Northline. Use office sales to teach the memory query and keep its story consequence separate.
 
 - 2026-12-26. Keep the manuscript intact and trace each playable scene to the saved route and its released dialogue.
 
-- 2026-12-26. First strike. Keep the player unaware of what they wrote and reserve Tamsin’s reaction for her arrival.
+- 2026-12-26. First strike. Keep the player unaware of what they wrote and reserve Tamsin’s reaction until they arrive.
 
 - 2026-12-26. The script correction gives SQL the same meaning on both routes into the first lesson. The player can master the language without learning why it works.
 

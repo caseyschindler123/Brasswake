@@ -127,7 +127,32 @@ In 100 synthetic sword campaigns with improving learners, all reached proficienc
 
 The study modeled level-by-level practice on successive days, 88% success on cross-checks, improving wrong-answer and help rates, full rest and replenished supplies. It used the course, grading, combat and experience rules before the final sword upgrade adjustment. Movement and kiting were excluded. The study measures opportunities under those assumptions. It cannot establish player proficiency or retention. About 45% of presented reference solutions exceeded 120 characters. Measure actual entry time on phones before increasing question frequency.
 
+## Teaching a new query
+
+State the result the player needs. Name one operation, explain it against visible data and show a working query. Ask the player to change one part and compare the returned columns, rows and values with the request. Follow with a new independent task. In the crossing and monastery this means running a complete query, editing the selected column, then filling Assist gaps on the block. Skipping the crossing keeps the demonstration. Read the checked result before continuing into the story.
+
+Practice and battle use the same query workspace. Keep the current instruction beside the disclosure arrow and the task below it. The first two exercises omit Assist. Later, preview the help and confirm before marking assistance. In ordinary Ledger practice reading concepts alone leaves the attempt independent. Showing the answer counts as assistance. Keep assessment restrictions and existing mastery scoring.
+
+## Worked examples
+
+Use [Learning.notes](../../src/learning.js) for the question, syntax explanation, prediction, answer, changed request and explanation of the difference. Pair each note with the matching concept’s executable example and single change. Keep new syntax in the demonstration and leave the independent prompt free of the solution. See the [writing standard](../04_WRITING_STYLE.md#writing-a-sql-lesson).
+
+Use the teaching order for explanations only. Show foundational ideas before the lessons that depend on them. A reader can open review material without completing an exercise. Keep the practice pool, question selection, assistance and credit rules independent. Validate each town’s assignment against the concepts available through its Circle.
+
+### Guided course
+
+The 44 examples use one source for Quick Reference and Guided Lesson. Browsing a reference, looking at earlier lessons, running either example or opening a question grants no introduction, Hint Key, assessment or mastery attempt. Finish the guide to introduce that concept to the household. Preserve earlier introductions and commands. Shared tokens such as AS cannot establish that a second lesson was taught. Actual submissions continue through the existing practice checker.
+
+When a selected practice question combines topics, offer a review of the extra syntax before entering the editor. For instance, the sorting exercises can also require LIMIT. Work out the extra topics from this exercise, excluding what its lesson already covered. The learner can go straight to practice. The first topic in Tallyport uses four orders. The other reporting examples use Northline’s teaching extracts. Aldermoot uses fresh local tables to demonstrate writes.
+
+For every example, run both versions against a fresh setup. When an exercise changes data, read the inspection result too. [Course checks](../../qa/rules/northline.test.cjs) verify the explanations against concrete values. The [reader journey](../../qa/journey/learner.cjs) checks a real lesson, reads the changed result and enters independent practice.
+
 ## Decision log
+
+- 2027-01-01. Give credit for finishing the demonstrated introduction once. Preserve the existing checker and independent evidence rules.
+
+- 2027-01-01. Document the presentation sequence and checks for teaching examples.
+- 2027-01-01. Put the next step in the shared query header and keep the player's working area available.
 
 - 2026-12-31. Build the first two Assist hints around the active draft so a learner can finish a partial query without retyping the parts already in place. Keep the original copy, tier prices and confirmed full reveal.
 
