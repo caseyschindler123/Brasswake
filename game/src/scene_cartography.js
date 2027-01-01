@@ -352,6 +352,11 @@
         bank.bankGuide=true;
       });
     }
+    for(const [id,b] of m.ruralLandmarks){
+      const site=b.ruralSite;
+      if(!accessible(...b.approach))throw Error('Unreachable landmark door '+id);
+      destination(id,site.r,'poi',site.name,[site.x,site.y],b.approach);
+    }
     for (const e of m.ents) {
       const site = [e.x, e.y], r = e.r;
       if (e.kind === 'stairs') {
@@ -360,7 +365,7 @@
         const entrance = destination('stairs' + r, r, e.kind, e.name, site, at);
         if (entrance && HuntCharts.enabled(r)) entrance.danger = HuntCharts.floorInfo(r, 0)?.caption;
       }
-      if (e.kind === 'poi' && ['tower', 'shrine', 'well', 'graves'].includes(e.pk)
+      if (e.kind === 'poi' && ['well', 'graves'].includes(e.pk)
         && ['view', 'heal', 'tale'].includes((host.place(e.pk) || [])[3]))
         destination(e.pid, r, e.kind, e.name, site, approach(e));
       if (e.kind === 'fish') {
@@ -788,6 +793,15 @@
     if(map!==world && !map.estateRoom)return null;
     const gallery=t.kind==='gallery'?world.venues.get('casino-8'):null;
     if(gallery && P.venueFloor===gallery)return point(find(e=>e.kind==='capitalpoker'&&!e.table));
+    const landmark=t.kind==='poi'&&world.ruralLandmarks?.get(t.pid);
+    if(landmark&&map===world){
+      const v=world.venues.get(t.pid);
+      if(v&&P.venueFloor===v)return point(venueRoom(v).ents[0]);
+      if(!P.venueFloor&&buildingContainsPlayer(landmark)){
+        return v?v.street:point(find(e=>e.pid===t.pid));
+      }
+      if(!P.venueFloor)return landmark.approach;
+    }
     if(P.venueFloor && !direct)return P.venueFloor.landing;
     const from=world.landmarkCells?.get(P.y*world.w+P.x);
     const inside=from?.plan?.doors?.length && buildingContainsPlayer(from)?from:null;

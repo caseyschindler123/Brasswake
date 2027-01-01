@@ -240,7 +240,7 @@ function railIsStable() {
   } finally { host.visibilitySettings=original;draw(); }
 }
 
-async function run(ctx) {
+async function arrive(ctx) {
   const {page,log}=ctx;
   const {button,use,see}=controls(ctx);
   const url=new URL(ctx.url);
@@ -255,6 +255,12 @@ async function run(ctx) {
   await use(button('Skip and go ashore'));
   await page.locator('#artload[hidden] ~ #app:not([inert]) #minimap').waitFor({timeout:60000});
   await see('#stage .world-location',/Tallyport/);
+}
+
+async function run(ctx) {
+  await arrive(ctx);
+  const {page,log}=ctx;
+  const {use,see}=controls(ctx);
   const layout=await page.evaluate(()=>{
     const rect=sel=>document.querySelector(sel).getBoundingClientRect();
     const map=rect('#minimap'),task=rect('#tracked-task'),name=rect('.world-location');
@@ -323,4 +329,138 @@ async function run(ctx) {
   assert.deepEqual(await page.evaluate(saved),before);
 }
 
-module.exports=[{name:'grounds-and-crossings',localOnly:true,timeout:150000,run}];
+function auditLandmarks(){
+  const m=Scene.debug().world, atlas=Scene.cartographyCatalogue(), checked=[];
+  function requireAt(ok,what,id){if(!ok)throw Error(what+' at '+id);}
+  requireAt(m.ruralLandmarks.size===24,'Incomplete landmark roster','surface');
+  requireAt(!m.ents.some(e=>e.kind==='page'||(e.kind==='poi'&&e.ok==='pi_sign')),'Retired post remains','surface');
+  requireAt(m.pilgrimageSites.has('pw-site-hinge'),'Missing shrine rear','Cinderwick');
+  for(const [id,b] of m.ruralLandmarks){
+    const v=m.venues.get(id),site=atlas.find(e=>e.id===id);
+    requireAt(site?.at.join()===b.approach.join(),'Guide lost door',id);
+    Scene.hop(...b.approach);
+    const {movementTile,movementClear}=Scene.debug();
+    const walk=(from,to)=>{
+      const [x,y]=from,actor={x,y,fx:x,fy:y}, dx=to[0]-x,dy=to[1]-y, len=Math.hypot(dx,dy);
+      return Movement.advanceOnFoot(actor,dx,dy,len,movementTile,undefined,movementClear)>=len-.001;
+    };
+    const [x,y]=b.approach,step=[x,y-2],mid=[b.x+2,y-2];
+    requireAt(walk(b.approach,step)&&walk(step,b.approach),'Impassable door',id);
+    if(x!==mid[0])requireAt(walk(step,mid),'No turn',id);
+    requireAt(!walk([b.x+1,y],[b.x+1,y-2])||b.approach[0]===b.x+1,'Open wall',id);
+    if(v){
+      const side=[b.x+2,v.street[1]];
+      requireAt((mid[1]===side[1]||walk(mid,side))&&walk(side,v.street),'No stair',id);
+      const save={v:1,id,r:b.r,f:v.floor,x:2,y:1,back:v.street.slice()};
+      requireAt(!Scene.restoreVenue({...save,f:-v.floor}),'Wrong level accepted',id);
+      requireAt(Scene.restoreVenue(save)&&Scene.venueState()?.id===id,'Lost room',id);
+      const turn=[b.x+2,v.landing[1]];
+      requireAt(walk(v.landing,turn)&&(turn[1]===b.y+1||walk(turn,[b.x+2,b.y+1])),'No path to fixture',id);
+    }else Scene.hop(b.x+2,b.y+1);
+    const e=Scene.ents().find(e=>e.pid===id);
+    requireAt(e&&Scene.ruralReach(e),'Missing fixture contact',id);
+    Scene.hop(...b.approach);
+    requireAt(!Scene.ruralReach(e),'Exterior contact',id);
+    checked.push(id);
+  }
+  return checked.length;
+}
+
+async function landmarks(ctx) {
+  await arrive(ctx);
+  const {page,profile}=ctx,{button,use,see}=controls(ctx);
+  assert.equal(await page.evaluate(auditLandmarks),24);
+  for(const pk of ['tower','ruin','shrine']){
+    const id='p1-'+pk;
+    const zoom=await page.evaluate(id=>{
+      const {world:m}=Scene.debug(),b=m.ruralLandmarks.get(id),v=m.venues.get(id);
+      Scene.hop(...(v?v.street:[b.x+2,b.y+1]));
+      const s=__bw.S;
+      s.hp=10;
+      s.er.a.find={id:'find',type:'find',at:id,x:'the compass',from:'Its owner'};
+      return Scene.debug().zoom;
+    },id);
+    if(pk!=='shrine'){
+      await page.waitForFunction(()=>Scene.debug().viewSettled);
+      const [x,y]=await page.evaluate(id=>{
+        const {draw,world,householdHeight}=Scene.debug(),v=world.venues.get(id);
+        draw();
+        const rect=document.querySelector('#stage canvas.game').getBoundingClientRect();
+        const at=Scene.projectGround(v.stair.x+.61,v.stair.y+.5,householdHeight()+1.45*v.floor);
+        return [rect.x+at[0],rect.y+at[1]];
+      },id);
+      if(profile.startsWith('phone'))await page.touchscreen.tap(x,y);
+      else await page.mouse.click(x,y);
+      await page.waitForFunction(id=>Scene.debug().P.venueFloor?.id===id&&!Scene.debug().P.venueSteps,id);
+      if(pk==='tower')assert.ok(await page.evaluate(()=>Scene.debug().zoom)<zoom);
+      await page.evaluate(id=>{
+        const {P,world}=Scene.debug(),b=world.ruralLandmarks.get(id);
+        P.path=(b.slot==='ruin'?[[2,3],[2,2],[2,1]]:[[2,1]]).map(([x,y])=>[b.x+x,b.y+y]);
+      },id);
+      await page.waitForFunction(()=>!Scene.debug().P.path.length);
+    }
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    const action={tower:'Survey',ruin:'Open chest',shrine:'Rest'}[pk];
+    const contact=page.locator('#world-contact:not([hidden])');
+    await contact.waitFor();
+    assert.equal(await contact.textContent(),action);
+    assert.match(await contact.getAttribute('aria-label'),/^(Rest|Open chest|Survey) · /);
+    if(pk==='shrine'){
+      assert.ok(await page.evaluate(()=>{
+        const e=Scene.ents().find(e=>e.pid==='p1-shrine');
+        e.chase=1;
+        try{__bw.HOST.interact(e);return __bw.S.hp===10&&!__bw.S.poi[e.pid];}
+        finally{delete e.chase;}
+      }),'Pursued player rested');
+    }
+    if(pk==='ruin'){
+      assert.ok(await page.evaluate(()=>{
+        const e=Scene.ents().find(e=>e.pid==='p1-ruin'),s=__bw.S;
+        const {gold}=s,count=s.inv.length,write=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value){
+          if(key==='brasswake.acct.v10')throw Error('Interrupted chest save');
+          return write.call(this,key,value);
+        };
+        try{__bw.HOST.interact(e);}
+        finally{Storage.prototype.setItem=write;}
+        return !s.poi[e.pid]&&e.ok==='chest'&&s.gold===gold&&s.inv.length===count&&!s.er.a.find.found;
+      }),'Interrupted claim gave a reward');
+    }
+    for(const again of [false,true]){
+      const before=await page.evaluate(again=>{
+        const s=__bw.S;
+        if(again){s.er.a.find.found=0;s.hp=10;}
+        return {gold:s.gold,count:s.inv.length};
+      },again);
+      await contact.waitFor();
+      await use(contact);
+      const menu=await see('[data-menu-page="map.location"]',/You find the compass/);
+      await use(menu.locator('[data-menu-action="close"]'));
+      if(pk==='tower'&&!again){
+        const tip=button('Got it');
+        await tip.waitFor();
+        await use(tip);
+      }
+      const state=await page.evaluate(id=>{
+        const s=__bw.S,e=Scene.ents().find(e=>e.pid===id);
+        return {gold:s.gold,count:s.inv.length,found:s.er.a.find.found,mark:s.poi[id],
+          art:e.ok,known:s.known[1],sat:!!Scene.debug().P.restSeat,hp:s.hp,full:__bw.maxHp()};
+      },id);
+      assert.equal(state.found,1);
+      assert.ok(state.mark);
+      if(pk==='ruin'){
+        assert.equal(state.art,'chestopen');
+        const paid=state.gold-before.gold;
+        assert.ok(again?paid===0:paid>=12&&paid<=26);
+        assert.equal(state.count,before.count+(again?0:1));
+      }else if(pk==='tower')assert.equal(state.known,1);
+      else {assert.equal(state.hp,again?10:state.full);assert.ok(state.sat);}
+    }
+    await checkpoint(ctx,'rural-'+pk);
+  }
+}
+
+module.exports=[
+  {name:'grounds-and-crossings',localOnly:true,timeout:150000,run},
+  {name:'rural-landmarks',localOnly:true,timeout:150000,run:landmarks}
+];
