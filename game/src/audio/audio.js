@@ -1561,7 +1561,31 @@ const Sound = (() => {
   // Active nodes retain their buffers even after eviction. Never restart a loop
   // from a download callback. Only a fresh observation can request playback.
   const weatherVoices = new Map();
-  let fieldCalls, fieldAt = -Infinity, bird = null;
+  let fieldCalls, fieldAt = -Infinity, bird = null, previewVoice, previewSerial=0;
+  function stopPreview(){
+    previewSerial++;
+    if(previewVoice)stopVoice(previewVoice,fxVoices);
+    previewVoice=null;
+  }
+  // The reader uses the same decoded recordings and effects level. It never
+  // enters the field scheduler and a delayed load cannot outlive its page.
+  function previewCall(id,failed){
+    stopPreview();
+    const token=previewSerial;
+    let remaining=30;
+    function play(){
+      if(token!==previewSerial)return;
+      if(!ctx||ctx.state!=='running'||document.hidden||!level('fx')||!FieldClips[id])
+        return failed('Turn on sound effects to listen.');
+      if(!fxBuffers.has(id)){
+        if(remaining--<=0)return failed('This recording is unavailable.');
+        loadEffect(id,true);
+        setTimeout(play,100);
+      }else if(fxVoices.size>=FX_VOICES-1||!playSample(id,'callPreview'))
+        failed('Try again in a moment.');
+    }
+    play();
+  }
   function mixField(s, beds) {
     const now = ctx.currentTime;
     if (s) fieldAt = now;
@@ -1599,6 +1623,13 @@ const Sound = (() => {
       bird.gain.setTargetAtTime(point.level*distance*weight*weather, now, .10);
       bird.pan?.setTargetAtTime(Math.max(-.8,Math.min(.8,(dx-dy)/10)), now, .14);
       if (!distance) point.id = null;
+      // Wait for an active voice after its scheduled onset. Loading, failed
+      // starts, muting or losing the source before playback grant nothing.
+      else if(point.session&&!point.session.heard&&now>point.at&&ctx.state==='running'&&
+          !document.hidden&&level('fx')&&s.heard){
+        point.session.heard=true;
+        s.heard(point,s);
+      }
     }
   }
   function updateEffectContext() {
@@ -1692,6 +1723,7 @@ const Sound = (() => {
       }
     }
     if (name === 'animal') gain.gain.value *= .48;
+    if (name === 'callPreview') gain.gain.value = .35;
     if (name === 'bird') {
       gain.gain.value = 0;
       if (ctx.createStereoPanner) panner = ctx.createStereoPanner();
@@ -1700,6 +1732,11 @@ const Sound = (() => {
     if (panner) panner.connect(fxBus);
     const voice = { node, ambient: name === 'ambient' || name === 'animal', disconnect: () => { node.disconnect(); gain.disconnect(); panner?.disconnect(); } };
     if (name === 'foley') voice.charge=detail.charge;
+    if (name === 'callPreview') {
+      previewVoice=voice;
+      const disconnect=voice.disconnect;
+      voice.disconnect=()=>{if(previewVoice===voice)previewVoice=null;disconnect();};
+    }
     if (name === 'bird') {
       bird = voice;
       voice.point = detail;
@@ -2100,6 +2137,7 @@ const Sound = (() => {
     if (!timer) timer = setInterval(tick, 400);
   }
   return { init, unlock, activateEntry, warning, beginIncident, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio,
+    previewCall, stopPreview,
     preparePoker:protect(() => {
       prepareFoley('pokerChips',true);
     }),

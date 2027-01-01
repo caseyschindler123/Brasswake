@@ -82,6 +82,14 @@ A player-set waypoint can be toggled from a map marker or a destination row. The
 
 The field can skip a second pursuit search only after a complete roster scan finds no possible chase, engagement or combat chase. Offscreen flags count. Keep the normal badge check on partial rosters and venue floors. Ask about animal senses only for plants within eight tiles and wild animals or monsters within twelve. Still test sight, abilities and individual reveal ranges. See the [field checks](../../qa/rules/field-hud.test.cjs).
 
+## Habitat layers
+
+**Planned.** Map layers opens next to zoom and recenter on the personal map. Animals, Birds, Fish and Foraging offer searchable known entries, individual selections and All. Selecting an entry focuses its latest recorded area where available. Reports give lighter estimates marked **?**. Zoom out to group areas. Seasonal hints describe evidenced windows. A record says where the character learned of a species, without promising a current catch, spawn or harvest.
+
+View map from the [guides](../systems/professions.md#field-guides-and-discovery) temporarily highlights a species. Pin to map keeps its areas visible across visits. Clear filters leaves those pins and the current waypoint in place. Unpin removes the species from the minimap immediately. A separate filter or temporary lookup can still display it on the main map. Nearby pinned areas appear beneath the player and other markers outdoors.
+
+The character's optional `habitatMap.v=1` validates world, character and stable catalogue IDs on load. `FieldJournal` owns filters, selected categories, pins and bounded bird areas. Other overlays use dated current-world events or an explicitly reported region. Earlier counts do not become coordinates. Rebuild masked terrain in a single buffered section per viewport. Keep it independent of cartography's survey, travel and discovery permissions. The minimap refreshes its nearby selection on knowledge, pin and character changes. The [habitat-map journey](../../qa/journey/living-wilderness.cjs) exercises book return, lookup, route, reload and independent unpinning.
+
 ## Collision, reach and saved charts
 
 Mark **both** endpoints of every raised rail in the grade index. Unmarked cells skip barrier key construction. The Market Bridge still checks walkers before raising for a request or hull. Without either, continue its hold and closing timers without scanning the town.
@@ -113,6 +121,7 @@ Enter the opening beneath the high fixed stairs from a dry bank. Continue straig
 ## Decision log
 
 - 2027-01-01. Planned for integration. Check the full swept foot area between movement samples. Finish a water tap on land in short steps. For an automatic attack or pursuit starting beside a diagonal corner, step back to the current tile centre when the direct step clips a wall. Keep a clear route through the painted [dungeon sills](../DUNGEON_DESIGN.md#measured-surface-entrances).
+- 2027-01-01. Planned. Use the personal camera for guide ranges and render nearby pinned habitats on the walking minimap. Keep the character's selections separate from exploration, sighting records and navigation.
 
 - 2027-01-01. One camera follows the world and streets. Keep survey rights, markers and private areas distinct from terrain visibility.
 

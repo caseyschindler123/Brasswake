@@ -19,7 +19,7 @@ const FieldSound = (() => {
     ['nightjar',[3],'edge',['summer'],late,100],
     ['woodpecker',[4],'wood',spring,morning,90],
     ['blackbird',[1,4,8],'wood',warm,edges],
-    ['nightingale',[4],'thicket',spring,late,80],
+    ['nightingale',[4],'thicket',spring,[...late,'dawn'],80],
     ['barn_owl',[4],'edge',cold,['night'],200],
     ['thermal_raven',[5],'lava',all,['day'],150],
     ['swallow',[5],'crag',['summer'],morning,125],
@@ -183,12 +183,19 @@ const FieldSound = (() => {
     nightjar:[.38,4,8,0], pigeon:[.29,3,6,.08], gull:[0,3,6,.23], oystercatcher:[0,3,7,.17]
   };
   function valid(s,point) {
-    if (!s || !point.id || !eligible(s).some(([id])=>id===point.id)) return false;
+    if (!s || !point.id || point.session&&point.session.owner!==s.owner ||
+        !eligible(s).some(([id])=>id===point.id)) return false;
     const sites=s.h.sites?.[point.key] || [s.h[point.key]];
     return sites.some(p=>p.x===point.x && p.y===point.y);
   }
+  // Only a few recent singers are retained. Passing birds never claim a patch.
+  const returnChance={thrush:.85,nightingale:.8,skylark:.8,reed_warbler:.75,robin:.7,
+    chaffinch:.68,blackbird:.72,redwing:.6,redstart:.6,woodpecker:.45,coal_tit:.52,
+    coal_tit_winter:.25,nightjar:.6,loon:.4,tawny_owl:.32,pigeon:.36,crow:.2,raven:.2,
+    gull:.15,oystercatcher:.24,curlew:.18};
   function calls(clips,random=Math.random) {
-    let next=null, pending=null, previous=null;
+    let next=null, pending=null, previous=null, owner;
+    const local=new Map();
     const rests=new Map(),takes=new Map(),phrases=new Map();
     for (const clip of Object.keys(clips)) {
       const match=/^field_(.+)_\d+$/.exec(clip);
@@ -198,14 +205,28 @@ const FieldSound = (() => {
     }
     const pick=list=>list[Math.floor(random()*list.length)];
     function plan(s,now) {
-      const options=eligible(s).filter(([id])=>(rests.get(id)||0)<=now && phrases.has(id));
-      if (!options.length) return null;
+      const here=eligible(s);
+      let returning;
+      for(const [id,singer] of local){
+        if(now>=singer.until){local.delete(id);continue;}
+        if(singer.ready<=now&&valid(s,singer)&&here.length>1&&random()<returnChance[id]){
+          returning=singer;
+          break;
+        }
+      }
+      const options=here.filter(([id])=>(rests.get(id)||0)<=now && phrases.has(id));
+      if (!options.length&&!returning) return null;
       const others=options.filter(([id])=>id!==previous);
       const lake=options.find(([id])=>id==='loon' && s.phase!=='day' && s.h.lake.d<=25);
       const beach=others.filter(row=>row[2]==='shore' && s.h.shore.d<=4);
-      const row=lake || pick(beach.length?beach:others.length?others:options);
-      const [id,,key]=row, site=s.h[key], level=.15+random()*.09;
-      const {x,y}=site, singer={x,y,id,key,level};
+      const known=s.familiar&&options.filter(([id,,key])=>returnChance[id]&&s.familiar(id,s.h[key],s.region));
+      const row=returning?here.find(([id])=>returning.id===id):
+        lake || (known?.length&&random()<.35?pick(known):pick(beach.length?beach:others.length?others:options));
+      const [id,,key]=row,prior=local.get(id);
+      const site=prior&&valid(s,prior)?prior:s.h[key], level=.15+random()*.09;
+      const {x,y}=site;
+      const session=prior&&prior.x===x&&prior.y===y?prior.session:{owner};
+      const singer={x,y,id,key,level,session};
       const queue=[];
       // Only commit shuffled takes on actual playback, including partial bouts.
       const variants=phrases.get(id);
@@ -220,16 +241,25 @@ const FieldSound = (() => {
       if (id==='tawny_owl') {
         queue.push({point:singer,clip:'field_tawny_owl_1',delay:0},
           {point:singer,clip:'field_tawny_owl_2',delay:4.23});
+        const other=s.h.sites?.[key]?.find(p=>p.d<=42&&(p.x-x)**2+(p.y-y)**2>=9);
+        if(other&&random()<.2){
+          const answer={...singer,x:other.x,y:other.y,level:level*.63};
+          queue.push({point:answer,clip:'field_tawny_owl_1',delay:8+random()*7},
+            {point:answer,clip:'field_tawny_owl_2',delay:4.23});
+        }
       } else {
         add(singer,0);
         if (bouts[id]) {
           const [again,low,high,reply]=bouts[id];
           const delay=()=>low+random()*(high-low);
-          if (random()>1-again) add(singer,delay());
+          if (random()>1-again) {
+            if(id==='thrush')queue.push({...queue[0],delay:delay()});
+            else add(singer,delay());
+          }
           const nearby=s.h.sites?.[key]||[];
           const other=nearby.filter(p=>p.d<=42 && (p.x-x)**2+(p.y-y)**2>=9);
           if (other.length && random()>1-reply) {
-            const {x,y}=pick(other), answer={x,y,id,key,level:level*.63};
+            const {x,y}=pick(other), answer={x,y,id,key,level:level*.63,session};
             if (id==='crow' || id==='raven') queue.push({point:answer,clip:'field_'+id+'_5',delay:delay()});
             else add(answer,delay());
           } else if (id==='loon' && queue.length===2 && random()>.68) add(singer,delay());
@@ -239,6 +269,9 @@ const FieldSound = (() => {
     }
     function update(s,now,play,warm) {
       if (!s) { pending=next=null; return; }
+      if(owner!==s.owner){
+        owner=s.owner;pending=next=previous=null;local.clear();rests.clear();takes.clear();
+      }
       if (next===null) next=now+5+random()*7;
       if (!pending) {
         if (now<next) return;
@@ -254,12 +287,20 @@ const FieldSound = (() => {
       }
       if (now+.25<due) return;
       const at=Math.max(now,due);
-      if (!play(clip,{...point,at})) return;
+      if (!play(clip,{...point,at,clip})) return;
       if (used) takes.set(id,used);
       if (first) {
         previous=id;
         const dawn=id==='loon' && s.phase==='dawn';
         rests.set(id,at+(dawn?60+random()*60:rest*(1+random()*.55)));
+        if(returnChance[id]){
+          const old=local.get(id);
+          // Preserve the rest of each species and the global call budget.
+          // A returning singer wins more of the next eligible opportunities.
+          const until=old?.session===point.session?old.until:at+180;
+          const ready=rests.get(id);
+          local.set(id,{...point,ready,until});
+        }
         const gap={dawn:10,day:23,dusk:19,night:48}[s.phase];
         const cost=id==='tawny_owl'?1:queue.length;
         next=at+gap*cost*(1+random())*(s.season==='winter'?1.65:1);

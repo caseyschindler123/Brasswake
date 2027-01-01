@@ -9503,6 +9503,20 @@
 
   const CMap = CartographyScreen.create({
     state: () => S, account: () => A, scene: Scene, region, save:()=>!!S?.path&&save(), toast,
+    birdBook:()=>registeredMenus.push({pageId:'bag.guides',params:{bookId:'birds'}}),
+    layerHint:({book,id,info,entry})=>{
+      const season=calendarSnapshot().season;
+      if(book==='birds')return 'Previously heard · '+(entry.seasons.includes(season)?season:'out of season');
+      if(!info.notes.length&&!info.events.some(e=>e.site.space==='world'))return 'No known area';
+      if(!info.events.some(e=>e.site.space==='world'))return 'Report · estimated';
+      if(book==='fishing'&&seasonalFishing()){
+        const fish=FishingCatalog.get(id);
+        return fish&&FishingSeasons.windowHint(fish);
+      }
+      if(book==='plants'&&info.regions.some(r=>WildForage.coldWinter(r,{season})))
+        return 'Fewer wild patches in winter';
+      if(Array.isArray(entry.seasons)&&entry.seasons.length)return entry.seasons.join(' · ');
+    },
     counterReach:vendor=>registeredContactAllowed(vendor),
     world: () => { tab = 'world'; render(); }, close: closeSheet, homes: () => S.homes || [],
     huntProfile: () => ({ weapon: itemById(S.eq.weapon)?.w || null, learning: learningState() }),
@@ -17120,6 +17134,19 @@
     calendarCamp: openCalendarCamp,
     wildAttempt:id=>A?.worlds[A.world]?.farm?.sightings?.['wild:'+id],
     wildernessSeed:()=>A?.worlds[A.world]?.calendar?.seed??A?.world,
+    miniLayers:CMap.miniLayers,
+    birdOwner:()=>S&&A?S.uid+'@'+A.world:null,
+    familiarBird:(id,site,region)=>S?.habitatMap&&FieldJournal.atlas(S,A.world).heard[FieldJournal.birdId(id)]?.some(area=>
+      area.region===region&&area.x===Math.floor(site.x/24)*24&&area.y===Math.floor(site.y/24)*24),
+    birdHeard:(point,field)=>{
+      if(!sceneUp||sceneOwner!==S||!S?.path||!A||field.owner!==S.uid+'@'+A.world||
+         !point.id||staleDevice()||document.hidden)return;
+      const data=FieldJournal.atlas(S,A.world);
+      const now=calendarSnapshot();
+      if(FieldJournal.hear(data,point.id,{x:point.x,y:point.y,region:field.region,clip:point.clip,
+        season:field.season,phase:field.phase,date:'Year '+now.year+', day '+now.day}))
+        CMap.remember();
+    },
     fieldTravel,fieldOwner:()=>S,fieldObserved:event=>{
       const observation=fieldObserved(event);
       if(!observation.changed)return;
@@ -18684,6 +18711,7 @@
   }
 
   function fieldAtlasPageAvailable({ bookId, entryId } = {}) {
+    if(bookId==='birds')return !!entryId&&registeredGuideAvailable({bookId,entryId});
     return !!entryId && Boolean(FieldJournal.species(bookId, entryId)) &&
       !FieldJournal.sealed(S, bookId, entryId) && FieldJournal.canOpen(farmState(), S, bookId, entryId);
   }
@@ -18694,9 +18722,9 @@
   }
 
   function fieldAtlasFacts(book, id) {
-    const entry = FieldJournal.species(book, id);
-    if (!entry || FieldJournal.sealed(S, book, id)) return;
-    const info = FieldJournal.knowledge(S, book, id);
+    const entry = FieldJournal.layerSpecies(book, id);
+    if (!entry || book!=='birds'&&FieldJournal.sealed(S, book, id)) return;
+    const info = FieldJournal.layerInfo(S, book, id);
     const groups = new Map();
     for (const row of info.events) {
       if (row.site.space !== 'world') continue;
@@ -18704,10 +18732,8 @@
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(row);
     }
-    const mask = Scene.fieldRange(book, id, entry, info);
-    const last = info.events.findLast(event => event.site.space === 'world')?.site;
-    const first = mask && info.regions.length === 1 && Scene.fieldSites(book, id, entry, info.regions[0])[0]?.at;
-    return { entry, clusters: [...groups.values()], mask, center: last ? [last.x, last.y] : first };
+    const sites = Scene.fieldRange(book,id,entry,info);
+    return { entry, clusters: [...groups.values()], center:sites[0]?.at, estimate:sites[0]?.estimate };
   }
 
   function showFieldMap(book, id) {
@@ -18739,6 +18765,7 @@
   if(typeof WildernessSpecies!=='undefined')FieldJournal.installWilderness(WildernessSpecies);
   if(typeof OutdoorEcology!=='undefined')FieldJournal.installEcology(OutdoorEcology);
   if(typeof FishingCatalog!=='undefined')FieldJournal.installFishing(FishingCatalog);
+  if(typeof FieldSound!=='undefined')FieldJournal.installBirds(FieldSound.birds);
   function useSpecimen(op,key,row,bag){
     const count=bag?.[key]||0;
     if(!count)return 'That specimen is no longer in your bag.';
@@ -19985,15 +20012,7 @@
         entry.pageId==='profession.activity' && shopQuestionWorkspace?.runMount) return fieldActivityInput(entry);
     if (entry.pageId === 'bag.guide.map') {
       const model = registeredGuideAtlasFrames.get(entry.instanceId);
-      if (!model?.root?.isConnected) return null;
-      return {
-        surface: model.root,
-        identity: model.root,
-        input: 'native',
-        replayTouchControl: (active, button) => currentMenuEntry(active) &&
-          active.instanceId === entry.instanceId && model.root?.isConnected === true && model.root.contains(button) &&
-          model.controls.has(button) && !button.closest('[hidden], [inert], .hide-pins .field-pin')
-      };
+      return model?.workspace.landmarkInput()??null;
     }
     if (entry.pageId === 'games.poker') {
       const session = pokerSession(entry.params?.subject);
@@ -23678,6 +23697,8 @@
   }
 
   function registeredGuideAvailable({ kitId, bookId, entryId } = {}) {
+    if(bookId==='birds')return !kitId&&!!S?.path&&!!A&&(!entryId||
+      !!FieldJournal.layerSpecies('birds',entryId)&&!!FieldJournal.atlas(S,A.world).heard[entryId]?.length);
     return !!kitId && ProfessionKitView.kits[kitId]?.book?.[0] === bookId &&
       ProfessionInventory.view(S, A.world, kitId).tier > 0 &&
       (entryId ? Boolean(FieldJournal.species(bookId, entryId)) &&
@@ -23696,6 +23717,14 @@
       return indexFrame;
     }
     function recordList(bookId) {
+      if(bookId==='birds'){
+        const heard=FieldJournal.atlas(S,A.world).heard;
+        return Object.entries(FieldJournal.birdCatalog).map(([id,species])=>{
+          const known=!!heard[id]?.length;
+          return {id,known,confirmed:known,label:known?species.name:'Unknown',
+            matches:term=>known&&species.seasons.some(s=>s.includes(term))};
+        }).sort((a,b)=>Number(b.known)-Number(a.known)||a.label.localeCompare(b.label));
+      }
       return FieldJournal.entries(bookId).map(([id,species])=>{
         const page=FieldJournal.page(S,bookId,id);
         const known=page.status!=='unrecorded' || !!kellIdentification(bookId,id);
@@ -23733,9 +23762,9 @@
       const frame=filterFor(entry), records=frame.records??=recordList(bookId);
       const list=frame.list=FieldGuideView.index(records,frame);
       const rows=list.entries.map(({id,label,known})=>{
-        const icon=FieldGuideArt.illustration(bookId,id)?.image;
+        const icon=bookId==='birds'?undefined:FieldGuideArt.illustration(bookId,id)?.image;
         if (!known) return {id,label,icon,dimmed:true,note:'Undiscovered'};
-        const info=FieldJournal.knowledge(S,bookId,id);
+        const info=FieldJournal.layerInfo(S,bookId,id);
         const harvests=info.events.filter(event=>event.kind==='harvest').length;
         const best=bookId==='fishing'&&bestWeight(id);
         const note=bookId==='plants'&&harvests?harvests+(harvests===1?' harvest':' harvests'):
@@ -23755,8 +23784,9 @@
         dispose(){unlisten?.();controls?.remove();if(indexFrame===frame)indexFrame=null;}
       };
       const count=list.discovered+' of '+records.length+' discovered';
-      return {title:FieldJournal.books[bookId],workspace,rows,tome:true,listKind:'catalogue',
-        message:rows.length?undefined:frame.query?'No matching species.':'Explore or add a page to start your guide.',
+      return {title:bookId==='birds'?'Birdwatching':FieldJournal.books[bookId],workspace,rows,tome:true,listKind:'catalogue',
+        message:rows.length?undefined:frame.query?'No matching species.':bookId==='birds'?
+          'Listen outdoors with sound effects on to record bird calls.':'Explore or add a page to start your guide.',
         dock:{summary:count+(list.pages>1?' · '+(list.page+1)+' / '+list.pages:''),
           actions:list.pages>1?[turn('previous',list.page>0),turn('next',list.page+1<list.pages)]:[]}};
     }
@@ -23766,32 +23796,23 @@
       const { bookId, entryId } = entry.params;
       const facts = fieldAtlasFacts(bookId, entryId);
       if (!facts) return null;
-      const model = { facts, range: true, pins: true, selection: null, root: null };
-      model.workspace = {
-        id: 'guide-atlas-' + entry.instanceId,
-        mount(slot) {
-          const root = document.createElement('section');
-          root.className = 'field-atlas';
-          root.innerHTML = CMap.fieldChart(facts.mask);
-          const chart = root.querySelector('.field-chart');
-          model.controls = CMap.mountCompanionChart(chart, facts.clusters, index => {
-            if (!currentMenuEntry(entry) || !model.pins || !facts.clusters[index]) return;
-            model.selection = index;
-            registeredMenus.refresh();
-            focusRegisteredControl('guide.waypoint', '0');
-          });
-          mountGuideRecords(root,bookId,entryId);
-          model.root = root;
-          slot.append(root);
-          if (facts.center) CMap.centerField(chart, ...facts.center);
+      const model = { facts, code:bookId+':'+entryId,range: true, pins: true, selection: null,
+        select(index){
+          if (!currentMenuEntry(entry) || !model.pins || !facts.clusters[index]) return;
+          model.selection = index;
+          registeredMenus.refresh();
+          focusRegisteredControl('guide.waypoint', '0');
         },
-        dispose() {
-          model.root?.remove();
-          model.root = null;
-          model.controls = null;
-          registeredGuideAtlasFrames.delete(entry.instanceId);
+        records(root){
+          root.classList.add('field-atlas');
+          mountGuideRecords(root,bookId,entryId);
         }
       };
+      const chart=CMap.workspace('personal',null,'guide-atlas-'+entry.instanceId,null,model);
+      model.workspace={...chart,dispose(){
+        chart.dispose();
+        registeredGuideAtlasFrames.delete(entry.instanceId);
+      }};
       registeredGuideAtlasFrames.set(entry.instanceId, model);
       return model;
     }
@@ -23799,8 +23820,14 @@
     // historical sightings, identification notes and detailed field records.
     function mountGuideRecords(slot,bookId,entryId) {
       const doc=slot.ownerDocument;
-      const species = FieldJournal.species(bookId, entryId), info = FieldJournal.knowledge(S, bookId, entryId);
+      const species = FieldJournal.layerSpecies(bookId, entryId), info = FieldJournal.layerInfo(S, bookId, entryId);
       const lines = [info.total ? info.rank + ' · ' + info.total : info.rank];
+      if(bookId==='birds'){
+        for(const cell of info.cells){
+          const stamp=s=>[s.date,s.season,s.phase].join(' · ');
+          lines.push(tName(cell.region)+' · '+cell.count+' heard · First '+stamp(cell.first)+' · Latest '+stamp(cell.last));
+        }
+      }
       const profile=bookId==='creatures'&&WildernessSpecies.get(entryId);
       if(profile&&info.total){
         lines.push(profile.tierName+' · '+profile.temperament+' · '+profile.social);
@@ -23832,7 +23859,7 @@
         }else if(!effect&&species.use)lines.push('Use · '+species.use);
         if (species.poison) lines.push((species.poison[0] * 100) + '% chance of poison on a failed harvest · ' +
           species.poison[1] + ' damage. Can be fatal.');
-      } else {
+      } else if(bookId==='creatures'){
         const food = Farm.foodInfo(Farm.foodKey(species));
         if (food) lines.push('Preferred food · ' + food.name);
       }
@@ -23886,20 +23913,21 @@
         if (!model) return { message: 'This map is unavailable.' };
         return {
           title: model.facts.entry.name,
-          details: 'Blue · You\nGold · Known range\nGreen · Catch, harvest or tame\nWhite · Sighting',
-          message: model.facts.mask ? undefined : 'Gather a lead or make a discovery to chart a range.',
+          details:bookId==='birds'?'Previously heard · Approximate areas':
+            (model.facts.estimate?'Estimated from reports':'Known range')+' · Green records · White sightings',
+          message: model.facts.center ? undefined : 'No known location. Gather a lead or make a discovery.',
           workspace: model.workspace,
           rows: (model.facts.clusters[model.selection] ?? []).map((event, index) => ({
             id: String(index), label: 'Set waypoint', note: fieldRecordText(entryId, event), actionId: 'guide.waypoint'
           })),
           dock: { actions: [
             { id: 'guide.range', label: model.range ? 'Hide known range' : 'Show known range' },
-            { id: 'guide.pins', label: model.pins ? 'Hide personal records' : 'Show personal records' }
+            ...(model.facts.clusters.length?[{ id: 'guide.pins', label: model.pins ? 'Hide personal records' : 'Show personal records' }]:[])
           ] }
         };
       }
       if(entry.pageId===directory)return bookIndex(entry,bookId);
-      const species = FieldJournal.species(bookId, entryId), info = FieldJournal.knowledge(S, bookId, entryId);
+      const species = FieldJournal.layerSpecies(bookId, entryId), info = FieldJournal.layerInfo(S, bookId, entryId);
       const profile=bookId==='creatures'&&WildernessSpecies.get(entryId);
       const speciesId = FieldJournal.speciesId(bookId, entryId);
       const identification = kellIdentification(bookId, speciesId);
@@ -23907,7 +23935,12 @@
       const skill=Number.isFinite(species.gate)?String(species.gate):'—';
       const habitat=compact(species.habitat);
       let facts,stats;
-      if (bookId==='creatures') {
+      if(bookId==='birds'){
+        const recent=info.cells[0];
+        facts=[['Area',tName(recent.region)],['Last heard',recent.last.date],
+          ['Season',recent.last.season],['Time',recent.last.phase]];
+        stats=[['Encounters',info.total],['Areas',info.cells.length]];
+      }else if (bookId==='creatures') {
         const food=Farm.foodInfo(Farm.foodKey(species));
         const behavior=profile && [profile.temperament,profile.social].filter(Boolean).join(' · ');
         const grounds=habitat?.length<=30?habitat:info.regions.map(r=>tName(r))[0]||profile?.ground;
@@ -23925,7 +23958,7 @@
         facts=[['Water',salinity],['Habitat',compact(entryFacts.Habitat)],['Tackle',entryFacts['Effective lures']],['Fishing skill',skill]];
         stats=[['Caught',info.total],['Personal best',bestWeight(entryId)]];
       }
-      const art = FieldGuideArt.illustration(bookId, speciesId);
+      const art = bookId==='birds'?null:FieldGuideArt.illustration(bookId, speciesId);
       const src = art?.image;
       const label = species.name + ' illustration';
       let image, paper, unlisten;
@@ -23941,13 +23974,24 @@
           const note=identification&&info.status==='unrecorded'?KellArchive.facts(identification):null;
           paper=FieldGuideView.spreadView(doc,{book:bookId,name:species.name,
             rank:note?'Identified by Nell Vesper':info.rank,image,facts,stats,note});
+          if(bookId==='birds'){
+            const listen=doc.createElement('button');
+            listen.className='btn sm';
+            listen.type='button';listen.textContent='Listen';
+            listen.onclick=()=>{
+              if(currentMenuEntry(entry)&&selection(entry)===entryId&&available(entry))
+                Sound.previewCall(info.cells[0].last.clip||'field_'+entryId+'_1',toast);
+            };
+            paper.querySelector('figure').append(listen);
+          }
           slot.append(paper);
           unlisten=FieldGuideView.swipe(slot.closest('[data-menu-page]'));
         },
-        dispose() { unlisten?.(); paper?.remove(); }
+        suspend(){if(bookId==='birds')Sound.stopPreview();},
+        dispose() { if(bookId==='birds')Sound.stopPreview();unlisten?.(); paper?.remove(); }
       };
       const {position,order}=detailFrame;
-      return {title:FieldJournal.books[bookId], workspace,
+      return {title:bookId==='birds'?'Birdwatching':FieldJournal.books[bookId], workspace,
         dock:{actions:[
           ...(order.length>1?[turn('previous',position>0)]:[]),
           ...(FieldJournal.sealed(S,bookId,entryId)?[]:[{id:'guide.map',label:'View map',targetId:entryId}]),
@@ -23991,7 +24035,7 @@
           const layer = id === 'guide.range' ? 'range' : 'pins';
           model[layer] = !model[layer];
           if (!model.pins) model.selection = null;
-          model.root?.classList.toggle('hide-' + layer, !model[layer]);
+          model.workspace.redraw();
           return registeredMenus.refresh();
         }
       }
