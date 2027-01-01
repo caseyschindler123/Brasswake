@@ -99,7 +99,16 @@
     g.transform(xx,xy,yx,yy,p[0]-xx*a[0]-yx*a[1],p[1]-xy*a[0]-yy*a[1]);
     g.drawImage(art,0,0);g.restore();
   }
+  // Ground contact only. Tall parts of the hoist, lamp and pilings
+  // project above the player without turning into invisible walls.
+  const quayFeet={
+    dock_0:[.23,.23,.54,.54],dock_1:[.13,.13,.74,.74],
+    dock_4:[.02,.02,.96,.96],dock_5:[.22,.22,.56,.56],
+    dock_6:[-.22,.16,1.44,.68],dock_8:[.36,.36,.28,.28],
+    dock_9:[.26,.26,.48,.48],dock_10:[.38,.38,.24,.24],dock_11:[.18,.18,.64,.64]
+  };
   function harbourCargoContacts(kind){
+    if(quayFeet[kind])return [quayFeet[kind]];
     if(kind==='dock_2')return [[-.06,.22,.56,.56],[.5,.22,.56,.56]];
     if(kind==='dock_3')return [[.24,.13,.40,.40],[.02,.53,.40,.40],[.51,.53,.40,.40]];
     return [];
@@ -107,7 +116,7 @@
 
   function registerHarbourCargo(m){
     for(const prop of m.props){
-      if(prop.r!==1||m.t[prop.y*m.w+prop.x]===4)continue;
+      if((prop.r!==1&&prop.r!==8)||!prop.kind.startsWith('dock_')||m.t[prop.y*m.w+prop.x]===4)continue;
       const contacts=harbourCargoContacts(prop.kind);
       if(!contacts.length)continue;
       const {x,y}=prop;
@@ -155,7 +164,7 @@
       }
       return true;
     }
-    const x=o.x-.22,y=o.y+.16,w=1.44,d=.68,h=.20;
+    const [u,v,w,d]=quayFeet.dock_6,x=o.x+u,y=o.y+v,h=.20;
     list.push([x+y+w+d,null,g=>{
       const wood=worldPiece('pier_edge');
       if(wood){

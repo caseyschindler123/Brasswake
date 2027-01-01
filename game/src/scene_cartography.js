@@ -425,7 +425,7 @@
       }
     }
     for(const {type,e,team,grand} of m.tradeStalls){
-      const at=nearest(e.x,e.y,5,accessible);
+      const at=e.tradeCustomer||nearest(e.x,e.y,5,accessible);
       const p=destination('stalls:'+e.r+':'+(grand?'grand':type),e.r,'tradeStall',
         grand?'Grand Market':ServicePlaces.types[type].name,[e.x,e.y],at);
       if(p){p.type=type;p.roles=team.map(s=>s.name);}
@@ -436,13 +436,27 @@
       (x,y)=>chartRouteOpen(m,x,y),
       (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)&&!buildingFloorHit(m,null,x,y,nx,ny,Movement.radius)) };
     const signs = [];
-    const streetFixtures=m.ents.filter(e=>['farmbookseller','farmnursery','farmmarket','board','stallkeep'].includes(e.kind));
+    const streetFixtures=m.ents.filter(e=>!e.venueId&&(e.tradeRole||e.kind==='board'));
+    // A ramp is often ordinary road material on dry ground. Check every
+    // surveyed step, including the first and last level surfaces.
+    const decks=new Set(m.raisedBridges.flatMap(bridge=>bridge.steps.map(([i])=>i)));
+    const taken=new Set([...m.props,...m.ents].map(e=>e.y*m.w+e.x));
+    const standingRoom=(x,y)=>{
+      const i=y*m.w+x;
+      if(taken.has(i)||signs.some(s=>Math.hypot(s.x-x,s.y-y)<2)||m.shopCustomers.has(i)||m.doorApproaches.has(i)||m.stairApproaches.has(i)||
+         decks.has(i)||m.bridgeWater.has(i)||m.regionalWaterUnder?.has(i))return false;
+      return !streetFixtures.some(e=>{
+        const dx=x-e.x,dy=y-e.y;
+        return Math.abs(dx-dy)<2.1&&Math.abs(dx+dy)<3.1;
+      });
+    };
     function sign(r, x, y, ids, radius, name, predicate = roads) {
-      const at = nearest(x, y, radius, (xx, yy) => predicate(xx, yy) &&
-        !streetFixtures.some(e=>{
-          const dx=xx-e.x,dy=yy-e.y;
-          return Math.abs(dx-dy)<2.1&&Math.abs(dx+dy)<3.1;
-        })&&!m.ents.some(e => e.x === xx && e.y === yy) && !m.props.some(p => p.x === xx && p.y === yy));
+      const clear=(u,v)=>predicate(u,v)&&standingRoom(u,v);
+      // A direction post belongs at the edge of its road. Keep an open
+      // plaza usable if there is no verge near the actual junction.
+      const at=nearest(x,y,Math.min(6,radius),(u,v)=>clear(u,v)&&
+          chartSteps.some(([dx,dy])=>![2,3,6].includes(m.t[(v+dy)*m.w+u+dx])))||
+        nearest(x,y,radius,clear);
       const targets = ids.filter(id => named.has(id));
       if (!at || !targets.length) return;
       const nearby = signs.find(sign => Math.abs(sign.x-at[0])+Math.abs(sign.y-at[1]) <= 5 &&
@@ -451,6 +465,7 @@
         nearby.destinations = [...new Set([...nearby.destinations,...targets])];
         return;
       }
+      taken.add(at[1]*m.w+at[0]);
       signs.push(addEnt(m, { kind:'roadsign',r,x:at[0],y:at[1],name,sub:'Read directions',
         ok:'road_sign',solid:0,destinations:targets }));
       m.keep[at[1] * m.w + at[0]] = 1;
@@ -460,12 +475,16 @@
     // cartway from South Market Lane so new arrivals needn't retrace both quays.
     const freight=destinations.find(d=>d.r===1&&d.types?.includes('carpenter'));
     if(freight){
-      const marker=sign(1,984,2125,[freight.id],6,'Carpenter and tools');
+      const marker=sign(1,978,2125,[freight.id],6,'Carpenter and tools');
       if(marker){
         marker.tradeGuide='carpenter';
         m.walkSigns.set('carpenter',[marker.x,marker.y]);
       }
     }
+    // The old architect pitches can now lie inside a relocated shop.
+    // Use a nearby open street and keep the same office identity.
+    for(const b of m.blds)if(b.architectFrom)
+      sign(b.r,...b.architectFrom,[b.serviceId],12,'Architect directions');
     for (let r = 1; r <= 8; r++) {
       const [x,y] = townArrival(r);
       const gates = new Map();

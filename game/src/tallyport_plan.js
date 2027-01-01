@@ -446,9 +446,8 @@ const TallyportPlan = ((geography, townPlan) => {
   const nurseryOrigin = [315,932];
   const fixtures = [
     ["Harbor tower", 293, 929],
-    ["Market stall", 313, 933],
-    ["Farmers’ market", 314, 935],
-    ["Field bookseller", 310, 934],
+    ["Market stall", 311, 931],
+    ["Farmers’ market", 314, 930],
     ["Town nursery", nurseryOrigin[0]+2, nurseryOrigin[1]],
     ["Architect", 320, 928],
     ["Drill board", 324, 932],
