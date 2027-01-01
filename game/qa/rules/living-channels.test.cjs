@@ -46,6 +46,7 @@ test('revised network retains drainage, protected mouths, crossing footprints an
     assert.equal(revised.trunkProgress(trunk.findIndex(([x,y])=>x===northern[i][0]&&y===northern[i][1]),1),
       i/(northern.length-1));
   }
+  for(let y=2008;y<=2036;y++)assert.ok(!Geography.inlandWater(1004,y),'west bank at '+y);
   const fitted=Geography.freshwaterAt;
   assert.equal(Geography.selectWaters(false),original);
   assert.deepEqual(Geography.drainage(),drainage);
@@ -197,10 +198,10 @@ test('sheltered fishing and bed grades stay on the correct bank and never deepen
 });
 
 test('the eastern Tallyport trail clears scattered rock and trees but keeps protected cells',()=>{
-  const routes=require('../../src/world/world_routes'),n=2045*w;
-  const m={w,h:2045,occ:new Map()};
+  const routes=require('../../src/world/world_routes'),n=2068*w;
+  const m={w,h:2068,occ:new Map()};
   for(const k of ['t','fo','solid','o','keep'])m[k]=new Uint8Array(n);
-  const open=[index(1027,2040),index(1026,2034),index(1023,2043)];
+  const open=[index(1027,2040),index(1026,2034),index(1023,2043),index(1020,2063),index(1004,2036)];
   const held=[index(1026,2040),index(1025,2040),index(1024,2040),index(1022,2043)];
   for(const i of [...open,...held])m.o[i]=m.fo[i]=m.solid[i]=1;
   m.o[open[0]]=5;m.keep[held[0]]=1;m.occ.set(held[1],{});m.t[held[2]]=4;

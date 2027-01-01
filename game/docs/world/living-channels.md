@@ -22,7 +22,7 @@ The second survey moves 42 stream courses, three main rivers, the Highwatch trun
 
 The Highwatch relief follows the trunk for roughly 296 tiles at Slate Narrows and 620 more around Split Tooth and White Stair. The two shorter Kell reaches follow roughly 161 and 84 tiles. These lengths include the open approaches. Check both banks, the full keel sweep and the channel between each pool and its downstream exit. A centerline clear of land alone cannot establish passage.
 
-At the Tallyport woodland fork, walk both directions through the southeast entrance. Keep the outside corner of the short east path clear of shifted trees and loose stone. Retain cliff, building and property priority.
+The Four Fords bend above Tallyport leaves room for the woodland walk at x=1004. Keep the stadium turn at (1020,2063) clear of scattered trees. At the Tallyport woodland fork, walk both directions through the southeast entrance. Keep the outside corner of the short east path clear of shifted trees and loose stone. Retain cliff, building and property priority.
 
 The ten dry ledges in `LivingChannels.gorges` pair with adjacent launch water. Check reachable footing after mountain placement and both skiff headings after hydrology. Keep the launches outside the restricted fishing lanes. Deeper cuts extend at most three cells through the adjacent gravel bank. Preserve protected water, deeper runs and wadeable streams. For each upper and lower berth, use the dry ledge as the landing face in `BoatRoutes.suitableLanding`. Sweep five cells toward midstream and back with `BoatRoutes.skiffRouteStep`. Repeat after fitting final current and hull rules.
 
@@ -33,6 +33,8 @@ Apply `LivingChannels.fitBed` after the base bed and shore colors exist. The fit
 Only the sheltered side pockets of streams 01, 05, 18, 24, 26, 38 and 39 have a fishing exception. Add the East Tarn stair and Four Fords pool tail to the same sparse landing index. Each profile requires the correct water body, connected wet cover and a clear surface. An ice-covered landing returns to the usual ice rules. The ordinary line, gear, timing, stock and patch checks still apply. A wet tile alone never proves that a cast is available.
 
 ## Decision log
+
+- 2027-01-01. Move the outer bank west to preserve the walk to the stadium. Verify all six circuits against the generated surface.
 
 - 2027-01-01. Keep wider breaks through Highwatch stone for overland access at both ends. Retain Stream 19’s terminal pool beside the trunk, preserve every outlet and keep all 31 crest and pool pairs on open water.
 
