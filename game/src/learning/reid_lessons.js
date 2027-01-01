@@ -80,7 +80,6 @@ const ReidLessons = (() => {
     if(!kit.used.tools)return id==='fishing'?'Retrieve your pole or buy one at the fish counter.':
       'Your tool is missing. Check the bank or return to where you fell.';
     if(id==='fishing'&&!kit.used.supplies)return 'Buy a lure at the fish counter.';
-    if(id==='fishing'&&kit.used.catches>=kit.limits.catches)return 'Free a space in Catches before fishing.';
     return null;
   }
   function sow(actor,farm){

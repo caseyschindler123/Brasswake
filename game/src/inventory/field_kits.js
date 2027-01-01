@@ -39,11 +39,7 @@ const FieldKits = (() => {
   function addHarvest(context, goods) {
     const rows = goods.filter(([,count]) => count > 0);
     const kit = context.inventory.view(context.actor,context.worldId,'field');
-    const addedStacks = rows.filter(([id]) => !context.actor.farmGoods?.[id]).length;
-    const units = Object.values(context.actor.farmGoods||{}).reduce((sum,count)=>sum+count,0);
-    if (!kit.tier || units+rows.reduce((sum,[,count])=>sum+count,0)>100 ||
-        addedStacks + Object.keys(context.actor.farmGoods||{}).filter(managed).length >
-        kit.limits.supplies || rows.some(([id,count]) => context.inventory.capacity(context,
+    if (!kit.tier || rows.some(([id,count]) => context.inventory.capacity(context,
           {kitId:'field',group:'supplies'}, {id,kitId:'field',group:'supplies'}) < count)) return false;
     for (const [id,count] of rows) {
       if (!change(context,'add',{ref:{store:'farmGoods',id},item:{id,kitId:'field',group:'supplies'},count}))
@@ -61,7 +57,8 @@ const FieldKits = (() => {
     }));
     const selected = view.selection?.tool;
     const setup = tools.filter(row => selected && JSON.parse(row.id).id === selected.id);
-    const supplies = kitId === 'field' ? Object.entries(actor.farmGoods||{}).filter(([key]) => managed(key))
+    const supplies = kitId === 'field' ? Object.entries(actor.farmGoods||{}).filter(([key]) =>
+      managed(key) && (!context.inventory.kitForBag || context.inventory.kitForBag(actor,'farm',key)==='field'))
       .map(([id,count]) => ({id,count,name:goodInfo(id)?.name||id,icon:context.goodIcon?.(id)})) :
       context.foodKeys.flatMap(key => foodRefs(context,key).map(row => ({
         id:key+':'+refKey(row.ref),name:row.name,count:row.count, icon:context.offeringIcon?.(row.ref,row.item),
@@ -69,8 +66,7 @@ const FieldKits = (() => {
       })));
     return {id:kitId,tier:view.tier,setup:{id:'active-tool',label:'Active tool',items:setup},
       groups:[{id:'tools',label:'Tools',items:tools},
-        {id:'supplies',label:kitId==='field'?'Seeds and specimens':'Offerings',items:supplies,
-          ...(kitId==='field'?{capacity:{used:supplies.length,max:view.limits.supplies}}:{})},
+        {id:'supplies',label:kitId==='field'?'Seeds and specimens':'Offerings',items:supplies},
         ...(kitId==='taming'?[{id:'stable',label:stable.label,mode:'list',items:stable.animals}]:[])],
       actions:context.practiceAvailable&&kitId==='taming'?[{id:'field-cat-practice',label:'Practise with the Dock Cat'}]:[],
       book:{owned:true}};

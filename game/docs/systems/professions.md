@@ -32,6 +32,8 @@ Workbench Carpentry crafts storage chests (6 regional materials, difficulty 25),
 
 ### Household farming, foraging and taming
 
+A Field Satchel can hold a mixed harvest beyond 100 units. Its [weight allowance](inventory.md#item-weight) covers the total carried stock. A high-yield harvest that could slow movement asks you to choose again within ten seconds. Leave it alone to keep the plot intact. A batch counts the combined sample and seed projection. Storage chests and animal cargo retain their own rules.
+
 A world household starts with an empty farm wallet. At an owned home, move gold explicitly between the household and a character’s carried cash or bank. The wallet pays for tilling, growing supplies, wages, market rent and stable stalls. The baker and farm stands pay into that balance. Each world has independent household property, books and operating time.
 
 From the household farm at an owned home, choose a clear countryside square. Tilling a new square costs 100 gold once from the farm wallet. Previously bought plots retain their preparation, and a previously registered rough or clear plot can finish preparation without the new fee. Adjacent squares show aligned diagonal rows. Crops and watered ground show where the work was done. Oat seed costs 3, and planting takes one seed and 1 gold. Water new crops and weed them halfway. Overdue care pauses growth. A ripe crop waits for its SQL harvest. A paid farmhand tends two assigned plots for 12 gold per active workday. At Farming 30, tend adjoining plots together. At 60, a 40-gold furrow waters two plots.
@@ -102,6 +104,8 @@ Regional taming stores a versioned paid-attempt payload inside each relevant sig
 At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, Soothe spends one serving to restore up to 30 Patience without advancing the turn or awarding skill. A spook or confirmed abandonment releases the reservation for a two-active-minute retreat.
 
 ## Decision log
+
+- 2027-01-01. Replace collection counters with weight and review a heavy harvest before submitting the work.
 
 - 2027-01-01. Share the personal map camera with the guide readers. Keep recorded observations and manual waypoint selection independent of saved habitat pins. Reuse the reader for Birdwatching without adding a profession or a sale.
 

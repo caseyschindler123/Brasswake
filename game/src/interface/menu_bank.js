@@ -24,17 +24,25 @@ const MenuBank = (() => {
     if (!actor.bank || !validStore(actor.bank)) return [];
     const deposit = side === 'bag';
     const gold = deposit ? actor.gold : actor.bank.gold;
-    const equipped = new Set(Object.values(actor.eq ?? {}));
+    const equipped = new Map(Object.entries(actor.eq ?? {}).map(([slot,id])=>[id,slot]));
     const items = deposit ? actor.inv : actor.bank.items;
     const physical = deposit ? (custody?.listCarried?.(context) ?? []).filter(row =>
       row.ref?.store && !['gold', 'inv'].includes(row.ref.store)).map(row => ({
-      ...row, id: 'goods:' + refId(row.ref),
-      reason: row.reason || (row.equippedSlot || row.assigned ? 'Unassign this item first.' : null)
+      ...row, id: 'goods:' + refId(row.ref)
     })) : [...store(actor.bank).entries, ...(world?.atlas?.bankEntry && world.atlas.bankEntry.worldId === worldId ? [world.atlas.bankEntry] : [])];
+    // A kit transfer covers the actual contents, including the selected pole.
+    // Include that inventory in the quote so it cannot change under the picker.
+    if (deposit) for (const kit of physical.filter(row=>row.ref.store==='kits')) {
+      const contents=physical.filter(row=>row.kitId===kit.ref.id && row.ref.store!=='kits');
+      kit.contents=contents.map(row=>[row.id,row.count,row.item,row.equippedSlot,row.reason]);
+      kit.equippedSlot=contents.find(row=>row.equippedSlot)?.equippedSlot;
+      kit.reason ||= contents.find(row=>row.reason)?.reason;
+      kit.slots=1+contents.length;
+    }
     return [
       ...(whole(gold) && gold > 0 ? [{ id: goldId, count: gold, item: { name: 'Gold', icon: 'gold' } }] : []),
       ...items.map(item => ({ id: 'gear:' + item.id, count: 1, item,
-        reason: deposit && equipped.has(item.id) ? 'Unequip this item first.' : null })),
+        equippedSlot: deposit ? equipped.get(item.id) : undefined })),
       ...physical
     ];
   }
@@ -62,9 +70,17 @@ const MenuBank = (() => {
         return invalid('The selection changed. Review the current items.');
       }
       if (row.reason) return invalid(row.reason);
+      if (deposit && (row.equippedSlot || row.assigned || row.contents) &&
+          (!line.confirm || line.quote !== quote(row))) return invalid('Confirm this deposit first.');
     }
     for (const { id, count } of selection) {
       const row = index.get(id);
+      if (deposit && row.equippedSlot) delete actor.eq[row.equippedSlot];
+      if (deposit && row.assigned) {
+        for (const {kitId,slot} of row.assignments) {
+          if (!custody?.select?.(context,kitId,slot,null)?.ok) return invalid('This assignment cannot be removed.');
+        }
+      }
       if (id === goldId) {
         gold = count;
         const delta = deposit ? count : -count;
@@ -112,8 +128,8 @@ const MenuBank = (() => {
         if ((!atlas && row.owner !== actor.uid) || row.worldId !== worldId) {
           return invalid('This item belongs to another character or world.');
         }
-        if (row.ref?.store === 'bandages' && (actor.bandages ?? 0) + count > 999) {
-          return invalid('You can carry up to 999 bandages.');
+        if (row.ref?.store === 'bandages' && !whole((actor.bandages ?? 0) + count)) {
+          return invalid('Choose a smaller quantity.');
         }
         const moved = custody?.restore?.(context, row.payload, count);
         if (!moved?.ok) return invalid(moved?.reason || 'This item cannot return to your bag.');
@@ -141,7 +157,14 @@ const MenuBank = (() => {
   }
 
   function quote(row) {
-    return refId([row.id, row.count, row.item, row.payload, row.reason]);
+    return refId([row.id, row.count, row.item, row.payload, row.reason,
+      row.kitId,row.equippedSlot,row.assignments,row.contents]);
+  }
+
+  function onCounter(side,rows) {
+    if (side!=='bag')return rows;
+    const kits=new Set(rows.filter(row=>row.ref?.store==='kits').map(row=>row.ref.id));
+    return rows.filter(row=>row.ref?.store==='kits'||!row.equippedSlot&&!kits.has(row.kitId));
   }
 
   // Bank rows include worn gear and physical kit contents. Keep these two counter
@@ -165,6 +188,7 @@ const MenuBank = (() => {
 
   function position(bank, side, rows, point) {
     if (!['bag','bank'].includes(side) || !Number.isFinite(point?.aspect) || point.aspect <= 0) return false;
+    rows=onCounter(side,rows);
     let layout;
     if (point.organize) layout = arrange(rows.map(row => row.id),point.aspect);
     else {
@@ -176,7 +200,7 @@ const MenuBank = (() => {
     return true;
   }
 
-  return { rows, transfer, slotsUsed, quote, positions, position };
+  return { rows, transfer, slotsUsed, quote, positions, position, onCounter };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuBank;

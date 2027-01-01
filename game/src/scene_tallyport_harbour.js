@@ -34,6 +34,35 @@
       m.props.push({name,kind,x,y,r:8,solid:0,berth:site,aldermootVessel:true});
     }
   }
+  function fitLakeMoorings(m){
+    m.lakeBoats=[];
+    for(const [anchor,y,kind] of lakefront.moorings){
+      const spec=HARBOUR_VESSELS[kind];
+      for(const x of [anchor,anchor+1,anchor-1]){
+        const site={x:x+.5-spec.length/2,y:y+.2,spec,water:true};
+        if([...harbourHullCells(m,site)].every(i=>m.t[i]===4&&!m.regionalWaterUnder.has(i))){
+          m.lakeBoats.push({x,y,kind,site});
+          break;
+        }
+      }
+    }
+  }
+  function lakeMooringLayers(list,x0,y0,x1,y1){
+    if(!world.lakeBoats||x1<1086||x0>1157||y1<1589||y0>1620)return;
+    // Scenic hulls yield to real craft. They never reserve a navigable
+    // cell, take a purchase berth or enter the playable fleet.
+    const fleet=mooringFleet(),fitting=worldPiece('dock_6');
+    for(const [,start,y,end] of lakefront.piers){
+      if(fitting)for(const u of [end+.5,start+.5+(end-start)*.55]){
+        const v=y+.12,[cx,base]=tallyView.project(u,v,0),[,top]=tallyView.project(u,v,.46),height=base-top;
+        list.push([u+v,null,g=>g.drawImage(fitting,9,1,13,15,cx-height*.43,top,height*.86,height)]);
+      }
+    }
+    for(const {site,kind,x,y} of world.lakeBoats){
+      if(fleet.some(b=>Math.hypot(x-b.x,y-b.y)<(PersonalBoats.classOf(b.hull)?.length||4)+2))continue;
+      tallyPlacedBoat(list,site,kind);
+    }
+  }
   function harbourHullCells(m,site){
     const cells=new Set();
     const {x,y,spec}=site;

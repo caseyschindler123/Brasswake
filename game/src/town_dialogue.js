@@ -22,7 +22,7 @@ const TownDialogue = Object.freeze({
         {"text":"“Are you the one representing Tallyport? People have been asking about you.”","sponsored":true},
         {"text":"“Watch out for the cart on the hill. The brakes need fixing.”"},
         {"text":"“I’ve lived here all my life and I still get lost behind the warehouses.”"},
-        {"text":"“My daughter’s been practising at the dojo with her brother. She beat him for the first time yesterday.”"},
+        {"text":"“My daughter’s been practising at the monastery with her brother. She beat him for the first time yesterday.”"},
         {"text":"“When the Marigold comes in, I always look for fresh oranges at the market.”"},
         {"text":"“If you’re hungry, I’d recommend the soup at the Brass Anchor.”"},
         {"text":"“Good luck representing Tallyport!”","marks":1},
@@ -168,7 +168,7 @@ const TownDialogue = Object.freeze({
       ],
     },
     {
-      circle:{"opening":["“Welcome. I’m Bryn Okoro. I teach SQL here. I’ve got a practice table ready for you.”","“You can try adding, changing and deleting rows. We’ll start with a fresh copy each time.”"],"marked":["“You’re from Tallyport, aren’t you? You’ve come a long way.”"],"repeat":["“Welcome back. I’ve got a practice table ready for you. Shall we start?”"],"onward":["“You need seven marks and a ranked win at the local dojo for the council’s examination in the hall.”","“This is the last Circle. You’re welcome to come back and practise whenever you like.”"],"practice":["Good. That’s exactly right.","Try again. You’re working on a practice copy."]},
+      circle:{"opening":["“Welcome. I’m Bryn Okoro. I teach SQL here. I’ve got a practice table ready for you.”","“You can try adding, changing and deleting rows. We’ll start with a fresh copy each time.”"],"marked":["“You’re from Tallyport, aren’t you? You’ve come a long way.”"],"repeat":["“Welcome back. I’ve got a practice table ready for you. Shall we start?”"],"onward":["“You need seven marks and a ranked win at the local monastery for the council’s examination in the hall.”","“This is the last Circle. You’re welcome to come back and practise whenever you like.”"],"practice":["Good. That’s exactly right.","Try again. You’re working on a practice copy."]},
       locals:[[["“I’m Lune Farrow, one of the junior clerks. I look after the public hall.”"],["“Hello again! You’re welcome to attend the public meetings in the hall.”"]],[["“Good afternoon. I’m Petra Voss, a clerk to the council.”"],["“I’m helping Lune at the hall today. Can I do anything for you?”"]]],
       quest:{
         offer:["“I’m Lune, one of the clerks. The main door to the public hall is jammed and there’s a crowd waiting outside. Petra knows how to fix the hinge and she can get the key to the side door. Could you help her get everyone in?”"],
@@ -179,7 +179,7 @@ const TownDialogue = Object.freeze({
         retry:["“The door’s back on the block and I’ve got the side key. Which would you like to try?”"],
         paths:[{"label":"Fix the door hinge","success":["You lift the door together and put the bottom hinge back in place. The door opens smoothly.","“The door’s open. I’ll hold it while they come in. Let Lune know she can start showing people to their seats.”"],"retry":["The bottom of the door still drags on the floor.","“The hinge still won’t fit. Set the door back on the block. I’ll move closer to the hinge. Let me know when you’re ready to lift.”"]},{"label":"Open the side door","success":["You unlock the side door and let people in a few at a time until everyone’s inside.","“That’s everyone. I’ll have someone wait here for late arrivals. Tell Lune the hall’s open.”"],"retry":["Too many people try to get through at once and the steps get crowded.","“The landing’s too crowded. Wait for it to clear before you let the next group through.”"]}],
       },
-      boss:{"intro":["Petra stands beside the council chair with the official register.","“We welcome the candidate from Tallyport. Have you checked the entry requirements, Petra?”","“Yes. I’ve confirmed all seven marks and a ranked win at the Aldermoot dojo.”","“You may begin.”"],"victory":["Petra records the eighth mark. The chair stands.","“Tallyport has passed the council’s examination and has earned its seat back.”","Odalys starts clapping. People in the gallery stand up and join her."]},
+      boss:{"intro":["Petra stands beside the council chair with the official register.","“We welcome the candidate from Tallyport. Have you checked the entry requirements, Petra?”","“Yes. I’ve confirmed all seven marks and a ranked win at the Aldermoot Monastery.”","“You may begin.”"],"victory":["Petra records the eighth mark. The chair stands.","“Tallyport has passed the council’s examination and has earned its seat back.”","Odalys starts clapping. People in the gallery stand up and join her."]},
       rival:[],
       townsfolk:[
         {"text":"“The cafés fill up when the council meets.”"},
@@ -198,13 +198,13 @@ const TownDialogue = Object.freeze({
       "defer":["“Of course. Take your time deciding.”"],
       "return":["“Have you thought about representing Tallyport in the Trials? The offer’s still open.”"],
       "after-varrick":["“Varrick told me you signed up for the Trials. I’m glad you did.”"],
-      "candidate":["“Have you spoken to Varrick yet? He’s at the stone ring.”","“You’ve earned {marks} marks so far. How’s the training going?”","“You’ve got seven marks. You’ll need a ranked win at the Aldermoot dojo before you can take the council’s examination.”","“You’re ready for the council’s examination in Aldermoot. Good luck.”","“Thanks to you, we have a seat on the council again.”"],
+      "candidate":["“Have you spoken to Varrick yet? He’s at the stone ring.”","“You’ve earned {marks} marks so far. How’s the training going?”","“You’ve got seven marks. You’ll need a ranked win at the Aldermoot Monastery before you can take the council’s examination.”","“You’re ready for the council’s examination in Aldermoot. Good luck.”","“Thanks to you, we have a seat on the council again.”"],
       "earned":["“You were already competing for Tallyport before I had a chance to ask you. Thank you.”"],
     },
     varrick:{
       "first":["“I’m Varrick Stone, the Examiner for Tallyport. Are you here to earn a mark?”"],
-      "offer":["“I can put your name forward for the Trials if you’d like to represent Tallyport. Hesper usually does that at the dojo, but I can do it here too.”","“You’re now Tallyport’s candidate. I’ll let the other Examiners know.”","“All right. You can come back if you change your mind.”"],
-      "not-sponsored":["“I can only examine a candidate. Talk to Hesper at the dojo or ask me to put your name forward.”","“I’m sorry, I can only examine Tallyport’s candidate.”"],
+      "offer":["“I can put your name forward for the Trials if you’d like to represent Tallyport. Hesper usually does that at the monastery, but I can do it here too.”","“You’re now Tallyport’s candidate. I’ll let the other Examiners know.”","“All right. You can come back if you change your mind.”"],
+      "not-sponsored":["“I can only examine a candidate. Talk to Hesper at the monastery or ask me to put your name forward.”","“I’m sorry, I can only examine Tallyport’s candidate.”"],
     },
   }
 });
