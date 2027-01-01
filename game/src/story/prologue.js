@@ -82,7 +82,7 @@ const Prologue = (() => {
       recognition: { title: 'A familiar name', text: '“' + recognition(path, who, realm) + '”' },
       question: { title: 'An impossible journey', text: `“But how did you end up all the way out here? ${realm} is weeks away by ship. Were you sailing with someone?”` },
       where: { title: 'Bound for Tallyport', text: '“Yesterday?” Tamsin looks out to sea. “I’m glad we found you.”\n\n“You’re off the coast of Brasswake. We should reach Tallyport in another three days if the weather holds. Try to get some rest.”' },
-      walk: { title: 'Find your feet', text: 'The next morning, you feel well enough to go up on deck. Walk around the mast with the movement stick or arrow keys. Tap Tamsin to talk to her.' },
+      walk: { title: 'Find your feet', text: 'The next morning, you feel well enough to go up on deck. Walk around the mast with the movement stick or arrow keys. Tap Tamsin to talk.' },
       decktalk: { title: 'Feeling better', text: '“Look at you, walking around already! How are you feeling?”' },
       chart: { title: 'A map for the journey', text: '“I drew you a map of the coast. It’s not very good, but it shows where we’re landing.”',
         instruction: 'Tap Map. It fills in as you explore. Tap × to come back to the deck.' },

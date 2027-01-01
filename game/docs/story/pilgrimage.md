@@ -50,7 +50,7 @@ The performance reads the saved scene and cursor. The opening ship scenes M-01 t
 
 The field draws a broken practice dummy beside the replacement on its original mat. Require the main character’s own first-lesson record in the current world. Keep the prop out of interaction, targeting and collision. The lesson does not modify the town map. Close a live Odalys service contact before showing the story and recheck its owner and reach. Leave genuine invalidation warnings intact.
 
-At the pier, [Tamsin offers a walk](arrival.md#walking-ashore-with-tamsin). Reading cannot pick a route. Save `choice:walk` once and commit the handoff only after her answer. M-05 ends an open walk. On a skipped crossing the 25 gold arrival allowance counts as the first lesson payment. The gull reward stays with the hunt.
+At the pier, [Tamsin offers a walk](arrival.md#walking-ashore-with-tamsin). Reading cannot pick a route. Save `choice:walk` once and commit the handoff only after Tamsin’s answer. M-05 ends an open walk. On a skipped crossing the 25 gold arrival allowance counts as the first lesson payment. The gull reward stays with the hunt.
 
 M-06 saves the strike before playback. M-07 requires a fresh, assisted order-date query before the player can tip and stop the straw block. A saved assisted draft survives reopening. Finishing M-07 starts **The Pilgrimage** and immediately offers optional guidance from Tamsin in the practice room. The tournament board still checks the entrant, registration window and earned marks.
 

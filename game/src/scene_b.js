@@ -8731,7 +8731,7 @@
     else if(o)o.why=homeFits(o.x,o.y,o.w,o.h);
     return o;
   }
-  // Tamsin, who walks you through your first day: she waits at the next place you need to go
+  // Tamsin waits at the next stop on the first day’s walk.
   let GUIDE = null;
   function guidePut(x, y, o) {
     const m=world;

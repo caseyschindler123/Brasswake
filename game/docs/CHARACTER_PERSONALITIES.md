@@ -13,7 +13,7 @@ Give each player the same voice in town and at the table. A player who retreats 
 | Speaker | What guides their response |
 | --- | --- |
 | You | Capable at the work you knew back home and new to SQL. You ask direct questions and expect an answer. Losing time frightens you. Leave major decisions to the player. |
-| Tamsin | Friendly and practical. She checks who needs help and offers something specific. She can admit she has no idea why something works. She checks before sharing someone’s news. |
+| Tamsin | Friendly and practical. They check who needs help and offer something specific. They can admit they have no idea why something works. They check before sharing someone’s news. |
 | Bram Tull | Reserved and responsible for everyone aboard. He gives clear directions, works alongside his crew and says what help he can offer. |
 | Reid Wagner | Smart, deeply passionate, friendly and goofy. He loves sharing what he knows about growing plants, wildlife and fishing. He notices small changes and explains why they matter. He might be delighted by a new leaf or bring everyone over to look at it. He stays focused, listens closely and takes a beginner’s questions seriously. |
 | Odalys Brine | Patient and observant. She asks to see what the learner tried, gives one specific correction and lets them try again. She’s direct when someone might get hurt. |

@@ -203,7 +203,7 @@ const PilgrimageCompetition = (() => {
       {
         "id": "tamsin",
         "label": "Tamsin.",
-        "answer": "How does she spell it?"
+        "answer": "How do they spell it?"
       },
       {
         "id": "odalys",

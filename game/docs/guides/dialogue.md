@@ -17,9 +17,9 @@ Proceed with routine writing. Before introducing consequential lore, changing an
 
 ## Worked example
 
-At the Tallyport landing Bram welcomes the player. At `line:143`, Tamsin offers to show the player around on the way to Odalys. Show both replies with her offer.
+At the Tallyport landing Bram welcomes the player. At `line:143`, Tamsin offers to show the player around on the way to Odalys. Show both replies with the offer. The [same wording](../STORY_BIBLE.md#characters-and-continuity) applies to both appearances of Tamsin. In the second reply, “her” refers to Odalys.
 
-- **Show me around** saves `together`. Tamsin offers to stop on request. Begin the walk when her reply finishes.
+- **Show me around** saves `together`. Tamsin offers to stop on request. Begin the walk when their reply finishes.
 - **I’ll meet her there** saves `alone`. Tamsin stays with the ship. Direct the player to Odalys.
 
 A tap to read cannot choose. Save the answer under `choice:walk` once and advance to `line:reply-walk-<answer>`. Returning before the handoff restores that reply. Recheck owner, revision and cursor on every tap. An old save from the removed preliminary question goes straight to the walk choice.
