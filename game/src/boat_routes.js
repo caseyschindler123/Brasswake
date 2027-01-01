@@ -288,18 +288,62 @@ const BoatRoutes = (() => {
     return fits(backing)?backing:null;
   }
 
-  function skiffRouteStep(m,boat,x,y,nx,ny,heading,fleet) {
+  function skiffRouteStep(m,boat,x,y,nx,ny,heading,fleet,arrival=null) {
     // The pilot moves continuously between chart nodes. Test the turn's
     // complete one-tile leg, including leaving its current position.
     const stepX=nx-x,stepY=ny-y;
+    let prior=arrival!=null&&arrival!==heading?sailingSkiff(m,boat,x,y,arrival,fleet):null;
+    if(arrival!=null&&arrival!==heading&&!prior)return false;
     for(let i=0;i<=20;i++){
       const t=i/20;
       const pose=sailingSkiff(m,boat,x+stepX*t,y+stepY*t,heading,fleet);
       if(!pose||boat.trip&&!shallowCraft(boat.hull)&&!skiffWaterline(m,pose,draftFits))return false;
+      // Straight travel is already sampled every twentieth of a leg. Sweep
+      // a turn or a shift from a centred pose into a bank-side pose too.
+      if(arrival!=null){
+        if(prior&&(prior.dx!==pose.dx||prior.dy!==pose.dy||
+            Math.abs(prior.cx-pose.cx)>.08||Math.abs(prior.cy-pose.cy)>.08)&&
+            !sweep(m,boat,prior,pose,fleet))return false;
+        prior=pose;
+      }
     }
     return true;
   }
 
+  function courseCheck(m,boat,fleet,start,goal,position=start){
+    // Navigation only asks about an edge when its cost improves a node.
+    // Retain the matching arrival heading for the life of this search.
+    const bearings=new Map(),slips=[];
+    if(boat.trip&&m.livingWaters&&typeof LivingChannels!=='undefined'){
+      for(const g of LivingChannels.gorges)for(const side of ['upper','lower']){
+        const [x,y]=g[side+'Berth'],[u,v]=g[side];
+        if([start,goal].some(p=>p[0]===x&&p[1]===y))slips.push({x,y,dx:x-u,dy:y-v});
+      }
+    }
+    return (x,y,nx,ny,heading)=>{
+      for(const s of slips){
+        const a=nx-s.x,b=ny-s.y;
+        if(a*a+b*b<9&&(a*s.dx+b*s.dy<0||a*s.dy!==b*s.dx))return false;
+      }
+      const first=x===start[0]&&y===start[1];
+      const at=first?position:[x,y];
+      const arrival=boat.trip?(first&&!boat.land?boat.heading:bearings.get(cell(m,x,y))??heading):null;
+      if(!skiffRouteStep(m,boat,...at,nx,ny,heading,fleet,arrival))return false;
+      if(boat.trip)bearings.set(cell(m,nx,ny),heading);
+      return true;
+    };
+  }
+
+  function narrowing(m,boat,x,y,dx,dy,heading){
+    if(!dx&&!dy)return false;
+    for(let n=2;n<=6;n++){
+      const u=x+n*dx,v=y+n*dy,i=cell(m,u,v);
+      if(!inside(m,u,v)||m.t[i]!==4&&!bridgeAt(m,u,v))break;
+      if(!m.freshwater?.has(i)&&!bridgeAt(m,u,v))continue;
+      if(!passable(m,u,v,boat.hull)||!sailingSkiff(m,boat,u,v,heading,[]))return true;
+    }
+    return false;
+  }
   // Navigation runs only when a hull moves or a player inspects a launch.
   // A chart cell alone cannot prove a hull can clear the bank, turn and return.
   const shallowCraft=hull=>hull===catalog.canoe.id||hull===catalog.riverboat.id;
@@ -761,6 +805,6 @@ const BoatRoutes = (() => {
   }
   const fishableWater=(m,actor,target)=>castOpportunity(m,actor,target,false);
   const inspectCastOpportunity=(m,actor,target)=>castOpportunity(m,actor,target,true);
-  return {bankLaunch,swapSite,navigableStep,landingGround,prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,islandBearing,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
+  return {bankLaunch,swapSite,courseCheck,narrowing,navigableStep,landingGround,prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,islandBearing,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
 })();
 if(typeof module!=='undefined')module.exports=BoatRoutes;

@@ -11,6 +11,18 @@ function basin(){
   for(let y=3;y<29;y++)for(let x=6;x<31;x++)m.t[y*w+x]=4,m.boatWater[y*w+x]=1;
   return m;
 }
+test('a narrowing warns before the bow reaches a closed channel and a plotted turn needs room',()=>{
+  const m=basin(),boat={hull:'riverboat',x:12,y:16,heading:6,id:1,trip:{}};
+  m.freshwater=new Set([16*m.w+17]);
+  assert.equal(Routes.narrowing(m,boat,12,16,1,0,6),false);
+  m.boatWater[16*m.w+17]=0;
+  assert.ok(Routes.narrowing(m,boat,12,16,1,0,6));
+  assert.equal(Routes.narrowing(m,boat,12,16,-1,0,2),false);
+  const course=Routes.courseCheck(m,boat,[boat],[12,16],[17,16]);
+  assert.equal(course(12,16,13,16,6),true);
+  assert.equal(course(16,16,17,16,6),false);
+});
+
 function fleet(){
   const actor={uid:'fixture',gold:24000,bandages:1000};
   for(const [i,hull] of ['riverboat','canoe'].entries()){

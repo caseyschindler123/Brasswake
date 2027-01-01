@@ -327,7 +327,8 @@
       const next=(dx||dy)?Hydrology.danger(world,x+dx*6,y+dy*6,boat.hull):level;
       const trail=last?.boat===boat?last.trail:[];
       const back=WaterPassages.retreat(trail,x,y,level);
-      lastSounding={boat,x,y,dx,dy,level,next,trail,back};
+      const narrow=level<2&&next<2&&BoatRoutes.narrowing(world,boat,x,y,dx,dy,D8(dx,dy));
+      lastSounding={boat,x,y,dx,dy,level,next,trail,back,narrow};
     }
     const {level,next,back}=lastSounding;
     if(running&&!locked&&!host.inputBlocked?.()){
@@ -341,7 +342,7 @@
     }
     const lost=Math.min(3,Math.floor((boat.instability||0)*3));
     const message=level>=3?'Capsize risk':level===2?'Turn back':next>=2?'Rough water ahead':
-      level===1||next===1?'Chop ahead':boat.instability?'Steadying':'';
+      lastSounding.narrow?'Narrow water ahead':level===1||next===1?'Chop ahead':boat.instability?'Steadying':'';
     seaNotice=message?'▰'.repeat(3-lost)+'▱'.repeat(lost)+' '+message+(back?' '+back:''):'';
     return false;
   }
@@ -439,10 +440,9 @@
   function waterRoute(start,goal,position=start) {
     const boat=ownedHull(),fleet=sailingFleet();
     const clear=(x,y)=>BoatRoutes.clear(world,x,y,fleet,boat.id,boat.hull);
-    const route=Navigation.create(world.w,world.h,clear,(x,y,nx,ny)=>{
-      const from=x===start[0]&&y===start[1]?position:[x,y];
-      return BoatRoutes.skiffRouteStep(world,boat,...from,nx,ny,D8(nx-x,ny-y),fleet);
-    },{diagonal:true,edgeCost:WaterLocomotion.hasQueries() ? (x,y,nx,ny,length)=>{
+    const check=BoatRoutes.courseCheck(world,boat,fleet,start,goal,position);
+    const route=Navigation.create(world.w,world.h,clear,(x,y,nx,ny)=>check(x,y,nx,ny,D8(nx-x,ny-y)),
+    {diagonal:true,edgeCost:WaterLocomotion.hasQueries() ? (x,y,nx,ny,length)=>{
       const model=PersonalBoats.classOf(boat.hull);
       const speed=model===PersonalBoats.riverboat&&BoatRoutes.riverAt(world,x,y) ? model.riverSpeed :
         model.seaSpeed||PersonalBoats.seaSpeed;
