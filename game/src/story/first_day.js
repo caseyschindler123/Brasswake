@@ -98,6 +98,7 @@ INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[
     if(day.paused && (!['hunt','equip','meet'].includes(day.paused.stage) ||
         !Number.isInteger(day.paused.gd) || day.paused.gd<0 || day.paused.gd>=15))return false;
     day.stage=day.paused?.stage || 'hunt';
+    if(day.stage==='equip' && actor.gk && actor.eq?.weapon===actor.gk)day.stage='introduction';
     actor.gd=day.paused?.gd ?? start;
     day.gulls ||= 0;
     delete day.guideOffered;

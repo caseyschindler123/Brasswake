@@ -86,9 +86,9 @@ test('verified originals can return from either remains format once, leaving oth
     assert.deepEqual(body.loot,{gold:11,items:[other]});
     if (modern) assert.deepEqual(body.profession.entries.map(e=>e.id),[2]);
     actor.gd=7;
-    assert.equal(FirstDay.conversation(actor,null,{pilgrimage:true}).action,'keepGear');
-    assert.ok(FirstDay.keepGear(actor,{pilgrimage:true}));
-    assert.equal(actor.firstDay.stage,'introduction');
+    assert.equal(FirstDay.conversation(actor,null,{pilgrimage:true}).action,'introduction');
+    assert.equal(FirstDay.step(actor),'introduction');
+    assert.deepEqual(actor.inv,[original]);
   }
 });
 
@@ -112,7 +112,7 @@ test('unproven and lost weapons allow one free claim, without binding a lookalik
   }
 });
 
-test('walking, saving the gift, refusing and ending never require buying, walking or paying twice',()=>{
+test('a tour can pause or end without buying, but the old save-gold reply cannot advance it',()=>{
   for (const join of [false,true]) {
     const actor=fresh();
     assert.ok(Walk.begin(actor,join));
@@ -128,8 +128,15 @@ test('walking, saving the gift, refusing and ending never require buying, walkin
     const saved=restored(actor);
     assert.ok(!Walk.arrive(saved,'armorer'));
     assert.equal(saved.gold,10);
-    assert.ok(Walk.action('save')(saved));
-    assert.equal(Walk.current(saved).role,'provisioner');
+    assert.equal(Walk.action('save')(saved),false);
+    assert.equal(Walk.onward(saved),false);
+    assert.equal(Walk.current(saved).role,'armorer');
+    saved.gold=0;
+    assert.equal(Walk.action('shop')(saved),false);
+    assert.ok(Walk.action('pause')(saved));
+    assert.equal(Walk.counter(saved,{tradeTown:1,tradeRole:'armorer'}),false);
+    assert.ok(Walk.action('alone')(saved));
+    assert.equal(Walk.current(saved),null);
     assert.ok(Walk.handoff(saved));
     assert.ok(!Walk.handoff(saved));
     assert.equal(Walk.current(saved),null);
@@ -143,7 +150,7 @@ test('only the Armorer receipt and the exact equipped pair advance the glove les
   for(const row of Walk.stops.slice(0,5)) Walk.arrive(actor,row.role);
   assert.doesNotMatch(Walk.advice(actor),/rope/);
   actor.pilgrimage={campaign:{deckPassed:true}};
-  assert.match(Walk.advice(actor),/hands feeling after that rope/);
+  assert.match(Walk.advice(actor),/Edda.*Armorer for 8 gold/);
   const e={tradeTown:1,tradeRole:'armorer'};
   const item={id:'bought',slot:'hands'},other={...item,id:'already-owned'};
   actor.inv.push(item,other);
@@ -166,4 +173,46 @@ test('only the Armorer receipt and the exact equipped pair advance the glove les
   for(const row of Walk.stops.slice(5)) assert.ok(Walk.arrive(saved,row.role));
   assert.equal(saved.walkAshore.skipped,false);
   assert.equal(saved.walkAshore.handoff,true);
+});
+
+test('existing gloves avoid a duplicate grant and still require the intended hands slot',()=>{
+  for(const worn of [false,true]) {
+    const actor=fresh();
+    actor.inv.push({id:'mine',slot:'hands',name:Walk.gloves().name});
+    if(worn)actor.eq.hands='mine';
+    Walk.begin(actor,true);
+    for(const row of Walk.stops.slice(0,5)) Walk.arrive(actor,row.role);
+    assert.equal(actor.gold,0);
+    assert.equal(actor.walkAshore.purchase.id,'mine');
+    if(!worn){
+      assert.equal(Walk.onward(actor),false);
+      actor.eq.hands='mine';
+      assert.ok(Walk.equip(actor,actor.inv[0],1,3));
+    }
+    assert.ok(Walk.onward(actor));
+    assert.equal(Walk.current(actor).role,'provisioner');
+    assert.equal(Walk.current({...actor,uid:'another'}),null);
+  }
+});
+
+test('a paused post-monastery guide releases the campaign and resumes the saved step once',()=>{
+  for(const path of ['warrior','mage','thief','crafter']){
+    const actor=fresh(path);
+    Object.assign(actor,{gd:15,tut:3,firstDay:{version:1,stage:'done',guideOffered:true}});
+    assert.ok(FirstDay.acceptGuide(actor,4));
+    assert.equal(FirstDay.acceptGuide(actor,4),false);
+    actor.firstDay.gulls=2;
+    actor.firstDay.directions=true;
+    assert.ok(FirstDay.pauseGuide(actor,15));
+    assert.equal(FirstDay.pauseGuide(actor,15),false);
+    const next=restored(actor);
+    assert.equal(next.gd,15);
+    assert.equal(next.trackedTask,undefined);
+    assert.equal(FirstDay.conversation(next),null);
+    assert.ok(FirstDay.acceptGuide(next,4));
+    assert.equal(next.firstDay.gulls,2);
+    assert.equal(next.gd,4);
+    assert.equal(next.firstDay.directions,true);
+    assert.equal(FirstDay.conversation(next),null);
+  }
 });

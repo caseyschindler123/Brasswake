@@ -20,7 +20,7 @@
     shell: {
       // The recovery cover owns its controls even with a live SQL menu beneath it.
       current: target => registeredLegacy || startupPending && (registeredStartup||target?.closest?.('#artload')) ||
-        fieldLootInput(target) ? undefined : registeredMenus?.current(),
+        target?.closest?.('[data-tutorial-pause]') || fieldLootInput(target) ? undefined : registeredMenus?.current(),
       fieldMovement: event => /^(?:Arrow(?:Up|Down|Left|Right)|[wasd])$/i.test(event.key) &&
         !event.target?.closest?.('input,textarea,select,[contenteditable="true"]') && activeSatchel(),
       dispatchInput: input => registeredMenus?.dispatchInput(input)
@@ -9619,8 +9619,8 @@
     { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to practise what you learned? There are crabs and rats down by the water."','"If you like being outdoors, my friend Reid Wagner is at the town square. He loves showing people around. You should go and say hi sometime."'] },
     { id: 'loot', ob: 'Tap an item twice to collect it.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
     { id: 'bag', ob: 'Open your Bag, tap the weapon twice and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
-    { id: 'sell', ob: 'Return to Odalys for free practice', at: () => SP('dojo1'), arrow: () => SP('dojo1'), say: '"Keep your first weapon. Odalys can help you practise at the monastery."' },
-    { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
+    { id:'retired-sale' }, // Preserve the numeric position of subsequent old-save steps.
+    { id: 'page', ob: 'Complete Odalys’s free ability training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"Let’s stop at the bank. You don’t want to carry all your gold around with you."' },
     { id: 'tower', ob: 'Climb the harbor tower by the pier', at: () => off(SP('tower'), 1, 1), arrow: () => SP('tower'), say: '"Come up the harbour tower with me. You can see the whole coast from the top."' },
     { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('piercast'), 1, 0), arrow: () => SP('piercast'), say: '"Reid left you a Tackle Box with a pole and two lures. Want to try casting off the pier?"' },
@@ -9641,7 +9641,7 @@
   };
   function firstDayOptions(step) {
     const labels={hunt:'Show me the gulls',reward:'Take the weapon and bread',equip:'Open my Bag',
-      introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',storedGift:'Keep my current gear',resume:'Resume the guide'};
+      introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',storedGift:'Keep my current gear'};
     const replies=[{t:labels[step],a:'firstdayadvance',d:{step}}];
     if(step==='farewell'){
       const vault=S.dungeons?.[1];
@@ -9692,6 +9692,111 @@
       walkHighlight?.owner===S && performance.now()<walkHighlight.until;
     return {at,role:stop.role,wait};
   };
+  // Project the next action from a committed receipt or a live control. A tap
+  // can change the projected menu, but never marks a purchase or equip as done.
+  function fieldTutorialStep() {
+    if(!gOn() || S.region!==1 || SB || Q || DU || STY || rankedBout || Scene.inDungeon())return null;
+    const entry=registeredMenus.current(), page=entry?.pageId;
+    const day=S.firstDay, stage=gid(), tour=HarbourWalk.current(S), walk=HarbourWalk.state(S);
+    const owner=S;
+    function pause(){
+      if(S!==owner || staleDevice() || gid()!==stage || F || SB || Q)return;
+      if(farmCommit(()=>tour ? HarbourWalk.action('pause')(S) : FirstDay.pauseGuide(S,GD.length))!==true)
+        return toast('Could not save. Try pausing again.');
+      guidePresentation=null;
+      walkHighlight=null;
+      $('#toast .harbour-remark')?.remove();
+      if(!tour)Scene.guideOff();
+      renderTrackedHud();
+      toast(tour?'Talk to Tamsin here to resume.':'Talk to Tamsin at the pier to resume.');
+    }
+    const cue=(id,target,text,extra)=>({id,speaker:'Tamsin',text,target,pause:!F?pause:null,...extra});
+    const close='[data-menu-action="close"]';
+    function dress(id,role) {
+      const item=itemById(id);
+      if(!item)return null;
+      if(page==='bag.items') {
+        if(entry.section==='equipment')return cue(role+'-items','[data-menu-section="items"]','Open the items in your Bag.',{lock:true});
+        const row=$('[data-menu-row][data-id="'+CSS.escape(String(id))+'"]');
+        const selected=row?.hasAttribute('data-bag-inspected');
+        return cue(role+(selected?'-details':'-select'),row,
+          selected?'Tap again for details.':'Tap '+item.name+'.',{lock:true});
+      }
+      if(page==='bag.item'){
+        const equip=$('[data-menu-action="bag.itemAction"][data-menu-target^=\'["equip",\']');
+        if(equip && JSON.parse(equip.dataset.menuTarget)[1].id===id)
+          return cue(role+'-equip',equip,'Tap Equip to wear '+item.name+'.',{lock:true});
+        return cue(role+'-back','[data-menu-action="back"],'+close,'Go back to find '+item.name+'.',{lock:true});
+      }
+      if(!page && tab==='world')return cue(role+'-bag','#nav [data-t="bag"]','Open your Bag to equip '+item.name+'.',{lock:true});
+      return null;
+    }
+    if(tour){
+      if(walk.paused || F)return null;
+      if(tour.role==='armorer' && walk.gift){
+        const stock=HarbourWalk.gloves();
+        if(page==='shop.offer' || page==='shop.stallkeeper'){
+          if(!HarbourWalk.counter(S,CE))return null;
+          if(walk.purchase)return cue('gloves-paid',page==='shop.offer'?'[data-menu-action="back"]':close,
+            page==='shop.offer'?'Bought! Go back to the counter.':'Close the shop to try them on.',{lock:true});
+          if(S.gold<stock.price)return cue('gloves-funds',close,'You need '+stock.price+' gold. Pause to get more.');
+          if(page==='shop.offer'){
+            if(entry.offerId!==stock.id)return cue('gloves-back','[data-menu-action="back"]','Go back to Buy.',{lock:true});
+            const confirm=$('[data-menu-page="shop.offer"] [data-menu-action="confirm"]');
+            if(!confirm || confirm.disabled || confirm.getAttribute('aria-disabled')==='true')
+              return cue('gloves-space','[data-menu-action="back"]','Check the offer. Pause to make room or come back later.');
+            return cue('gloves-confirm',confirm,'Confirm the purchase for '+stock.price+' gold.',{lock:true});
+          }
+          if(entry.section!=='buy')return cue('gloves-buy','[data-menu-section="buy"]','Choose Buy.',{lock:true});
+          return cue('gloves-offer','[data-menu-action="inspect"][data-menu-target="'+stock.id+'"]',
+            'Under Buy, tap '+stock.name+' to see the price.',{lock:true});
+        }
+        if(walk.purchase){
+          if(walk.equipped && S.eq.hands===walk.purchase.id)
+            return page?.startsWith('bag.')?cue('gloves-worn',close,'Close your Bag to keep walking.'):null;
+          if(!itemById(walk.purchase.id))return page?null:cue('gloves-missing',null,'Pause to retrieve your gloves, or talk to me to leave the walk.');
+          return dress(walk.purchase.id,'gloves');
+        }
+        if(page)return null;
+        if(S.gold<stock.price)return cue('gloves-funds',null,'You need '+stock.price+' gold. Pause to get more.');
+        const vendor=Scene.find(e=>e.tradeRole==='armorer' && e.tradeTown===1 && !e.hidden);
+        if(!vendor)return cue('gloves-unavailable',null,'The Armorer’s away. Pause or talk to me to leave the walk.');
+        if(worldContactEntity===vendor)return cue('armorer-contact','#world-contact','Tap Armorer to open the shop.',{lock:true,allow:'#minimap'});
+        return cue('armorer',null,'Walk to the Armorer on the right.',{entity:vendor});
+      }
+      if(page || $('#toast .harbour-remark'))return null;
+      return cue('walk-'+tour.role,null,'Follow me. I’ll wait if you stop.',{entity:Scene.guideEnt()});
+    }
+    if(!day || day.paused)return null;
+    if(stage==='equip')return dress(S.gk,'weapon');
+    if(stage==='introduction' && page?.startsWith('bag.'))
+      return cue('weapon-worn',close,'Close your Bag to continue.',{pause:null});
+    if(stage==='meet' && !page){
+      const reid=Scene.find(e=>e.lessonRole==='reid' && !e.hidden);
+      return worldContactEntity===reid && reid ? cue('reid-talk','#world-contact','Talk to Reid.') :
+        cue('reid-square',null,'Follow me to Reid in the square.',{entity:reid});
+    }
+    if(page==='loot' && LB?.victory && ['hunt','reward'].includes(stage)){
+      const selected=$('[data-menu-action="loot.take"][aria-pressed="true"]');
+      return cue('gull-loot',selected||'[data-menu-action="loot.take"]',
+        selected?'Tap again to take it.':'Tap a drop to inspect it.',{pause:null});
+    }
+    if(stage!=='hunt' || !day.directions || page || tab!=='world' || F?.st==='prompt' || F?.over)return null;
+    const attack=$('.combat-basics [data-id^="basic."]');
+    const selected=FirstDay.gull(Combat.targetEntity());
+    if(selected && attack?.getAttribute('aria-pressed')==='true')
+      return cue('gull-charges','#combat-target .next-sql','Attacks repeat. Next SQL counts attacks left. Tap Attack again to stop.',{pause:null});
+    if(F)return null;
+    const recover=$('.combat-basics [data-id="recover"][aria-disabled="false"]');
+    if(recover && (S.mana<Progression.maxMana(S)*.25 || S.stamina<maxStamina()*.25))
+      return cue('gull-recover',recover,'Step clear and tap Recover for mana and stamina.');
+    if(selected)return cue('gull-attack',attack,'Tap Attack. At zero, Next SQL opens a query.',{lock:true,
+      allow:'.creature-plate,.combat-basics [data-id="recover"]'});
+    const gull=$('.creature-plate.guided-gull');
+    if(gull)return cue('gull-select',gull,day.gulls?'Select another gull.':'Tap the gull’s name to select it.');
+    return cue('gull-route',null,Scene.inHall()?'Leave the monastery and follow me.':'Follow the arrow to the gulls.',
+      {entity:!day.approach && Scene.guideEnt()});
+  }
   function walkLine(stop) {
     const base=stop.line.replace('[Name]',()=>S.name);
     if(stop.role==='fishmonger'){
@@ -9930,8 +10035,9 @@
     const at=HarbourWalk.state(S)?.at;
     if (HarbourWalk.current(S) && Array.isArray(at) && at.length===2 && at.every(Number.isSafeInteger) &&
         Geography.region(...at)===1 && Scene.guidePut(...at)) return;
-    const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
-  function gEnter(boot) { if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (S.firstDay && S.firstDay.stage!=='dojo') { HOST._k=null;fitPanel();return; } if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} HOST._k = null;fitPanel(); }
+    const p = Scene.inHall()===1 ? SP('dojo1') : Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos();
+    if (p) Scene.guidePut(p[0]+1,p[1]); }
+  function gEnter(boot) { if (!gOn()) return; if(!S.firstDay && GD[S.gd].id==='retired-sale'){S.gd=gix('page');save();} const g = GD[S.gd]; gPlace(); if (S.firstDay && S.firstDay.stage!=='dojo') { HOST._k=null;fitPanel();return; } if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} HOST._k = null;fitPanel(); }
   function gDone(id) { if (gid() !== id) return; S.gd++; save(); if (S.gd >= GD.length) return gEnd(); gEnter(); }
   function giftSkill() {
     const weapon=itemById(S.eq.weapon);
@@ -10883,7 +10989,6 @@
         {kind:'dummy',i:9,region}:dojo();
       case 'fight':return {kind:'mon',region};
       case 'loot':return {kind:'corpse',region};
-      case 'sell':return dojo();
       case 'page':return dojo();
       case 'bank':return npc('banker');
       case 'tower':return spot('tower');
@@ -24225,7 +24330,6 @@
       healerMerchant, bindHealerWounds,
       afterTrade(result) {
         if(result.receipt?.direction!=='Sold')Sound.sfx('coins');
-        if(result.advanceGuide)gEnter();
         renderHud();
       }
     });

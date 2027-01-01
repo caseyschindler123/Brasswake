@@ -165,17 +165,12 @@ const MenuMarketHost = (() => {
           return trade.reject('The buyer budget changed.');
       }
       const firstSale = ids.has(actor.firstDay?.oldWeapon);
-      const advance = game.gid() === 'sell' && ids.size > 0;
       actor.inv = actor.inv.filter(item => !ids.has(item.id));
       if (hides) actor.mats.hide = live.hides - hides;
       actor.gold = order.balance;
-      if (firstSale) {
-        actor.firstDay.sold = true;
-        if (advance) actor.firstDay.stage = 'introduction';
-      }
-      // Put the legacy guide step into the same persisted change set.
-      if (!actor.firstDay && advance) actor.gd++;
-      return committed(order.lines, { advanceGuide: !actor.firstDay && advance });
+      // Keep the historical sale witness for starter-weapon identity only.
+      if (firstSale) actor.firstDay.sold=true;
+      return committed(order.lines);
     }
 
     function stand(live) {
@@ -226,7 +221,7 @@ const MenuMarketHost = (() => {
           if (navigation.current()?.instanceId !== entry.instanceId) return;
           navigation.back();
           if (navigation.current()?.instanceId === entry.callerInstanceId) {
-            game.afterTrade?.({ ...result, advanceGuide: result.receipt.advanceGuide });
+            game.afterTrade?.(result);
           }
         }, 0);
       },
@@ -268,7 +263,7 @@ const MenuMarketHost = (() => {
       afterTrade: (result, entry) => {
         const current = game.navigation().current();
         if (current?.instanceId === entry.instanceId && current.section === entry.section) {
-          game.afterTrade?.({ ...result, advanceGuide: result.receipt.advanceGuide });
+          game.afterTrade?.(result);
         }
       },
       bindContact,
