@@ -47,6 +47,13 @@ const FieldGuideArt = (() => {
   });
 
   function illustration(book, id) {
+    // A catch is already cut out for display on any surface. Use the same
+    // painting for the guide, including seasonal and legendary entries.
+    if (book === 'fishing') {
+      const catalog = typeof FishingCatalog === 'undefined' ? require('./fishing_catalog') : FishingCatalog;
+      const image = catalog.catchImage(id);
+      if (image) return {image};
+    }
     if (Object.hasOwn(catalogPlates, book) && catalogPlates[book].has(id)) {
       return {image: `art/field-guide/${id}.webp`};
     }

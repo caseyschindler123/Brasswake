@@ -91,7 +91,7 @@ async function nursery(ctx) {
   // Prepare a post-lesson character, then use Reid’s actual choices and passages.
   await enter(ctx,'Mira',{tut:1,gd:-1,firstDay:{stage:'done',version:1},
     prologue:{v:1,phase:'done',named:true}});
-  const meet=async id=>{
+  const meet=async (id,reply='Got it')=>{
     ctx.log('Visit Reid for '+id);
     const moved=await page.evaluate(()=>{
       const reid=Scene.find(e=>e.lessonRole==='reid');
@@ -130,12 +130,12 @@ async function nursery(ctx) {
     await page.waitForTimeout(350);
     await use(button('Choose an activity'));
     await use('[data-menu-page="dialogue.activity"] [data-menu-action="activity"][data-menu-target="'+id+'"]');
-    const lines=await readTo(button('Got it'));
+    const lines=await readTo(button(reply));
     ctx.log('Reid passages '+lines.length+' for '+id);
     if (id==='fishing'||lines.length>2)await checkpoint(ctx,'reid-'+id);
     await page.waitForTimeout(350);
-    await use(button('Got it'));
-    await button('Got it').waitFor({state:'hidden'});
+    await use(button(reply));
+    await button(reply).waitFor({state:'hidden'});
     return lines.join('\n');
   };
   const first=await meet('tonic');
@@ -150,10 +150,16 @@ async function nursery(ctx) {
   assert.deepEqual(await stock(),[[1,1],[1,1]]);
   assert.doesNotMatch(await meet('tonic'),/kits are blessed|Here’s your Alchemist/);
   assert.deepEqual(await stock(),[[1,1],[1,1]]);
+  assert.match(await meet('oats'), /Herbalist’s Atlas/);
+  assert.doesNotMatch(await meet('oats'), /Here’s your Field Satchel/);
+  assert.match(await meet('taming'), /Field Guide to Creatures/);
   await page.evaluate(()=>{__bw.S.fishingRod={id:'starter-rod',banked:true}});
   const recovery=await meet('fishing');
   assert.match(recovery,/pole at the bank/);
   assert.doesNotMatch(recovery,/end of the pier/);
   assert.deepEqual(await page.evaluate(()=>[__bw.S.reidLessons.active,__bw.S.reidLessons.atPier]),[null,false]);
+  await page.evaluate(()=>{delete __bw.S.fishingRod;});
+  assert.match(await meet('fishing','Open Tackle Box'), /Fishing Waters/);
+  await page.locator('[data-menu-page="bag.kit"]:visible').waitFor();
 }
 module.exports=[{name:'walk-ashore',localOnly:true,run},{name:'reid-kits',localOnly:true,run:nursery}];

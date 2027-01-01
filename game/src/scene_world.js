@@ -231,7 +231,7 @@
   }
 
   function landmarkStepClear(m,x,y,nx,ny,sealed=false,waterLevel=false,manual=false){
-    if(!sealed&&!regionalGradeClear(m,x,y,nx,ny,waterLevel))return false;
+    if(!sealed&&!regionalGradeClear(m,x,y,nx,ny,waterLevel,manual?P:null))return false;
     if(Math.max(Math.abs(nx-x),Math.abs(ny-y))>2&&
       !surfaceEntranceClear(m,x,y,nx,ny,Movement.radius))return false;
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));

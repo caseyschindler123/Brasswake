@@ -5,6 +5,43 @@ const Shop=require('../../src/interface/menu_shop');
 const Host=require('../../src/interface/menu_shop_host');
 const Bank=require('../../src/interface/menu_bank');
 
+// Direction and amount belong to the selected object, never to a standing Withdraw dock.
+test('Transfer picker follows the selected stack, validates amounts and cancels cleanly',async()=>{
+  const {actor,menu,entry}=counter();
+  const use=(id,target=null)=>menu.dispatch(id,target,entry);
+  const view=()=>menu.view(entry);
+  const direction=()=>view().actions.filter(a=>['deposit','withdraw'].includes(a.id)).map(a=>a.id);
+  assert.equal(view().dock,undefined);
+  assert.deepEqual(direction(),[]);
+  await use('bank-select','bag:gold');
+  const first=view().inventory.picker;
+  assert.equal(first.key,'bag:gold');
+  assert.equal(first.max,40);
+  assert.deepEqual(direction(),['deposit']);
+  for (const bad of ['', '0', '-1', '41', '1.5', '1e1']) {
+    assert.equal(first.edit(bad),false);
+    assert.equal((await use('deposit')).status,'rejected');
+    assert.deepEqual([actor.gold,actor.bank.gold],[40,90]);
+  }
+  assert.equal(first.edit('12'),true);
+  assert.equal((await use('deposit')).status,'committed');
+  assert.deepEqual([actor.gold,actor.bank.gold],[28,102]);
+  assert.equal(view().inventory.picker,undefined);
+  await use('bank-select','bank:gold');
+  assert.equal(first.edit('5'),false);
+  assert.deepEqual(direction(),['withdraw']);
+  assert.equal(view().inventory.picker.edit('2'),true);
+  await use('bank-clear');
+  assert.deepEqual(direction(),[]);
+  assert.equal((await use('withdraw')).status,'rejected');
+  assert.deepEqual([actor.gold,actor.bank.gold],[28,102]);
+  await use('bank-select','bank:gold');
+  await use('all','gold');
+  actor.bank.gold--;
+  assert.equal((await use('withdraw')).status,'rejected');
+  assert.deepEqual([actor.gold,actor.bank.gold],[28,101]);
+});
+
 function counter(){
   const actor={uid:'a',gold:40,eq:{},inv:[{id:'a1',name:'Ring'}],bank:{items:[],gold:90}};
   const vendor={kind:'banker'},scope={sessionId:'s',worldId:0,actorId:'a'};

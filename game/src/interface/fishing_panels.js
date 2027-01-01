@@ -51,7 +51,7 @@ const FishingPanels = (() => {
         ...(view.selection?.bait?[{id:'fishing-clear-bait',label:'Remove bait'}]:[]),
         ...(equippedPole&&context.previousWeapon?[{id:'fishing-return-weapon',label:'Return to combat weapon'}]:[]),
       ],
-      book:{owned:!!bookOwned,price:100,seller:'Bookseller'}};
+      book:{owned:!!bookOwned}};
   }
   function handleAction(context,op,ref) {
     const {actor,worldId,sharedRefs}=context;

@@ -229,7 +229,7 @@
       if (manual && footDistance) host.manualMotion?.(footDistance, P.run && !P.swim && !P.waterRide);
     }
     const surfaceMode = waterMode(P.fx,P.fy,!!host.mounted?.());
-    host.waterFooting?.(footingFor(surfaceMode,waterFoot));
+    host.waterFooting?.(P.underBridge?'underpass':footingFor(surfaceMode,waterFoot));
     // Keep the save position current on every tile change. Only real
     // supported travel contributes to step-based healing and tutorial progress.
     P.footDistance = (P.footDistance || 0) + footDistance;
@@ -328,7 +328,9 @@
         position = dryRecoveryBank(position,slot.region);
         if (!position) return {ok:false,changed:false};
         footing = null;
-      } else footing = footingFor(mode,surface);
+      } else if(footing!=='underpass'||!world.bridgePassages?.has(Math.round(position[0])+Math.round(position[1])*world.w)){
+        footing = footingFor(mode,surface);
+      }
     }
     let remains = slot.remains;
     if (remains && !remains.cave && !remains.dungeon && !remains.interior && Number.isFinite(remains.x) && Number.isFinite(remains.y)) {

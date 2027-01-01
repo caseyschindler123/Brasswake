@@ -19,7 +19,7 @@ The menu project gives activities shared controls while keeping their own layout
 
 The play surface centers the character during free movement. The joystick sits on the left and actions and their customizable slots sit on the right. In landscape, the three menu shortcuts sit beside or below the actions. The world camera starts at 115%. Under Settings, Character visibility, choose a starting zoom from 115% to 200%. Older lower values open at 115%. Pinching or using the trackpad stays within those limits and leaves the saved setting unchanged. The menus and controls keep their size. Tap the minimap to open the map. People and creatures are passable to the player. Walls, fixtures and locked encounter doors block movement. In open water, depth and footing determine whether you wade or swim.
 
-**Inspecting a shop.** Tap a street emblem to see its [painted sign](../ARTWORK.md#shop-signs). The board gives the business, its local name when known and the services offered. A second tap anywhere on the board closes it. Escape and the accessible Close control follow the same path. Walk inside to transact. The Town map keeps its separate staff list.
+**Inspecting a shop.** Tap a street emblem to see its [painted sign](../ARTWORK.md#shop-signs). The board gives the business, its local name when known and the services offered. A second tap anywhere on the board closes it. Escape and the accessible Close control follow the same path. Walk inside to transact. Zoom in on the map for shop pins and staff lists.
 
 **Character details.** Tap a skill or attribute to see the rank and cap. A weapon skill shows current equipment. Expand a technique to see its requirements and cost. A rank that changes health, stamina, mana, power or defence shows its effect. Use the minus and plus controls to change the proposal one point at a time. The pair appears when a change or undo is possible. Retraining reverses the direction of spending. Review and confirm the draft on the existing Character page.
 
@@ -110,7 +110,7 @@ Tap the task preview to focus the selected row in the Journal. Choose **Track** 
 
 **Retail shops.** Use [the shared stallkeeper](../guides/menus.md) for ordinary retail, including specialists, rural sellers and the Wayfarer. Keep the same counter when a seller changes stock or moves to another building. Show only supported sections in Buy, Sell, Services order. A single section opens directly. Keep Sell available to buyers even when the current bag contains nothing eligible.
 
-Specialists handling other sellers’ goods offer **All**, **Shop Stock** and **Traded Goods** on Buy. The [source filter](economy.md#secondhand-counters) persists across an item review. A new visit starts with All. Each Bookseller lists all seven skill tomes. Gray covers indicate a rank, ownership or payment restriction. Open one to check terms. Ask the Bookseller for a field report under Services.
+Specialists handling other sellers’ goods offer **All**, **Shop Stock** and **Traded Goods** on Buy. The [source filter](economy.md#secondhand-counters) persists across an item review. A new visit starts with All. Each Bookseller lists all seven skill tomes at skill 45 for 500 gold apiece and offers a daily selection of regional research pages at 100 gold each. Gray covers indicate a rank, ownership or payment restriction. Open one to check terms. Ask the Bookseller for a field report under Services.
 
 Use quantity controls for supplies. Inspect unique stock and compare gear through `shop.offer` from Buy. Review ordinary sales through `market.sale-review`. Catch and hide buyers keep their own settlement rules under Sell. Preserve service destinations, Back, Close, focus, prices and eligibility. Treatment, stabling and household trading retain their dedicated screens.
 
@@ -175,6 +175,8 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 
 ## Decision log
 
+- 2027-01-01. The entire painted shop sign dismisses on tap. Let its header fill the board so the standard short menu header cannot clip the Close target. Verify the emblem, text and corners in town trade.
+
 - 2027-01-01. Give skills and attributes a shared point preview, let shop signs stand alone and keep one creature target label.
 
 - 2027-01-01. Keep regular and traded stock in the same Buy list. Inspect a listed item to see who supplied it. Skill tome purchases use the same review.
@@ -231,3 +233,5 @@ The first order is P, S, R, T, Q. Pick any one from **Performance tests** to iso
 - 2026-12-27. Keep the first tap in the Bag grid and open details on the second activation of the same item.
 
 - 2026-12-27. Keep menu return behavior, phone layout and query drafts together. Follow the activity guide for the transaction. See the earlier [gameplay](../reference/gameplay-decisions.md) and [engineering](../reference/architecture-decisions.md) decisions.
+
+- 2027-01-01. The Bookseller carries researched pages. Each profession kit supplies its own guide. Inspecting the Dock Cat offers a direct link to her entry.

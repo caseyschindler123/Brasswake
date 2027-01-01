@@ -76,6 +76,23 @@ const MenuInventory = (() => {
     'art/profession-books/field-guide-to-creatures.png','journal','oat-bundle'
   ].map((key,index)=>[key,index]));
 
+  // Use the authored transparent crop rather than the paper-backed guide
+  // plate. A single encoded image is shared by all views of this plant.
+  const plantIcons = new WeakMap();
+  function fieldIcon(key) {
+    if (typeof key !== 'string') return key;
+    const id = key.replace(/^art\/field-guide\/(plant|fungus|fish)\.([a-z0-9-]+)\.webp$/, '$1-$2')
+      .replace(/^(?:catch\/|farmGoods\/specimen:)/, '')
+      .replace(/^farmGoods\/crop:/, 'plant-');
+    if (id.startsWith('fish-') && typeof FishingCatalog !== 'undefined')
+      return FishingCatalog.catchImage(id) || key;
+    if (typeof FarmArt === 'undefined' || !/^(?:plant-|fungus-)/.test(id)) return key;
+    const frame = FarmArt.render(id) || (id.startsWith('plant-') && FarmArt.render(id.slice(6)));
+    if (!frame) return key;
+    if (!plantIcons.has(frame)) plantIcons.set(frame, frame.toDataURL());
+    return plantIcons.get(frame);
+  }
+
   function paintKitArt(slot, key) {
     const cell = paintedBooks.get(key);
     if (cell != null) {
@@ -89,8 +106,10 @@ const MenuInventory = (() => {
       slot.hidden = false;
       return true;
     }
-    if (typeof key !== 'string' ||
-        !/^art\/(?:(?:fishing\/(?:gear\/|legends\/)?|profession-books\/)[a-z0-9-]+\.png|field-guide\/(?:fish|plant|fungus)\.[a-z0-9-]+\.webp)$/.test(key)) return false;
+    const original = key;
+    key = fieldIcon(key);
+    if (typeof key !== 'string' || original === key &&
+        !/^art\/(?:(?:fishing\/(?:gear\/|legends\/)?|profession-books\/)[a-z0-9-]+\.png|creature-sketches\/[a-z0-9-]+\.webp|field-guide\/(?:fish|plant|fungus)\.[a-z0-9-]+\.webp)$/.test(key)) return false;
     if (slot.firstElementChild?.getAttribute('src') !== key) {
       const image = slot.ownerDocument.createElement('img');
       image.src = key;
@@ -279,6 +298,11 @@ const MenuInventory = (() => {
           ? group.capacity.used + '/' + group.capacity.max : group.status ?? '';
         const loose = model.layout === 'bag' && group.id === 'items';
         if (model.bank && !record.tidy) {
+          const art = element('img','bank-art');
+          art.alt = '';
+          art.draggable = false;
+          art.src = group.id === 'bank' ? 'art/ui/bank-box.webp' : 'art/ui/pack-leather.webp';
+          record.node.insertBefore(art,record.node.firstChild);
           const tidy = element('button','bank-organize');
           tidy.type='button';
           tidy.textContent='Organize';
@@ -334,6 +358,8 @@ const MenuInventory = (() => {
             const quantity = typeof row.count === 'number' ? row.count : undefined;
             const selectedQuantity = model.layout === 'grid' && row.selected ? row.selectedQuantity ?? 1 : undefined;
             node.dataset.menuRow = row.id;
+            if(row.fieldLeaf)node.dataset.fieldLeaf=row.fieldLeaf;
+            else delete node.dataset.fieldLeaf;
             const spot = positions && positions.get(row.id);
             if (spot) {
               node.style.left = 'calc(' + (100 * spot.x) + '% - ' + (44 * spot.x) + 'px)';
@@ -365,7 +391,7 @@ const MenuInventory = (() => {
             if (row.selected != null) node.setAttribute('aria-pressed', String(row.selected));
             else node.removeAttribute('aria-pressed');
             const showCount = quantity > 1 || row.icon === 'gold' && quantity != null;
-            count.textContent = showCount ? String(selectedQuantity ?? quantity) : '';
+            count.textContent = showCount ? String(model.bank ? quantity : selectedQuantity ?? quantity) : '';
             count.hidden = !showCount;
             if (row.packKind) {
               node.dataset.packKind=row.packKind;

@@ -184,7 +184,7 @@ See [offshore sources](../../../arttools/central_lake_offshore_sources.json) and
 
 ## Field guide and crop registration
 
-The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and stable catalog IDs. See the [row order](../../../arttools/field_guide_plate_plan.json), [cuts and overrides](../../../arttools/field_guide_plate_sources.json), [packer](../../../arttools/field_guide_plates.py) and [consumer](../../src/field_guide_art.js).
+Use the authored transparent catch pictures for fishing entries, including Channel Herring. Resolve loose plants and fungi to their transparent mature crop or wild cell, leaving high-resolution botanical plates on book paper. The original 112 guide plates use 28 four-subject sheets, 352 × 352 output and stable catalog IDs. See the [row order](../../../arttools/field_guide_plate_plan.json), [cuts and overrides](../../../arttools/field_guide_plate_sources.json), [packer](../../../arttools/field_guide_plates.py) and [consumer](../../src/field_guide_art.js).
 
 Root each 96 px plant cell at (48, 84) on bark or soil in both projections. Replay the [plant packer](../../../arttools/farm_plant_art.py) with Pillow 13 and the [source manifest](../../../arttools/farm_plant_art_sources.json).
 
@@ -201,6 +201,8 @@ The scene image cache holds two 627 × 627 sheets and a 627 × 240 [inland paint
 **Ground scale.** Use [the field pattern table](../../src/scene_a.js) for the world and the tournament raster. Linear scales are 36% for beach, 48% for shingle, 66% for lush grass, 68% for marsh, 70% for meadow, 77% for trail and 52% for marble. Along the wet margin fit shell clusters to 4–6 field pixels. Retain the fitted cobbles and boards. A fallback swatch keeps its native scale. Test the large and small details against a standing player and watch for shimmer while moving. See the [second dungeon crop](../world/dungeons.md#decision-log).
 
 ## Decision log
+
+- 2027-01-01. Reuse catch cutouts and the mature farm atlas to prevent square backgrounds across inventory views. Cache each displayed plant crop once per source frame.
 
 - 2027-01-01. Reuse ordered references while walking and share tile checks within a frame. Keep every existing surface budget and the original reveal, loading and paint boundaries.
 - 2027-01-01. Anchor the reveal to the projected player and keep creature lettering with the interactive plate.

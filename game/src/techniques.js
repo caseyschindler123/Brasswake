@@ -153,7 +153,7 @@ const Techniques = (() => {
     return tomeIds.includes(id) && (grants?.[id]===true ||
       id==='theft' && (grants?.stealth===true || grants?.hiding===true));
   }
-  const tomePrice=1000;
+  const tomePrice=500, tomeRequirement=45;
   function tomeRank(actor,id) {
     const rank=skill=>Number.isFinite(actor.sk?.[skill])?actor.sk[skill]:0;
     return id==='theft'?Math.max(...['stealth','hiding','snooping','stealing'].map(rank)):rank(id);
@@ -161,8 +161,8 @@ const Techniques = (() => {
   function tomeEligibility(actor,id) {
     if(!tomeIds.includes(id))return 'Unknown skill.';
     if(ownsTome(actor,id))return 'In your Bag';
-    if(tomeRank(actor,id)>=50)return '';
-    return id==='theft'?'Requires rank 50 in Stealth, Hiding, Snooping or Stealing':'Requires rank 50';
+    if(tomeRank(actor,id)>=tomeRequirement)return '';
+    return 'Requires rank '+tomeRequirement+(id==='theft'?' in Stealth, Hiding, Snooping or Stealing':'');
   }
   const get=id=>records.get(id)||null;
   const basic=discipline=>get('basic.'+discipline);
@@ -330,6 +330,6 @@ const Techniques = (() => {
     return ready;
   }
 
-  return { catalog, tomeId, tomeIds, tomeMoves, scrollTomes, ownsTome, tomePrice, tomeRank, tomeEligibility, get, normalize, learn, teach, highestDojoWin, skillProgress, eligibility, equip, hideSlot, basic, legacyIds, power, spellPower, labels, weapons, family, hand, isBook, burden, windup, discovery };
+  return { catalog, tomeId, tomeIds, tomeMoves, scrollTomes, ownsTome, tomePrice, tomeRequirement, tomeRank, tomeEligibility, get, normalize, learn, teach, highestDojoWin, skillProgress, eligibility, equip, hideSlot, basic, legacyIds, power, spellPower, labels, weapons, family, hand, isBook, burden, windup, discovery };
 })();
 if (typeof module !== 'undefined') module.exports = Techniques;

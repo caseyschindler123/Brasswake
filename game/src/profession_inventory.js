@@ -346,7 +346,7 @@ const ProfessionInventory = (() => {
   function quote(c,intent) {
     if (!c.actor?.uid || c.worldId == null || c.blocked ||
         c.actor.professionInventory && !state(c.actor,c.worldId)) return fail('context');
-    const {kind,kitId,ref,item,count,tier,bookId,unitPrice} = intent || {};
+    const {kind,kitId,ref,item,count,tier,unitPrice} = intent || {};
     let cost = 0;
     if (kind === 'grant') {
       if (!own(tiers,kitId) || kit(c,kitId) || !grantItems(intent) ||
@@ -356,9 +356,14 @@ const ProfessionInventory = (() => {
       const current = packed(c,kitId) ? 0 : kit(c,kitId)?.tier;
       if (!current || tier !== current+1 || !own(tiers,kitId)?.[tier-1]) return fail('tier');
       cost = tiers[kitId][tier-1][3];
-    } else if (kind === 'book') {
-      if (!own(books,bookId) || !c.farm || own(c.farm.books,bookId)) return fail('book');
-      cost = 100;
+    } else if (kind === 'research') {
+      const code = ref?.id;
+      const page = journal().leaf(code);
+      if (!page || ref.store !== 'fieldLeaves' || books[page.book] !== kitId ||
+          !journal().research(intent.region,intent.day).some(row=>row.code===code) ||
+          !kit(c,kitId) || packed(c,kitId) || !room(c,ref) ||
+          journal().page(c.actor,page.book,page.id).status !== 'unrecorded') return fail('page');
+      cost = journal().price;
     } else if (['consume','buy','add'].includes(kind)) {
       if (!positive(count) || !matches(c,ref)) return fail('quantity');
       if (['gold','fieldLeaves'].includes(ref.store)) return fail('source');
@@ -383,12 +388,12 @@ const ProfessionInventory = (() => {
     const fresh = quote(c,preview.intent);
     if (!fresh.ok) return fresh;
     if (fresh.cost !== preview.cost) return fail('price');
-    const {kind,kitId,ref,item,count,tier,bookId} = fresh.intent;
+    const {kind,kitId,ref,item,count,tier} = fresh.intent;
     if (kind === 'grant') {
       normalize(c.actor,c.worldId).kits[kitId] = {tier:1,selection:{}};
       for (const entry of grantItems(fresh.intent)) moveCount(c,scoped(c,entry.group,entry.id),1,entry);
     } else if (kind === 'upgrade') kit(c,kitId).tier = tier;
-    else if (kind === 'book') (c.farm.books ||= {})[bookId] = true;
+    else if (kind === 'research') moveCount(c,ref,1);
     else moveCount(c,ref,kind === 'consume' ? -count : count,item);
     if (fresh.cost) c.actor.gold -= fresh.cost;
     reconcile(c);
@@ -439,8 +444,7 @@ const ProfessionInventory = (() => {
   }
   function bindPage(c,kitId,pageRef) {
     const page = pageRef?.store === 'fieldLeaves' && resolve(c,pageRef);
-    if (!page || c.blocked || page.kitId !== kitId || !kit(c,kitId) || packed(c,kitId) ||
-        !own(c.farm?.books,page.item.book)) return fail('book');
+    if (!page || c.blocked || page.kitId !== kitId || !kit(c,kitId) || packed(c,kitId)) return fail('book');
     if (c.acceptBook?.(c.actor,pageRef.id) === false) return fail('known');
     if (!(c.readLeaf || journal().readLeaf)(c.actor,pageRef.id)) return fail('page');
     bump(c);

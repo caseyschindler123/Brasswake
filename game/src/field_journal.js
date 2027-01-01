@@ -18,9 +18,11 @@ const FieldJournal = (() => {
       habitat:tier>=2?'Cast beyond the bank.':'Try a cast near the bank.'}
   ])));
   const catalogs = {creatures:farm.animals, plants:Object.fromEntries(Object.entries(farm.crops).map(([id,crop])=>['plant.'+id,crop])), fishing:fish};
+  const editions=new Map();
   let wilderness;
   // Guide registration must not enroll a wild species in the household spawn tables.
   function installWilderness(catalog) {
+    editions.clear();
     wilderness=catalog;
     const creatures={...farm.animals};
     for(const row of Object.values(catalog.species)){
@@ -48,6 +50,7 @@ const FieldJournal = (() => {
   }
   function register(book, entries) {
     if(!['plants','fishing'].includes(book))return;
+    editions.clear();
     for(const [id,entry] of Object.entries(entries)){
       const canonical=speciesId(book,id);
       if(!key(canonical))continue;
@@ -78,13 +81,14 @@ const FieldJournal = (() => {
     }
   }
   const entries = book => Object.hasOwn(books,book)?Object.entries(catalogs[book]):[];
-  const owned = (farmState,book,id) => Object.hasOwn(books,book) &&
-    (!!farmState?.books?.[book] || book==='creatures' && id===dockCat);
-  function buy(slot,farmState,book) {
-    if(!Object.hasOwn(books,book)||owned(farmState,book)||!Number.isSafeInteger(slot?.gold)||slot.gold<price)return false;
-    slot.gold-=price;
-    farmState.books[book]=true;
-    return true;
+  // A guide is bound into each profession kit. The kit checks custody, including
+  // the character and world. Legacy farm.books remain untouched in old saves.
+  const guideKits = {creatures:'taming',plants:'field',fishing:'fishing'};
+  function owned(farmState,book,id,actor,worldId=actor?.professionInventory?.worldId) {
+    if (!Object.hasOwn(books,book))return false;
+    const inventory=actor?.professionInventory, kit=inventory?.kits?.[guideKits[book]];
+    return !!farmState?.books?.[book] || book==='creatures'&&id===dockCat ||
+      !!(inventory?.v===1 && inventory.owner===actor.uid && inventory.worldId===worldId && kit?.tier>0 && !kit.banked);
   }
   const object = value => !!value && typeof value==='object' && !Array.isArray(value);
   const whole = value => Number.isSafeInteger(value) && value>=0;
@@ -371,8 +375,19 @@ const FieldJournal = (() => {
     return row;
   }
   function canOpen(farmState,slot,book,id) {
-    if(owned(farmState,book,id))return true;
-    return leaves(slot).some(row=>row.book===book&&row.id===speciesId(book,id)&&row.read);
+    return !!species(book,id) && (owned(farmState,book,id,slot) || slot.fieldJournal?.leaves?.[book+':'+speciesId(book,id)]===1);
+  }
+  // Rotate one published study per book per market day. Research supplies a
+  // lead only. Never replace a loose, bound or recoverable page with a copy.
+  function research(region,day) {
+    if (!positive(region) || region>8 || !whole(day)) return [];
+    if (!editions.has(region)) {
+      const shelves=Object.keys(books).map(book=>entries(book).map(([id])=>leaf(book+':'+id)).filter(row=>
+        row?.region===region && !row.entry.site && row.entry.tierName!=='Legendary' &&
+        !row.entry.legend && !row.entry.legendary && !row.entry.denominator));
+      editions.set(region,shelves.filter(shelf=>shelf.length));
+    }
+    return editions.get(region).map(shelf=>shelf[day%shelf.length]);
   }
   const leads=[
     ['a11','plant.oats','fish.harbor-sprat'],['a14','plant.clover','fish.marsh-pike'],
@@ -407,6 +422,6 @@ const FieldJournal = (() => {
     // Mid water selects rare fish even when fishing skill makes deep-channel treasure eligible.
     return {water,cast:content.CASTS[entry.gate?1:0].n,gate:entry.gate};
   }
-  return {books,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,installWilderness,wildSource,owned,buy,baseline,page,knowledge,sealed,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
+  return {books,guideKits,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,installWilderness,wildSource,owned,research,baseline,page,knowledge,sealed,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
 })();
 if(typeof module!=='undefined')module.exports=FieldJournal;

@@ -959,6 +959,17 @@
   }
   function moveOnStairs(oldX,oldY){
     if(map!==world||!world.venueStairs)return;
+    if(world.bridgePassages&&!P.venueFloor&&!P.venueSteps){
+      const before=Math.round(oldX)+Math.round(oldY)*world.w,x=Math.round(P.fx),y=Math.round(P.fy);
+      if(before!==x+y*world.w){
+        const passage=world.bridgePassages.get(x+y*world.w);
+        if(P.underBridge?passage!==P.underBridge:passage?.ends.includes(before)){
+          P.underBridge=passage||null;
+          host.waterFooting?.(passage?'underpass':null);
+          host.waterMoved?.(x,y);
+        }
+      }
+    }
     if(!P.venueSteps){
       const flight=venueFlightsNear(Math.round(P.fx),Math.round(P.fy)).find(v=>
         venueStairEntry(v,oldX,oldY,P.fx,P.fy,Movement.radius));

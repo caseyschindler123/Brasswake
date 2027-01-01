@@ -826,6 +826,7 @@ details.book summary small { font: 400 12px var(--mono); color: var(--dim); marg
 .pin.locked b { opacity: .6; border-style: dashed; } .pin.sel b { background: var(--gold); } .pin.beaten b { border-color: #1d735c; box-shadow: 0 0 0 2px #1d735c; }
 .wmap .me { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 3px solid var(--wax); box-shadow: 0 0 0 2px rgba(0, 0, 0, .4); pointer-events: none; }
 .cmap-frame { background: #000; isolation: isolate; }
+.cmap-frame.cmap-ocean { background:#3f8fb0; }
 .cmap-local { width:min(100%, max(300px, calc(100dvh - 76px))); align-self:center; }
 .cmap-frame:not(.cmap-region) { width:min(100%, max(175px, calc(66.6667vh - 220px))); align-self:center; }
 .cmap-frame .ferry-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -4511,11 +4512,11 @@ aside.wildlife-sketch {pointer-events:none}
   position:relative;place-self:center;inline-size:min(96%, 132dvh, 480px);block-size:auto;
   border:none;padding:0;background:none;filter:drop-shadow(0 6px 8px #170e08bb);box-shadow:none;
 }
-[data-menu-page="map.location"]:has(.shop-placard) .menu-ui-header {
-  position:absolute;inset:0;z-index:1;box-shadow:none;border:none;padding:0;background:none;
+#app [data-menu-page="map.location"]:has(.shop-placard) > .menu-ui-header {
+  position:absolute;inset:0;block-size:auto;margin:0;z-index:1;box-shadow:none;border:none;padding:0;background:none;
 }
 [data-menu-page="map.location"]:has(.shop-placard) .menu-ui-heading {position:absolute;clip-path:inset(50%);width:1px;height:1px}
-[data-menu-page="map.location"]:has(.shop-placard) [data-menu-action="close"] {
+#app [data-menu-page="map.location"]:has(.shop-placard) [data-menu-action="close"] {
   position:absolute;inset:0;margin:0;inline-size:100%;block-size:100%;border-radius:0;background:none;box-shadow:none;
 }
 [data-menu-page="map.location"]:has(.shop-placard) [data-menu-action="close"]::before {display:none}
@@ -4535,3 +4536,20 @@ aside.wildlife-sketch {pointer-events:none}
 .shop-placard strong+span {font-size:5.4cqi;color:#ffce84}
 .service-emblem {filter:brightness(1.24) contrast(1.13) saturate(1.28)}
 .shop-placard .service-emblem {width:25cqi;height:25cqi;mix-blend-mode:lighten}
+
+/* Personal map uses screen-space markers over a single clipped viewport. */
+.cmap-continuous .cmap-viewport { overflow:hidden; touch-action:none; cursor:grab; }
+.cmap-continuous .cmap-viewport canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.cmap-continuous .cmap-layer [hidden] { display:none!important; }
+.menu-ui-workspace > .cmap-reader > .cmap-frame.cmap-continuous .cmap-viewport .cmap-layer {
+  position:absolute; inset:0; inline-size:100%; block-size:100%; transform:none; margin:0;
+}
+.menu-ui-workspace > .cmap-reader:has(.cmap-continuous) {
+  grid-template-areas:"chart" "guidance"; --registered-chart-height:min(52dvh,480px);
+}
+.cmap-continuous .cmap-zoom button:last-child { font-size:26px; line-height:1; }
+@media (orientation:landscape) and (max-height:600px) {
+  .menu-ui-workspace > .cmap-reader:has(.cmap-continuous) { --registered-chart-height: max(160px, 100dvh - 182px); }
+}
+.cmap-continuous .cmap-town { margin-top:19px; background:#342316de; color:#fff1c8; padding:3px 6px; border-radius:4px; border:1px solid #b88c50; }
+.cmap-continuous .cmap-town span { color:inherit; font-size:12px; line-height:14px; }

@@ -18,17 +18,52 @@ async function run(ctx){
     {rooms:95,counters:124,homes:49,homesteads:56,outbuildings:11,harbour:15});
   await use(button('I’ll ask the Armorer'));
   await checkpoint(ctx,'forge-bays');
+  const failures=await page.evaluate(async()=>{
+    const plants=Object.keys(FarmPlantAtlas.crops).map(c=>'plant-'+c).concat(Object.keys(FarmPlantAtlas.wild));
+    const keys=plants.map(c=>'farmGoods/specimen:'+c).concat(FishingCatalog.species.map(x=>'catch/'+x.id));
+    const slot=document.createElement('div'),canvas=document.createElement('canvas'),bad=[];
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    for(const key of keys){
+      slot.replaceChildren();
+      if(!MenuInventory.paintKitArt(slot,key)){bad.push(key);continue;}
+      const img=slot.firstChild;
+      await img.decode();
+      canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+      ctx.drawImage(img,0,0);
+      const {data}=ctx.getImageData(0,0,canvas.width,canvas.height);
+      let clear=0,solid=0;
+      for(let i=3;i<data.length;i+=4){if(data[i]<5)clear++;if(data[i]>200)solid++;}
+      if(clear<.11*canvas.width*canvas.height||!solid)bad.push(key);
+    }
+    return bad;
+  });
+  assert.deepEqual(failures,[],'Loose fish and plants have transparent edges and visible artwork');
   await use('#minimap');
-  await use(button('Town'));
+  const camera=page.locator('.cmap-continuous');
+  await page.waitForFunction(()=>Number(document.querySelector('.cmap-continuous')?.dataset.zoom)>0);
+  assert.equal(await camera.locator('.me:visible').count(),1);
+  assert.equal(await camera.locator('.cmap-service:visible').count(),0);
+  assert.equal(await page.locator('[data-map-pin="town2"],[data-map-destination="town2"]').count(),0);
+  for(let i=0;i<9&&await button('Zoom out').isEnabled();i++){
+    const from=Number(await camera.getAttribute('data-zoom'));
+    await use(button('Zoom out'));
+    await page.waitForFunction(s=>Number(document.querySelector('.cmap-continuous')?.dataset.zoom)<s,from);
+  }
+  assert.ok(await button('Zoom out').isDisabled());
+  assert.equal(await camera.locator('.cmap-dot:visible').count(),0);
+  await checkpoint(ctx,'world-discoveries');
+  await use(button('Center on me'));
+  await page.waitForFunction(()=>Number(document.querySelector('.cmap-continuous')?.dataset.zoom)===3);
+  await use(button('Zoom in'));
   const pins=page.locator('.cmap-local .cmap-service');
   const smith=pins.filter({has:page.locator('span',{hasText:'Blacksmith'})});
   await smith.waitFor();
   assert.match(await smith.locator('.service-emblem').first().evaluate(e=>getComputedStyle(e).backgroundImage),/shop-signs\.webp/);
   const coin=pins.filter({hasText:'Bank'}).first().locator('.service-emblem').first();
   assert.equal(await coin.evaluate(e=>e.style.backgroundPosition),'100% 60%');
-  await page.waitForFunction(()=>document.querySelector('.cmap-local .cmap-service')?.style.marginLeft);
+  await page.waitForFunction(()=>document.querySelector('.cmap-local .cmap-service:not([hidden])')?.style.marginLeft);
   const labels=await pins.evaluateAll(els=>{
-    const boxes=els.map(p=>p.getBoundingClientRect());
+    const boxes=els.filter(p=>!p.hidden).map(p=>p.getBoundingClientRect());
     for(let i=0;i<boxes.length;i++)for(let j=0;j<i;j++){
       const a=boxes[i],b=boxes[j];
       if(a.right>b.left&&b.right>a.left&&a.top<b.bottom&&b.top<a.bottom)throw Error('Overlapping pins '+i+' and '+j);
@@ -175,7 +210,19 @@ async function run(ctx){
   assert.equal(await board.evaluate(img=>img.naturalWidth),768);
   assert.equal(await sign.innerText(),'');
   await checkpoint(ctx,'bank-sign');
-  await use(page.locator('[data-menu-page="map.location"] [data-menu-action="close"]'));
+  // Aim at the visible board. A control locator alone can still hit a collapsed header.
+  const close=page.locator('[data-menu-page="map.location"] [data-menu-action="close"]');
+  await close.waitFor();
+  const hit=await sign.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return [[.08,.12],[.92,.12],[.5,.5],[.08,.88],[.92,.88]].map(([x,y])=>
+      document.elementFromPoint(r.x+x*r.width,r.y+y*r.height)?.closest('button')?.dataset.menuAction);
+  });
+  assert.deepEqual(hit,Array(5).fill('close'),'The entire painted sign must dismiss');
+  const rect=await sign.boundingBox();
+  const textPoint=[rect.x+rect.width/2,rect.y+rect.height*.8];
+  if(ctx.profile.startsWith('phone'))await page.touchscreen.tap(...textPoint);
+  else await page.mouse.click(...textPoint);
   await sign.waitFor({state:'hidden'});
 }
 module.exports={name:'town-trade',localOnly:true,run,timeout:120000};
