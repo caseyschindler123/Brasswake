@@ -9091,10 +9091,18 @@
       const story=S.pilgrimage.campaign;
       story.arrival='shore';
       story.active='';
-      if(skip)gSkip();else{
-        S.gd=gix('odalys'); FirstDay.begin(S).stage='dojo'; save();gEnter();render();
-        openPilgrimageAt(1,'pier',null,'landing');
+      if(skip){
+        // Keep the original arrival allowance, but leave Tamsin's gull reward
+        // for the hunt. The same receipt prevents a second lesson payment.
+        HarbourWalk.begin(S,false);
+        if(!S.met['1.0']){
+          S.met['1.0']=1;
+          S.gold+=25;
+        }
+        S.tut=3;
       }
+      S.gd=gix('odalys'); FirstDay.begin(S).stage='dojo'; save();gEnter();render();
+      if(!skip)openPilgrimageAt(1,'pier',null,'landing');
     },()=>{
       // Keep autosaves on the ship checkpoint until the dock is ready.
       sceneOwner=null;
@@ -14498,9 +14506,12 @@
         }
         if (result.passed && input.id==='L2-assigned' && player.firstDay?.stage==='dojo') {
           player.firstDay.stage='done';
-          player.firstDay.guideOffered=true;
           player.gd=GD.length;
           player.tut=3;
+        }
+        if (beat.sceneId==='M-07' && result.personal.completed['M-07']) {
+          const day=FirstDay.begin(player);
+          if(!day.gulls && !day.vaultIntro) day.guideOffered=true;
         }
         return result;
       });
@@ -14519,6 +14530,8 @@
       if (method!=='close' && (result.passed && input.id==='L2-assigned' || beat.sceneId==='M-06')) {
         if (openPilgrimageAt(ctx.region,ctx.place,null,undefined,result.rows)) return;
       }
+      if (method!=='close' && beat.sceneId==='M-07' && S.firstDay?.guideOffered &&
+          S.pilgrimage.campaign.completed['M-07'] && offerPilgrimageGuide(tamsin())) return;
       if (S.firstDay?.stage==='hunt') gEnter();
       render();
     }
@@ -20303,10 +20316,9 @@
         return menuOk();
       }
       case 'firstdayranks': return explainMeetings();
-      case 'roadstay':
-      case 'roadinvite': {
+      case 'roadstay': {
         const actor=CE;
-        const visit = option.a==='roadstay' ? 'R1' : 'invitation';
+        const visit = 'R1';
         if (actor?.kind!=='odalys' || availableVisit(actor)!==visit) return menuRejected('Return to Odalys.');
         registeredMenus.invalidate();
         return openPilgrimageAt(1,'practice',actor,visit)?menuOk():menuRejected('Return to Odalys.');
@@ -20389,7 +20401,7 @@
     return menuOk();
   }
 
-  const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'roadinvite','roadstay', 'roadtopic', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
+  const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'roadstay', 'roadtopic', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
     'cargostep', 'fieldask', 'reidpicker', 'reidgo', 'reidlesson', 'reidfarewell', 'reidreply', 'reidtackle', 'letter', 'ctrade', 'eroffer', 'eraccept', 'erdefer', 'song', 'start', 'tab', 'ilvavisit', 'townaccept', 'townwork', 'townclaim',
     'sponsoroffer', 'sponsoraccept', 'sponsordefer', 'varrickinfo', 'lichsentinel', 'trialbriefing', 'ask', 'circlenovice', 'circlelesson', 'circleonward', 'circleorder', 'circlerobes', 'pages', 'back', 'talk', 'closesheet']);
 
@@ -20662,17 +20674,15 @@
 
   function presentOdalys(e, contactTarget) {
       const visit=gid()==='page' && !S.firstDay ? null : availableVisit(e);
-      if (visit && visit!=='invitation' && visit!=='R1' && openPilgrimageAt(1,'practice',e,visit)) return;
-      if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn four techniques. We’ll practise choosing columns and sorting rows.”',
-        [{t:'Begin technique training',a:'learnpractice'}]);
+      if (visit && visit!=='R1' && openPilgrimageAt(1,'practice',e,visit)) return;
+      if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn new abilities. We’ll practise choosing columns and sorting rows.”',
+        [{t:'Begin ability training',a:'learnpractice'}]);
       if(gid()==='odalys'&&!S.seen['intro.practice']){
         if(S.met['1.0'])return presentPlaceSpeech(e,'“The practice dummy is ready whenever you are.”',[{t:'Try the dummy',a:'intropractice'}],{contactTarget});
         S.met['intro.odalys']=1;save();
-        return presentPlaceSpeech(e,[...(S.seen['intro.cargo']?['Tamsin says, “Odalys, this is the person we found in the water three days ago. I told them you’d help.”']:[]),
-          '“Welcome to Tallyport. I’m Odalys. SQL is a magical language. Watch how hard I can hit the dummy when I use it.”'],
+        return presentPlaceSpeech(e,['“I’m Odalys. SQL is a magical language. Watch how hard I can hit the dummy when I use it.”'],
           [{t:'Watch Odalys',a:'odx',d:{n:1}}],{contactTarget});
       }
-      const invitation=isMain() && availableVisit(e)==='invitation';
       const first=!S.met['1.0'];
       if(first||S.odp===1){
         S.met['1.0']=1;
@@ -20680,9 +20690,9 @@
         save();
       }
       const line=pilgrimageGreeting(e,true) || '“Let’s see what you remember. Take your time.”';
-      return presentPlaceSpeech(e,line,[invitation&&{t:'Discuss the invitation',a:'roadinvite'},
+      return presentPlaceSpeech(e,line,[
         visit==='R1'&&{t:'Could I stay a little longer?',a:'roadstay'},
-        {t:'How do tournaments work?',a:'firstdayranks'},{t:'Free technique training',a:'learnpractice',d:{r:1}},...circleReplies(e),
+        {t:'How do tournaments work?',a:'firstdayranks'},{t:'Free ability training',a:'learnpractice',d:{r:1}},...circleReplies(e),
         {t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Learn and practice SQL',a:'learninghub',d:{r:1}},S.seen['intro.practice']&&{t:'Replay the match',a:'sparreplay'},
         {t:'This place',a:'ask',d:{k:'place'}},bye]);
     }

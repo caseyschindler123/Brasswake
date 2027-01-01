@@ -28,22 +28,6 @@ const PilgrimageCampaignScenes = (() => {
   function variants(n, size, after = '') {
     return replies(n, Array.from({length: size}, (_, i) => ['reply-' + (i + 1), n + 2 + i * 2, n + 3 + i * 2]), after);
   }
-  const invitation = () => replies('invitation', [['accept',310,311],['defer',312,313]]);
-
-  function privateGate(index, master, after, slip) {
-    return [
-      choices('mark-reply', [
-        ['tell','Tell this teacher','line:private-intro'], ['sealed','Read the sealed account','line:sealed'],
-        ['later','Leave for now','choice:mark-reply']
-      ], {explainAction:true}),
-      {id: 'line:private-intro', kind: 'line', speaker: 'You',
-        text: 'Odalys asked you about a query someone used in practice. That was me. What did you find out?'},
-      {id: 'line:private-reply', kind: 'line', speaker: master, text: 'I’ll keep that between us.', direct: after},
-      {id: 'line:sealed', kind: 'letter', closes:true, text: index < 7 ? slip :
-        'The empty column is for the person who came out of the water. You can leave it blank until you’re ready.', direct: 'choice:mark-reply'}
-    ];
-  }
-
   function markScene(p, ctx, id, row, info) {
     const index = info.slips.indexOf(id);
     const earlier = info.slips.slice(0, index).filter(key => p.slips[key]);
@@ -56,8 +40,7 @@ const PilgrimageCampaignScenes = (() => {
     const start = revisit ? returning[index] : first;
     const needPrior = earlier.length && (earlier.some(key => !p.slips[key].read) || row.cursor === 'action:previous');
     const prior = needPrior ? [action('previous','read-prior','Read what came before','page',{entries: earlier.filter(key => !p.slips[key].read)})] : [];
-    const gate = row.variant?.anonymous ? privateGate(index, info.masters[index], 'line:' + start, info.slipText(index)) : [];
-    const preface = [...prior, ...gate, ...(revisit ? [line(start)] : [])];
+    const preface = [...prior, ...(revisit ? [line(start)] : [])];
     if (index === 2) return [...preface, ...range(first,436), action(438,'hold-cloth','Hold the cloth'),
       ...range(440,442), ...variants(444,3,'line:455'), line(455)];
     if (index === 5) return [...preface, ...range(first,573), ...variants(575,3,'line:586'), line(586)];
@@ -99,20 +82,20 @@ const PilgrimageCampaignScenes = (() => {
         return [action(65,'reach-tamsin','Walk around the mast and talk to Tamsin','world'),...range(67,87)];
       case 'M-03':
         return [line(93),action(95,'map','Open Map','world'),line(97),action(99,'bag','Open Bag','world'),
-          ...range(101,103),action(103,'character','Open Character','world'),line(105),action(107,'ledger','Open Ledger','world'),line(109)];
+          line(101),action(103,'character','Open Character','world'),line(105),action(107,'ledger','Open Ledger','world'),line(109)];
       case 'M-04':
         return [...range(114,117),action(117,'cleat','Pull the rope tight','world'),...range(118,122),
-          ...[16,18,20,24].map(n => line(n,copy.lessons,0,{id:'line:deck-' + n, deckExample:n})),
+          line(1221),line(1222),
           action(121,'lesson','Try the query','lesson',{lessonId:'L1'}),
           // Read each question with Tamsin’s answer. Earlier saves can still open either line.
           ...range(123,132).map(beat=>({...beat, pairAnswer:beat.speaker==='You'})),
           action(135,'land','Walk down the gangplank','world')];
-      case 'landing': return [...range(141,147),...variants(149,2,'choice:walk'),
+      case 'landing': return [line(141),line(143),
         ...replies('walk',[
           ['together','Show me around',155],['alone','I’ll meet her there',156]
         ])];
       case 'M-05':
-        return [...(p.deckPassed ? range(158,160) : range(164,166)),line(170),
+        return [line(158),line(160),line(170),...(p.deckPassed ? [] : [line(164)]),
           action(172,'lesson','Try the practice exercise','lesson',{lessonId:'L2-assigned'})];
       case 'M-06':
         // The push commits directly to the waking conversation. Keep intermediate
@@ -121,20 +104,17 @@ const PilgrimageCampaignScenes = (() => {
           ...range(179,181),action(182,'incident','Continue','performance',{
           speaker:'Narration',text:'You finish the query. Your hand is still pointing at the dummy.',
           cue:'first-lesson',sql:copy.extraordinary,rows:resultRows
-        }),...range(184,211),...variants(212,3,'line:223'),line(223)];
+        }),...range(184,209)];
       case 'M-07':
-        return [...range(229,277,copy.main,p.introduction ? [253] : []),
-          ...replies('privacy',[['named',281,282],['sealed',283,284]],'line:285'),...range(285,292),
+        return [...range(229,273),line(2731),line(274),line(2741),line(275),...range(285,292),
+          action('assist','lesson','Try Assist','lesson',{lessonId:'L2-assist'}),
           action('tip','tip-block','Tip the block'),action('stop','stop-block','Stop'),
-          ...range(294,304),line(305),line(306,copy.main,0,{aside:true}),...invitation()];
-      case 'invitation': return [line(317),...invitation()];
+          ...range(300,306),line(311)];
       case 'M-08': return [...range(327,339),...variants(341,3,'line:350'),line(350)];
       case 'M-16': return [...range(648,660),...variants(662,3,'line:673'),line(673)];
       case 'M-17': return [...range(681,685),...(info.marks(p) < 7 ? [line(689)] : [])];
-      case 'M-17-private': return [
-        ...(row.variant?.anonymous ? privateGate(7,'Oswin Gale','line:693') : []),...range(693,701)
-      ];
-case 'M-18': return [
+      case 'M-17-private': return range(693,701);
+      case 'M-18': return [
         ...[711,713,715].map(n => line(n, copy.main, 0, {kind:'letter',speaker:'Tamsin'})),
         ...(row.variant?.mayReply && !p.scenes['M-20'] && !p.completed['M-20'] ? [choices('letter-reply', [
           ['stool',719,''],['bram',720,''],['place',721,''],['leave','Leave without replying','']
@@ -169,7 +149,7 @@ case 'M-18': return [
       case 'M-23-return': return [...range(1024,1028),action(1030,'take-loose-end','Take the loose end'),...range(1032,1048)];
       case 'M-24': return [...(p.branch === 'A' ? range(1070,1074) : range(1078,1082)),...range(1086,1090)];
       case 'R1': return [line(9,copy.returns,0,{speaker:'Odalys'}),line(11,copy.returns),
-        line(p.privacy === 'named' ? 13 : 15,copy.returns,0,{speaker:'Odalys'})];
+        line(13,copy.returns,0,{speaker:'Odalys'})];
       case 'R1-belief': return range(19,25,copy.returns);
       case 'R1-garden': return range(33,37,copy.returns);
       case 'R4-title': return [...range(87,91,copy.returns),

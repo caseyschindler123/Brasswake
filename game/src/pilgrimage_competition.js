@@ -443,8 +443,7 @@ const PilgrimageCompetition = (() => {
     else if (award) status = 'award';
     else if (draw) status = draw.region === region ? 'resume' : 'elsewhere';
     else if (region === 8 ? personal.title : personal.marks[region]) status = 'complete';
-    else if (!context.openingLesson) status = 'lesson';
-    else if (!context.accepted) status = 'invitation';
+    else if (!context.openingLesson || !context.accepted) status = 'lesson';
     else if (next !== region) status = 'qualification';
     else if (personal.blocked[region] >= timing.now.absoluteDay) status = 'settlement';
     else status = timing.eligible ? 'eligible' : 'closed';
