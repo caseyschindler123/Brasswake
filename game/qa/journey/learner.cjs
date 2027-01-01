@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {account,key}=require('../continuity/data.cjs');
-const {controls,checkpoint}=require('./player.cjs');
+const {controls,checkpoint,muteUnsupported}=require('./player.cjs');
 const mastery=require('../../src/sql_mastery');
 
 async function learner(ctx){
@@ -27,6 +27,7 @@ async function learner(ctx){
   },{seed,key,origin:new URL(url).origin});
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await muteUnsupported(ctx);
   await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
   await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
   await page.waitForFunction(()=>Scene.debug().viewSettled);
