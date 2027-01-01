@@ -143,7 +143,7 @@ async function entry(env) {
   expected.worlds[1].slots[4].bandages--;
   const current = await saved(page);
   preserved(current, expected);
-  assert.equal(current.worlds[1].watersRevision,1);
+  assert.equal(current.worlds[1].watersRevision,2);
   const recovered=current.worlds[1].slots[0].pos;
   assert.notDeepEqual(recovered,[946,1986]);
   assert.ok(Math.hypot(recovered[0]-946,recovered[1]-1986)<8,'recover on a nearby bank');
@@ -168,7 +168,7 @@ async function entry(env) {
   const restored = await saved(page);
   assert.ok(restored.rev > current.rev);
   preserved(restored, expected);
-  assert.equal(restored.worlds[1].watersRevision,1);
+  assert.equal(restored.worlds[1].watersRevision,2);
   assert.deepEqual(restored.worlds[1].slots[0].pos,recovered,'opening twice keeps the recovered position');
   assert.deepEqual(restored.worlds.map(w=>w.cardRooms),expected.worlds.map(w=>w.cardRooms));
   if (compete) {

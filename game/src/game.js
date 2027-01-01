@@ -443,7 +443,7 @@
       },
       stage(draft) {
         if (restoring) {
-          const upgrading = draft.watersRevision !== 1;
+          const upgrading = draft.watersRevision !== 2;
           if (upgrading) {
             Scene.cartographyAtlas(null);
             Scene.restoreHomes(draft.homes, (home,from,delta) =>
@@ -454,7 +454,7 @@
           WorldExpansionSave.migrateFishing(draft, draft.slots[original.slot], original.slot,
             A.world, Scene.waterProfileAt, Scene.validFishingMigrationStance, at);
           FishingSupply.migrateWorld(draft, draft.slots, dayKey(), at, Hydrology.successor);
-          if (upgrading) draft.watersRevision = 1;
+          if (upgrading) draft.watersRevision = 2;
         }
         if (!WorldTransitions.stage(draft, events, calendarApplyEvent)) return false;
         draft.calendar = { ...candidateCalendar, claimed: draft.calendar.claimed };
@@ -778,7 +778,7 @@
     const opportunities = FishingSeasons.opportunities({ ...(today ? now : chosen), seed:world.calendar.seed }, area)
       .map(run => fishRunNames[run.kind] + ' · ' + (today && run.active ? 'Under way' :
         'Days ' + run.startDay + '–' + run.endDay + (run.phase === 'night' ? ' at night' : '')) +
-        (world.watersRevision===1?' · '+fishRunWater[run.kind]:''));
+        (world.watersRevision>=1?' · '+fishRunWater[run.kind]:''));
     const competition = S.pilgrimage?.competition;
     const marked = isMain() && competition?.reminder;
     let reminder = '';
@@ -8314,7 +8314,7 @@
     sceneOwner = null;
     if(boatActive()){Scene.enterShip(S,S.prologue.phase,S.prologue.pos);sceneOwner=S;return;}
     const household = calendarWorld();
-    const upgrading = household.watersRevision !== 1;
+    const upgrading = household.watersRevision !== 2;
     let homesMoved = restoreHomes && !upgrading && homesUp();
     if (S.path && A.cur >= 0 && (upgrading || household.surfaceRevision !== 1 ||
         household.slots.some(slot => slot && slot.surfaceRevision !== 1))) {
@@ -9356,7 +9356,7 @@
       // Keep autosaves on the ship checkpoint until the dock is ready.
       sceneOwner=null;
       const household=calendarWorld();
-      if(household.watersRevision!==1 && !calendarPersist(household.calendar,[],true))
+      if(household.watersRevision!==2 && !calendarPersist(household.calendar,[],true))
         throw Error('Could not save safe travel positions. Check storage and try again.');
       homesUp();
       Scene.load(null,'dock');
@@ -13196,8 +13196,8 @@
     if(tappedWater?.outOfRange)return toast('Out of casting range');
     if(!tappedWater||target.patchId&&(tappedWater.patchId!==target.patchId||tappedWater.boatId!==target.boatId))return;
     const boat=tappedWater.boatId&&HOST.activeBoat();
-    // Keep the tap-time pose for the school check inside the save lock.
-    // The live riverboat can drift out of that stance while the lock is queued.
+    // Keep the tapped hull identity. A current can carry the hull into a
+    // rapid or out of a restricted basin before the save lock is granted.
     const tappedRiverboat=boat?.hull===PersonalBoats.riverboat.id&&boat.id===tappedWater.boatId
       ? {id:boat.id,hull:boat.hull,world:boat.world,x:boat.x,y:boat.y} : null;
     let unavailable=false,outOfRange=false,charterExpired=false;
@@ -13209,7 +13209,7 @@
         const active=HOST.activeBoat();
         if(active?.id!==tappedRiverboat.id||active.hull!==tappedRiverboat.hull||Scene.piloting()!==tappedRiverboat.id)return null;
       }
-      const water=tappedRiverboat ? tappedWater : Scene.fishingAttemptAt(target.x,target.y);
+      const water=Scene.fishingAttemptAt(target.x,target.y);
       if(!water||water.patchId!==tappedWater.patchId||water.boatId!==tappedWater.boatId)return null;
       if(water.outOfRange){outOfRange=true;return null;}
       if(water.boatId && BoatCharters.remaining(S,A.world,water.boatId)===0){charterExpired=true;return null;}
@@ -13218,7 +13218,7 @@
       if(!fid)return null;
       const saleWater=quotas.length>1?'pooled':'site';
       const orderSite=saleWater==='pooled'?[water.region,water.bodyId,water.waterHabitat].join(':'):fid;
-      const school=tappedRiverboat ? FishingSchools.at(water,tappedRiverboat) : fishingSchoolAt(water);
+      const school=fishingSchoolAt(water);
       const context=localFishContext(water,equipped,school);
       context.fieldVisit=PilgrimageExpeditions.activeFieldVisit(calendarWorld().pilgrimage.expeditions,'fishing');
       const {skill}=context, rig=FishingCatalog.tackle(equipped);
@@ -13237,7 +13237,7 @@
       if(pursuit)candidate.pursuit=pursuit;
       if(row)Object.assign(candidate,{id:row.id,landingDraw:rnd(),day:dayKey(),
         collectorOffer:row.privateCatch ? null : FishingRecords.collectorOffer(S,A.world,row.id,water.region,dayKey(),rnd()),
-        massMg:FishingCatalog.massMg(row.id,equipped,[rnd(),rnd(),rnd()])});
+        massMg:FishingCatalog.massMg(row.id,equipped,[rnd(),rnd(),rnd()],context)});
       const draw=rnd();
       if(kind==='bite' && !row.privateCatch && skill>=70){
         const bonus=FishingCatalog.rareLureDrop(water,skill,rnd());
@@ -17214,6 +17214,7 @@
     fishingLook:(water,profile)=>FishingCast.patches(S,A.world,water,profile,now(),A.worlds[A.world]),
     fishingEligible:eligibleFishingWater,
     fishingMeal:()=>FishingRecords.meal(S,A.world,now()),
+    boatCasting:()=>!!castingState(),
     fishingBlocking:()=>!!castRuntime?.blocking(),
     boatCast(target,{inspect=false}={}){
       if(inspect)return inspectFishingWater(target);

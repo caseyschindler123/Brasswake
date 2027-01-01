@@ -69,7 +69,7 @@ const SeasonalSurface = (() => {
       };
       for (const [index,slot] of household.slots.entries()) {
         if (!slot) continue;
-        for (const boat of slot.boats?.fleet || []) if (boat) reserve(index,boat.id,boat.x,boat.y);
+        for (const boat of slot.boats?.fleet || []) if (boat && !boat.stowed) reserve(index,boat.id,boat.x,boat.y);
         if ((slot.swim || slot.waterFooting === 'swim') && pair(slot.pos)) reserve(index,null,...slot.pos);
       }
       if (Array.isArray(household.iceHoles)) for (const i of household.iceHoles)
@@ -85,7 +85,7 @@ const SeasonalSurface = (() => {
         continue;
       }
       const boat = actor.boats?.fleet?.find(b => b?.id === lock.boatId);
-      if (!boat || hydro.sample(map,boat.x,boat.y).bodyId !== lock.bodyId) return true;
+      if (!boat || boat.stowed || hydro.sample(map,boat.x,boat.y).bodyId !== lock.bodyId) return true;
     }
     return false;
   }

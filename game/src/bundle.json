@@ -163,6 +163,7 @@
     "sqled.js",
     "rendering/effects.js",
     "watershed_atlas.js",
+    "world/water_passages.js",
     "hydrology.js",
     "world/seasonal_surface.js",
     "world_atlas.js",

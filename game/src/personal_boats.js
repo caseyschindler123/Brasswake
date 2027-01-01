@@ -33,8 +33,8 @@ const PersonalBoats = (() => {
   const offshore=[
     {id:'west-tallyport-shelf',region:1,x:143,y:904,habitat:'deep-offshore',radius:10,land:false},
     {id:'highwatch-outer-shelf',region:7,x:650,y:35,habitat:'deep-offshore',radius:12,land:false},
-    {id:'brackwater-south-reef',region:2,x:632,y:1133,habitat:'salt-reef',radius:8,land:false},
-    {id:'east-kell-reef',region:6,x:751,y:461,habitat:'salt-reef',radius:7,land:false},
+    {id:'brackwater-south-reef',region:2,x:512,y:1268,habitat:'salt-reef',radius:8,land:false},
+    {id:'east-kell-reef',region:6,x:842,y:571,habitat:'salt-reef',radius:7,land:false},
   ];
   const bluewater=[
     {id:'western-warm-current',region:1,x:109,y:939,habitat:'warm-current',radius:14},

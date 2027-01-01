@@ -310,7 +310,7 @@
   function reconcileWater(slot) {
     if (!world || !WaterLocomotion.hasQueries() || !slot) return {ok:true, changed:false};
     let changed = false;
-    const fleet = slot.boats?.fleet || [];
+    const fleet = (slot.boats?.fleet || []).filter(boat=>!boat.stowed);
     const staged = fleet.map(boat => ({...boat}));
     BoatRoutes.repairFleet(world,staged);
     const occupied = new Set();

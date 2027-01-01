@@ -200,7 +200,11 @@ The scene image cache holds two 627 × 627 sheets and a 627 × 240 [inland paint
 
 **Ground scale.** Use [the field pattern table](../../src/scene_a.js) for the world and the tournament raster. Linear scales are 36% for beach, 48% for shingle, 66% for lush grass, 68% for marsh, 70% for meadow, 77% for trail and 52% for marble. Along the wet margin fit shell clusters to 4–6 field pixels. Retain the fitted cobbles and boards. A fallback swatch keeps its native scale. Test the large and small details against a standing player and watch for shimmer while moving. See the [second dungeon crop](../world/dungeons.md#decision-log).
 
+**Water movement.** The [river surface](../../src/rendering/river_surface.js) follows the shared current, with foam concentrated on rapid crests. In exposed seas, mix in more of the same authored riffle and foam sheet at the existing calm cadence. Do not add per-frame surveys, change drift or bypass reduced effects. The optional chart uses the same [water bands](../world/movement.md#water-and-boats).
+
 ## Decision log
+
+- 2027-01-01. Read fixed ocean exposure once per cached surface sample. Keep the water animation and particle budgets unchanged.
 
 - 2027-01-01. Reuse catch cutouts and the mature farm atlas to prevent square backgrounds across inventory views. Cache each displayed plant crop once per source frame.
 

@@ -4202,6 +4202,7 @@
       return island?.bodyId==='cairn-lake'?island:Geography.freshwaterAt(x,y);
     };
     Hydrology.prepare(m,waterAtlas,freshProfile);
+    m.hydrology.swell=WaterPassages.seaChart(m);
     BoatRoutes.prepare(m,m.roadScratch.queue);
     fitBlackwakePassages(m);
     registerCampLandings(m);
@@ -4210,6 +4211,7 @@
     m.inlandBanks=shore.inlandBanks;
     LivingChannels.fitBed(m);
     LivingIslands.fitBed(m);
+    WaterPassages.fitPools(m,Hydrology);
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
     // Initial gathering sites must respect the same reserved banks as respawns.
@@ -9667,6 +9669,7 @@
       if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];
       return null;
     },
+    waterSurvey:()=>world?.hydrology&&({lines:world.hydrology.lines,sea:(x,y)=>Hydrology.exposure(world,x,y)}),
     piloting, advanceBoatFromDock, riverPracticeStarts, ownedBoatSites, fishableWater:sceneFishableWater, projectWater:(x,y)=>projectGround(x,y,0), fishingPatchAt, fishingAttemptAt, fishingInspectableAt, fishingEncounterAt, fishingAugerTarget, fishingPracticeSite, fishingPracticeNear, practiceFishableWater,
     fishingTargets:settling=>localFishingTargets(performance.now(),settling),
     boatDock, boatHoldAccess, boatBerths:(r,hull)=>{const dock=boatDock(r);return dock?BoatRoutes.availableBerths(world,dock,mooringFleet(),hull):[];},

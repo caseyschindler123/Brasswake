@@ -283,6 +283,12 @@ const RiverSurface=(()=>{
       if(u>=margin&&v>=margin&&u<span+margin&&v<span+margin)wet=true;
       vector(map,wx,wy,out,hydro);
       const speed=Math.hypot(out.x,out.y);
+      // Select more of the existing riffle and foam sheet in open swell.
+      // This changes neither physical drift nor the calm refresh cadence.
+      if(!speed&&map.hydrology?.swell){
+        const band=hydro?.exposure?.(map,wx-.5,wy-.5)??0;
+        if(band>=2)disturbance[i]=band===2?.12:band===3?.36:.62;
+      }
       if(speed>.85)cadence=1;
       else if(speed>.16)cadence=Math.min(cadence,3);
       if(speed>.15){

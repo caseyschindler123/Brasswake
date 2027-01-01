@@ -234,8 +234,8 @@ const ProgressionReset = (() => {
         : input)) } : input;
       if (converted) {
         world.calendar = worlds.migrationCalendar(input, index);
-        if (input) world.watersRevision = input.watersRevision === 1 ||
-          (!world.slots?.some(Boolean) && !world.homes?.length) ? 1 : 0;
+        if (input) world.watersRevision = input.watersRevision === 2 ||
+          (!world.slots?.some(Boolean) && !world.homes?.length) ? 2 : input.watersRevision === 1 ? 1 : 0;
       }
       const summary = summarize(world, index, converted);
       const evidence = converted ? worldLearning(world, index)

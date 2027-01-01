@@ -591,6 +591,50 @@ const CartographyScreen = (() => {
         miniCache={data,rev,journal:actor.fieldJournal,mini:true,rows:habitatRows(data,data.pins)};
       shade(ctx,miniCache,bounds,true,1);
     }
+    // The chart shares the actual terrain revision and visibility mask. Cache
+    // only while this personal map is open, never in the household save.
+    function waterLayer(ctx,cache,bounds,s,ratio){
+      if(!cache.water)return;
+      const survey=scene.waterSurvey?.();
+      if(!survey)return;
+      const [l,t,r,b]=bounds;
+      const step=s>=2?1:4;
+      if(!cache.sea||cache.step!==step||l<cache.left||r>cache.right||t<cache.top||b>cache.bottom){
+        const pad=step*48;
+        const x0=Math.max(0,Math.floor(l/step)*step-pad),y0=Math.max(0,Math.floor(t/step)*step-pad);
+        const x1=Math.min(C.width,Math.ceil(r/step)*step+pad),y1=Math.min(C.height,Math.ceil(b/step)*step+pad);
+        const sea=cache.sea??=document.createElement('canvas');
+        sea.width=(x1-x0)/step;sea.height=(y1-y0)/step;
+        Object.assign(cache,{left:x0,top:y0,right:x1,bottom:y1,step});
+        const g=sea.getContext('2d');
+        const tint=['','','#67bce475','#ef8d37ac','#c43e57be'];
+        for(let y=y0;y<y1;y+=step)for(let x=x0;x<x1;x+=step){
+          if(!C.exploredAt(mask,x,y))continue;
+          const z=survey.sea(x,y);
+          if(z<2)continue;
+          g.fillStyle=tint[z];
+          g.fillRect((x-x0)/step,(y-y0)/step,1,1);
+        }
+      }
+      ctx.save();
+      ctx.drawImage(cache.sea,cache.left,cache.top,cache.right-cache.left,cache.bottom-cache.top);
+      const m=ctx.getTransform();
+      ctx.resetTransform();
+      ctx.font='bold '+Math.round(12*ratio)+'px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.strokeStyle='#132733';ctx.lineWidth=3*ratio;
+      const label=(x,y,text,color)=>{
+        if(x<l||x>r||y<t||y>b||!C.exploredAt(mask,x,y))return;
+        const u=m.a*(x+.5)+m.c*(y+.5)+m.e,v=m.b*(x+.5)+m.d*(y+.5)+m.f;
+        ctx.fillStyle=color;ctx.strokeText(text,u,v);ctx.fillText(text,u,v);
+      };
+      for(const line of survey.lines.values())for(const p of line.pools||[]){
+        if(s<.7&&!p.boat)continue;
+        if(s>=.7)label(p.x,p.y,s>=3?'Rapids':'≈','#ffad68');
+        if(p.boat||s>=1.5)label(p.px,p.py,s>=2?p.boat?p.name+' · Boat only':'Pool':p.boat?'◆':'○',p.boat?'#ffe192':'#8ef5be');
+      }
+      ctx.restore();
+    }
     function personalMap({camera, frame, viewport, layer, projection, axes, listen, events,
                           pins, cart, follow, active, recenter,overlay}) {
       const [a,b,c,d]=axes, det=a*d-b*c;
@@ -644,6 +688,7 @@ const CartographyScreen = (() => {
           }
           if(overview)ctx.drawImage(s<.28?coast:overview,0,0,C.width,C.height);
         }
+        waterLayer(ctx,overlay,[left,top,right,bottom],s,ratio);
         shade(ctx,overlay,[left,top,right,bottom],s>=2&&dx<=185&&dy<=185,ratio);
       }
       function paint(){
@@ -827,7 +872,7 @@ const CartographyScreen = (() => {
         handlers.set(control, run);
         return control;
       }
-      let expanded='',queryLayer='',showLayers=false;
+      let expanded='',queryLayer='',showLayers=false,showWater=false;
       function layerControls({frame,layer,tools,pins,place,projection}){
         const data=atlas();
         const code=lookup?.code;
@@ -871,6 +916,7 @@ const CartographyScreen = (() => {
         const heading=add(panel,'div','habitat-heading');
         action(heading,'Close map layers',()=>open(false),{text:'×'});
         action(heading,'Clear filters',()=>{
+          showWater=false;
           const all=data.all;
           data.all=[];
           const previous=data.filters;
@@ -898,6 +944,12 @@ const CartographyScreen = (() => {
         function fill(){
           const scroll=list.scrollTop;
           list.replaceChildren();
+          if(scene.waterSurvey){
+            const row=add(list,'div','habitat-row');
+            row.style.setProperty('--habitat','#77d3db');
+            action(row,'Rapids and swell',()=>{showWater=!showWater;refresh();},{pressed:showWater});
+            if(showWater)add(list,'small','','Explored water · Blue exposed, orange rough, red heavy swell. ≈ Rapids · ◆ Boat fishing · ○ Bank pool');
+          }
           for(const [book,label] of Object.entries(FieldJournal.layers)){
             const items=rows.filter(r=>r.book===book).sort((a,b)=>a.entry.name.localeCompare(b.entry.name));
             const head=add(list,'div','habitat-row');
@@ -953,8 +1005,9 @@ const CartographyScreen = (() => {
         }
         function refresh(){
           overlay.image=null;
+          overlay.water=showWater;
           overlay.rows=rows.filter(r=>r.code===code?lookup.range:selected(r)||data.pins.includes(r.code));
-          togglePanel.classList.toggle('has-layers',!!(data.pins.length||data.filters.length||data.all.length));
+          togglePanel.classList.toggle('has-layers',!!(showWater||data.pins.length||data.filters.length||data.all.length));
           frame.querySelector(':scope > .habitat-pin')?.remove();
           const target=rows.find(r=>r.code===code);
           if(target)pin(frame,target);
