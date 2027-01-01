@@ -13,6 +13,86 @@ const Rewards = require('../../src/advancement_rewards');
 const Levels = require('../../src/character_levels');
 const minute = 60000;
 
+test('kit grants carry each guide without charging or sharing personal discoveries',()=>{
+  const journal=require('../../src/field_journal'), inventory=require('../../src/profession_inventory');
+  const farm={books:{}}, actor={uid:'guide-reader',gold:100}, other={uid:'other'};
+  const ctx={actor,worldId:2,farm};
+  for(const [book,kitId] of Object.entries(journal.guideKits)){
+    assert.equal(journal.owned(farm,book,null,actor,2),false);
+    const tool={id:'starter-'+kitId,kitId,group:'tools',name:'Starter tool'};
+    const quote=inventory.quote(ctx,{kind:'grant',kitId,tool});
+    assert.ok(quote.ok);
+    assert.ok(inventory.apply(ctx,quote).ok);
+    assert.equal(actor.gold,100);
+    assert.equal(journal.owned(farm,book,null,actor,2),true);
+    assert.equal(journal.owned(farm,book,null,actor,1),false);
+    assert.equal(journal.owned(farm,book,null,other,2),false);
+    assert.equal(journal.owned(farm,book,null,structuredClone(actor),2),true);
+    assert.equal(inventory.quote(ctx,{kind:'book',bookId:book}).ok,false);
+  }
+  assert.deepEqual(farm.books,{});
+  assert.equal(journal.owned({books:{plants:true}},'plants'),true);
+});
+
+test('a researched page charges once and becomes a report only after binding in its own kit',()=>{
+  const journal=require('../../src/field_journal'), inventory=require('../../src/profession_inventory');
+  const market=require('../../src/interface/profession_merchant_view');
+  journal.installWilderness(require('../../src/wilderness_species'));
+  journal.installEcology(require('../../src/outdoor_ecology'));
+  journal.installFishing(require('../../src/fishing_catalog'));
+  const actor={uid:'reader',gold:99};
+  const context=kitId=>({actor,worldId:0,kitId});
+  const stock=day=>market.fieldPageProducts({context,inventory,journal},1,day);
+  for(let region=1;region<=8;region++) {
+    const pages=journal.research(region,1);
+    assert.equal(pages.length,3);
+    assert.ok(pages.every(row=>!row.entry.site && row.entry.tierName!=='Legendary'));
+  }
+  assert.equal(stock(1).length,3);
+  assert.notDeepEqual(stock(1).map(p=>p.id),stock(2).map(p=>p.id));
+  const product=stock(1)[0],code=product.id.slice('study:'.length),page=journal.leaf(code);
+  assert.equal(product.quote().available,false);
+  const kits=inventory.normalize(actor,0).kits={taming:{tier:1},field:{tier:1}};
+  assert.equal(product.apply().status,'rejected');
+  actor.gold=200;
+  assert.equal(product.quote().amount,100);
+  assert.equal(product.apply().status,'committed');
+  assert.equal(actor.gold,100);
+  assert.equal(product.apply().status,'rejected');
+  assert.equal(actor.gold,100);
+  const ref={store:'fieldLeaves',id:code};
+  assert.equal(inventory.bindPage(context('field'),'field',ref).ok,false);
+  assert.equal(inventory.bindPage({...context('taming'),worldId:1},'taming',ref).ok,false);
+  kits.taming.banked=true;
+  assert.equal(inventory.bindPage(context('taming'),'taming',ref).ok,false);
+  delete kits.taming.banked;
+  assert.equal(journal.page(actor,page.book,page.id).status,'unrecorded');
+  assert.equal(inventory.bindPage(context('taming'),'taming',ref).ok,true);
+  assert.equal(inventory.bindPage(context('taming'),'taming',ref).ok,false);
+  assert.equal(product.quote().available,false);
+  const saved=structuredClone(actor), report=journal.knowledge(saved,page.book,page.id);
+  assert.equal(report.status,'reported');
+  assert.equal(report.total,0);
+  assert.deepEqual(report.cells,[]);
+  assert.equal(journal.leaves(saved).find(row=>row.code===code).read,true);
+  assert.equal(journal.page({uid:'other'},page.book,page.id).status,'unrecorded');
+});
+
+test('guide index keeps sealed names hidden and limits each spread to eight sketches',()=>{
+  const view=require('../../src/interface/field_guide_view');
+  const rows=Array.from({length:11},(_,id)=>({id,label:id===10?'Unknown':'Trout '+id,known:id<10,confirmed:id<8}));
+  const first=view.index(rows),last=view.index(rows,{all:true,start:80});
+  assert.equal(first.entries.length,8);
+  assert.equal(first.discovered,8);
+  assert.equal(first.order.length,10);
+  assert.equal(last.page,1);
+  assert.equal(last.entries.length,3);
+  assert.equal(last.entries.at(-1).known,false);
+  assert.ok(!last.order.includes(10));
+  assert.equal(view.index(rows,{query:'Trout 9'}).entries[0].id,9);
+  assert.equal(view.index(rows,{query:'Unknown'}).entries.length,0);
+});
+
 test('fishing ground refills on personal play time while cell depletion is shared', () => {
   const world = {}, anne = {uid:'anne'}, jo = {uid:'jo'};
   for (let i=1; i<=4; i++) assert.equal(Fish.spend(world, anne, 'bay', 1).n, i);

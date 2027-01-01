@@ -12017,7 +12017,7 @@
       for(const skill of starterChoices()) extra('starter-'+skill,'Free starter weapon · '+rpgName(skill),'w_'+skill+'_1');
     if (role==='bookseller') {
       products.push(...ProfessionMerchantView.skillTomeProducts(S,Techniques),
-        ...ProfessionMerchantView.fieldBookProducts(domain.books()),...registeredPageProducts(vendor.r,true));
+        ...ProfessionMerchantView.fieldPageProducts(domain.books(),town,day),...registeredPageProducts(vendor.r,true));
       extra('field.reports','Ask for a field report','scroll');
     }
     if (role==='apothecary' || role==='tools')
@@ -12271,7 +12271,7 @@
       getKitView:(id,context)=>FishingPanels.getKitView(id,{...context,...fishingKitContext(),
         baitIcon:ref=>ref.store==='food'?FOOD[ref.id]?.[2]:kitGoodIcon(ref.id),
         catchIcon:kitCatchIcon,
-        bookOwned:FieldJournal.owned(context.farm,'fishing')}),
+        bookOwned:true}),
       act:action=>fishingKitAction(action.id,action.ref),
     });
 
@@ -14329,12 +14329,7 @@
             return FieldKits.grant(context, tool) &&
               ProfessionInventory.select(context, kit, 'tool', { store: 'tools', id: tool.id }).ok;
           } }),
-        books: () => ({ farm: farmState(), journal: FieldJournal, icons: fieldBookIcons,
-          buy(id) {
-            const context = professionContext();
-            const quote = ProfessionInventory.quote(context, { kind: 'book', bookId: id });
-            return quote.ok && ProfessionInventory.apply(context, quote).ok;
-          } }),
+        books: () => ({context:professionContext, inventory:ProfessionInventory, journal:FieldJournal}),
         services(live) {
           return [...registeredPlaces.services(contact(live)),
             ...(live.root==='shop.travel'&&shopCharterOffers(live.vendor).length?
@@ -17629,7 +17624,6 @@
     ['int','Intelligence','Intelligence supplies mana.'],
   ];
   const bagSlotName = slot => slot[0].toUpperCase() + slot.slice(1);
-  const fieldBookIcons={creatures:'book_arms',plants:'book_craft',fishing:'book_spell'};
   const fieldPageName=leaf=>leaf.read?leaf.entry.name+' · field page':'Sealed field page';
   const atlasName='Grand Atlas of Brasswake';
   const professionAdapters=new Map();
@@ -23227,27 +23221,84 @@
     return !!kitId && ProfessionKitView.kits[kitId]?.book?.[0] === bookId &&
       ProfessionInventory.view(S, A.world, kitId).tier > 0 &&
       (entryId ? Boolean(FieldJournal.species(bookId, entryId)) &&
-        (!FieldJournal.sealed(S, bookId, entryId) || Boolean(kellIdentification(bookId, entryId))) &&
-        FieldJournal.canOpen(farmState(), S, bookId, entryId) : FieldJournal.owned(farmState(), bookId));
+        ((!FieldJournal.sealed(S, bookId, entryId) && FieldJournal.canOpen(farmState(), S, bookId, entryId)) ||
+          Boolean(kellIdentification(bookId, entryId))) : FieldJournal.owned(farmState(), bookId,null,S,A.world));
   }
 
   const registeredGuideAtlasFrames = new Map();
 
   function registeredKitGuide() {
     const directory = 'bag.guides', detail = 'bag.guide.entry', map = 'bag.guide.map';
-    const filters = new WeakMap();
-    let searchEntry;
+    let indexFrame, detailFrame;
     function filterFor(entry) {
-      if (searchEntry?.id === entry.instanceId) return searchEntry;
-      const input = document.createElement('input');
-      input.type = 'search';
-      input.placeholder = 'Find a species';
-      input.setAttribute('aria-label', 'Find a species');
-      searchEntry = { id: entry.instanceId, input };
-      const refresh = () => { if (currentMenuEntry(entry)) registeredMenus.refresh(); };
-      filters.set(input, refresh);
-      input.addEventListener('input', refresh);
-      return searchEntry;
+      if (indexFrame?.id !== entry.instanceId)
+        indexFrame={id:entry.instanceId, all:false, query:'', start:0};
+      return indexFrame;
+    }
+    function recordList(bookId) {
+      return FieldJournal.entries(bookId).map(([id,species])=>{
+        const page=FieldJournal.page(S,bookId,id);
+        const known=page.status!=='unrecorded' || !!kellIdentification(bookId,id);
+        return {id, confirmed:!!page.total, known, label:known?species.name:'Unknown', matches(term) {
+          const info=FieldJournal.knowledge(S,bookId,id);
+          const terms=[info.rank,...info.regions.map(r=>tName(r))];
+          const animal=bookId==='creatures'&&WildernessSpecies.get(id);
+          if (info.total&&animal) terms.push(animal.tierName,animal.habitat,animal.temperament,animal.social,animal.rating);
+          if (info.tamed) terms.push('Tamed');
+          return terms.some(text=>text?.toLowerCase().includes(term));
+        }};
+      }).sort((a,b)=>Number(b.known)-Number(a.known)||a.label.localeCompare(b.label));
+    }
+    function selection(entry) {
+      if (entry.pageId!==detail) return entry.params.entryId;
+      if (detailFrame?.id!==entry.instanceId) {
+        const parent=indexFrame?.id===entry.callerInstanceId?indexFrame:null;
+        const order=parent?.list.order || recordList(entry.params.bookId).filter(v=>v.known).map(v=>v.id);
+        if (!order.includes(entry.params.entryId)) order.unshift(entry.params.entryId);
+        detailFrame={id:entry.instanceId,order,position:order.indexOf(entry.params.entryId)};
+      }
+      return detailFrame.order[detailFrame.position];
+    }
+    function turn(direction, enabled) {
+      const previous=direction==='previous';
+      return {id:'guide.'+direction, label:previous?'‹':'›',
+        accessibleLabel:previous?'Previous page':'Next page', enabled,
+        reason:enabled?undefined:previous?'First page':'Last page',showReason:false};
+    }
+    function bestWeight(id) {
+      const best=FishingRecords.page(S,A.world,id)?.best;
+      return best ? (best.estimated?'≈ ':'')+formatFishWeight(id,best.mg) : '—';
+    }
+    function bookIndex(entry,bookId) {
+      const frame=filterFor(entry), records=frame.records??=recordList(bookId);
+      const list=frame.list=FieldGuideView.index(records,frame);
+      const rows=list.entries.map(({id,label,known})=>{
+        const icon=FieldGuideArt.illustration(bookId,id)?.image;
+        if (!known) return {id,label,icon,dimmed:true,note:'Undiscovered'};
+        const info=FieldJournal.knowledge(S,bookId,id);
+        const harvests=info.events.filter(event=>event.kind==='harvest').length;
+        const best=bookId==='fishing'&&bestWeight(id);
+        const note=bookId==='plants'&&harvests?harvests+(harvests===1?' harvest':' harvests'):
+          best&&best!=='—'?'Best · '+best:
+          info.status==='unrecorded'?'Identified':info.rank;
+        return {id,label,icon,note,actionId:'guide.open'};
+      });
+      let controls,unlisten;
+      const workspace={id:'guide-filter-'+entry.instanceId,atSummary:true,
+        mount(slot) {
+          controls=FieldGuideView.controls(slot.ownerDocument,frame,()=>{
+            if(currentMenuEntry(entry)) registeredMenus.refresh();
+          });
+          slot.append(controls);
+          unlisten=FieldGuideView.swipe(slot.closest('[data-menu-page]'));
+        },
+        dispose(){unlisten?.();controls?.remove();if(indexFrame===frame)indexFrame=null;}
+      };
+      const count=list.discovered+' of '+records.length+' discovered';
+      return {title:FieldJournal.books[bookId],workspace,rows,tome:true,listKind:'catalogue',
+        message:rows.length?undefined:frame.query?'No matching species.':'Explore or add a page to start your guide.',
+        dock:{summary:count+(list.pages>1?' · '+(list.page+1)+' / '+list.pages:''),
+          actions:list.pages>1?[turn('previous',list.page>0),turn('next',list.page+1<list.pages)]:[]}};
     }
     function atlasFrame(entry) {
       const existing = registeredGuideAtlasFrames.get(entry.instanceId);
@@ -23284,7 +23335,7 @@
       return model;
     }
     function view(entry) {
-      const { bookId, entryId } = entry.params;
+      const { bookId } = entry.params, entryId=selection(entry);
       if (entry.pageId === map) {
         const model = atlasFrame(entry);
         if (!model) return { message: 'This map is unavailable.' };
@@ -23302,31 +23353,7 @@
           ] }
         };
       }
-      if (entry.pageId === directory) {
-        const { input } = filterFor(entry);
-        const records = FieldJournal.entries(bookId);
-        const search = input.value.trim().toLowerCase();
-        const rows = records.flatMap(([id, species]) => {
-          const sealed = FieldJournal.sealed(S, bookId, id) && !kellIdentification(bookId, id);
-          const label = sealed ? 'Missing page' : species.name;
-          if (search && !label.toLowerCase().includes(search)) {
-            if(bookId!=='creatures'||sealed)return [];
-            const facts=FieldJournal.knowledge(S,bookId,id), animal=WildernessSpecies.get(id);
-            const terms=[facts.rank,...facts.regions.map(r=>tName(r))];
-            if(facts.total&&animal)terms.push(animal.tierName,animal.habitat,animal.temperament,animal.social,animal.rating);
-            if(facts.tamed)terms.push('Tamed');
-            if(!terms.some(term=>term?.toLowerCase().includes(search)))return [];
-          }
-          const reason = sealed ? 'Ask a traveler or explore the world.' : undefined;
-          return [{ id, label, actionId: 'guide.open', enabled: !sealed, reason,
-            note: reason ?? FieldJournal.knowledge(S, bookId, id).rank }];
-        });
-        const known = records.filter(([id]) => FieldJournal.page(S, bookId, id).total).length;
-        return { title: FieldJournal.books[bookId], summary: known + ' of ' + records.length + ' discovered',
-          workspace: { id: 'guide-filter-' + entry.instanceId, mount: slot => slot.append(input),
-            dispose: () => { input.removeEventListener('input', filters.get(input)); input.remove(); } },
-          rows, message: rows.length ? undefined : 'No matching species.' };
-      }
+      if(entry.pageId===directory)return bookIndex(entry,bookId);
       const species = FieldJournal.species(bookId, entryId), info = FieldJournal.knowledge(S, bookId, entryId);
       const lines = [info.total ? info.rank + ' · ' + info.total : info.rank];
       const profile=bookId==='creatures'&&WildernessSpecies.get(entryId);
@@ -23372,34 +23399,46 @@
       const speciesId = FieldJournal.speciesId(bookId, entryId);
       const identification = kellIdentification(bookId, speciesId);
       if (identification) lines.push('Identified by Nell Vesper', ...KellArchive.facts(identification));
+      const compact=value=>value?.split(/ \/ |\. /)[0]?.replace(/\.$/,'');
+      const skill=Number.isFinite(species.gate)?String(species.gate):'—';
+      const habitat=compact(species.habitat);
+      let facts,stats;
+      if (bookId==='creatures') {
+        const food=Farm.foodInfo(Farm.foodKey(species));
+        const behavior=profile && [profile.temperament,profile.social].filter(Boolean).join(' · ');
+        const grounds=habitat?.length<=30?habitat:info.regions.map(r=>tName(r))[0]||profile?.ground;
+        facts=[['Habitat',grounds],['Behavior',info.total?behavior:'—'],['Food',food?.name],['Taming skill',skill]];
+        stats=[['Sightings',info.total],['Tamed',info.tamed]];
+      } else if (bookId==='plants') {
+        const where=info.regions[0]||species.regions?.[0];
+        const risk=species.poison&&species.poison[0]>0;
+        facts=[['Habitat',habitat],['Use',species.use],['Found near',where?tName(where):'—'],['Foraging skill',skill]];
+        if (risk) facts[2]=['Poison risk',Math.round(species.poison[0]*100)+'% on failure'];
+        stats=[['Harvests',info.events.filter(e=>e.kind==='harvest').length],['Gathered',info.gathered]];
+      } else {
+        const entryFacts=Object.fromEntries(FishingCatalog.entryFacts(entryId,{seasonal:seasonalFishing()}));
+        const salinity=FishingCatalog.get(entryId)?.salinities?.join(' · ');
+        facts=[['Water',salinity],['Habitat',compact(entryFacts.Habitat)],['Tackle',entryFacts['Effective lures']],['Fishing skill',skill]];
+        stats=[['Caught',info.total],['Personal best',bestWeight(entryId)]];
+      }
       const art = FieldGuideArt.illustration(bookId, speciesId);
       const src = art?.image;
       const label = species.name + ' illustration';
-      const earlier = info.cells.filter(cell => cell.space === 'earlier-map' && cell.x < 768 && cell.y < 1152);
-      let image, history, paper;
-      const workspace = src || identification || earlier.length ? { id: 'guide-detail-' + entry.instanceId,
+      const earlier = info.cells.filter(cell => cell.space==='earlier-map' && cell.x < 768 && cell.y < 1152);
+      let image, history, paper, unlisten;
+      const workspace = { id: 'guide-detail-' + entry.instanceId + '-' + speciesId,
         mount(slot) {
-          const doc = slot.ownerDocument;
+          const doc=slot.ownerDocument;
           if (src) {
-            image = doc.createElement('img');
-            image.src = src;
-            image.alt = label;
-            image.className = 'field-plate';
-            if (bookId === 'creatures') {
-              paper = doc.createElement('figure');
-              paper.className = 'creature-paper';
-              image.classList.add('creature-study');
-              paper.append(image);
-              slot.append(paper);
-            } else {
-              image.style.maxInlineSize = 'min(10rem, 28vh)';
-              slot.append(image);
-            }
-          }
-          if (!image && identification) {
-            image = KellArchive.sketch(speciesId.slice('fungus.'.length), doc);
-            if (image) slot.append(image);
-          }
+            image=doc.createElement('img');
+            image.src=src;
+            image.alt=label;
+            image.className='field-plate'+(bookId==='creatures'?' creature-study':'');
+          } else if (identification) image=KellArchive.sketch(speciesId.slice('fungus.'.length),doc);
+          paper=FieldGuideView.spreadView(doc,{book:bookId,name:species.name,
+            rank:identification&&info.status==='unrecorded'?'Identified':info.rank,image,lines,facts,stats});
+          slot.append(paper);
+          unlisten=FieldGuideView.swipe(slot.closest('[data-menu-page]'));
           if (earlier.length) {
             history = doc.createElement('details');
             history.className = 'field-map-section';
@@ -23427,15 +23466,32 @@
             slot.append(history);
           }
         },
-        dispose() { paper?.remove(); image?.remove(); history?.remove(); }
-      } : undefined;
-      return { title: species.name, detailIcon: species.icon, workspace, details: lines.join('\n'),
-        dock: { actions: FieldJournal.sealed(S, bookId, entryId) ? [] :
-          [{ id: 'guide.map', label: 'View map', targetId: entryId }] } };
+        dispose() { unlisten?.(); paper?.remove(); history?.remove(); }
+      };
+      const {position,order}=detailFrame;
+      return {title:FieldJournal.books[bookId], workspace,
+        dock:{actions:[
+          ...(order.length>1?[turn('previous',position>0)]:[]),
+          ...(FieldJournal.sealed(S,bookId,entryId)?[]:[{id:'guide.map',label:'View map',targetId:entryId}]),
+          ...(order.length>1?[turn('next',position+1<order.length)]:[])
+        ]}};
     }
     function dispatch(id, target, entry) {
       if (!currentMenuEntry(entry) || !available(entry)) return menuRejected('This guide is unavailable.');
-      const { kitId, bookId, entryId } = entry.params;
+      const {kitId,bookId}=entry.params,entryId=selection(entry);
+      if (id==='guide.previous'||id==='guide.next') {
+        const delta=id==='guide.previous'?-1:1;
+        if(entry.pageId===directory) {
+          const frame=filterFor(entry), page=frame.list.page+delta;
+          if(page<0||page>=frame.list.pages)return menuRejected('No further pages.');
+          frame.start=page*FieldGuideView.spread;
+        } else if(entry.pageId===detail) {
+          const selected=detailFrame.order[detailFrame.position+delta];
+          if(!selected||!registeredGuideAvailable({kitId,bookId,entryId:selected}))return menuRejected('No further entries.');
+          detailFrame.position+=delta;
+        } else return menuRejected('This guide is unavailable.');
+        return registeredMenus.refresh();
+      }
       if (id === 'guide.open' && entry.pageId === directory && target) {
         const params = { kitId, bookId, entryId: target };
         if (!registeredGuideAvailable(params)) return menuRejected('This page is unavailable.');
@@ -23470,13 +23526,14 @@
       owner: 'E', family: 'fieldGuide', sections: [], availability: available,
       provider: view, exitPolicy: { close: 'scene' }, states: ['ready', 'unrecorded']
     };
+    const turns=['guide.previous','guide.next'].map(id=>({id,label:'Turn page',role:'secondary',command:id}));
     return { pages: [
-      { ...base, id: directory, title: 'Field guide', inputMode: 'workspace', slots: ['workspace'],
+      { ...base, id: directory, title: 'Field guide', inputMode: 'workspace', slots: ['workspace','dock'],
         entryPoints: ['bag.readGuide'], fixtures: ['guide.index'],
-        actions: [{ id: 'guide.open', label: 'Read entry', role: 'secondary', command: 'guide.open', destination: detail }] },
+        actions: [...turns,{ id: 'guide.open', label: 'Read entry', role: 'secondary', command: 'guide.open', destination: detail }] },
       { ...base, id: detail, title: 'Guide entry', inputMode: 'workspace', slots: ['details', 'workspace', 'dock'],
         entryPoints: ['guide.open', 'bag.guide.freeEntry'], fixtures: ['guide.entry'],
-        actions: [{ id: 'guide.map', label: 'View map', role: 'primary', command: 'guide.map', destination: map }] },
+        actions: [...turns,{ id: 'guide.map', label: 'View map', role: 'primary', command: 'guide.map', destination: map }] },
       { ...base, id: map, title: 'Field atlas', inputMode: 'workspace', slots: ['details', 'workspace', 'dock'],
         entryPoints: ['guide.map'], fixtures: ['guide.atlas'],
         actions: ['guide.range', 'guide.pins', 'guide.waypoint'].map(id =>
@@ -23758,9 +23815,9 @@
       return registeredMenus.back();
     }
     if (intent.operation === 'bind-page') {
-      const saved = farmCommit(() => ProfessionInventory.bindPage(professionContext(intent.kitId),
-        intent.kitId,{store:'fieldLeaves',id:intent.ref}).ok);
-      return saved === true ? menuOk() : menuRejected(saved || 'This page cannot be added.');
+      if(entry.params.kitId!==intent.kitId || !bindFieldPage(intent.kitId,intent.ref))
+        return menuRejected('This page cannot be added.');
+      return registeredMenus.back();
     }
     if (!liveBagCommand(intent, entry)) return menuRejected('This item action is unavailable.');
     if (['gear.insurance', 'gear.bless', 'dye.apply', 'advancement.read'].includes(intent.operation)) {
@@ -24475,12 +24532,25 @@
   $('#save-warning-backup').addEventListener('click', openSaveWarningBackup);
 
   const gearBagRegion = '[data-inventory-layout="bag"] [data-inventory-group="items"]';
+  function bindFieldPage(kitId,code) {
+    if(staleDevice())return false;
+    const ok=farmCommit(()=>ProfessionInventory.bindPage(professionContext(kitId),kitId,
+      {store:'fieldLeaves',id:code}).ok)===true;
+    if(ok)toast(FieldJournal.leaf(code).entry.name+' added to your guide.');
+    return ok;
+  }
   function startGearDrag(event) {
     const surface = event.currentTarget;
-    const item = event.target.closest('[data-worn-drag], [data-bank-counter=true] [data-menu-row], ' + gearBagRegion + ' [data-menu-row]');
+    const item = event.target.closest('[data-field-leaf], [data-worn-drag], [data-bank-counter=true] [data-menu-row], ' + gearBagRegion + ' [data-menu-row]');
     if (!event.isPrimary) return cancelGearDrag();
     if (!item || event.button !== 0 || !surface.contains(item)) return;
     const entry = registeredMenus.current();
+    if (entry?.pageId==='bag.kit' && item.dataset.fieldLeaf && currentMenuEntry(entry)) {
+      item.setPointerCapture(event.pointerId);
+      equipmentDrag={item,surface,entry,actor:S,key:item.dataset.menuRow,leaf:item.dataset.fieldLeaf,source:{},
+        id:event.pointerId,x:event.clientX,y:event.clientY};
+      return;
+    }
     if (entry?.pageId === 'services.bank' && currentMenuEntry(entry)) {
       const key = item.dataset.menuRow;
       const bankDrop = shopFeatureHost.merchant.bankDrag(entry,key);
@@ -24552,6 +24622,8 @@
     if (quick) return {node:quick,kind:'quick',slot:Number(quick.dataset.slot)};
     const pocket=node?.closest('[data-bag-pocket]');
     const recipient=node?.closest('[data-pack-kind]');
+    const guide=node?.closest('[data-menu-action="bag.readGuide"]');
+    if (guide && surface.contains(guide))return {kind:'guide',node:guide};
     const counter = node?.closest('[data-bank-counter=true] [data-inventory-group]');
     if (counter && surface.contains(counter)) return {kind:'counter',node:counter};
     if (pocket && surface.contains(pocket)) {
@@ -24582,10 +24654,12 @@
         '[data-gear-slot="'+slot+'"], .bag-paperdoll .dollsec')];
       drag.targets.push(...drag.surface.querySelectorAll('[data-bag-pocket]'));
       if (drag.bankDrop) drag.targets.push(...drag.surface.querySelectorAll('[data-bank-counter=true] [data-inventory-group]'));
-      if (drag.key && !drag.bankDrop) {
+      if (drag.leaf) drag.targets.push(...drag.item.closest('[data-inventory-group]').querySelectorAll('[data-menu-action="bag.readGuide"]'));
+      else if (drag.key && !drag.bankDrop) {
         const source=liveBagRow(drag.entry,drag.key);
         for(const recipient of drag.surface.querySelectorAll('[data-pack-kind]')) {
-          if (source?.container==='scroll' && recipient.dataset.packKind==='tome' ||
+          if (source?.container==='leaf' && FieldJournal.leaf(source.id)?.book===ProfessionKitView.kits[recipient.dataset.packId]?.book?.[0] ||
+              source?.container==='scroll' && recipient.dataset.packKind==='tome' ||
               kitAccepts(recipient.dataset.packId,source)) drag.targets.push(recipient);
         }
       }
@@ -24617,6 +24691,12 @@
     cancelGearDrag();
     if (!drag.preview || event.type !== 'pointerup' || !gearDragIsCurrent(drag)) return;
     const target = gearTargetAt(event, drag.surface);
+    if (drag.leaf) {
+      if(target?.kind==='guide' && target.node.dataset.menuTarget===FieldJournal.leaf(drag.leaf)?.book &&
+          drag.leaf===drag.item.dataset.fieldLeaf && bindFieldPage(drag.entry.params.kitId,drag.leaf))
+        registeredMenus.refresh();
+      return;
+    }
     if (drag.bankDrop) {
       if (target?.kind !== 'counter') return;
       const grid = target.node.querySelector('.menu-inventory-grid').getBoundingClientRect();
@@ -24636,6 +24716,10 @@
     if (target?.kind==='container' && drag.key) {
       const source=liveBagRow(drag.entry,drag.key), dest=liveBagRow(drag.entry,target.node.dataset.menuRow);
       if (!source || !dest) return;
+      if(dest.container==='profession' && source.container==='leaf') {
+        if(bindFieldPage(dest.id,source.id))return registeredMenus.refresh();
+        return toast('Use the matching guide.');
+      }
       if (dest.container==='tome' && source.container==='scroll') {
         const page=pageById(source.id), move=page?.technique && Techniques.get(page.technique);
         const disciplines=Techniques.scrollTomes(page);

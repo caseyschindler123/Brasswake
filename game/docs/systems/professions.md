@@ -50,7 +50,11 @@ The Hoe tills and plants through field taps on eligible plots. At the farmhouse,
 
 ## Field guides and discovery
 
-**Field guides.** A bookseller sells Fishing Waters, the Herbalist’s Atlas and the Field Guide to Creatures for 100 carried gold each. A household pays once per title. Read each guide through its illustrated cover inside the matching kit. The Dock Cat has a free entry. Practice and gather knowledge before buying. Common pages start with illustrations and basic facts. Unidentified rare entries stay sealed until a report, a bound page or a personal encounter reveals them. Use Add to Book on a loose page in the kit. Death preserves the bound page.
+**Field guides.** The Tamer’s Kit includes the Field Guide to Creatures, the Field Satchel includes the Herbalist’s Atlas and the Tackle Box includes Fishing Waters. This applies to existing kits too. Open the illustrated book inside the kit. The Dock Cat keeps her introductory entry.
+
+**Reading.** Discovered lists personal observations, identified specimens and reports. Only personal observations count toward the discovery total. Show all adds faint unknowns. Search or turn a spread to find an entry. Tap its sketch for the main facts and personal counts. More notes shows additional observations and reports. Turn to adjacent known entries or go Back to the same search and spread.
+
+**Loose pages.** Regional Booksellers rotate a researched page for each guide each market day. A page costs 100 carried gold and requires the corresponding kit. Pages already known, carried, bound or awaiting recovery cannot be bought again. Drag a loose page onto its book in the kit or choose Add to Book. Binding grants a report without counting a personal encounter. Bound pages survive death.
 
 Ask traveling fishers, foragers and tamers for local news. A saved lead gives a short overhead notice and a field note. Repeating it grants no extra credit. Use View Map on the species page for the gold habitat layer and independent personal markers. Reports can narrow a range but never create a personal marker. Sightings are white and landings, harvests and tames are green. Select a cluster to see individual events and dates. Older counts without exact coordinates stay unpinned. Return to the same species with Back.
 
@@ -70,7 +74,7 @@ Approach a wild animal with the required Taming skill, its preferred food and a 
 
 Keep [crop checkpoint recovery](saves.md#write-protection) limited to fields that can change. Current progression grants no practice at maturity. Reject abandonment if the selected home no longer belongs to the active world’s list.
 
-Household guide entitlements live in the world farm. `FieldJournal` stores character notes, encounters, older area totals and page state. `FieldTravelers` selects local reports and rare reunions using a character and day key. Scene habitat checks and the cartography view supply the range and personal layers without granting exploration. `ReidLessons` owns lesson completion and departure. The kit navigation session is transient and checked against the current actor and world on return.
+Legacy household guide purchases remain in the world farm. New guide access follows the carried kit and requires no purchase flag. `FieldJournal` stores character notes, encounters, older area totals and page state. `FieldTravelers` selects local reports and rare reunions using a character and day key. Scene habitat checks and the cartography view supply the range and personal layers without granting exploration. `ReidLessons` owns lesson completion and departure. The kit navigation session is transient and checked against the current actor and world on return.
 
 The profession build stores an optional version-1 `world.farm` record. It owns household gold and elapsed active time, parcels keyed by stable home and local cell, worker pay intervals, town leases and listings, field generations, seed counters, books, reservations and stable occupants. `Farm` and `FarmField` own rule transitions. `FarmScreen` validates UI sessions. Scene derives live interaction targets from those records through HOST. `S.farmGoods`, skills and temporary gear effects belong to the character. New farm data requires a reader that understands `world.farm`. A registered farm square is the durable proof of a paid or grandfathered claim. First till records the household debit and registered plot identity together. On load physical registered stall IDs determine physical capacity and the optional `legacyCapacity` field carries the earlier paid abstract spaces. Current normalization clamps aggregate capacity to these sources and preserves occupants and valid reservations.
 
@@ -81,6 +85,8 @@ Regional taming stores a versioned paid-attempt payload inside each relevant sig
 At 100 Tamed and zero Patience together, taming wins. In a paid field attempt, Soothe spends one serving to restore up to 30 Patience without advancing the turn or awarding skill. A spook or confirmed abandonment releases the reservation for a two-active-minute retreat.
 
 ## Decision log
+
+- 2027-01-01. Planned for the quays release. Include field guides in existing and new kits, share the tome layout and sell individual reports as bindable pages.
 
 - 2026-12-31. Avoid cloning a whole carer at maturity and guard stale estate references.
 

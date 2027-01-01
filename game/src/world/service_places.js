@@ -38,7 +38,7 @@ const ServicePlaces=(()=>{
   };
   // Keep the actual trade here. Staff names belong to the counter.
   const offerings = {
-    bank:'Deposit and withdraw gold|Store belongings', books:'Buy tomes and field guides|Trade technique pages',
+    bank:'Deposit and withdraw gold|Store belongings', books:'Buy tomes and field pages|Trade technique pages',
     smith:'Buy weapons and armor', jeweler:'Trade jewelry and collectibles',
     fishmonger:'Buy fish and fishing tackle', carpenter:'Carpentry supplies', tools:'Tools and materials',
     mason:'Stonework', market:'Browse the market stalls', clothier:'Clothing', stationer:'Crafting materials',
