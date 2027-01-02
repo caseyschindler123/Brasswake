@@ -52,11 +52,11 @@ Keep the mouth of a descent visible across its full traversable width. At a fore
 
 Use the full collision radius for both sides of every change of floor. Check offset at the crossing line and transfer it only if the destination geometry clears the landing. Save fractional foot coordinates. Test immediate reversal and reloading on the landing. The Tallyport west-rail dojo case stays in the venue regression suite.
 
-#### Planned longer approaches in the local Tallyport pilot
+#### Longer dungeon approaches
 
-The earlier layout records the released survey. The comparison below starts from the previous local layout at `74677a6ab`. In the pilot, follow the trail south from the warehouse freight apron at (993, 2160), alongside the estuary and then east. The harbour office stays on the opposite bank. Seven entrances lie outside town. The Sealed Stacks remains inside Aldermoot, on the northwest edge. The [field survey](../qa/rules/field.cjs) compares cardinal steps from the chart’s town arrival to the public approach, without ferries. These are route lengths, not elapsed travel times.
+The reference walk starts from the chart arrival. In Tallyport follow the trail south from the warehouse freight apron at (993, 2160), alongside the estuary and then east. The harbour office stays on the opposite bank. Seven entrances lie outside town. The Sealed Stacks remains inside Aldermoot, on the northwest edge. The [field survey](../qa/rules/field.cjs) compares cardinal steps from the chart’s town arrival to the public approach, without ferries. These are route lengths, not elapsed travel times.
 
-| Entrance | Pilot sill | Previous steps | Pilot steps |
+| Entrance | Fitted sill | Previous steps | Fitted steps |
 | --- | --- | ---: | ---: |
 | Bilge Vaults | (1017, 2232) | 98 | 175 |
 | Sunken Sluice | (1669, 2572) | 91 | 166 |
@@ -108,7 +108,7 @@ Test reciprocal crossings for the player and a traveling adventurer. Check the l
 
 ## Decision log
 
-- 2027-01-01. Planned a longer walk to each regional entrance in the local pilot. Keep the Sealed Stacks inside the capital and the Bilge Vaults south of Tallyport.
+- 2027-01-02. Extend all eight approaches and use the fitted exit on return. Keep the Sealed Stacks inside the capital and the Bilge Vaults south of Tallyport.
 
 - 2027-01-01. Extend the measured rear faces to the rock and masonry shoulders and exclude the Sealed Stacks grille from the usable stair width. Keep the foreground paving and the open stair clear.
 

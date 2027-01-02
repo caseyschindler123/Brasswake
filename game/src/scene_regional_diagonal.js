@@ -62,6 +62,248 @@
     'building-4-351-678':'4-24',
     'stable-4':'4-25',
     'architect-4':'4-28',
+    'dojo-5':'5-0',
+    'bank-5':'5-1',
+    'casino-5':'5-2',
+    'civic-5':'5-3',
+    'building-5-103-511':'5-4',
+    'building-5-113-519':'5-5',
+    'building-5-118-511':'5-6',
+    'building-5-123-522':'5-7',
+    'building-5-87-537':'5-8',
+    'building-5-82-538':'5-9',
+    'building-5-102-537':'5-10',
+    'building-5-117-537':'5-11',
+    'building-5-95-537':'5-12',
+    'building-5-96-499':'5-24',
+    'stable-5':'5-25',
+    'architect-5':'5-27',
+    'dojo-6':'6-0',
+    'bank-6':'6-1',
+    'casino-6':'6-2',
+    'civic-6':'6-3',
+    'building-6-610-427':'6-4',
+    'building-6-591-442':'6-5',
+    'building-6-620-440':'6-6',
+    'building-6-613-440':'6-7',
+    'building-6-605-412':'6-8',
+    'building-6-591-412':'6-9',
+    'building-6-583-413':'6-10',
+    'building-6-623-413':'6-11',
+    'building-6-630-413':'6-12',
+    'building-6-607-447':'6-25',
+    'stable-6':'6-26',
+    'architect-6':'6-28',
+    'dojo-7':'7-0',
+    'bank-7':'7-1',
+    'casino-7':'7-2',
+    'civic-7':'7-3',
+    'building-7-628-165':'7-4',
+    'building-7-649-145':'7-5',
+    'building-7-616-149':'7-6',
+    'building-7-642-159':'7-7',
+    'building-7-617-142':'7-8',
+    'building-7-629-172':'7-9',
+    'building-7-637-172':'7-10',
+    'building-7-648-169':'7-11',
+    'building-7-656-169':'7-12',
+    'building-7-627-131':'7-25',
+    'stable-7':'7-26',
+    'architect-7':'7-29',
+    'blackwake:tavern':'7-30',
+    'blackwake:bank':'7-31',
+    'blackwake:market':'7-32',
+    'blackwake:healer':'7-33',
+    'blackwake:smith':'7-34',
+    'blackwake:guild':'7-35',
+    'blackwake:broker':'7-36',
+    'blackwake:stable':'7-37',
+    'blackwake:builder':'7-38',
+    'blackwake:cottage-1':'7-39',
+    'blackwake:cottage-2':'7-40',
+    'blackwake:cottage-3':'7-41',
+    'dojo-8':'8-0',
+    'bank-8':'8-1',
+    'casino-8':'8-2',
+    'building-8-313-143':'8-12',
+    'building-8-373-145':'8-13',
+    'building-8-307-230':'8-14',
+    'building-8-262-230':'8-15',
+    'stable-8':'8-75',
+    'building-8-317-192':'8-3',
+    'building-8-303-213':'8-4',
+    'building-8-354-193':'8-5',
+    'building-8-350-216':'8-6',
+    'building-8-304-187':'8-7',
+    'building-8-314-179':'8-8',
+    'building-8-336-178':'8-9',
+    'architect-8':'8-79',
+    'building-8-342-179':'8-10',
+    'building-8-350-225':'8-11',
+    'building-8-260-145':'8-16',
+    'building-8-275-145':'8-17',
+    'building-8-290-145':'8-18',
+    'building-8-363-145':'8-19',
+    'building-8-260-158':'8-20',
+    'building-8-275-158':'8-21',
+    'building-8-290-158':'8-22',
+    'building-8-260-184':'8-23',
+    'building-8-275-184':'8-24',
+    'building-8-290-184':'8-25',
+    'building-8-394-184':'8-26',
+    'building-8-260-204':'8-27',
+    'building-8-275-204':'8-28',
+    'building-8-290-204':'8-29',
+    'building-8-363-204':'8-30',
+    'building-8-379-204':'8-31',
+    'building-8-394-204':'8-32',
+    'building-8-290-229':'8-33',
+    'building-8-340-229':'8-34',
+    'building-8-363-229':'8-35',
+    'building-8-379-229':'8-36',
+    'building-8-394-229':'8-37',
+    'building-8-340-248':'8-38',
+    'building-8-363-248':'8-39',
+    'building-8-379-248':'8-40',
+    'building-8-394-248':'8-41',
+    'building-8-357-156':'8-42',
+    'building-8-309-167':'8-43',
+    'building-8-321-167':'8-44',
+    'building-8-345-167':'8-45',
+    'building-8-357-167':'8-46',
+    'building-8-369-167':'8-47',
+    'building-8-381-167':'8-48',
+    'building-8-393-167':'8-49',
+    'building-8-381-178':'8-50',
+    'building-8-381-189':'8-51',
+    'building-8-261-255':'8-52',
+    'building-8-273-255':'8-53',
+    'building-8-285-255':'8-54',
+    'building-8-297-255':'8-55',
+    'building-8-309-255':'8-56',
+    'building-8-321-255':'8-57',
+    'building-8-303-143':'8-58',
+    'building-8-347-143':'8-59',
+    'building-8-396-143':'8-60',
+    'building-8-350-151':'8-61',
+    'blackwake:cottage-4':'7-42',
+    'building-8-303-152':'8-62',
+    'building-8-396-152':'8-63',
+    'homestead:h1-0':'1-0',
+    'homestead:h1-1':'1-1',
+    'homestead:h1-2':'1-2',
+    'homestead:h1-2:barn':'1-3',
+    'homestead:h1-3':'1-4',
+    'homestead:h1-4':'1-5',
+    'homestead:h1-5':'1-6',
+    'homestead:h1-5:stable':'1-7',
+    'homestead:h1-6':'1-8',
+    'p1-tower':'1-9',
+    'p1-shrine':'1-10',
+    'p1-ruin':'1-11',
+    'camp-H1-0':'1-12',
+    'camp-H1-2':'1-13',
+    'camp-H1-3':'1-14',
+    'camp-H1-4':'1-15',
+    'camp-L1a-0':'1-16',
+    'camp-L1a-3':'1-17',
+    'camp-L1a-6':'1-18',
+    'homestead:h2-0':'2-13',
+    'homestead:h2-1':'2-14',
+    'homestead:h2-2':'2-15',
+    'homestead:h2-3':'2-16',
+    'homestead:h2-4':'2-17',
+    'homestead:h2-4:barn':'2-18',
+    'homestead:h2-5':'2-19',
+    'homestead:h2-6':'2-20',
+    'p2-tower':'2-21',
+    'p2-shrine':'2-22',
+    'p2-ruin':'2-23',
+    'camp-L2a-0':'2-26',
+    'camp-L2a-1':'2-27',
+    'camp-L2b-0':'2-28',
+    'homestead:h3-0':'3-13',
+    'homestead:h3-1':'3-14',
+    'homestead:h3-2':'3-15',
+    'homestead:h3-3':'3-16',
+    'homestead:h3-4':'3-17',
+    'homestead:h3-5':'3-18',
+    'homestead:h3-6':'3-19',
+    'homestead:h3-6:barn':'3-20',
+    'p3-tower':'3-21',
+    'p3-shrine':'3-22',
+    'p3-ruin':'3-23',
+    'camp-L3a-2':'3-26',
+    'camp-L3a-3':'3-27',
+    'camp-L3a-4':'3-28',
+    'camp-L3a-5':'3-29',
+    'camp-L3b-3':'3-30',
+    'homestead:h4-0':'4-13',
+    'homestead:h4-0:stable':'4-14',
+    'homestead:h4-1':'4-15',
+    'homestead:h4-2':'4-16',
+    'homestead:h4-3':'4-17',
+    'homestead:h4-4':'4-18',
+    'homestead:h4-5':'4-19',
+    'homestead:h4-6':'4-20',
+    'p4-tower':'4-21',
+    'p4-shrine':'4-22',
+    'p4-ruin':'4-23',
+    'camp-L4a-5':'4-26',
+    'camp-L4a-6':'4-27',
+    'homestead:h5-0':'5-13',
+    'homestead:h5-1':'5-14',
+    'homestead:h5-2':'5-15',
+    'homestead:h5-2:stable':'5-16',
+    'homestead:h5-3':'5-17',
+    'homestead:h5-4':'5-18',
+    'homestead:h5-5':'5-19',
+    'homestead:h5-6':'5-20',
+    'p5-tower':'5-21',
+    'p5-shrine':'5-22',
+    'p5-ruin':'5-23',
+    'camp-L5a-1':'5-26',
+    'homestead:h6-0':'6-13',
+    'homestead:h6-1':'6-14',
+    'homestead:h6-1:barn':'6-15',
+    'homestead:h6-2':'6-16',
+    'homestead:h6-3':'6-17',
+    'homestead:h6-4':'6-18',
+    'homestead:h6-4:stable':'6-19',
+    'homestead:h6-5':'6-20',
+    'homestead:h6-6':'6-21',
+    'p6-tower':'6-22',
+    'p6-shrine':'6-23',
+    'p6-ruin':'6-24',
+    'camp-L6b-3':'6-27',
+    'homestead:h7-0':'7-13',
+    'homestead:h7-1':'7-14',
+    'homestead:h7-2':'7-15',
+    'homestead:h7-3':'7-16',
+    'homestead:h7-3:barn':'7-17',
+    'p7-tower':'7-22',
+    'p7-shrine':'7-23',
+    'p7-ruin':'7-24',
+    'camp-L7a-4':'7-27',
+    'homestead:h7-4':'7-18',
+    'homestead:h7-5':'7-19',
+    'homestead:h7-6':'7-20',
+    'homestead:h7-6:stable':'7-21',
+    'camp-L7a-5':'7-28',
+    'homestead:h8-0':'8-64',
+    'homestead:h8-1':'8-65',
+    'homestead:h8-2':'8-66',
+    'homestead:h8-3':'8-67',
+    'homestead:h8-4':'8-68',
+    'homestead:h8-5':'8-69',
+    'homestead:h8-5:barn':'8-70',
+    'homestead:h8-6':'8-71',
+    'p8-tower':'8-72',
+    'p8-shrine':'8-73',
+    'p8-ruin':'8-74',
+    'camp-L8a-2':'8-76',
+    'camp-L8a-4':'8-77',
+    'camp-L8a-6':'8-78',
   };
   const regionalShells = new Map();
   const regionalRoofBounds = new WeakMap();
@@ -807,27 +1049,33 @@
   }
   // The painted shell shares roof storage, column sorting and the existing
   // reveal mask. A miss uses the same usable room until decode completes.
-  function regionalPainting(b,shape,pr,z,id){
+  function regionalPainting(b,shape,pr,z,id,eaves){
     const cached=regionalShells.get(b);
-    if(cached?.painted){
+    const snow=RoofWeather.snowLevel(b.r);
+    const deposit=snow&&RoofWeather.ready()?snow:0;
+    if(cached?.painted&&cached.deposit===deposit){
       regionalShells.delete(b);regionalShells.set(b,cached);
       return cached;
     }
-    const [x,y]=pr(0,0,z),left=-b.h*T-8;
+    const [x,y]=pr(0,0,z),left=id===19?-86:-b.h*T-8;
     if(x+left>vw+8||x+b.w*T<-16||y+(b.w+b.h)*T/2<-8||y-240>vh+8)return null;
     const source=TallyportArchitecture.painting(id,true);
-    if(!source)return null;
+    if(!source)return cached?.painted?cached:null;
     const width=source.width/2,height=source.height/2;
     const scale=width>550?1:regionalRoofScale;
-    const top=(b.w+b.h)*T/2+8-height;
+    const top=id===19?-118:(b.w+b.h)*T/2+8-height;
     const image=mk(Math.round(width*scale),Math.round(height*scale));
     const g=image.getContext('2d',{willReadFrequently:true});
     g.drawImage(source,0,0,image.width,image.height);
+    if(deposit){
+      g.scale(scale,scale);
+      RoofWeather.paintedSnow(g,(u,v,h)=>[T*(u-v)-left,T*(u+v)/2-h*TALLY_METRE-top],b,eaves,b.r);
+    }
     const pixels=g.getImageData(0,0,image.width,image.height).data;
     const columns=regionalRoofColumns(image,left,top,shape.bays,scale,pixels);
     const opacity=buildingOpacity(pixels);
     const bytes=pixels.byteLength+columns.length*64+opacity.byteLength;
-    const item={image,left,top,scale,columns,opacity,bytes,hit:null,painted:true};
+    const item={image,left,top,scale,columns,opacity,bytes,hit:null,painted:true,deposit};
     if(cached){regionalShells.delete(b);regionalBytes-=cached.bytes;}
     regionalRoofBounds.delete(b);
     regionalRoofBuilds++;
@@ -1094,21 +1342,9 @@
     const mounts=inside?regionalInteriorMounts(b,room,shape,z,z+height,level):null;
     const chart=!level&&b.regionChartMount;
     if(inside&&chart)placeMapWallChartTarget(pr,z,chart);
-    const file=!inside&&regionalPaintings[b.plan?.id];
-    const painted=file&&!RoofWeather.snowLevel(b.r)&&regionalPainting(b,shape,pr,z,file);
+    const file=!inside&&(b.plan?.id==='architect-1'?19:regionalPaintings[b.plan?.id]);
+    const painted=file&&regionalPainting(b,shape,pr,z,file,top-z);
     if(painted)regionalRoofLayers(list,b,pr(0,0,z),painted,order);
-    const studio=!inside&&b.plan?.id==='architect-1'&&!RoofWeather.snowLevel(1)&&TallyportArchitecture.painting(19);
-    if(studio){
-      const [u,v]=pr(0,0,z),width=studio.width/2,height=studio.height/2;
-      const x=u-86,y=v-118;
-      for(let left=0;left<width;left+=16){
-        const span=Math.min(16,width-left),offset=(left+span/2-86)/16;
-        const depth=b.x+b.y+10-Math.abs(offset)-.04;
-        regionalAdd(list,b,order(depth,(left-86)/16,(left+span-86)/16),
-          g=>g.drawImage(studio,left*2,0,span*2,studio.height,x+left,y,span,height),
-          [[x+left,y],[x+left+span,y+height]],true);
-      }
-    }
     for(const [index,bay] of shape.bays.entries()){
       if(!inside&&!bay.front&&!bay.door&&!bay.passage)continue;
       const {a,b:e}=bay, mid=regionalMix(a,e,.5);
@@ -1119,7 +1355,7 @@
       const wallZ=deck&&level ? z+(cut?.28:.76) :
         broken&&!cut&&!bay.door ? z+(.77+hash(b.x,b.y,index)*1.26) :
         z+(inside&&bay.court?CUTAWAY_DIVIDER:roomWallHeight(height,front,inside));
-      if(studio||painted){
+      if(painted){
         if(bay.door)regionalDoor(b,bay,tallyView.project,z,wallZ,list,doors,false,shape,order);
         continue;
       }
@@ -1191,7 +1427,7 @@
       return;
     }
     // Broken towers expose the stairwell. Watchtowers have a raised, open deck.
-    if(broken||studio||painted)return;
+    if(broken||painted)return;
     if(deck){
       const deckZ=base+tallyElevation(venue);
       regionalAdd(list,b,min+.01,g=>regionalFloor(g,pr,b,upperRoom,shape,deckZ,null,regionalStairOpening(b,venue)),

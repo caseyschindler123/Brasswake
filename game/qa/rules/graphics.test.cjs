@@ -606,7 +606,57 @@ test('Tallyport culls distant shell strips before sorting and preserves edge pro
   }
 });
 
-test('Tallyport pilot limits simultaneous decodes and keeps failed art on the modular path',async()=>{
+test('each fixed lot has one whole exterior and only the mapped regional files ship',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../../src/scene_regional_diagonal.js'),'utf8');
+  const start=source.indexOf('const regionalPaintings ='),end=source.indexOf('const regionalShells =');
+  assert.ok(start>0&&end>start);
+  const registry=vm.runInNewContext(source.slice(start,end)+';regionalPaintings');
+  const files=Object.values(registry).map(id=>id+'.webp').sort();
+  assert.equal(files.length,290);
+  assert.deepEqual(files,fs.readdirSync(path.join(art,'places')).sort());
+  for(let id=1;id<=19;id++)assert.ok(fs.existsSync(path.join(art,'landmarks','tally-'+id+'.webp')));
+  assert.ok(fs.existsSync(path.join(art,'landmarks','ship-fountain.webp')));
+});
+
+test('snow reuses the painted shell and the previous image remains visible until transfer',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../../src/scene_regional_diagonal.js'),'utf8');
+  const start=source.indexOf('function regionalPainting('),end=source.indexOf('function regionalCachedRoof(');
+  assert.ok(start>0&&end>start);
+  let snow=0,ready=false,draws=0,deposits=0,requests=0;
+  const g={drawImage(){draws++},getImageData:()=>({data:new Uint8Array(160)}),scale(){}};
+  const shells=new Map(),context={T:16,TALLY_METRE:13,vw:390,vh:720,regionalShells:shells,
+    regionalRoofScale:1.5,regionalBudget:1024,regionalBytes:0,regionalRoofBuilds:0,
+    regionalRoofBounds:new WeakMap(),regionalRoofColumns:()=>[],buildingOpacity:()=>new Uint8Array(40),
+    mk:()=>({getContext:()=>g}),TallyportArchitecture:{painting(id,take){
+      requests++;assert.equal(id,'8-2');assert.equal(take,true);
+      return ready?{width:1408,height:1056}:null;
+    }},RoofWeather:{snowLevel:()=>snow,ready:()=>true,paintedSnow(ctx,project,b,h,r){
+      deposits++;assert.equal(ctx,g);assert.equal(r,8);assert.equal(h,6.55);
+      assert.ok(project(1,2,3).every(Number.isFinite));
+    }}};
+  const paint=vm.runInNewContext(source.slice(start,end)+';regionalPainting',context);
+  const b={r:8,w:28,h:15},view=()=>paint(b,{bays:[]},()=>[180,210],0,'8-2',6.55);
+  assert.equal(view(),null);
+  ready=true;
+  const dry=view();
+  assert.ok(dry.painted);
+  assert.equal(view(),dry);
+  snow=4;ready=false;
+  assert.equal(view(),dry);
+  ready=true;
+  const winter=view();
+  assert.notEqual(winter,dry);
+  assert.equal(view(),winter);
+  assert.equal(deposits,1);
+  snow=0;
+  assert.notEqual(view(),winter);
+  assert.equal(draws,3);
+  assert.equal(requests,5);
+  assert.equal(shells.size,1);
+  assert.equal(context.regionalBytes,dry.bytes);
+});
+
+test('town paintings limit simultaneous decodes and keep failed art on the modular path',async()=>{
   const source=fs.readFileSync(path.join(__dirname,'../../src/scene_tallyport_architecture.js'),'utf8');
   const start=source.indexOf('    const paintings='),end=source.indexOf('    function shell(');
   assert.ok(start>0&&end>start);

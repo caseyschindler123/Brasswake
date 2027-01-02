@@ -10,6 +10,7 @@ For people, wearables, held items, portraits and mounts, start in the **[charact
 
 | Asset | Reusable starting point | First comparison |
 | --- | --- | --- |
+| Complete vessel | [Skiff and working boats](../../src/scene_personal_boats.js) and [arrival deck](../../src/scene_ship.js) | Register the painted waterline and pilot stance. Have a separate reviewer inspect the [occupied hull](../world/movement.md#vessel-artwork) at both screen sizes. |
 | Household equipment displays | [Estate painter](../../src/scene_estates.js) | Compare an empty fixture with a fitted one. Align the wall angle, shoulder line and visible base for [each finish](../systems/housing.md#weapon-racks-and-armor-stands). |
 | [NPC](npcs.md), portrait or hair | [Body](../character-assets/body.md), [named actor](../character-assets/person.md) and [roster](../../src/character_roster.js) | Match the speaker and field identity. Compare the bare head and fitted hairline on the same body. |
 | [Equipment](equipment.md) or outfit | [Gear](../character-assets/gear.md), `gear/w0` for a weapon or `gear/armor-tunic` for a garment | Reuse the mask for a finish change. Refit a changed outline, grip or hem through the full motion. |
@@ -49,6 +50,8 @@ For an asset drawn in the field, choose its [world anchor](../artwork/field.md#s
 - Follow the [review protocol](../ART_REVIEW_PROTOCOL.md). Record measurements, gaps and exact proof revision in the owning entry. Link character decisions to the phone ledger. Keep a changed motion pending until reviewed. A passing test or a checked study box gives no personal approval.
 
 ## Decision log
+
+- 2027-01-02. Check occupied boat paintings through steering and docking.
 
 - 2026-12-31. Check for authored sources before planning placement or animation.
 

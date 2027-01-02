@@ -103,6 +103,12 @@ The [service catalogue](../src/world/service_places.js) indexes 34 painted timbe
 
 Use the original built-in ImageGen paintings. For the atlas use column edges 0, 212, 419, 624, 830, 1038, 1247 and row edges 0, 210, 421, 630, 841, 1049, 1261. Inset one pixel and pack with high smoothing at WebP quality 0.91. For the inspection view, halve the plain walnut board and the finished Harbor Counting House sign to 768 × 512. The seven other bank signs use the first seven cells of the 1536 × 1024 regional sheet in reading order. Crop 492 × 322 from x = 10 + 512 × column and y = 7 + 341 × row. Keep the gold portrait, local name and both services in each painting. Encode inspection art at quality 0.93. See [packed hashes](../../arttools/packed_manifest.json). Keep the bank lettering accessible through the image description. Other premises use the authored board, whole emblems and live service text.
 
+## Painted buildings and vessels
+
+Use the [town guide](TOWN_DESIGN.md#fitted-exteriors-and-occupancy) for the grid, functional door openings, attached roofs and review requirements. The 18 measured buildings and architect use `art/landmarks/tally-1.webp` through `tally-19.webp`. The [regional register](../src/scene_regional_diagonal.js) maps each remaining plan ID to one of 290 files under `art/places/`. The ship fountain uses `art/landmarks/ship-fountain.webp` at 384 × 303. Its spouts and pool are static. The same authored snow atlas supplies the winter overlay. Keep the modular kit for interactive rooms, estates and loading or failure recovery.
+
+The [fleet](world/movement.md#vessel-artwork) uses `art/fleet/` for the player hulls, Marigold, merchant cog, ferry, crossing and smugglers’ ship. The former skiff and workboat PNG banks stay in source and are excluded from packaging. Inspect each hull, pilot, mast and ramp against the operational footprint. Register the entire painted view and use the existing depth split for the player. Keep the moving hull independent of the terrain cache.
+
 ## Painted shore sheets
 
 Keep the original built-in ImageGen sheets and generation receipts private. The two transparent 1254 × 1254 sources contain six rows each. The [terrain renderer](artwork/field.md#painted-water-edges) samples the original row coordinates at half scale. Draw each whole source into a clear 627 × 627 canvas with high smoothing and export WebP quality 0.95. Chromium 159.0.8154.6 produced the packed files below. Verify their bytes with the [packed inventory](../../arttools/packed_manifest.json). No replacement of existing ground textures is required.
@@ -121,7 +127,7 @@ The [bank counter](systems/inventory.md#bank) uses [a painted strongbox](../art/
 
 ## Decision log
 
-- 2027-01-01 — Local preview only. The painted Exchange and Marigold Stores use art/landmarks/tally-4.webp and tally-16.webp in the existing building cache. The 384 × 303 ship-fountain.webp uses the measured street fitting. The pool and spouts are part of one static painting. No new animation loop. Source receipts and independent grids accompany the private Harbour-walk study. Keep the approved baseline and weather fallback.
+- 2027-01-02. Register 309 fitted exteriors and 36 whole vessel paintings. Preserve original artwork and independent review records privately. Keep registration, movement and state separate from the image.
 
 - 2027-01-01. Reuse the same empty kit paintings in ordinary and counter views. Preserve distinct tackle, fish and carried-tool silhouettes and keep all quantities and controls live.
 

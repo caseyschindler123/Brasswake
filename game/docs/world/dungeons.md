@@ -81,7 +81,7 @@ A local synthetic study of 384 dungeon expeditions with simplified rarity rolls 
 
 ## Decision log
 
-- 2027-01-01. The [planned local pilot](../DUNGEON_DESIGN.md#planned-longer-approaches-in-the-local-tallyport-pilot) extends the surface journey. Use the fitted landing when leaving the floor. Keep the existing pair ID, expedition state and earned claims.
+- 2027-01-02. The [longer approaches](../DUNGEON_DESIGN.md#longer-dungeon-approaches) keep seven descents outside town and the Sealed Stacks on the capital’s northwest edge. Use the fitted landing when leaving the floor. Keep the existing pair ID, expedition state and earned claims.
 
 - 2026-12-31. Exclude the transparent margin on the second region’s stone sheet without changing dungeon geometry or its save revision.
 

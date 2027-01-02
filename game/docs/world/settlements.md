@@ -12,6 +12,8 @@ Keep each door, room, sign and return position on the same building. Use [Town D
 
 ## Tallyport street views
 
+The [fitted exteriors](../TOWN_DESIGN.md#fitted-exteriors-and-occupancy) keep each roof attached. Windows in the finished exterior are opaque. The live opening rules below apply to doors and to open windows in the modular fallback. Going upstairs keeps the lower wall closed behind the gallery.
+
 Until a person overlaps a Tallyport opening, draw its static view on one surface. At the first overlap replace that view with individual depth bands within the same 3 MiB window budget. Keep those bands until eviction or an art change, even after the person leaves. The door, clip and night lighting still update independently. Check a keeper crossing behind furniture, then leaving the opening, in [town hours](../../qa/rules/town-hours.test.cjs).
 
 The [measured building renderer](../../src/scene_tallyport_architecture.js) paints the parts visible through each opening while the player is outside. Entering builds the reusable room layers. [Town windows](../../src/scene_town_windows.js) still place people between the correct furnishings and retain the night lighting. Verify a moving keeper through an open door and a window, then cross the threshold in both directions. See the [cache rules](../TOWN_DESIGN.md#plan-the-interior-render-cache) and [graphics checks](../../qa/rules/graphics.test.cjs).
@@ -41,9 +43,9 @@ All eight towns use the diagonal surface camera and measured street approaches. 
 
 ## Daily routines
 
-Planned. Blackwake visitors still meet in the square. At the start or end of their shift they use separate stances in the cove, clear of shop staff, buildings and berths. Keep Blackwake separate from Highwatch when checking the crowd.
+Blackwake visitors still meet in the square. At the start or end of their shift they use separate stances in the cove, clear of shop staff, buildings and berths. Keep Blackwake separate from Highwatch when checking the crowd.
 
-Planned. Fit each street resident after furnishing, with two reachable stops inside the eight-tile home radius. Reserve open ground for a passing road walker. Keep both ends of a patrol within eight public steps of each other in both directions. This fits the existing 150-node search even in an open square. For indoor visits, check the walk from the public door to the visitor’s side of the counter and back. A free tile behind the desk can still be cut off.
+Fit each street resident after furnishing, with two reachable stops inside the eight-tile home radius. Reserve open ground for a passing road walker. Keep both ends of a patrol within eight public steps of each other in both directions. This fits the existing 150-node search even in an open square. For indoor visits, check the walk from the public door to the visitor’s side of the counter and back. A free tile behind the desk can still be cut off.
 
 For [private boats](../../src/scene_traveler_boats.js), a distant traveler walking to the wharf can prepare a water route. Keep at most four plans with one active sea search. Land searches go first. A sea search takes at most 512 of the remaining 2,048 steps and one of the two jobs per ordinary update. Check the traveler, life, trip, leg, crossing, endpoints, map and ice before reuse. Recheck traffic and both berths at departure. A completed search that ran out of its 50,000 steps has the same fallback as before. Missing or unfinished plans still use the immediate search at boarding.
 
@@ -69,7 +71,7 @@ See the [street schedules](../../src/scene_living.js), [traveler routines](../..
 
 Each of the eight regional games and four weekday gallery games has five familiar players and five dedicated relief players with distinct identities. Four disjoint groups of five familiar Capital entrants cover the gallery even when every traveler is away. Off-duty street residents can take places while hidden from the street. Eligible lawful adventurers can play while lodged or walk into their home card room after an outing. They need enough in their purse and bank for the smallest buy-in. A visiting player stays for 150 to 300 seconds if seated. Their route, funds and rest clock stay with the adventurer system. The table uses their current life and appearance. A new life has its own poker record. Service and story contacts remain available. See the [card room](../systems/card-room.md) and the [seating checks](../../qa/rules/poker-room.test.cjs).
 
-The six ground-floor poker chairs surround the existing table and leave the dealer in the front aisle. The measured Tallyport room needs two rear seats to keep the opening into the wheel bay clear. Brackwater, Four Fords, Cinderwick and Highwatch use the shorter left wing arrangement where cell (1, 2) falls on a wall. The [placement register](../character-assets/measurements/placements.md) records the arrangement.
+The six ground-floor poker chairs surround the existing table and leave the dealer in the front aisle. The measured Tallyport room leaves the wheel and poker table in one open hall. Keep the two rear chairs clear of the through walk. Brackwater, Four Fords, Cinderwick and Highwatch use the shorter left wing arrangement where cell (1, 2) falls on a wall. The [placement register](../character-assets/measurements/placements.md) records the arrangement.
 
 **Traveler scheduling.** The [scene](../../src/scene_adventurers.js) still visits eight roster entries per 75 ms group. Nearby travelers, active hunts, pursuit, dungeons and ferry boarding keep immediate service. A distant surface walk of at least 40 tiles can queue, including a retry or a return to sell, bank or rest. Keep the original elapsed movement for that turn and spend it once. A queued traveler never advances through a market transaction or sails early.
 
@@ -140,7 +142,7 @@ The [harbour service plan](../../src/scene_shop_fittings.js) assigns 15 position
 
 [Regional plans](../../src/scene_regional_shops.js) assign 124 staffed positions in 95 premises, including Blackwake. They also locate furniture in 49 houses and cottages, three additional workshops, 56 rural homes and 11 outbuildings. Homesteaders retain their original outdoor roles. The barns and stables belong to their yards and have no public service pin. The four closed Blackwake cottages and hostile camps stay closed. [Player homes](../systems/housing.md) keep their owners’ furniture.
 
-**Regional halls.** The [regional floor plans](../../src/scene_regional_interiors.js) cover 29 upper rooms and seven bank cellars. The 239 ground floors outside the measured survey include Tallyport’s architect. Each monastery retains the targets, tournament board, gong and two mats. Its gallery keeps an open view down to the training floor, with books and a copying desk beside the scribe. The civic lofts follow the work of their halls, from wool weighing in Haverly to weather records at Highwatch. In the capital poker room, leave the short ends of the tables clear so visitors can pass the stair and reach the registration desk.
+**Regional halls.** The [regional floor plans](../../src/scene_regional_interiors.js) cover 29 upper rooms and seven bank cellars. The 267 ground floors outside the measured survey include Tallyport’s architect. Each monastery retains the targets, tournament board, gong and two mats. Its gallery keeps an open view down to the training floor, with books and a copying desk beside the scribe. The civic lofts follow the work of their halls, from wool weighing in Haverly to weather records at Highwatch. In the capital poker room, keep registration and all ten dealers reachable with all sixty seats occupied. In camps and Blackwake cottages check the return from each bed or cargo fitting to the door.
 
 Fit the active room in local floor coordinates. Use the same footprint for [projected furniture](../../src/scene_regional_diagonal.js) and collision. Skip generic reservations when a regional plan supplies the room. Verify the door and customer approaches, then restore each landing and walk to the attendant and back. Keep furniture off stair openings, gallery wells and occupied cells.
 
@@ -148,9 +150,9 @@ Check the physical approaches with the [town trade journey](../../qa/journey/tow
 
 ## Decision log
 
-- 2027-01-01. Planned. Recheck street homes against the fitted stops, use bounded public patrols and keep service visits on the connected floor. See [town hours and movement](../../qa/rules/town-hours.test.cjs).
+- 2027-01-02. Recheck street homes against the fitted stops, use bounded public patrols and keep service visits on the connected floor. See [town hours and movement](../../qa/rules/town-hours.test.cjs).
 
-- 2027-01-01 — Planned local Tallyport study. Retain p1-1 as an abandoned camp beyond the warehouse at (1010,2153) clear of the inn entrance. Use the market through aisle and existing bridges. See [street and roof study](../TOWN_DESIGN.md#harbour-walks-and-market-study--planned-only) and the [longer dungeon approaches](../DUNGEON_DESIGN.md#planned-longer-approaches-in-the-local-tallyport-pilot).
+- 2027-01-02. Retain p1-1 as an abandoned camp beyond the warehouse at (1010,2153) clear of the inn entrance. Use the market through aisle and existing bridges. See [harbour walks](../TOWN_DESIGN.md#harbour-walks-and-market) and the [longer dungeon approaches](../DUNGEON_DESIGN.md#longer-dungeon-approaches).
 
 - 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 

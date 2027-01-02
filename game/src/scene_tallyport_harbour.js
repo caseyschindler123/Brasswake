@@ -254,7 +254,7 @@
   // upper gunwale, waterline and fraction of the maximum beam at the station.
   // Vessel dimensions use world tiles. Heights above the quay use metres.
   const HARBOUR_VESSELS={
-    ship_three:{art:'ship_three',reference:13,deck:1.30,board:'Arrival',stations:[
+    ship_three:{art:'ship_three',reference:13,deck:1.30,board:'Arrival',rampInset:1.15,stations:[
       [116,484,507,.03],[162,486,560,.36],[236,510,642,.68],[340,548,693,.90],[480,558,710,1],
       [700,563,714,1],[850,554,710,.98],[986,531,704,.9],[1106,519,683,.73],[1133,494,672,.66]],
       masts:[[.207,333,59,514,11.7],[.475,600,1,523,15.1],[.755,891,57,504,11.45]],
@@ -361,7 +361,9 @@
     }
     const x=o.x+.5-spec.reference,edge=o.y+1,y=edge-.48-spec.beam/2;
     const berth=spec.board&&TallyportPlan.anchors.find(a=>a[0]===spec.board);
-    const gangway={x:berth?berth[1]+.5:x+spec.length*.68,y:berth?berth[2]+.5:edge+.65};
+    // Only named passenger berths have a fixed landing. Let the cargo
+    // vessel find its pier from the waterline after the hull is fitted.
+    const gangway=berth?{x:berth[1]+.5,y:berth[2]+.5}:null;
     return wetHarbourBerth(map,{x,y,water,gangway,spec},berthed);
   }
   function harbourLine(g,points,colour,width){
@@ -492,7 +494,16 @@
     const {left,top,width,height,shear}=vesselBounds(paint,s,o.outerHull);
     const x0=layerPixel(origin[0]+left),y0=layerPixel(origin[1]+top);
     const dy=shear*width;
-    if(x0+width<0||x0>vw||y0+height+Math.max(0,dy)<0||y0+Math.min(0,dy)>vh)return;
+    const low=y0+height+Math.max(0,dy),high=y0+Math.min(0,dy);
+    // A long stern ramp can reach a narrow viewport without the hull.
+    // Cull the union with its landing before requesting either material.
+    if(x0+width<0||x0>vw||low<0||high>vh){
+      if(!site.gangway)return;
+      const [x,y]=p(site.gangway.x,site.gangway.y);
+      if(x0+width<0&&x<-T||x0>vw&&x>vw+T||low<0&&y<-T||high>vh&&y>vh+2*T)return;
+      tallyVesselRamp(list,site,p);
+      return;
+    }
     const source=img('fleet/'+paint.file+'.webp',false,false);
     if(!source.ok)return;
     const hull=source.im;
@@ -513,14 +524,22 @@
     for(let start=first;start<end;start+=8){
       const pixels=Math.min(8,width-start),offset=(left+start+pixels/2)/T;
       const along=clamp(offset,0,s.length),u=clamp(offset+harbourHalfBeam(s,along),0,s.length);
-      const depth=site.x+site.y+u+harbourHalfBeam(s,u);
+      let depth=site.x+site.y+u+harbourHalfBeam(s,u);
+      // The raised ramp crosses the near rail. Keep its supporting hull
+      // columns behind both the plank and the person on the landing.
+      if(s.rampInset&&site.gangway?.y>site.y&&
+        Math.abs(site.x+u-site.gangway.x)<s.rampInset+HARBOUR_GANGWAY_WIDTH/2+pixels/T)
+        depth=Math.min(depth,site.gangway.x+site.gangway.y-.04);
       list.push([depth,null,g=>{
         if(shear){g.save();g.transform(1,shear,0,1,0,-x0*shear);}
         g.drawImage(hull,start*hull.width/width,0,pixels*hull.width/width,hull.height,x0+start,y0,pixels,height);
         if(shear)g.restore();
       }]);
     }
-    if(!site.gangway)return;
+    if(site.gangway)tallyVesselRamp(list,site,p);
+  }
+  function tallyVesselRamp(list,site,p){
+    const s=site.spec;
     const wood=worldPiece('pier_edge'),planks=worldPiece('pier');
     if(!wood||!planks)return;
     if(site.gangway.stern){tallySternRamp(list,site,planks,wood,p);return;}
@@ -529,7 +548,8 @@
     const side=Math.sign(y-site.y),w=HARBOUR_GANGWAY_WIDTH;
     const edges=[x-w/2,x+w/2].map(xx=>{
       const u=xx-site.x,f=u/s.length;
-      const gunwale=site.y+side*(harbourHalfBeam(s,u)-.04);
+      // Land inside Marigold's raised rail, clear of the coiled lines.
+      const gunwale=site.y+side*(harbourHalfBeam(s,u)-(s.rampInset||.04));
       return [xx,gunwale,s.deck+.50*((1-f)**5+f**6)];
     });
     const ramp=[p(...edges[0]),p(...edges[1]),p(x+w/2,y,.07),p(x-w/2,y,.07)];

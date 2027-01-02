@@ -104,6 +104,38 @@ test('Marigold deck stations and harbour waterlines share one projected keel',()
   }
 });
 
+test('a cargo gangway lands on the actual pier even across a tile of open water',()=>{
+  const source=readFileSync(require.resolve('../../src/scene_tallyport_harbour'),'utf8');
+  const berth=runInNewContext(
+    source.slice(source.indexOf('  const HARBOUR_VESSELS='),source.indexOf('  function harbourLine'))+
+    '\nharbourVesselSite');
+  const m=basin(),cargo={x:16,y:22,r:1,kind:'ship_cog'};
+  const dock=24;
+  m.t.fill(6,dock*m.w+6,dock*m.w+31);
+  const {gangway}=berth(cargo,m);
+  assert.ok(gangway);
+  assert.equal(m.t[Math.floor(gangway.y)*m.w+Math.floor(gangway.x)],6);
+});
+
+test('Aldermoot ferry ramp stays visible when the stern is outside the phone viewport',()=>{
+  const source=readFileSync(require.resolve('../../src/scene_tallyport_harbour'),'utf8');
+  let cameraX=0;
+  const project=(x,y,z=0)=>[85-cameraX+(x-829.25-y+736.5)*16,150+(x-829.25+y-736.5)*8-13*z];
+  const draw=runInNewContext(
+    source.slice(source.indexOf('  function harbourSternRamp'),source.indexOf('  function reserveHarbourSternRamp'))+
+    source.slice(source.indexOf('  const vesselPaint'))+'\ntallyHarbourVessel',
+    {T:16,TALLY_METRE:13,HARBOUR_GANGWAY_WIDTH:.76,vw:170,vh:297,layerPixel:Math.round,
+      tallyView:{project},worldPiece:()=>({}),img:()=>assert.fail('offscreen ship requested')});
+  const site={x:811,y:738.5,spec:{length:13,beam:4,deck:.41,masts:[[.5]]},
+    gangway:{x:829.25,y:736.5,stern:true}};
+  const layers=[];
+  draw(layers,{kind:'ship_ferry',berth:site});
+  assert.equal(layers.length,1,'gangway reaches the ferryman');
+  cameraX=150;
+  draw(layers,{kind:'ship_ferry',berth:site});
+  assert.equal(layers.length,1,'distant gangway stays culled');
+});
+
 test('smugglers’ painted deck hides its pier edging while exposed planks retain theirs',()=>{
   const edges=require('../../src/rendering/terrain_edges');
   const m={w:3,h:3,t:new Uint8Array(9).fill(4),campHull:new Set([4])};

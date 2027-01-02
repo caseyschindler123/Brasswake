@@ -769,8 +769,9 @@
     }
     function shell(b,points,facade){
       const key=b.id,stored=cache.get(key);
-      const snow=RoofWeather.snowLevel(1);
-      const painted=snow?null:stored?.painted?stored.canvas:painting(key);
+      const snow=RoofWeather.ready()?RoofWeather.snowLevel(1):0;
+      const painted=stored?.painted&&stored.snow===snow?stored.canvas:painting(key);
+      if(!painted&&stored?.painted)return stored;
       if(stored&&(!painted||stored.painted)&&stored.snow===snow&&(stored.version===artVer||stored.complete)){cache.delete(key);cache.set(key,stored);return stored;}
       if(stored){bytes-=stored.bytes;cache.delete(key);}
       const scale=shellScale,px=b.h*16+6,py=20+Math.ceil((b.levels.filter(l=>l.name!=='Cellar').reduce((sum,l)=>sum+l.height+.25,0)+4)*14),w=(b.w+b.h)*16+14,h=py+(b.w+b.h)*8+12;
@@ -780,6 +781,10 @@
       const {previews,complete:furnished}=doorwayRooms(pr,b,points,facade);
       if(painted){
         g.drawImage(painted,0,0,w,h);
+        if(snow&&painted!==stored?.canvas){
+          const eaves=b.levels.reduce((h,l)=>l.name==='Cellar'?h:h+l.height+.25,-.25);
+          RoofWeather.paintedSnow(g,pr,b,eaves,1);
+        }
         paintings.delete(key);paintBuilds++;
       }else exterior(g,pr,b,points);
       g.save();g.globalCompositeOperation='destination-out';
