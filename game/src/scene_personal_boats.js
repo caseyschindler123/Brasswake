@@ -351,6 +351,21 @@
     return false;
   }
 
+  // Hold a bearing across small variations near an octant boundary.
+  // The short clock is visual steering state, never part of a saved boat.
+  let turnDelay=0;
+  function driftHeading(boat,dt,flow,fleet){
+    turnDelay=Math.max(0,turnDelay-dt);
+    const head=boat.heading;
+    if(turnDelay>0)return head;
+    const angle=Math.atan2(-flow.x,flow.y)*4/Math.PI;
+    const delta=(angle-head+12)%8-4;
+    if(Math.abs(delta)<.6)return head;
+    const next=(head+(delta<0?7:1))%8;
+    turnDelay=.28;
+    return BoatRoutes.navigableStep(world,boat,P.fx,P.fy,P.fx,P.fy,next,fleet)?next:head;
+  }
+
   function pilotStep(dt,manual) {
     const boat=ownedHull();
     if(!boat||host.waterPaused?.()||document.hidden||map.pending)return;
@@ -366,6 +381,8 @@
     const flow=hullFlow(P.fx,P.fy,model,pilotFlow);
     const drifting=!!(flow.x||flow.y)&&!target&&!manual&&!boat.land&&!boat.anchored&&running&&!locked&&
       !document.hidden&&!map.pending&&!host.inputBlocked?.();
+    if(!drifting)turnDelay=0;
+    else if(hasPhysicalCurrent)Hydrology.drift(world,P.fx,P.fy,flow,model===PersonalBoats.canoe);
     const dx=manual?.[0]??(target?target[0]-P.fx:drifting?flow.x:0);
     const dy=manual?.[1]??(target?target[1]-P.fy:drifting?flow.y:0);
     const arrivalTolerance=hasPhysicalCurrent ? .055 : .0001;
@@ -379,16 +396,17 @@
       return;
     }
     if(manual)P.path=[];
+    const fleet=sailingFleet();
+    // Plotted legs keep their checked heading and manual input takes
+    // over immediately. Only loose hulls turn with the current.
+    let heading=drifting?driftHeading(boat,dt,flow,fleet):!manual&&target?target[2]:D8(dx,dy);
+    if(drifting&&hasPhysicalCurrent)BoatRoutes.deflect(world,boat,P.fx,P.fy,heading,flow);
     const drive=river?model.riverSpeed:model.seaSpeed||PersonalBoats.seaSpeed;
     const [vx,vy]=drifting?[flow.x,flow.y]:
       WaterLocomotion.steer(dx,dy,drive,hasPhysicalCurrent?flow:{x:0,y:0},!!target);
     const velocity=Math.hypot(vx,vy);
     const speed=velocity*dt;
     if(velocity<.0001){P.moving=false;return;}
-    const fleet=sailingFleet();
-    // Steer a plotted leg in the hull pose its route checked, even when
-    // current has carried the boat off the centre of its starting tile.
-    let heading=drifting?boat.heading:!manual&&target?target[2]:D8(dx,dy);
     // A boat can back off a bank in its current pose when there is no
     // room to turn the hull through 180 degrees at the threshold.
     if(heading===(boat.heading+4)%8){
@@ -428,8 +446,9 @@
       host.revealSurface?.(x,y);
       host.boatMoved?.();
     },clears)>.00001;
-    if(P.moving&&!drifting){
+    if(P.moving&&(!drifting||heading!==boat.heading)){
       boat.heading=P.d8=heading;
+      if(drifting)host.boatMoved?.();
       P.dir=dirOf(dx,dy);
     }else if(!P.moving&&!bridgeWait){
       const ahead=Math.min(speed,distance)/velocity;

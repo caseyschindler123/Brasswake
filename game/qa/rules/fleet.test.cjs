@@ -87,7 +87,7 @@ test('dealer compares the vessel, paint and price before a separate load, water 
     const page=readOffer('boats.offer',{...base,hull});
     const ratings=Object.fromEntries(page.vessel.waters);
     assert.equal(Object.keys(ratings).length,10);
-    assert.equal(ratings['Gorge pools'],hull==='riverboat'?'good':'closed');
+    assert.equal(ratings['Gorge pools'],['riverboat','canoe'].includes(hull)?'good':'closed');
     assert.equal(ratings.Rapids,hull==='riverboat'?'good':hull==='canoe'?'extreme':'closed');
     assert.equal(ratings['Exposed sea'],hull==='canoe'?'risk':'good');
     assert.equal(ratings['Rough sea'],hull==='canoe'?'extreme':hull==='riverboat'?'risk':'good');
@@ -244,7 +244,15 @@ test('A bank needs reversible clearance, beam, draft, free slip, open ice and ov
   m.boatWater.fill(0);
   m.boatWater.fill(1,i,i+6);
   assert.match(launch('canoe').reason,/passage/);
-  m.canoeWater=new Set([i+20]);
+  m.livingWaters=true;
+  m.b[i+20]=7;
+  m.pal=[];
+  m.boatObstacles=new Set([i+20]);
+  assert.equal(Routes.passable(m,26,16,'canoe'),false);
+  m.boatObstacles.clear();
+  m.pal[7]={liquid:'lava'};
+  assert.equal(Routes.passable(m,26,16,'canoe'),false);
+  m.pal[7]={};
   assert.ok(Routes.passable(m,26,16,'canoe'));
   assert.equal(Routes.passable(m,26,16,'riverboat'),false);
 });
@@ -264,4 +272,73 @@ test('Capsize ends a trip once, stows with cargo and uses the dry fallback if th
   assert.equal(Cargo.view(actor,2,a.id).usedMg,330000);
   assert.equal(actor.gold,24000);
   assert.ok(a.stowed&&!a.trip);
+});
+
+test('hands-off helms turn downstream, leave the bank and yield to controls on river and canoe water',t=>{
+  const Geography=require('../../src/geography'),Hydrology=require('../../src/hydrology');
+  const atlas=Geography.selectWaters(true);
+  t.after(()=>Geography.selectWaters(false));
+  const [w,h]=Geography.size,world={w,h,t:new Uint8Array(w*h),b:new Uint8Array(w*h),
+    solid:new Uint8Array(w*h),pal:[],freshwater:new Set(),livingWaters:true,boatWater:new Uint8Array(w*h),boatObstacles:new Set()};
+  Geography.forEachFreshwater((x,y)=>{
+    const i=y*w+x;world.t[i]=4;world.b[i]=12;world.freshwater.add(i);
+  });
+  Hydrology.prepare(world,atlas);
+  for(const i of world.riverNavigation.keys())world.boatWater[i]=1;
+  const pool=606*w+1031;
+  assert.equal(Geography.freshwaterAt(1031,606).kind,'pool');
+  assert.ok(Routes.passable(world,1031,606,'canoe'));
+  assert.equal(Routes.passable(world,1031,606,'riverboat'),false);
+  world.hydrology.ice.set(pool,'stable');
+  assert.equal(Routes.passable(world,1031,606,'canoe'),false);
+  world.hydrology.ice.clear();
+  for(const [a,b] of [[1318,510],[1274,690],[1031,606]]){
+    assert.ok(Routes.passable(world,a,b,'canoe'));
+    assert.equal(Routes.passable(world,a,b,'coastal-skiff'),false);
+  }
+  const source=readFileSync(require.resolve('../../src/scene_personal_boats'),'utf8');
+  const WaterLocomotion=runInNewContext(readFileSync(require.resolve('../../src/player/water_locomotion'),'utf8')+'\nWaterLocomotion',{Hydrology});
+  for(const [hull,x,y,head,seconds,minimum] of [
+    ['riverboat',1315,510,0,780,220],['riverboat',999,2077,0,245,74],
+    ['canoe',1900,808,0,165,56],['canoe',716,590,6,160,54],
+    ['canoe',1826,911,7,48,16],['canoe',1023,595,6,70,11]
+  ]){
+    const boat={id:1,x,y,hull,heading:head,trip:{}},P={x,y,fx:x,fy:y,path:[],boatId:1};
+    const context={world,P,WaterLocomotion,Hydrology,PersonalBoats:Boats,BoatRoutes:Routes,
+      Movement:require('../../src/player/movement'),MarketDrawbridge:require('../../src/world/market_drawbridge'),
+      document:{hidden:false},running:true,locked:false,map:world,host:{},sailingFleet:()=>[boat],
+      inputAvailable:()=>true,ownedHull:()=>boat,pilotRegion(){},dirOf:()=>0,D8:()=>4,
+      pilotBlocked:(u,v)=>!Routes.passable(world,u,v,hull)};
+    const tick=runInNewContext(source.slice(source.indexOf('  const pilotFlow='),source.indexOf('  function waterRoute('))+'\npilotStep',context);
+    boat.anchored=true;tick(.1,null);
+    assert.deepEqual([P.fx,P.fy,boat.heading],[x,y,head]);
+    boat.anchored=false;context.host.boatCasting=()=>true;tick(.1,null);
+    assert.deepEqual([P.fx,P.fy,boat.heading],[x,y,head]);
+    context.host.boatCasting=()=>false;
+    let travel=0,turns=0;
+    for(let i=0;i<seconds*10;i++){
+      const a=P.fx,b=P.fy,h=boat.heading;
+      const v=Hydrology.currentAt(world,a+.5,b+.5);
+      tick(.1,null);
+      const d=Math.hypot(P.fx-a,P.fy-b);
+      assert.ok(d<=Math.hypot(v.x,v.y)*.1+1e-8,'no motor assist');
+      travel+=d;
+      if(h!==boat.heading){
+        assert.ok([1,7].includes((boat.heading-h+8)%8),'one bearing per turn');
+        assert.equal(P.d8,boat.heading);turns++;
+      }
+    }
+    assert.ok(travel>minimum,hull+' at '+[x,y]+' travelled '+travel);
+    assert.ok(turns>0,'follow the bend from '+[x,y]+' to '+[P.x,P.y]);
+    assert.ok(Routes.sailingSkiff(world,boat,P.fx,P.fy,boat.heading,[boat]));
+    if(x===1023){
+      assert.equal(Geography.freshwaterAt(P.x,P.y)?.kind,'pool');
+      const at=[P.fx,P.fy];tick(.1,null);
+      assert.deepEqual([P.fx,P.fy],at);
+    }
+    if(x===1315){
+      const before=P.fy;tick(.1,[0,-1]);
+      assert.ok(P.fy<before);assert.equal(boat.heading,4);
+    }
+  }
 });

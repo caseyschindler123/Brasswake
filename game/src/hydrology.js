@@ -208,6 +208,30 @@ const Hydrology = (() => {
     return out;
   }
 
+  // For a loose hull only. Course points mark tile centres in pilot
+  // coordinates. Use the same reach and keep the measured current speed.
+  function drift(map,x,y,flow,short){
+    const water=facts(map,x+.5,y+.5);
+    const line=map.hydrology?.lines?.get(water?.reachId);
+    if(!line?.segments.length)return;
+    const {station}=nearest(line,x,y);
+    // A stream fans out and loses its current inside a terminal pool.
+    // Ease to rest there without pulling a paddler back from the far bank.
+    if(water.kind==='pool'){
+      const [a,b]=along(line,line.length);
+      const dx=a-x,dy=b-y,d=Math.hypot(dx,dy);
+      const k=dx*flow.x+dy*flow.y>0?Math.hypot(flow.x,flow.y)/Math.max(1,d):0;
+      flow.x=dx*k;flow.y=dy*k;
+      return;
+    }
+    const [u,v]=along(line,station+(short?1.15:2));
+    const dx=u-x,dy=v-y,distance=Math.hypot(dx,dy);
+    // Do not pull a boat back to the last point of a reach.
+    if(distance<.2||dx*flow.x+dy*flow.y<=0)return;
+    const k=Math.hypot(flow.x,flow.y)/distance;
+    flow.x=dx*k;flow.y=dy*k;
+  }
+
   function sample(map,x,y,out={}) {
     const water=facts(map,x,y),kind=water?.kind??'dry';
     const underlyingWater=kind!=='dry'&&kind!=='lava';
@@ -307,7 +331,7 @@ const Hydrology = (() => {
         water.name?.endsWith(' Inflow')?water.name.split(' ')[0]:
         water.name==='Four Fords Outlet'?'Four Fords':water.name;
       nav.set(i,{kind,reach,reachId,riverboatOnly:!lake&&(kind!=='mouth'||northern),
-        paddling:map.livingWaters&&(reachId==='haverly'||reachId==='four-fords'||reachId==='tallyport'),
+        paddling:!!map.livingWaters,
         clearance:map.bridgeWater?.get(i)??Infinity,transition:null,
         downstream:length?[v.x/length,v.y/length]:[0,0],bank});
     }
@@ -340,6 +364,6 @@ const Hydrology = (() => {
     if(changed){state.ice=next;state.iceRevision++;}
     return changed;
   }
-  return {prepare,bankSite,sample,soundMix,currentAt,navigationAt,iceAt,applyIce,successor,poolAt,insideGorge,exposure,danger};
+  return {prepare,bankSite,sample,soundMix,currentAt,drift,navigationAt,iceAt,applyIce,successor,poolAt,insideGorge,exposure,danger};
 })();
 if (typeof module !== 'undefined') module.exports=Hydrology;

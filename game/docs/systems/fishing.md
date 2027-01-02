@@ -70,7 +70,7 @@ Compare integer milligrams. [FishingCatalog](../../src/fishing_catalog.js) round
 
 ## Quiet water below rapids
 
-Follow the current past the white water. A green patch can open along a quiet bank or in a narrow stream below the drop. Twenty-six of the surveyed pools have a bank approach. The remaining five require a riverboat inside the same basin as the float. Inspect a patch to read the pool name and any seasonal hint. A crest blocks casting from it or into it. Swimming, wading, a bridge, an ice hole or a different hull cannot substitute for an afloat position inside a gorge.
+Follow the current past the white water. A green patch can open along a quiet bank or in a narrow stream below the drop. Twenty-six of the surveyed pools have a bank approach. The remaining five require a riverboat inside the same basin as the float. A canoe can drift through a quiet basin when there is room, but cannot fish those five patches. Inspect a patch to read the pool name and any seasonal hint. A crest blocks casting from it or into it. Swimming, wading, a bridge, an ice hole or a different hull cannot substitute for an afloat position inside a gorge.
 
 | Basin | Favored resident |
 | --- | --- |
@@ -83,6 +83,8 @@ Follow the current past the white water. A green patch can open along a quiet ba
 [FishingCatalog](../../src/fishing_catalog.js) applies one relative weight of 1.5 to the eligible favored species. Split Tooth and Kell Gate also give eligible ordinary band-two residents a weight of 1.15. The gorge size roll weights the top tenth of the species curve by 1.25 within the existing rig distribution. These weights change the mix of catches. They do not raise a species maximum or multiply the price. Survey, private and legendary encounters retain their rules. Reserve the result with the cast and settle it once.
 
 ## Decision log
+
+- 2027-01-02. Keep the five gorge catches exclusive to the riverboat when canoe navigation reaches the same calm water.
 
 - 2027-01-01. Use the existing [cast and patch](../../src/fishing_cast.js) rules for tail pools. Verify both ends of a gorge cast, cell depletion, resident weights and independent size effects with the [river fishing checks](../../qa/rules/river-fishing.test.cjs).
 - 2027-01-01. Use physical weight for fishing records, hold capacity and sale quotes. Charge one fifth of excess boxed fish weight to the Bag.

@@ -1,140 +1,37 @@
 {
-  "live": "b41dbfaba4ff66a683b5b3f763254e1a84f14499",
-  "inputs": "e8bce3a1cd4409d6eaa7efbd4f4ecff2bd1ea90bf49fd8e149e76c5d4c13d2e3",
+  "live": "685d702fb22917dadf3512ddd581155985a8ea3c",
+  "inputs": "06ececc696068d6d3a77bb076d1f0344121efc75e2b61d87dba7815004ab853b",
   "templates": [
     {
       "guide": "menus",
-      "example": "game/src/interface/menu_bag.js",
-      "reason": "Reuse the Bag entry and inventory page family for choosing owned hulls. Use the paired bank counter for moving loose inventory between Bag and Hold. Retain the boat commands and field HP bar for stability."
-    },
-    {
-      "guide": "menus",
       "example": "game/src/interface/menu_shop.js",
-      "reason": "Keep a priced stock list with separate purchase review, seller identity, split payment and Back."
+      "reason": "Keep the existing boat offer, water ratings and caution area so buyers can distinguish quiet pool access from the riverboat fishing requirement."
     }
   ],
   "dialogue": {
-    "revision": "7865aa9682541e2a44762e6b4881f86665c5f82d8e1b578f7e68bedc706aca3f",
-    "unaffected": "The changed prompts are boat, map and fishing controls and field hints. No speaker, scripted exchange, quest or dialogue path changes."
+    "revision": "956004c8401c59db0caa57d62adf71d4f7a773957bcc95bb04fd4ecf7cbb137c",
+    "unaffected": "Changes affect loose boat movement and seller statistics only. No speakers, scripted exchanges or quest lines change."
   },
   "changes": [
     {
       "paths": [
-        "game/src/boat_cargo.js",
-        "game/src/personal_boats.js",
-        "game/src/interface/menu_character.js",
-        "game/src/menu_activity_boats.js",
-        "game/src/style.css",
-        "game/src/game.js",
-        "game/src/menu_activity_host.js",
-        "game/src/interface/menu_inventory.js",
-        "game/src/boat_charters.js"
-      ],
-      "guide": "systems/menus.md",
-      "before": "",
-      "after": "Bag and Boats sit together when the player has no staged changes.",
-      "why": "Check painted seller comparisons, individual offers, live balance, free hold placement and safe transfers on both viewport sizes."
-    },
-    {
-      "paths": [
-        "game/src/character_worlds.js",
-        "game/src/progression_reset.js",
-        "game/src/world/seasonal_surface.js",
-        "game/src/scene_seasonal_surface.js",
-        "game/src/scene_water_locomotion.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "Before saving revision 1, fit the homes",
-      "after": "Before saving revision 2, fit the homes",
-      "why": "Recheck all five character positions against the fitted map before stamping. Restore exports and displace unsafe positions without disturbing paid casts or identities."
-    },
-    {
-      "paths": [
-        "game/src/fishing_cast.js",
-        "game/src/fishing_catalog.js",
-        "game/src/boat_routes.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/game.js"
-      ],
-      "guide": "systems/fishing.md",
-      "before": "",
-      "after": "applies one relative weight of 1.5 to the eligible favored species.",
-      "why": "Check a real fishing patch from the skiff, reject a shore cast into a restricted pool, preserve bait and season rules, and inspect nearby town approaches. Verify that a stowed catch sells once at market while cargo stays in its hold."
-    },
-    {
-      "paths": [
-        "game/src/geography.js",
-        "game/src/world/living_channels.js",
-        "game/src/hydrology.js",
-        "game/src/scene_b.js",
-        "game/src/scene_regional_towns.js"
-      ],
-      "guide": "world/living-channels.md",
-      "before": "Hand-authored controls run downstream.",
-      "after": "The second survey moves 42 stream courses",
-      "why": "Rebuild banks around the revised bends and preserve approach routes, river mouths, fords and terminals. Keep all six walking circuits clear and verify all eight full stadiums with their original approaches. Keep the rounded bank and shaded chart exact while reducing repeated entry work."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/world/living_channels.js"
-      ],
-      "guide": "MOUNTAINS_AND_CAVES.md",
-      "before": "",
-      "after": "The physical footprint in `m.gorgeCliffs` also supplies the relief stamps.",
-      "why": "Use the same mountain cells for cliff collision, relief and the chart. Check the Highwatch walls against roads and launches."
-    },
-    {
-      "paths": [
-        "game/src/world/world_route_atlas.js",
-        "game/src/scene_regional_grade.js"
-      ],
-      "guide": "WORLD_ROUTES.md",
-      "before": "",
-      "after": "route 19 reaches the restored h6-1 household",
-      "why": "Verify the household connection and every route after rerouting the channel. Check the pedestrian approach, retired causeway and both walking directions."
-    },
-    {
-      "paths": [
-        "game/src/rendering/river_surface.js",
-        "game/src/world/water_passages.js",
-        "game/art/",
-        "game/src/scene_personal_boats.js",
-        "arttools/packed_manifest.json"
-      ],
-      "guide": "artwork/field.md",
-      "before": "",
-      "after": "In exposed seas, mix in more of the same authored riffle and foam sheet",
-      "why": "Signal exposed seas with the current artwork and cache. Check field motion alongside the revised water chart. Check the painted helm, anchor depression, stern foam at a riverbank, turns, reduced motion and full stops."
-    },
-    {
-      "paths": [
-        "game/src/bundle.json",
         "game/src/hydrology.js",
         "game/src/boat_routes.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_cartography.js",
-        "game/src/interface/cartography_screen.js",
-        "game/src/world/water_passages.js",
-        "game/src/game.js",
-        "game/src/style.css",
-        "game/src/world/navigation.js"
+        "game/src/scene_personal_boats.js"
       ],
       "guide": "world/movement.md",
-      "before": "The riverboat drifts downstream when you pause in a river.",
-      "after": "The current moves an unanchored hull.",
-      "why": "Follow both approaches to each gorge and compare the explored chart with still water, rapids and offshore exposure. Verify that capsizing preserves cargo and returns the player to the launch."
+      "before": "The current moves an unanchored hull.",
+      "after": "Release the controls with the anchor up and no plotted course.",
+      "why": "Loose hulls line up with the current, glance off banks and settle in stream pools. Canoe access follows actual clearance."
     },
     {
       "paths": [
-        "game/src/boat_cargo.js",
-        "game/src/game.js",
-        "game/src/boat_charters.js"
+        "game/src/menu_activity_boats.js"
       ],
-      "guide": "systems/economy.md",
-      "before": "",
-      "after": "Skiff rentals have ended.",
-      "why": "Review a purse and bank split on the boat purchase and confirm the fish market settles the selected catch from a landed boat only once."
+      "guide": "systems/menus.md",
+      "before": "Canoes can use small lakes, ponds",
+      "after": "Canoes can paddle calm water wherever the hull fits.",
+      "why": "Show quiet pool access while retaining the riverboat requirement for special gorge fishing."
     }
   ]
 }

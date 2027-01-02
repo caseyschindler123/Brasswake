@@ -45,7 +45,7 @@ const MenuActivityBoats = (() => {
     const safety=(level,speed)=>['good','good','risk','extreme'][water.risk(hull,level,speed)];
     return [['Ponds',rating(canoe)],['Central Lake','good'],
       ['Quiet streams',rating(canoe)],['Gentle rivers',rating(canoe||river)],
-      ['Rapids',canoe?safety(0,1.38):rating(river)],['Gorge pools',rating(river)],
+      ['Rapids',canoe?safety(0,1.38):rating(river)],['Gorge pools',rating(canoe||river)],
       ['Coast & bays',safety(1)],['Exposed sea',safety(2)],
       ['Rough sea',safety(3)],['Outer swell',safety(4)]];
   }
@@ -65,7 +65,7 @@ const MenuActivityBoats = (() => {
         workspaceId:JSON.stringify([contextId,hull,split]),vessel:{waters:waterRatings(hull),
           speed:model.seaSpeed||Boats.seaSpeed,riverSpeed:model.riverSpeed,
           capacity:formatWeight(model.capacityGrams*1000),price:model.price.toLocaleString('en-US')+' gold',split,
-          caution:{canoe:'Avoid rapids and exposed seas.',riverboat:'Turn back before rough offshore water.',
+          caution:{canoe:'Avoid rapids and exposed seas. Gorge fishing requires a riverboat.',riverboat:'Turn back before rough offshore water.',
             'coastal-skiff':'Keep out of the outer swell.','fishing-lugger':'Avoid the outer swell and low bridges.',
             'offshore-boat':'Needs a deep berth and room to turn.'}[hull]},
         actions:[{id:'boats.buy',target:hull,revision:split?JSON.stringify(split):model.price,

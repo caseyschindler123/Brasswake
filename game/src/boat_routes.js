@@ -92,10 +92,7 @@ const BoatRoutes = (() => {
     }
     flood(lakeStarts,2);
     m.boatWater=connected;
-    // Isolated freshwater never joins the sea/central-lake flood. Register
-    // canoe water separately, preserving the original chart and cast masks.
     if(m.hydrology){
-      m.canoeWater=new Set();
       // Keep the charted landing ramp usable at low speed. It is shallow
       // for wading, with a surveyed path for the stern out to deeper water.
       m.launchRamps=new Set();
@@ -105,16 +102,6 @@ const BoatRoutes = (() => {
         const dx=a-x,dy=b-y;
         for(let step=1;step<=7;step++)for(let across=-2;across<=2;across++)
           m.launchRamps.add(cell(m,x+step*dx+across*dy,y+step*dy-across*dx));
-      }
-      for(const i of freshwater||[]){
-        if(connected[i]||t[i]!==4||boatObstacles.has(i)||o?.[i]||surface?.[i]===6||regionalWaterUnder?.has(i))continue;
-        const x=i%w,y=Math.floor(i/w), p=m.hydrology.profileAt(x,y);
-        if(!p||p.bodyId==='aldermoot-river'||p.kind==='river'||p.kind==='mouth'||p.kind==='stream'&&
-          !['stream-16','stream-20'].includes(p.reachId||p.bodyId))continue;
-        const water=hydrology.sample(m,x+.5,y+.5);
-        if(!['pond','lake','stream'].includes(water.kind)||water.deck)continue;
-        if(water.kind==='stream'&&!['stream-16','stream-20'].includes(water.reachId))continue;
-        m.canoeWater.add(i);
       }
     }
   }
@@ -143,8 +130,15 @@ const BoatRoutes = (() => {
     }
   }
   const iceFree=(m,x,y)=>hydrology.iceAt(m,x,y)==='open';
-  const basin=(m,x,y,hull)=>m.boatWater?.[cell(m,x,y)]||
-    (hull===catalog.canoe.id&&m.canoeWater?.has(cell(m,x,y))?4:0);
+  // Check isolated water on demand. A change of name at a stream mouth
+  // or an uncharted pond must not strand a canoe. Keep the shared fleet
+  // flood unchanged and leave ice, clearance and hull tests in force.
+  function basin(m,x,y,hull){
+    const i=cell(m,x,y),charted=m.boatWater?.[i];
+    if(charted)return charted;
+    if(hull!==catalog.canoe.id||!m.livingWaters||seaWater(m,i)||m.boatObstacles?.has(i))return 0;
+    return wet(m,x,y)||bridgeAt(m,x,y)&&m.freshwater?.has(i)?4:0;
+  }
   const passable=(m,x,y,hull)=>inside(m,x,y)&&!!basin(m,x,y,hull)&&iceFree(m,x,y)&&
     bridgeFits(m,x,y,hull)&&(riverQualified(hull)||hull===catalog.canoe.id&&riverAt(m,x,y)?.paddling||
       !riverAt(m,x,y)&&!hydrology.poolAt?.(m,x,y)?.boat);
@@ -367,6 +361,26 @@ const BoatRoutes = (() => {
     }
     return clearPose(m,end,boat,fleet);
   }
+  // The true waterline can be narrower than the surveyed curve. Look a
+  // fraction of a tile ahead with the actual beam. Try shallow glancing
+  // angles first and never add speed or force a turn through a blocker.
+  const bankAngles=[Math.PI/6,-Math.PI/6,Math.PI/3,-Math.PI/3].map(a=>[Math.cos(a),Math.sin(a)]);
+  function deflect(m,boat,x,y,heading,flow){
+    const pose=skiffPose({...boat,heading},x,y,null);
+    const speed=Math.hypot(flow.x,flow.y);
+    if(!speed)return;
+    const scale=.32/speed,dx=flow.x,dy=flow.y;
+    function open(u,v){
+      pose.cx=x+.5+u*scale;pose.cy=y+.5+v*scale;
+      return skiffWaterline(m,pose);
+    }
+    if(open(dx,dy))return;
+    for(const [cos,sin] of bankAngles){
+      const u=dx*cos-dy*sin,v=dy*cos+dx*sin;
+      if(open(u,v)){flow.x=u;flow.y=v;return;}
+    }
+  }
+
   function navigableStep(m,boat,x,y,nx,ny,heading,fleet){
     const from=sailingSkiff(m,boat,x,y,boat.heading,fleet),to=sailingSkiff(m,boat,nx,ny,heading,fleet);
     return sweep(m,boat,from,to,fleet);
@@ -801,6 +815,6 @@ const BoatRoutes = (() => {
   }
   const fishableWater=(m,actor,target)=>castOpportunity(m,actor,target,false);
   const inspectCastOpportunity=(m,actor,target)=>castOpportunity(m,actor,target,true);
-  return {bankLaunch,swapSite,courseCheck,narrowing,navigableStep,landingGround,prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,islandBearing,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
+  return {bankLaunch,swapSite,courseCheck,narrowing,deflect,navigableStep,landingGround,prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,islandBearing,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
 })();
 if(typeof module!=='undefined')module.exports=BoatRoutes;
