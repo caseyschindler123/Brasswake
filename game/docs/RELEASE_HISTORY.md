@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Rebuilt towns, roads and painted boats
+
+On 2027-01-02 UTC [PR #171](https://github.com/caseyschindler123/Brasswake/pull/171) shipped `0a9d41aab63d5524125d6d400752b9cdbdcf9976`. Explore [309 fitted exteriors](TOWN_DESIGN.md), the Tallyport market, Aldermoot’s tournament gallery and the new camp and cove interiors. The [road network](world/movement.md) has softer bends and longer dungeon approaches. Some earlier roads still parallel newer routes, including west of Central Lake. The painted fleet keeps its existing boarding controls and standing pilot.
+
+All 1,056 local checks, 1,058 release checks, 229 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53263552307) and 27 [hosted journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53268481758) passed. Separate local checks covered 317 entrances, 58 stair routes, 824 fixed assignments and 141 long or interrupted trips. Earlier reviews caught an incomplete artwork inventory and an observer that missed cottage equipment draws. A transient HTTP 503 for an unchanged hoofstep sound interrupted the first hosted desktop run. After the public file matched its packaged hash again, only that hosted job ran a second time on the same release. The repaired cottage test observes the world canvas from startup and counts both paintings after the menu closes within the same 120 frames. No deadlines, budgets or exclusions changed. Local walking improved overall, with some doorway pauses and slower offshore play in emulated WebKit. Checks used synthetic saves and browser profiles. Physical devices remain untested.
+
+Tested archive SHA-256 was `8e240e0752c0cd701c7aa2b742bae3cb2c6211253186422f827fa273dd204c6b`. Package SHA-256 was `b0c03749dd9513105053376b6f49eea4a64659a211e7bffc37e8aba79d7c3577`. Served HTML SHA-256 was `c1e77016d9aa972d26f089e16bfef919d27fed88023737c30131ebd9121390cd`.
+
 ## Floating downstream and paddling quiet water
 
 On 2027-01-02 UTC [PR #169](https://github.com/caseyschindler123/Brasswake/pull/169) shipped `7941e92ccce78d6ccc0ecf505812a23547fd1d1c`. Raise the anchor and release the controls with no plotted route to [drift through bends](world/movement.md#water-and-boats). Steer across Central Lake. A canoe can enter calm water wherever the hull fits and settle in Stream 20’s end pool. Watch for the Kell rapids below Stream 16. The five [gorge fishing spots](systems/fishing.md#quiet-water-below-rapids) still require a riverboat.
