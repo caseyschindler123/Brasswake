@@ -87,6 +87,28 @@ test('country bends move the actual tread only when both directions and the enti
   const track=fixture();
   bends(track,()=>true,()=>true).finish();
   assert.equal(track.t[index(...corner)],1);
+  // The same L is now provisional. The final walk touches both ends.
+  // Keep a single tie to the two-cell boardwalk, never the old loop.
+  const cut=fixture(),wet=index(20,16),landing=wet+32;
+  cut.roadScratch.tracks=[];
+  cut.roadScratch.cuts=new Map(cut.roadScratch.verge);
+  cut.t[wet]=cut.t[landing]=6;
+  cut.regionalDecks.add(wet);
+  cut.regionalLanes.add(landing);
+  cut.roadScratch.cuts.set(index(20,19),5);
+  const fitCut=bends(cut,()=>true,()=>true);
+  fitCut.claim(index(8,8));
+  fitCut.claim(index(20,20));
+  const collision=cut.solid.slice();
+  fitCut.finish();
+  assert.equal(cut.t[index(20,8)],1,'redundant corner survives');
+  assert.equal(cut.t[index(21,8)],1,'redundant shoulder survives');
+  assert.equal(cut.t[wet],6);
+  assert.equal(cut.t[landing],6);
+  assert.equal(cut.t[index(20,18)],2,'shore connection severed');
+  assert.equal(cut.t[index(20,19)],2);
+  assert.equal(cut.t[index(20,20)],2);
+  assert.deepEqual(cut.solid,collision);
   for(const reason of ['bridge','wet','branch','reverse','claim']){
     const held=fixture();
     if(reason==='bridge')held.surveyRoadCrossings.push({walk:[corner]});

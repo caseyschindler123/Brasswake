@@ -349,16 +349,64 @@
     const index=(x,y)=>y*m.w+x,wet=m.roadScratch.flooded,overlaps=savedPlotGuard();
     // A walker on an existing dry approach does not change its surface.
     // Occupied deck, water and new road cells still block the entire fit.
-    const clear=(i,approach=false)=>(!m.occ.has(i)||
+    const available=(i,approach=false)=>(!m.occ.has(i)||
       approach&&m.t[i]===2&&m.keep[i]&&m.occ.get(i)?.kind==='folk')&&
       !m.townPublic[i]&&!m.regionalDecks.has(i)&&
       !m.bridgeWater.has(i)&&!m.regionalLanes.has(i)&&!m.regionalGradeCells.has(i)&&
-      !m.campDeck.has(i)&&!m.marketDrawbridge?.cells.has(i)&&m.pal[m.b[i]].liquid!=='lava'&&
+      !m.campDeck.has(i)&&!m.marketDrawbridge?.cells.has(i)&&
       !overlaps(i%m.w,Math.floor(i/m.w));
-    for(const i of wet)if(m.t[i]!==6||m.solid[i]||!clear(i))wet.delete(i);
+    const lava=i=>m.pal[m.b[i]].liquid==='lava';
+    const clear=(i,approach=false)=>!lava(i)&&available(i,approach);
+    for(const i of wet)if(m.t[i]!==6||m.solid[i]||!available(i))wet.delete(i);
+    m.retiredRoadbeds=new Set();
     // Previous flooded bounds, surveyed plank count and replacement centreline.
     // A changed shoreline or an occupied plot keeps its entire original road.
     const surveys=[
+      // Empty replacement walks retire obsolete flooded cuts. The new
+      // through routes already use other banks. Only retire complete
+      // original footprints, before deck fitting and water classification.
+      // Cinderwick. The two spurs and southern detour serve no stop.
+      // Keep the diagonal, the ferry stand and both camp branches.
+      [[491,1254,491,1254],1,[],true],
+      [[378,1306,379,1306],2,[],true],
+      [[366,1504,367,1592],68,[],true],
+      [[387,1610,501,1610],24,[],true],
+      // Highwatch ridge and riverbank
+      [[1578,497,1579,530],10,[]],
+      [[1374,517,1395,543],14,[]],
+      [[1438,498,1441,498],3,[]],
+      [[1602,570,1603,570],2,[]],
+      // Aldermoot east and south
+      [[1110,624,1153,636],26,[]],
+      [[1024,798,1039,824],28,[]],
+      [[1080,863,1081,884],29,[]],
+      [[1145,912,1221,922],20,[]],
+      // Highwatch to Kell
+      [[1565,695,1595,780],22,[]],
+      [[1606,887,1609,990],28,[]],
+      // Kell and the western foothills
+      [[1260,953,1332,1010],11,[]],
+      [[1506,1139,1507,1141],6,[]],
+      [[1524,1241,1530,1254],4,[]],
+      [[1458,1282,1459,1357],48,[]],
+      [[1512,1393,1513,1442],16,[]],
+      [[1499,1476,1501,1476],3,[]],
+      [[1350,1452,1431,1458],11,[]],
+      // Central Lake and the approaches to Four Fords
+      [[950,1157,951,1160],4,[]],
+      [[912,1187,913,1189],4,[]],
+      [[948,1453,949,1459],13,[]],
+      [[1075,1750,1085,1750],11,[]],
+      [[1122,1776,1140,1788],33,[]],
+      [[1176,1836,1196,1836],21,[]],
+      // Haverly slopes and Tallyport
+      [[1326,1884,1327,1884],2,[]],
+      [[1248,1938,1249,1948],21,[]],
+      [[1027,2084,1027,2084],1,[]],
+      // Brackwater ferry detours
+      [[1451,2381,1598,2382],99,[]],
+      [[1652,2333,1653,2503],75,[]],
+      [[1652,2603,1653,2619],20,[]],
       // Highwatch. Take the approach around the bend on snow.
       [[1601,540,1601,540],1,[[1600,540],[1600,538],[1603,538],[1603,539],[1602,539]]],
       // Four Fords. Bring the eastern road up to the north bank.
@@ -383,24 +431,32 @@
       // Four Fords lower bend
       [[1020,1788,1039,1804],50,[[1020,1805],[1020,1803],[1031,1803],[1031,1800],[1032,1800],[1032,1798],[1033,1798],[1033,1796],[1035,1796],[1035,1794],[1036,1794],[1036,1792],[1038,1792],[1038,1791],[1039,1791],[1039,1789],[1040,1789],[1040,1788]]],
     ];
-    for(const [[u,v,right,bottom],count,points] of surveys){
+    for(const [[u,v,right,bottom],count,points,volcanic=false] of surveys){
       const old=new Set(),route=new Set();
       for(let y=v;y<=bottom;y++)for(let x=u;x<=right;x++){
         const i=index(x,y);
-        if(wet.has(i))old.add(i);
+        if(wet.has(i)&&lava(i)===volcanic)old.add(i);
       }
-      PilgrimageTownPlan.walk(points,(x,y)=>route.add(index(x,y)));
+      if(points.length)PilgrimageTownPlan.walk(points,(x,y)=>route.add(index(x,y)));
+      else if([...old].some(i=>m.roadScratch.cuts.get(i)!==4||m.freshwater.has(i)||
+        m.campSpawnCells.has(i)||m.fixedCampCells.has(i)))continue;
       if(old.size!==count||[...route].some(i=>!clear(i,true)||m.t[i]!==4&&m.solid[i]))continue;
       for(const i of old){
+        if(!points.length)m.retiredRoadbeds.add(i);
         wet.delete(i);
         m.t[i]=4;m.solid[i]=1;
       }
       for(const i of route){
+        // Include both bank approaches in the final connection survey.
+        // A null substrate is a permanent walk, never reclaimed ground.
+        m.roadScratch.cuts.set(i,null);
         if(m.t[i]===4){wet.add(i);m.t[i]=6;m.solid[i]=0;}
         else if(m.t[i]!==6)m.t[i]=2;
         m.keep[i]=1;
       }
     }
+    // Surviving volcanic causeways never receive timber trestles.
+    for(const i of wet)if(lava(i))wet.delete(i);
     // At the Brackwater bend the wet banks are offset by four cells.
     // Carry the reviewed two-wide deck to the far edge of the inlet.
     for(let y=2308;y<=2311;y++)for(let x=1652;x<=1653;x++){

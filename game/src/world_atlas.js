@@ -196,6 +196,7 @@ const WorldAtlas = (() => {
     ["4-8",970,1709,false],
     ["4-6",1353,1518,false],
     ["6-7",1410,1304,false],
+    ["Kell harbour bridge",1533,1236,true],
     ["6-8",1371,1330,false],
     ["four-fords-cinderwick/4",959,1745,true],
   ];

@@ -3516,6 +3516,7 @@
         const i=cell(x,y);
         if(m.solid[i]||m.keep[i]||m.t[i]===4||road(m.t[i]))continue;
         const boardwalk=id==='L2a'&&step>=path.length-12;
+        if(id==='H1')(m.roadScratch.weir??=new Map()).set(i,m.t[i]);
         m.t[i]=boardwalk?6:2;
         m.surface[i]=boardwalk?2:0;
         m.keep[i]=1;
@@ -3633,7 +3634,7 @@
     });
     m.townPublic = new Uint8Array(n);
     const rect = (x0, y0, x1, y1, k, pad = 1) => { for (let y = y0 - pad; y <= y1 + pad; y++) for (let x = x0 - pad; x <= x1 + pad; x++) if (inb(x, y)) { const i = ix(x, y); m.keep[i] = 1; if (m.t[i] === 9) { m.solid[i] = 0; m.t[i] = 0; if (m.b[i] !== 10) m.b[i] = 11; } if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { if (m.t[i] === 4) { m.solid[i] = 0; m.t[i] = 6; } else if (!(k === 2 && (m.t[i] === 3 || m.t[i] === 6))) m.t[i] = k; } } };
-    const road = (a, b2, tile) => worldRoad(m, a, b2, rect, tile);
+    const road = (a, b2, tile, provisional) => worldRoad(m, a, b2, rect, tile, provisional);
     const protectedEntrances=new Set();
     m.townForecourts=[];
     const put = (x, y, kind, r, o) => { if(protectedEntrances.has(ix(x,y)))return; m.props.push(Object.assign({ x, y, kind, r, solid: 1 }, o)); m.keep[ix(x, y)] = 1; if (!o || o.solid !== 0) m.solid[ix(x, y)] = 1; };
@@ -3796,12 +3797,12 @@
       for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)m.roadParcels.add(ix(xx,yy));
     for(const [a,b2,waypoints] of LEGS){
       const points=[townPoint(a,townPlans[a].gates[b2]),...waypoints.filter(p=>!Geography.inTown(p[0],p[1],9)),townPoint(b2,townPlans[b2].gates[a])];
-      for(let j=1;j<points.length;j++)if(!road(points[j-1],points[j]))
+      for(let j=1;j<points.length;j++)if(!road(points[j-1],points[j],2,true))
         throw Error("No regional road between "+a+" and "+b2+" at "+points[j].join(","));
     }
     worldLakefrontWalks(m,rect,put,lamp);
     const weirBypass=[[939,1920],[920,1920],[920,1960],[963,1960],[963,1950]];
-    for(let i=1;i<weirBypass.length;i++)if(!road(weirBypass[i-1],weirBypass[i]))
+    for(let i=1;i<weirBypass.length;i++)if(!road(weirBypass[i-1],weirBypass[i],2,i===weirBypass.length-1))
       throw Error('No public bypass on the west bank of Split Weir');
     const branch=lakefront.westRoad;
     for(let i=1;i<branch.length;i++)if(!road(branch[i-1],branch[i]))
