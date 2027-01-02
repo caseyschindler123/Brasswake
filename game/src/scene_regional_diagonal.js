@@ -996,6 +996,7 @@
     }:paint];
     item.tallyFacade=b;item.tallyBox=box;
     list.push(item);
+    return item;
   }
   function regionalCacheStats(){
     return {bytes:regionalBytes,budgetBytes:regionalBudget,roofs:regionalShells,builds:regionalRoofBuilds,
@@ -1843,7 +1844,8 @@
     const legacy=[];
     for(const part of room.shopFittings||[]){
       const {depth,paint,box,tall}=shopPiece(part,pr,z);
-      regionalAdd(list,b,b.x+b.y+depth,paint,[[box[0],box[1]],[box[2],box[3]]],tall);
+      const item=regionalAdd(list,b,b.x+b.y+depth,paint,[[box[0],box[1]],[box[2],box[3]]],tall);
+      if(item)item.shopFitting=true;
     }
     if(!level){
       const atlas=b.atlasDisplay;

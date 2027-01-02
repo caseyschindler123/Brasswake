@@ -266,8 +266,11 @@ After seeded world construction, [measured plans](../src/tallyport_plan.js) and 
 
 After room fitting, check staff access and fit resident stops against the completed solids. Fit country travel against the final crossings. The [whole-building renderer](../src/scene_regional_diagonal.js) looks up the stable plan ID on approach and transfers the decoded exterior into the usual bounded shell cache. On entry the existing local room and stairs take over. The painted vessel and rider contacts follow the boat’s position without changing the saved hull or the pilot’s collision point.
 
+When building a doorway or window cache, skip a shop fitting only if its padded screen bounds miss the entire opening. Keep touching edges, unmeasured layers and the existing actor depth rules.
+
 ## Decision log
 
+- 2027-01-02. Cull hidden shop fittings before preparing room surfaces on approach to a doorway.
 - 2027-01-02. Use layout 4 for displaced surface positions and share the roof cache with painted exteriors.
 
 - 2027-01-01. Start destination sound preparation after the last scene warmup and a current-character check. This preserves the activation gesture while keeping scene work outside the recording deadline.

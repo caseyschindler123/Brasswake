@@ -10,6 +10,18 @@ const { characterAsset } = require('../../character-package.cjs');
 
 const art = process.env.BW_GAME_ASSETS || path.join(__dirname, '../../art');
 
+test('window cache omits only disjoint fitted shop layers',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'../../src/scene_town_windows.js'),'utf8');
+  const start=src.indexOf('  function townWindowLayerVisible(');
+  assert.ok(start>=0);
+  const visible=vm.runInNewContext(src.slice(start,src.indexOf('  function townWindowDraw(',start))+';townWindowLayerVisible');
+  const fits=(box,depth=4,shop=true)=>visible(Object.assign([depth],{shopFitting:shop,tallyBox:box}),5,10,20,30,40);
+  for(const box of [[0,20,9,40],[31,20,34,40],[10,0,30,19],[10,41,30,42]])assert.equal(fits(box),false);
+  for(const box of [[0,20,10,40],[30,20,34,40],[10,0,30,20],[10,40,30,42],[8,18,32,42],undefined])assert.equal(fits(box),true);
+  assert.equal(fits([1,2,3,4],4,false),true);
+  assert.equal(fits(undefined,5),false);
+});
+
 test('only the complete painted hulls are eligible for the served package',()=>{
   const {isRetiredArt}=require('../../retired-art');
   for(const bank of ['skiff','workboats'])assert.ok(isRetiredArt('art/'+bank+'/0.png'));

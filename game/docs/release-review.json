@@ -1,6 +1,6 @@
 {
   "live": "7941e92ccce78d6ccc0ecf505812a23547fd1d1c",
-  "inputs": "387fa793e9254c0db3cf721830613575ed70e58df52295de3fe7e0c9d127ae7d",
+  "inputs": "616719b0c89ae51de3cdbee26b3832faccfcd6f952418dd140a7c33f087459f1",
   "templates": [
     {
       "guide": "buildings",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "514f037a7d2c9a3e8410868e791871fe41b4123dbcc11abaa423d39dcc78974d",
+    "revision": "2287740f967104a168a3f034fdcc8f3828f0d213d7f40f8fd2f7aa9ea2379d3d",
     "unaffected": "Existing speakers, quest conversations, choices and story steps are unchanged. Surface positions, approaches to contacts and the appearance of the arrival ship change."
   },
   "changes": [
@@ -255,6 +255,16 @@
       "before": "",
       "after": "Compare packed exterior hashes with the independently reviewed fit.",
       "why": "Verify the latest player-height and corner corrections against the harbour grids and actual gameplay file hashes, including the sixth Card Room fit."
+    },
+    {
+      "paths": [
+        "game/src/scene_town_windows.js",
+        "game/src/scene_regional_diagonal.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "When building a doorway or window cache, skip a shop fitting only if its padded screen bounds miss the entire opening. Keep touching edges, unmeasured layers and the existing actor depth rules.",
+      "why": "At Four Fords, the bank door caused a hidden desk to decode on approach. Padded fitted shop bounds allow a conservative test on cache misses."
     }
   ]
 }
