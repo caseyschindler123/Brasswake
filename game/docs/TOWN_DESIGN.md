@@ -344,12 +344,15 @@ Tallyport has a 20 × 15 square at (973, 2107). The two-tile border surrounds a 
 
 ### Harbour walks and market
 
+Compare packed exterior hashes with the independently reviewed fit. Keep the Harbour Card Room’s sixth fit (SHA-256 prefix `b5522d57d82c`). The double opening uses the same approach on both halves. Check ordinary windows against standing eyes on each level, including the Infirmary’s upper room and the Monastery drum. Leave high ventilation slots on the stables and warehouse. The architect’s rear wall steps back one tile across two rows. Keep the corresponding return in the exterior, including its recessed east window. Recheck the final packed file after a projection change.
+
 A ship fountain centred on (984,2114) occupies a 4.35-tile diameter on concentric rings of quay stone and cobble. Use its measured solid contacts, additional benches and existing street lamps. The north aisle carries through traffic. The revised market, residential walks and cart approaches share their centreline with the tile reservation. Cache bends with ground chunks using existing painted textures. Bridge grades, thresholds, straight service fronts and engineered piers remain fixed. The Bilge Vaults now have a separate shore approach from the freight apron. See [dungeon approaches](DUNGEON_DESIGN.md#longer-dungeon-approaches).
 
 Marigold Stores and the Exchange use whole roofed exteriors in the same cache. Check the door, occupied upstairs view and return to street on both devices. Compare cold and warm play separately from capture.
 
 ## Decision log
 
+- 2027-01-02. Refit harbour glazing and the architect’s recessed wall against occupied elevations. Preserve the Card Room revision that passed the human-scale check.
 - 2027-01-02. Fit whole exteriors to all fixed lots. Reconcile staffing after furniture, reserve tournament circulation and retain the painted silhouette through winter. Check doors and flights in both directions.
 
 - 2027-01-01 — Apply regional revision four. Fit the lower approaches, open Blackwake’s four cottage interiors and reserve the landings against visiting workers. Test the private lanes against the projected roofline before approving an address.

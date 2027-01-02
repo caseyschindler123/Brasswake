@@ -1,6 +1,6 @@
 {
   "live": "7941e92ccce78d6ccc0ecf505812a23547fd1d1c",
-  "inputs": "0a6f7b2f3831f90c0bf3e7ce0543efef73344cf8f2e24a6520331e062159be93",
+  "inputs": "387fa793e9254c0db3cf721830613575ed70e58df52295de3fe7e0c9d127ae7d",
   "templates": [
     {
       "guide": "buildings",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "c57df0d6171d1376edf54b80fd5d36cae9666b2a71cd6abb203169fd5c45ead8",
+    "revision": "514f037a7d2c9a3e8410868e791871fe41b4123dbcc11abaa423d39dcc78974d",
     "unaffected": "Existing speakers, quest conversations, choices and story steps are unchanged. Surface positions, approaches to contacts and the appearance of the arrival ship change."
   },
   "changes": [
@@ -245,6 +245,16 @@
       "before": "",
       "after": "Verify hashes and dimensions before staging.",
       "why": "Include all 346 new paintings, verify the complete active inventory and check the archived banks against their original 64 records. The package manifest must remain unchanged on an identical build."
+    },
+    {
+      "paths": [
+        "game/art/",
+        "arttools/packed_manifest.json"
+      ],
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "Compare packed exterior hashes with the independently reviewed fit.",
+      "why": "Verify the latest player-height and corner corrections against the harbour grids and actual gameplay file hashes, including the sixth Card Room fit."
     }
   ]
 }

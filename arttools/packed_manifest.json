@@ -10120,8 +10120,8 @@
   },
   {
     "path": "art/landmarks/tally-1.webp",
-    "size": 72326,
-    "sha256": "46b6dbc1161a1bde249f281dcd953f8b8e1dac4e692301a3940307d24a5123c4",
+    "size": 73722,
+    "sha256": "6ce312769bd70e9c35cb020922f37164b8a8e1f86db9f163c67eddbcaa4b7206",
     "dimensions": [
       540,
       590
@@ -10129,8 +10129,8 @@
   },
   {
     "path": "art/landmarks/tally-10.webp",
-    "size": 60876,
-    "sha256": "80ed4658371e944ebba4029fc1b0247d43ac167a908ced1f9401cd6523b267f2",
+    "size": 60984,
+    "sha256": "715e570edf80accf9ea754d6969f033d383068cd68a841cb5c025b3cd332068d",
     "dimensions": [
       508,
       492
@@ -10156,8 +10156,8 @@
   },
   {
     "path": "art/landmarks/tally-13.webp",
-    "size": 32366,
-    "sha256": "c6c172d4d5ea202752182b08dc196d8acbf57471369a49f1faebdb5b94b3303b",
+    "size": 32122,
+    "sha256": "d17026f91385b95d42ea710981e9fa143ca4722ac1db43c4b5bf9bedf5cb4529",
     "dimensions": [
       316,
       396
@@ -10174,8 +10174,8 @@
   },
   {
     "path": "art/landmarks/tally-15.webp",
-    "size": 32526,
-    "sha256": "7d4a15775387fd569a52daaf045494ac2b5ff157ea6afbdeca3e646ac2748874",
+    "size": 32436,
+    "sha256": "06ce09ed7a63edc1b22337dc0d22c941ada8f280b8be3dbe138b338ac50087d8",
     "dimensions": [
       316,
       396
@@ -10201,8 +10201,8 @@
   },
   {
     "path": "art/landmarks/tally-18.webp",
-    "size": 87574,
-    "sha256": "5a212674031a28b66fd59b10a70828c53f12b1d830de7b3c8cf3ec6dd78de7b6",
+    "size": 87610,
+    "sha256": "396f6497c6292f7d1aa0b2180751fcda0e3d33034d6736c6ef5dccbf13d93ce2",
     "dimensions": [
       636,
       564
@@ -10210,8 +10210,8 @@
   },
   {
     "path": "art/landmarks/tally-19.webp",
-    "size": 36348,
-    "sha256": "3ce0cc52c45b15bcab19fb71366bb024394f4c85beabbaa641d95e6c1b778130",
+    "size": 33888,
+    "sha256": "8f1ce19d26f95cb54cbd71a3d6e3d9d1e2d0cef824fbe6e96ff7a1cefe32c680",
     "dimensions": [
       348,
       420
@@ -10219,8 +10219,8 @@
   },
   {
     "path": "art/landmarks/tally-2.webp",
-    "size": 43290,
-    "sha256": "7cee0f7817b9b3dd122a0c1a4ca8af2845f29b92f069c478133682fec84699ff",
+    "size": 42860,
+    "sha256": "b93600b82ec624888b74c864a4559aeb3448c6b546a313830acd888828c5766a",
     "dimensions": [
       412,
       452
@@ -10228,8 +10228,8 @@
   },
   {
     "path": "art/landmarks/tally-3.webp",
-    "size": 64708,
-    "sha256": "70e097e653444197f52bef54cfc24a62afed11529e1b1f096c81814b6fd6c0f2",
+    "size": 65918,
+    "sha256": "020720277f42db84acef6ddf6ccb44b1f54955dd5faa4295f681169e5b298d1c",
     "dimensions": [
       668,
       662
@@ -10246,8 +10246,8 @@
   },
   {
     "path": "art/landmarks/tally-5.webp",
-    "size": 91988,
-    "sha256": "02ec9a93617e7cbe52bcdfccf3e1606a351d046f005e2a70dc754dfc9beee900",
+    "size": 90922,
+    "sha256": "b5522d57d82c5a3929461d5ddacb1f53c1e469ab4fb015e32bf3bf52923de1a5",
     "dimensions": [
       700,
       596
@@ -10255,8 +10255,8 @@
   },
   {
     "path": "art/landmarks/tally-6.webp",
-    "size": 71098,
-    "sha256": "a1a8f3b9809687edf5a636abeab18227069fe6b51c1b2f05966e44ce44fe2c90",
+    "size": 71378,
+    "sha256": "ea9e9fa3dcf56036722cc7ee0ec0eb77f798c49a563c93937acb8caaec966192",
     "dimensions": [
       476,
       558
@@ -10264,8 +10264,8 @@
   },
   {
     "path": "art/landmarks/tally-7.webp",
-    "size": 58514,
-    "sha256": "688b58dc2d35244ab34404987ad0f59ec2305f08144ccfd25b6d67f8a804c7d1",
+    "size": 57918,
+    "sha256": "f275a2de79cbdb91183ae73daf5554907af849affb8e9755934eeda94a2526a1",
     "dimensions": [
       508,
       500
@@ -10282,8 +10282,8 @@
   },
   {
     "path": "art/landmarks/tally-9.webp",
-    "size": 60136,
-    "sha256": "3019f48a7e49d2819d711322095889f8ef1d2f81a477fb0e70b822e177a655b4",
+    "size": 59254,
+    "sha256": "ee478a8dae77dbeefedf0ca4b23e3ed4179844fd0d5e316f1b12a2b0a2275411",
     "dimensions": [
       412,
       518
