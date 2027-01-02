@@ -130,5 +130,17 @@
       return {bytes,budget,atlasReady:!!image,atlasBytes:image?image.naturalWidth*image.naturalHeight*4:0,
         drawn:{...drawn},surfaces:[...cache.values()].map(v=>v.image)};
     }
-    return {plan,paint,quad,eave,cachedQuad,stats,snowLevel,ready:()=>!!atlas()};
+    // The same deposits sit just inside the two visible roof edges. Composite
+    // once into the cached painting so the shell and its openings keep their alpha.
+    function paintedSnow(g,project,b,top,region){
+      const roof=plan(region,b.x,b.y);
+      if(!roof.snow)return;
+      g.save();
+      g.globalCompositeOperation='source-atop';
+      const z=top+.75;
+      paint(g,(u,v)=>project(1+u,b.h-1.4+v,z-v*.4),b.w-2,1,roof,{face:1});
+      paint(g,(u,v)=>project(b.w-1.4+v,1+u,z-v*.4),b.h-2,1,roof,{face:2,shade:.2});
+      g.restore();
+    }
+    return {plan,paint,quad,eave,cachedQuad,paintedSnow,stats,snowLevel,ready:()=>!!atlas()};
   })();

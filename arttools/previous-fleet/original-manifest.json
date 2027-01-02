@@ -1,0 +1,578 @@
+[
+  {
+    "path": "art/skiff/far-mask.png",
+    "size": 6289,
+    "sha256": "373055f6abd54846bcdec42fafe7d9da44407e09cc8b2b9dae10a2fbbf2294b3",
+    "dimensions": [
+      300,
+      216
+    ]
+  },
+  {
+    "path": "art/skiff/far.png",
+    "size": 54801,
+    "sha256": "2922b1714124b854e1103763fabe9b260501ab7c614e2442e1ea762d3604d28e",
+    "dimensions": [
+      300,
+      216
+    ]
+  },
+  {
+    "path": "art/skiff/heading-1-mask.png",
+    "size": 8927,
+    "sha256": "f42bef8df9b0f36a169f95552b07fcc1b374c76a4637406b97b10bc7c69d8836",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-1.png",
+    "size": 96618,
+    "sha256": "634fe89ae1b82a13c2767410c2f2a3eb05fa747d8b26493d8726a67a4a35be2c",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-2-mask.png",
+    "size": 10368,
+    "sha256": "6a36282aaf3cc90d1d1d88b47c35d3bd89ad1640fcbe9c249f5d98d45e2753bb",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-2.png",
+    "size": 99268,
+    "sha256": "96540ab9a177b12ede365f75ef6fb8ad1548598ea4d267bfe9c02fddebbfbd74",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-3-mask.png",
+    "size": 7590,
+    "sha256": "a012035cc31e8b22dfe7d89d8112908d3cb65b062bae1ad77c3f9efe6a13cd19",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-3.png",
+    "size": 71611,
+    "sha256": "6e53379c59f793ad1fe6ee10ce88e3bb972b76322d839cf7aef46a649e6483ea",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-5-mask.png",
+    "size": 8940,
+    "sha256": "ae0a7b7f76755b96c50a8d65e50414199b66e4519dc7e8c7f6889e298d0bf1f1",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-5.png",
+    "size": 95284,
+    "sha256": "97235772f36b6f381d260d557f1554a0f4417200196e2f7ff48f59c66387569e",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-6-mask.png",
+    "size": 9855,
+    "sha256": "1f0b058cc39aa89011457f4485ab10be77ce45008d261d3dc26fcd1a899ebe32",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-6.png",
+    "size": 97568,
+    "sha256": "590e6cdff99bfbeb52961c9f9af9e09717be6cce8f7e614058c647dfd88ad76f",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-7-mask.png",
+    "size": 8142,
+    "sha256": "8e1b8f12723a7be0f6c39104b2a61f78186792f265c2b5f25980e773f1930336",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-7.png",
+    "size": 72733,
+    "sha256": "8f5640d3b57cc2aa0ab1a13b5d16686cd1e69c29a9c39bbe037a17dd09675c5f",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/near-mask.png",
+    "size": 6130,
+    "sha256": "e0f17c60c34c90744e67c411fb177af98291207dcc61572d3cd7594b236755a2",
+    "dimensions": [
+      300,
+      216
+    ]
+  },
+  {
+    "path": "art/skiff/near.png",
+    "size": 58403,
+    "sha256": "114c1ff2c88f9f1ed753c26b5785b3d36e40f977c4faab1aab2dbb02b0e1eff8",
+    "dimensions": [
+      300,
+      216
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-0-mask.png",
+    "size": 12974,
+    "sha256": "8f509cbb32245e4cc42e3ac48f76081cd1d19e9fde6993b296f09353c17525c3",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-0.png",
+    "size": 111495,
+    "sha256": "f51e42ce2077b96d56fe18d74a1820b707f760ef7b5380c3a32ab5519727531f",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-1-mask.png",
+    "size": 10790,
+    "sha256": "7c57d3ae1941759cdc84f2b80f8d7912b8822efd1ccdc09a278462b59e95e306",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-1.png",
+    "size": 121558,
+    "sha256": "34501186ed9f2a6cc8d8c03ba564b2dd051910e1387fb4b338e7ecbcc57b012b",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-2-mask.png",
+    "size": 12227,
+    "sha256": "a0a79e23cf201f963c41b6e09a7b4edec8589094afad0a49b0e6605441e54607",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-2.png",
+    "size": 113895,
+    "sha256": "ebd9cbb59954874d6d0c653b92205f90ee5f51b5062892cd850347d2d92353b5",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-3-mask.png",
+    "size": 8023,
+    "sha256": "1abbb36548f27a882e63d25344d07a5bec44215831e3bde94fd4ba0feb04844a",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-3.png",
+    "size": 81703,
+    "sha256": "b71e1c3f6f0aedfff60eefe6a6f36e7827d86fd7c3e2727516be5e94744e9bb3",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-4-mask.png",
+    "size": 11852,
+    "sha256": "43f986387d202f1599d5fc47662b99d7e7af3d239f24693f9d8843c5989eb18c",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-4.png",
+    "size": 143262,
+    "sha256": "7b05386040df9e257b285ed8346d699215c6aa29125b1e1f25069c094a26b56b",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-5-mask.png",
+    "size": 10795,
+    "sha256": "8287152f2fc4b0f7038c75291deda46972247efb4259a466562b14e6e70a172a",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-5.png",
+    "size": 124516,
+    "sha256": "d5cf284f992c2e09394e4f6331565c8a3067cb0a309815e22c7ab03242164219",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-6-mask.png",
+    "size": 12760,
+    "sha256": "0237156586c501bd437f2c4f4bca636249602aa4885ff34b8a1b7b274f8a98db",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-6.png",
+    "size": 115785,
+    "sha256": "c41db27d33c29cf56b5dddee3e2066ccd806b9eebc38dfa32aecb7e65b52ac33",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-7-mask.png",
+    "size": 9788,
+    "sha256": "b0d5e59c814f982255e7993e502fb162ec28b4c29be186bdbbdc449d3c82aa38",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-7.png",
+    "size": 79385,
+    "sha256": "184717b3ff46143c42385d3b06a360e1e5d5e14a1d6aab436729d819c068ffcd",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-0-mask.png",
+    "size": 19344,
+    "sha256": "34cb230c45ed44f2759ae8e6faa1a1eeb29e6e8f5c41a96f2c8614560f9ac854",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-0.png",
+    "size": 219536,
+    "sha256": "865368c81a2173b0f74ef28e4f9d384990de098ffaa3dc086befe97a0f8d94eb",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-1-mask.png",
+    "size": 17420,
+    "sha256": "d755e231d1963bc8a52e306f200b9c9885ebb9befbc3bb6f6d23f077989f6356",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-1.png",
+    "size": 236188,
+    "sha256": "4e4c265807bff1900a17e33ca8c3772309b82aeeb63b70f1a8593a967a9136c5",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-2-mask.png",
+    "size": 20091,
+    "sha256": "3d97d37b604e79a54326e9f698ab0a8eaf7cf3526e2b1eb6e409edb54ef363a6",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-2.png",
+    "size": 222337,
+    "sha256": "02e4c56b1a37749b9eba78e87438fab3bb21da38d11534e4524fb2ef5388ffd5",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-3-mask.png",
+    "size": 13378,
+    "sha256": "091d4a2d293474d17d07ed399b953d2ae49b82a821752cc0915b48a6cbfb5651",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-3.png",
+    "size": 169209,
+    "sha256": "e0591ff3d9eaa9505a9b841395bf026d2aaef1082a8d667a764320c78d781f29",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-4-mask.png",
+    "size": 18594,
+    "sha256": "8dd3f968ff071ce9e04938c0d23cdf5bfd4d4ba538011100ee042f2a4eb90d89",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-4.png",
+    "size": 265609,
+    "sha256": "1ce8b90c1d765a4c7048eb27a45a1f948ac75221e1cb67ac26f96cfa3414f79c",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-5-mask.png",
+    "size": 17447,
+    "sha256": "046a90ebc3d6b597f0ffe544de2ddf6f91cc9df391036e9ce1943a520e9b5344",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-5.png",
+    "size": 236440,
+    "sha256": "e0aa7b55ad05466225d599c32c136296c9ae7160724a48084ac967a528978f91",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-6-mask.png",
+    "size": 19170,
+    "sha256": "195334dc4ecb9bd7b9b12229c05ef8f96f3d3a61d0a7efd8e95db908f5ce43ce",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-6.png",
+    "size": 221152,
+    "sha256": "d1339db1c1ede3090c7aca66d2cee2946d6534df4f7e8803fd89a1c18465eb83",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-7-mask.png",
+    "size": 15563,
+    "sha256": "67a06acd54ba605772bfe67cdda3509dc6a31f5f3afe6af838d1936cf7db0ed7",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-7.png",
+    "size": 168752,
+    "sha256": "1764525eeb572ce67f718dff33a405bef21fb321d912b498aaed14d3560d75ea",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-0-mask.png",
+    "size": 8741,
+    "sha256": "3fa6f01cd0ed261a0702054c557fc9e0e0b9c88100800a959868dda6dad9caf8",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-0.png",
+    "size": 75562,
+    "sha256": "b87a920b627f8c8e493d9a770eb9d60c2018c54f7ad03bf1fde297935173b084",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-1-mask.png",
+    "size": 7060,
+    "sha256": "ec0a98cfd66528a1f22f819b2a2641bb91ff55891dedc07f73fca8d036f49d13",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-1.png",
+    "size": 77395,
+    "sha256": "aab82df71afd5253b256c489a1e1149ca42073bb5292e47460753e4cf03a02e2",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-2-mask.png",
+    "size": 9090,
+    "sha256": "de3256046f8ed95e73c035ee7f1ebe90a41a0095a2db938badd886598ac7a638",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-2.png",
+    "size": 77049,
+    "sha256": "8312aeba51531cb838a84f5bfe63c1b2cef58522f9ef7dd99cd2bc17beb2cf97",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-3-mask.png",
+    "size": 3872,
+    "sha256": "b55dc61fc04f6d4cb87d70edf8d5da7be077cd3f1fc1c823401a044370880673",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-3.png",
+    "size": 58100,
+    "sha256": "8c206dc4c25720854e00b8f8842602a457ef7d113c1bf6f4888ab60131891188",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-4-mask.png",
+    "size": 9150,
+    "sha256": "5e1c8f518c0c9733ed6b55f2ce8f76d4755f6d39fd5eccf9af07e1b74af2eee5",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-4.png",
+    "size": 78842,
+    "sha256": "902b87c1d9c67de0e4d06f80f05bcbf10d3ec70890cb6efb8724e1eed6d7425b",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-5-mask.png",
+    "size": 7079,
+    "sha256": "fbf5ad801eff2c8ea4bdf63b15ac73f9fee5f1c97ddb21aaabd10bbf2da7f13d",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-5.png",
+    "size": 79012,
+    "sha256": "7570d9a98713e612be7cc156f151190d8b9015043cfba3b46080c3f96c722b1e",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-6-mask.png",
+    "size": 8679,
+    "sha256": "b3a4ba8c38d9f6b632f901f8f3f4785e6e66fc4b716a7d4db0ddac6ca1e4920c",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-6.png",
+    "size": 77954,
+    "sha256": "4de9dd570d33f174667da71dbea5973e73de48e4664240f7c46cac9b6ef0fbda",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-7-mask.png",
+    "size": 3854,
+    "sha256": "844a00e54e6eedb65e89769553ce58671799a4c31b4ca14446912443bc1e83f5",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-7.png",
+    "size": 55639,
+    "sha256": "fe555e8d603f83a74dffb3fff40a84abe650110a60a50e20b8680b68d36b330e",
+    "dimensions": [
+      416,
+      264
+    ]
+  }
+]

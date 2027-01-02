@@ -15,7 +15,7 @@ async function run(ctx){
   });
   await button('I’ll ask the Armorer').waitFor();
   assert.deepEqual(await page.evaluate(require('./regional-shops.cjs').regionalShopSurvey),
-    {rooms:95,counters:124,homes:49,homesteads:56,outbuildings:11,harbour:15});
+    {rooms:95,counters:124,homes:53,homesteads:56,outbuildings:11,harbour:15});
   await use(button('I’ll ask the Armorer'));
   await checkpoint(ctx,'forge-bays');
   const failures=await page.evaluate(async()=>{
@@ -157,7 +157,8 @@ async function run(ctx){
   assert.ok(await page.evaluate(()=>__bw.S.walkAshore.paused));
   assert.equal(await page.locator('[data-tutorial-focus]').count(),0);
   const {rural,...town}=await page.evaluate(require('./regional-shops.cjs').regionalHallSurvey);
-  assert.deepEqual(town,{ground:239,upper:29,cellars:7,galleries:7});
+  // The four cove cottages and all 24 camp structures now have fitted, usable floors.
+  assert.deepEqual(town,{ground:267,upper:29,cellars:7,galleries:7});
   // All ground floors, then the regional hall survey's floors beyond the harbour.
   const regions=[1,2,3,4,5,6,7,8];
   assert.deepEqual(rural,{

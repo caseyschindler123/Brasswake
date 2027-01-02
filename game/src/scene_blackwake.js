@@ -21,7 +21,7 @@
     const untouched=(x,y,i)=>protectedCells.has(i)||m.freshwater?.has(i)||m.landmarkCells?.has(i)||
       m.townPublic[i]||m.doorApproaches.has(i)||m.stairApproaches.has(i)||m.occ.has(i)||
       m.keep[i]||m.t[i]===2||m.t[i]===3||m.t[i]===6;
-    for(const {x,y,type} of plan.terrain.values()){
+    for(const {x,y,type,ward:street} of plan.terrain.values()){
       const i=key(x,y);
       if(x<1||y<1||x>=m.w-1||y>=m.h-1||untouched(x,y,i))continue;
       const newLand=m.t[i]===4&&m.b[i]===0;
@@ -31,13 +31,16 @@
       original.set(i,{tile:m.t[i],bio:m.b[i],region:m.reg[i],woods:m.fo[i]});
       bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
       bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y);
-      m.t[i]=type==='cliff'?9:type==='dock'?6:type==='square'||type==='street'?3:0;
+      m.t[i]=type==='cliff'?9:type==='dock'?6:type==='lane'?2:type==='square'||type==='street'?3:0;
       m.b[i]=m.reg[i]=region;
       m.fo[i]=m.o[i]=0;
       m.solid[i]=type==='cliff'?1:0;
       m.keep[i]=type==='housing'?0:1;
       m.surface[i]=type==='dock'?2:type==='square'||type==='street'?3:0;
-      if(type!=='cliff'&&(plan.town(x,y)||type==='dock'))townCells.add(i);
+      if(type!=='cliff'&&(plan.town(x,y)||type==='dock')){
+        townCells.add(i);
+        if(street)ward.set(i,street);
+      }
       if(type==='housing')housingCells.add(i);
       if(type==='dock'&&y===dockY)landingCells.add(i);
     }
@@ -66,7 +69,7 @@
       const [x,y]=lot.at;
       const house=!lot.kind;
       const b=worldGrownBuilding(m,x,y,lot.w,lot.h,lot.slot||'cottage',region,{
-        id:'blackwake:'+lot.id,name:lot.name||'Cliffside cottage',closed:house,serviceId:'blackwake:'+lot.id
+        id:'blackwake:'+lot.id,name:lot.name||'Cliffside cottage',serviceId:house?null:'blackwake:'+lot.id
       });
       if(!b)throw Error('A private settlement building overlaps existing ground.');
       b.blackwake=true;
@@ -89,23 +92,11 @@
     const berther=addEnt(m,{kind:'folk',name:'Anwen Carr',role:'fisher',r:region,x:dockX+1,y:dockY-1,
       blackwakeResident:true,blackwakeAction:'passage',blackwakeService:'wharf',solid:0});
     blackwake.services.set('wharf',{at:plan.dock,e:berther});
-    for(const street of plan.streets)for(const [x,y] of blackwakeStreetCells(street.path,street.width))
-      if(townCells.has(key(x,y)))ward.set(key(x,y),street.name);
     if(!reachable.route(signSpot,plan.townSquare,[])||
       !reachable.route(plan.townSquare,plan.dock,[]))
       throw Error('Private settlement requires an unbroken footpath and an accessible wharf.');
     m.blackwakeTraveler={home:plan.townSquare,approach:signSpot,inn:blackwake.services.get('tavern'),
       stall:blackwake.services.get('market'),bank:blackwake.services.get('bank'),dock:plan.dock,ferryLinks:[]};
-  }
-
-  function blackwakeStreetCells(path,width){
-    const cells=[];
-    for(let i=1;i<path.length;i++){
-      const [ax,ay]=path[i-1], [bx,by]=path[i];
-      for(let y=Math.min(ay,by)-width;y<=Math.max(ay,by)+width;y++)
-        for(let x=Math.min(ax,bx)-width;x<=Math.max(ax,bx)+width;x++)cells.push([x,y]);
-    }
-    return cells;
   }
 
   function fitBlackwakePassages(m){
@@ -297,8 +288,9 @@
       context.moveTo(x,y);context.quadraticCurveTo(x+span/2,y-span*.12,x+span,y);
     }
     context.stroke();
-    const boat=worldPiece('ship_ferry')||worldPiece('ship_three');
-    if(boat){
+    const crossing=img('fleet/crossing.webp',false,false);
+    if(crossing.ok){
+      const boat=crossing.im;
       const w=view*.52,h=w*boat.height/boat.width;
       context.drawImage(boat,(width-w)/2,horizon+view*.35-h+Math.sin(motion*1.1)*2*dpr,w,h);
     }

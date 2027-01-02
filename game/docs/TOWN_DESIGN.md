@@ -68,7 +68,7 @@ Register each upper floor against its own exterior outline. Include stair enclos
 
 Check trees at both root and crown. Walk around the intact building and inspect each occupied floor from the nearest tree. Apply the same check after placing or restoring an owned home.
 
-The released public furnishing register covers 223 floors across eight towns. It includes the three pilot rooms and stock furnished residences. Keep player-owned homes, closed exterior lots and non-walkable openings out of this register. Fit portable objects to named supports and place wall-backed cases against opaque bays.
+Count the assembled sites by stable ID. The regional hall survey now visits 267 ground sites outside the measured harbour and rural landmarks, including the 24 camp buildings and four newly accessible Blackwake cottages. Count the 18 measured harbour buildings and the 24 rural landmarks separately. The architect belongs to the regional survey. Keep player-owned homes, closed exterior lots and non-walkable openings out of this register. Fit portable objects to named supports and place wall-backed cases against opaque bays.
 
 For new or revised interior stairs, measure both mouths against their destination floors and tie the visible tread, floor opening and accepted foot positions to the same flight. Prefer a continuous wall, or guard the exposed side where a short flight shares an aisle. Preserve the routes to the stair mouths when fitting furniture.
 
@@ -90,7 +90,7 @@ Profile a furnished room before choosing more layers. Compare frame times at the
 
 Sight the staircase from the foot, midpoint and upper landing with a standing character. Project and sort each tread, riser and rail along the run. Keep the near rail open enough to read the ascent and check that the rear walls of the stair tower paint behind the character at the landing.
 
-For moored vessels, register the bow, stern, beam and deck height against the pier. Project the deck and hull faces separately, build the rigging up from the mast feet and meet the actual pier approach with the gangway. Check the waterline and deck planking at playing scale. Seat ladders at the actual water lip and leave the walking surface clear.
+For moored vessels, register the bow, stern, beam and deck height against the pier. Fit one painted hull, deck and rig to the measured stations. Check the mast feet against the walkable deck. Fit cargo gangways to a real pier tile after resolving the berth. Keep a ramp visible when its hull leaves the phone viewport. Check the waterline and deck planking at playing scale. Seat ladders at the actual water lip and leave the walking surface clear.
 
 ### Piers, crossings and coastal edges
 
@@ -118,7 +118,7 @@ Set the eave beyond the wall where the form supports it. Model the edge thicknes
 
 ## Tallyport
 
-World coordinates run east and south from the northwest. The 53 × 36 core runs from (961,2089) through (1013,2124), equivalent to survey (294,909) through (346,944). Keep the stable, tavern and three detached harbour premises on their surveyed outer lots. The square is 17 × 6. The three 57 × 3 piers meet the 8 × 77 quay. Preserve the world anchors for Marigold arrival (955,2111), ferry (956,2153) and fishing stance (905,2112). The westward piers read up-left with the 2:1 camera.
+World coordinates run east and south from the northwest. The 53 × 36 core runs from (961,2089) through (1013,2124), equivalent to survey (294,909) through (346,944). Keep the stable, tavern and three detached harbour premises on their surveyed outer lots. The square is 20 × 15. The three 57 × 3 piers meet the 7 × 77 quay. Preserve the world anchors for Marigold arrival (955,2111), ferry (956,2153) and fishing stance (905,2112). The westward piers read up-left with the 2:1 camera.
 
 Keep the round Monastery inside the 13 × 7 world parcel at (1003,2103). Interior coordinates below are local to the parcel. The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack occupies local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. The bank has a records cellar and an occupied clerks’ floor.
 
@@ -142,62 +142,67 @@ Each module measures 1.50 m. Entrance codes give the face and zero-based bay. S6
 
 | Premises | World northwest | Width × depth | Floors | Exterior entrances |
 | --- | --- | --- | --- | --- |
-| Harbour Counting House | (967, 2102) | 10 × 6 | cellar, ground, upper | S4 customers · E1 staff |
-| Harbour Guildhall | (980, 2103) | 7 × 5 | ground | S3 guild entrance |
+| Harbour Counting House | (975, 2101) | 10 × 6 | cellar, ground, upper | S4 customers · E1 staff |
+| Harbour Guildhall | (986, 2102) | 7 × 5 | ground | S3 guild entrance |
 | Harbour Monastery | (1003, 2103) | 13 × 7 | ground, upper | S6–7 pupils · E4 court exit |
-| Harbour Exchange | (967, 2115) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
-| Harbour Card Room | (1003, 2132) | 14 × 7 | ground | E5 evening entrance |
-| The Brass Anchor | (992, 2131) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
-| Harbour Workshop | (1003, 2116) | 9 × 6 | ground | E1–2 cart doors |
-| Harbour Provisioners | (1015, 2114) | 8 × 6 | ground | S3 customers · E2 stock |
-| Harbour Infirmary | (981, 2091) | 7 × 5 | ground, upper | E3 patients |
-| Tallyport Map Room | (967, 2089) | 8 × 7 | ground | S4 cartographer |
+| Harbour Exchange | (966, 2127) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
+| Harbour Card Room | (1003, 2132) | 14 × 7 | ground | S7–8 evening entrance |
+| The Brass Anchor | (990, 2133) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
+| Harbour Workshop | (1002, 2115) | 9 × 6 | ground | E1–2 cart doors |
+| Harbour Provisioners | (966, 2101) | 8 × 6 | ground | S3 customers · E2 stock |
+| Harbour Infirmary | (980, 2091) | 7 × 5 | ground, upper | E3 patients |
+| Tallyport Map Room | (968, 2089) | 8 × 7 | ground | S4 cartographer |
 | Harbour Stables | (982, 2079) | 12 × 8 | ground | S5–6 horse doors · E6 keeper |
-| Netmaker’s house | (966, 2081) | 5 × 4 | ground | S1 home |
+| Netmaker’s house | (967, 2080) | 5 × 4 | ground | S1 home |
 | Pilot’s cottage | (973, 2082) | 5 × 4 | ground | E2 home |
-| Chandler’s Jewels | (1005, 2083) | 5 × 4 | ground | S3 customers |
-| Ferryman’s cottage | (1008, 2090) | 5 × 4 | ground | E2 home |
-| Marigold Stores | (966, 2133) | 13 × 9 | ground | S6–7 cargo · E1 tally clerk |
-| Harbour Warehouse | (987, 2150) | 12 × 9 | ground | S4–5 freight · E6 dispatch |
+| Chandler’s Jewels | (1015, 2114) | 5 × 4 | ground | S3 customers |
+| Ferryman’s cottage | (1007, 2089) | 5 × 4 | ground | E2 home |
+| Marigold Stores | (966, 2142) | 13 × 9 | ground | S6–7 cargo · E1 tally clerk |
+| Harbour Warehouse | (987, 2149) | 12 × 9 | ground | S4–5 freight · E6 dispatch |
 | Harbour Office | (951, 2169) | 11 × 8 | ground | S6 port business |
 
 | Public space | World northwest | Width × depth |
 | --- | --- | --- |
-| Town square | (976, 2109) | 17 × 6 |
-| Quay Street | (966, 2109) | 37 × 3 |
-| Chandlers’ Lane | (966, 2098) | 48 × 2 |
-| Counting Lane | (977, 2098) | 2 × 11 |
-| Market crossing | (1003, 2110) | 16 × 2 |
-| School Lane | (1016, 2098) | 2 × 14 |
-| East Road | (1013, 2089) | 2 × 10 |
-| East turn | (1013, 2098) | 5 × 2 |
-| Trade lane | (1012, 2112) | 2 × 13 |
-| Map Room frontage | (969, 2096) | 5 × 3 |
-| Mews approach | (967, 2087) | 28 × 1 |
-| North walk | (979, 2086) | 2 × 4 |
-| South Market Lane | (966, 2124) | 49 × 2 |
-| Exchange Lane | (979, 2112) | 1 × 13 |
-| Card Room frontage | (1017, 2134) | 1 × 8 |
-| Card Room lane | (999, 2141) | 19 × 1 |
-| Smiths’ Lane | (1012, 2117) | 3 × 2 |
-| Shopfront | (1013, 2120) | 6 × 1 |
 | Quayside | (959, 2088) | 7 × 77 |
-| Quay link | (965, 2109) | 2 × 3 |
-| North quay link | (965, 2098) | 2 × 2 |
-| South quay link | (965, 2124) | 2 × 2 |
-| Loading walk | (965, 2142) | 2 × 2 |
 | North pier | (905, 2111) | 57 × 3 |
 | Cargo apron | (945, 2111) | 17 × 11 |
 | Middle pier | (905, 2130) | 57 × 3 |
 | Ferry pier | (905, 2152) | 57 × 3 |
+| Town square | (973, 2107) | 20 × 15 |
+| Market floor | (975, 2109) | 16 × 11 |
+| Landing | (966, 2107) | 7 × 6 |
+| Portico | (971, 2113) | 2 × 9 |
+| Architect walk | (966, 2120) | 6 × 2 |
+| Market bridge | (993, 2109) | 10 × 3 |
+| School walk | (1003, 2110) | 16 × 2 |
 | Monastery court | (1016, 2101) | 6 × 7 |
+| School Lane | (1016, 2098) | 2 × 12 |
+| East Road | (1013, 2089) | 2 × 11 |
 | Gate turn | (1013, 2087) | 4 × 3 |
-| Stable Mews | (979, 2089) | 15 × 1 |
-| Wick Alley | (979, 2089) | 2 × 11 |
-| Warehouse cartway | (999, 2126) | 2 × 35 |
-| Stores loading apron | (966, 2142) | 11 × 2 |
-| Warehouse turning apron | (990, 2159) | 11 × 2 |
-| Horse yard | (983, 2089) | 5 × 2 |
+| Ferry steps | (1012, 2091) | 1 × 2 |
+| North bridge | (982, 2098) | 36 × 2 |
+| Map Room steps | (970, 2096) | 5 × 1 |
+| Stock lane | (974, 2099) | 1 × 8 |
+| Clerks’ alley | (985, 2100) | 1 × 7 |
+| Pilot walk | (978, 2084) | 2 × 2 |
+| Mews | (980, 2087) | 15 × 2 |
+| Horse yard | (984, 2089) | 7 × 2 |
+| Keeper path | (994, 2085) | 1 × 2 |
+| Cart lane | (1011, 2112) | 3 × 12 |
+| Jeweller walk | (1014, 2118) | 6 × 2 |
+| Smithy apron | (1014, 2120) | 4 × 3 |
+| Market exit | (976, 2122) | 3 × 2 |
+| Harbour Bridge | (975, 2124) | 41 × 2 |
+| Public counter | (978, 2126) | 2 × 12 |
+| Exchange wharf | (966, 2136) | 12 × 3 |
+| Stores access | (979, 2138) | 2 × 14 |
+| Marigold loading | (966, 2151) | 14 × 2 |
+| Inn stoop | (997, 2136) | 1 × 4 |
+| Evening walk | (1005, 2139) | 11 × 2 |
+| Evening court | (1006, 2139) | 9 × 5 |
+| Freight apron | (990, 2158) | 6 × 3 |
+
+Curved lane reservations follow the individual walk cells in the register. Preserve their approach, paving and width when moving a frontage.
 
 ### Harbour room plans
 
@@ -207,9 +212,9 @@ At the stables, a passage at local (8,7) connects the main aisle to the customer
 
 ### Harbour trade approaches
 
-The workshop keeps its northwest corner. Its open repair floor reaches the two cart bays at (1011,2117) and (1011,2118). Smiths’ Lane now crosses Trade lane to the shop yard. Keep both door aprons clear and leave the outdoor workbench at (1004,2115). The two tiles south of the workshop separate it from South Market Lane. Provisioners expands a tile north, west and east. Customers still arrive at (1018,2120). The stock walk runs east to (1023,2120) and north to (1023,2116). Inside, the two-row stockroom connects at local (4,2) to the shared sales and packing floor.
+The workshop’s east cart bays face (1011,2116) and (1011,2117). Keep both clear of the jeweller’s walk. Provisioners faces south at (969,2107), with delivery access at (974,2103). Leave the stockroom link at local (4,2) open. The Card Room’s two south bays meet the evening court at (1010,2139) and (1011,2139). Leave the hall open for play and keep the return to the inn clear.
 
-Apply the two refits in world coordinates. The original 6 × 4 workshop and 6 × 5 shop still identify the seeded buildings and bound earlier [save translations](systems/saves.md#map-migration). Clear the seeded surfaces before resizing. Retain the plan IDs and the private homes, public walks, riverbanks and markets around these lots. Keep the dry verge at (1022,2123) free of tall trees. A willow there hides a customer’s feet at the shop threshold.
+Translate the original workshop and provisioner by plan identity before fitting the finished lot. The original 6 × 4 and 6 × 5 sites still identify seeded buildings for [save translation](systems/saves.md#map-migration). Preserve the shop, staff and home identities. Refit the public walk around the actual finished frontage.
 
 ### Regional workshops
 
@@ -232,19 +237,31 @@ The December survey covers 194 town lots, 236 floors and 198 exterior door recor
 
 ## Regional streets, grades and windows
 
+### Regional walks and occupied lots
+
+Start a tournament walk at the actual arrival. Four Fords uses the lakefront arrival at (1102,1665). Keep the northern mapping lane independent. At Brackwater follow the raised bank turn and landing circuit without filling the water. At Haverly lead north travellers past the infirmary and around the common. At Cinderwick join recovery to the weigh court without taking the road through the ward. In Kell keep the clinic near the lower south entrance, with two clear archive stair mouths. Preserve Highwatch’s eastbound supply stop and bend the return through the southern pass.
+
+In Aldermoot retain the civic axis. Keep provisions at the tournament market and smithing beside the freight yard. The [town plan](../src/pilgrimage_town_plan.js) records each survey separately. Combine each original lot with its final destination before placing lights, workers and both floors. Apply a given survey once. The new shop occupies most of the old workshop, and the Kell infirmary has moved twice. Check the whole footprint and its door apron against previously claimable ground, including stalls and field cells. Keep new streets clear of saved claims.
+
+In [Blackwake](../src/world/blackwake_plan.js) follow the same curved tile raster for the actual walk and its named ward. Keep housing plots outside the freight street, give the broker a short turn off the quay and leave four rows between the builder’s south wall and the smithy. Each of the four cottages uses an open central south door, a bed and a small table. Register those doors and roofs with the private shops while retaining the existing service count and discovery rules.
+
+After furnishing, check visited and restored room positions against both stair landings and reserved customer squares. Check visiting workers at spawn, on departure and after their daily schedules resume. The Blotted Page’s stair turn is a useful regression case.
+
+### Street details
+
 The Reedworkers’ Hall has an open framed passage from its south aisle to the drying courtyard. Keep the floor clear on both sides of the passage and retain solid jambs and courtyard walls.
 
 Lay out each settlement from its public routes and use the region's building vocabulary. Draw the actual floor, upper setbacks, passages, stair runs and protected approaches before editing terrain. The [eight-town atlas](atlas/2026-12-05-eight-walks.html) gives the cell register, each doorway and the elevation profile. Keep the original building and service IDs as save keys. When a parcel moves, map its old coordinates once and preserve both room-local coordinates and adjoining buildings.
 
 Connect each flight to real terrain heights. Use one grade sampler for movement, camera, signs, actors and taps. Keep steep side edges closed. Reserve both landings and the full width of the flight. Before shipping, traverse at both edges and the centre, reverse on the run, reload at each landing and repeat at fractional zoom. Check both wet edge orientations, including the nearer dry side of an inside corner. Make overhead shelter locally transparent where it obstructs the player.
 
-Exterior openings show the same furnished interior used by the player. Use a deep reveal, finite sill and hinged wood shutter. Brackwater can use propped shutters for rain. Small leaded panes suit wealthy Aldermoot and exposed Highwatch. A shared party wall stays solid and has no windows. Clip to the surveyed aperture before drawing the room. Use the room's own static paint and moving actors in depth order. Keep interaction and navigation gated by the real opening. Verify east and south windows, an empty room, the room with a moving actor, and the matching indoor view. Retain a visible physical jamb and threshold regardless of the reveal setting.
+Painted exteriors use closed glazing on both storeys. A moving door reveals its actual room. Upstairs, the lower wall has an opaque backing so the street never shows through the ground-floor glass. For the modular fallback, retain the clipped interior at an open window. Use a deep reveal, finite sill and hinged wood shutter. Brackwater can use propped shutters for rain. Small leaded panes suit wealthy Aldermoot and exposed Highwatch. A shared party wall stays solid and has no windows. Clip to the surveyed aperture before drawing the room. Use the room's own static paint and moving actors in depth order. Keep interaction and navigation gated by the real opening. Verify east and south windows, an empty room, the room with a moving actor, and the matching indoor view. Retain a visible physical jamb and threshold regardless of the reveal setting.
 
 Doorway rendering adds a recessed jamb shadow, a contrasting sill edge and a latch on the moving leaf. When the player’s reveal fades a usable opening, a green inner line with a dark edge follows its jambs and lintel. Apply the door’s depth and aperture clip, preserve the actor silhouette and leave the sill free of the colored line.
 
 Build shutter leaves as solid timber with a distinct outside face and braced reverse, dark end grain, a lit top bevel and visible hinge pins. A typical leaf is about 6 cm thick. Rotate the complete leaf about its hinge for partly open shutters. Project Brackwater's rain hood with a visible underside, support stays and a narrow shadow at the opening head. Fit the full swing within the painted bounds. At play zoom inspect an edge-on leaf on both east and south walls and a propped hood. The original window outline still controls the clipped room view and reach.
 
-Choose public shutter states from stable building, bay and floor coordinates. Mix open, partly open and closed leaves and let some lots close all of their shutters. An opaque closed leaf consumes the entire aperture. Give successive floors their own opening schedule. Draw the room's fixtures and named people only inside its cutaway or clipped open bays. Give each gong, bucket and fixed furnishing one owning room so it can be drawn at the right level without appearing over its roof from the street. Register public staff under a stable service identity and use their assigned painted appearance in the room and window. Walk to the interaction point and verify the portrait, sprite, name and service for each new keeper.
+For modular walls, choose public shutter states from stable building, bay and floor coordinates. Mix open, partly open and closed leaves and let some lots close all of their shutters. An opaque closed leaf consumes the entire aperture. Give successive floors their own opening schedule. Draw the room's fixtures and named people only inside its cutaway or clipped open bays. Give each gong, bucket and fixed furnishing one owning room so it can be drawn at the right level without appearing over its roof from the street. Register public staff under a stable service identity and use their assigned painted appearance in the room and window. Walk to the interaction point and verify the portrait, sprite, name and service for each new keeper.
 
 Cache only immutable painted layers. The window preview can reuse depth bands of floors, walls, partitions and fittings. Render live actors, doors, reveal and changing light separately. Bound the preview raster cache and invalidate it when art changes. Record frame submission time and retained bytes on a busy phone scene. Pan across long material joins at native and fractional zoom. Texture coordinates start at the actual structure, so slicing a wall for depth does not restart a paint strip.
 
@@ -270,7 +287,7 @@ The western market and guild use a bank walk to the fishing piers. The lake boat
 
 ## Outdoor camps in the world expansion
 
-The fourteen active camps use the approved Eightfold envelopes in the [surface register](../src/world_atlas.js). The [district plans](../src/creatures/wilderness_camps.js) assign separate approach trails, habitat, structures, encounter packs and optional caches. Each exit belongs to the permanently walkable network. Pack homes stay away from the checked bypasses. Split Weir retains both river crossings. Wharf rats at the Net Sheds and Warden’s Mill give hunters two optional pulls away from the crossing routes. Shore crabs and harbor gulls remain available for early hunts. Smugglers’ Cove has a navigable ocean frontage, a dry route and two gangways to the captain’s deck.
+The fourteen active camps use the approved Eightfold envelopes in the [surface register](../src/world_atlas.js). The [district plans](../src/creatures/wilderness_camps.js) assign separate approach trails, habitat, structures, encounter packs and optional caches. Each exit belongs to the permanently walkable network. Pack homes stay away from the checked bypasses. Split Weir retains both river crossings. Wharf rats at the Net Sheds and Warden’s Mill give hunters two optional pulls away from the crossing routes. Shore crabs and harbor gulls remain available for early hunts. Smugglers’ Cove has a navigable ocean frontage, a dry route and two gangways to the captain’s deck. All 24 enclosed camp buildings have usable thresholds and solid furniture. A bed, supply table or cargo stack belongs on the walkable floor and must leave the door approach and escape open.
 
 - 2026-12-12 — Trade three Split Weir Net Sheds crab slots for ordinary Wharf Rats. Keep the existing camp population, three caches, and dry and water routes.
 
@@ -296,7 +313,7 @@ The [approved survey](atlas/2026-12-05-eight-walks.html) supersedes the [earlier
 
 ## Rural landmarks
 
-Keep the original survey IDs and coordinates for the ruined tower, watchtower and wayside shrine in each region. Route the player to a clear exterior door, then to the appropriate stair or furnishing. Match the Monastery’s doorway, cutaway, stair passage and local floor restore. Reuse the regional wall, chart desk, altar and seat artwork and the existing closed and open chest. A landmark does not need a sign to perform its action.
+Keep the original survey IDs and coordinates for the ruined tower, watchtower and wayside shrine in each region. Route the player to a clear exterior door, then to the appropriate stair or furnishing. Match the Monastery’s doorway, cutaway, stair passage and local floor restore. Reuse the regional wall, chart desk, altar and seat artwork and the existing closed and open chest. A landmark does not need a sign to perform its action. Keep open watch decks, landmark landings and chest access when the painted exterior lifts.
 
 - Enter the ruined tower through the broken shell. Descend to its cellar to search the chest. A character who searched the old site already owns its reward. Keep the chest open on their return.
 - Follow the watchtower stairs to a walkable open deck. The wider camera shows the actual surroundings. Surveying the chart reveals regional places, including homesteads and fishing sites. It supplies no species sightings.
@@ -305,7 +322,40 @@ Keep the original survey IDs and coordinates for the ruined tower, watchtower an
 
 The eight weathered journal posts are retired. Both journal routes list the current character’s saved pages under Unusual Findings in page order. The Minstrel no longer points to loose pages or retired Book of Arms drops. The vault tip names the three seals and deep boss. The victory summary makes no promise of missing roadside pages. Keep directional signs, the Marigold and the separate harbor lookout.
 
+## Fitted exteriors and occupancy
+
+The assembled outdoor world has 309 fixed buildings with 317 public or residential thresholds and 58 secondary floors. Owned estates have their own construction rules. Give each fixed address one painted exterior with an attached roof, static panes and measured rectangular door cutouts. Keep doors, signs, stairs, cutaways, furniture and people live. At snow levels above zero, composite the existing roof deposits onto each cached exterior once per weather change. A pending or failed decode keeps the modular building usable. Limit decodes to two at a time. Trim the transfer queue to 6 MiB, allowing a lone oversized painting until transfer. Retain the 16 MiB regional shell budget and 32 MiB measured harbour budget.
+
+Plan from terrain, river crossings, transport arrivals and the town’s working centre. Test moving or turning each address from the last street bend. Use a diagonal walk when it shortens a real trip and reserve straight hard surfaces for carts, piers, counters, bridges and deliberate civic approaches. Banks, monasteries and card rooms need recognizable silhouettes. Keep ordinary homes simpler. Use brick and thatch in Four Fords, desert terraces in Haverly, dark masonry and copper in Cinderwick, pale stone and restrained violet roofs in Kell, alpine timber in Highwatch, raised reedland timber in Brackwater, cream masonry and green copper in Aldermoot, salvaged timber in Blackwake and warm tile in Tallyport.
+
+Fit the interior before placing people. Give a partition a purpose. Aldermoot reserves a 28 × 15 tournament gallery with ten tables, sixty chairs and a 12 × 2 well. Leave a route to registration and all ten dealers with every chair taken. Test the reverse walk to the stair. Check the same contacts in ordinary play. The [hall survey](../qa/journey/regional-shops.cjs) treats each chair as occupied during this walk.
+
+After the final furniture pass, reconcile every resident, vendor, visitor, guard, companion, adventurer and conditional story actor by stable identity and role. Verify stance, facing, floor, access to the counter and the player’s interaction square. Walk departures, stops, alternate shifts, closed hours, tournament crowds, quest arrivals, returns and restored schedules. Check restored positions against the finished furniture as well as the wall. After moving any lot, door or furnishing, reopen those checks.
+
+Compare the generated town against its footprint before painting. Apply a fitted projection at asset preparation time. Keep ground and roof axes parallel at one up for two across. Centre a ridge between the actual eaves. Check the far face, junctions and return walls separately. Use the local floor datum on every storey. Deliver one registered image with a fully transparent opening for the working leaf. Keep a copy of the approved baseline and review each revision independently.
+
+A reviewer independent of generation and fitting must examine each new or revised building against a dimensioned plot and elevation grid at the actual game scale. Record revision, reviewer, target, observed error and evidence for every opening, wall, floor and roof. Show the player and adult NPCs at the threshold and beside each floor's glass. Measure clear glazing separately from shutters. Check walking in both directions, headwear, hand reach, occlusion and signage from the last turn on both desktop and phone. A working door does not guarantee a plausible window. At 2× use the local basis (32, 16), (−32, 16) and 26.128 vertical pixels per metre. A 1.75 m figure is 45.7 px. Ordinary glazing targets about 22–53 px above its own floor. Give every recess and wing a separate guide. Leave unresolved pieces out of production and repeat independent review when a fit changes.
+
+The final review covers the 19 harbour paintings and 290 regional, rural and camp paintings. A shallow rear return at the Haverly Guildhall needed a separate roof projection. Check that corner from behind. Check the west upper light at Cinderwick’s assay house against its own setback. A narrow view can crowd visitor labels near the Blackwake objective. Include a winter pass, a failed decode and repeated departures and returns when checking the caches.
+
+### Harbour market
+
+Tallyport has a 20 × 15 square at (973, 2107). The two-tile border surrounds a cobbled market. Provisioners, Counting House and Guildhall line the northern approach. The architect stands west of the stalls and the nursery occupies the river corner. The Exchange and Marigold Stores load at the piers. Keep heavy traffic on its own bank up to the harbour bridge. The workshop faces the jeweller’s walk. The inn and gaming hall share an evening court. Keep the three raised spans, pier heads and tournament path. Check the assembled ground after river fitting.
+
+### Harbour walks and market
+
+Compare packed exterior hashes with the independently reviewed fit. Keep the Harbour Card Room’s sixth fit (SHA-256 prefix `b5522d57d82c`). The double opening uses the same approach on both halves. Check ordinary windows against standing eyes on each level, including the Infirmary’s upper room and the Monastery drum. Leave high ventilation slots on the stables and warehouse. The architect’s rear wall steps back one tile across two rows. Keep the corresponding return in the exterior, including its recessed east window. Recheck the final packed file after a projection change.
+
+A ship fountain centred on (984,2114) occupies a 4.35-tile diameter on concentric rings of quay stone and cobble. Use its measured solid contacts, additional benches and existing street lamps. The north aisle carries through traffic. The revised market, residential walks and cart approaches share their centreline with the tile reservation. Cache bends with ground chunks using existing painted textures. Bridge grades, thresholds, straight service fronts and engineered piers remain fixed. The Bilge Vaults now have a separate shore approach from the freight apron. See [dungeon approaches](DUNGEON_DESIGN.md#longer-dungeon-approaches).
+
+Marigold Stores and the Exchange use whole roofed exteriors in the same cache. Check the door, occupied upstairs view and return to street on both devices. Compare cold and warm play separately from capture.
+
 ## Decision log
+
+- 2027-01-02. Refit harbour glazing and the architect’s recessed wall against occupied elevations. Preserve the Card Room revision that passed the human-scale check.
+- 2027-01-02. Fit whole exteriors to all fixed lots. Reconcile staffing after furniture, reserve tournament circulation and retain the painted silhouette through winter. Check doors and flights in both directions.
+
+- 2027-01-01 — Apply regional revision four. Fit the lower approaches, open Blackwake’s four cottage interiors and reserve the landings against visiting workers. Test the private lanes against the projected roofline before approving an address.
 
 - 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 

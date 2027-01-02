@@ -28,6 +28,8 @@ const EffectFiles = require('./src/audio/effect_files');
 const {deflateSync, inflateSync} = require('node:zlib');
 const packedCalls = new Map();
 const publishedArt = walk('art').filter(characterAsset)
+  // Historical directional hulls are retained only for source comparisons.
+  .filter(name => !/^art\/(?:skiff|workboats)\//.test(name))
   .filter(name => !name.startsWith('art/fx/s_far_'))
   .map(name => {
     if (!name.startsWith('art/fx/')) return name;

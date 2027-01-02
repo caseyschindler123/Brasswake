@@ -403,12 +403,17 @@
       stable:[[['stablekeeper',6,2,6,4,1.96]],['stock:stablekeeper',.31,2.34,.57,1.86],['grain',1.25,2.21,1.97,.91]],
       builder:[[['architect',2,2,4,2,2.56]],['stock:architect',.27,1.22,.73,2.86],['bench',5.66,1.62,2.47,.93],['tools',5.16,.31,2.97,.61],['cargo',5.65,4.38,1.88,.97]],
     };
-    for(const [use,[bays,...pieces]] of Object.entries(privateShops)){
-      const b=lots.get('blackwake:'+use);
+    // Camps and the cove are built after the original venue registration.
+    // Register their complete floors before assigning any street occupants.
+    for(const b of m.blds){
+      if(!b.blackwake&&!b.camp)continue;
       for(const [i,roof] of b.plan.roof.entries())if(roof)
         m.venueRoofs.set(b.x+i%b.w+(b.y+Math.floor(i/b.w))*m.w,b);
       for(const d of b.plan.doors)for(const p of [d,d.inside,d.outside])
         m.doorApproaches.add(b.x+p.x+(b.y+p.y)*m.w);
+    }
+    for(const [use,[bays,...pieces]] of Object.entries(privateShops)){
+      const b=lots.get('blackwake:'+use);
       refit(b,use==='guild'?['rtable','stool']:[]);
       if(use==='tavern')b.furniture.push({p:'f'+b.r+'_ltable',x:1.88,y:4.18},{p:'f'+b.r+'_stool',x:1.67,y:4.82});
       for(const bay of bays)serve(b,...bay);
@@ -532,6 +537,10 @@
     // for a bed, with a lamp or a meal on the opposite return. The
     // offsets refer to the existing raised or recessed wall of each home.
     const cottages={
+      'blackwake:cottage-1':[1.08,1.50,4.65,2.64,'tea'],
+      'blackwake:cottage-2':[4.81,1.36,1.14,1.94,'bedside'],
+      'blackwake:cottage-3':[1.12,2.76,4.54,1.46,'bedside'],
+      'blackwake:cottage-4':[4.82,2.43,1.24,1.31,'tea'],
       'building-2-650-1028':[.69,2.69,3.36,1.53,'bedside'],
       'building-2-662-1028':[4.31,2.11,1.10,1.28,'tea'],
       'building-3-560-787':[3.45,1.08,.94,2.11,'bedside'],
@@ -555,6 +564,11 @@
     };
     for(const [id,[bx,by,x,y,use]] of Object.entries(cottages)){
       const b=lots.get(id);
+      if(b.blackwake){
+        const seed=Math.floor(hash(b.x,b.y,915)*0x1000000);
+        b.interiorDressing={pieces:[],frame:'painting',seed,legacyTables:new Map(),legacyCases:new Map(),
+          carpets:[{x:2.13,y:1.44,w:1.73,h:1.27}],seats:new Set(),chairLayouts:new Map()};
+      }
       refit(b);
       piece(b,'bed',bx,by,'guest-bed');
       piece(b,use,x,y,'compact-table',0,b.interiorDressing.seed);

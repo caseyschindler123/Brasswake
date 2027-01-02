@@ -50,6 +50,57 @@ test('foot pace skips riding checks and riders use current terrain, danger and l
   assert.deepEqual([outdoors,pursuits],[4,4]);
 });
 
+test('country roads follow an open verge and leave narrow causeways straight',()=>{
+  const road=Routes.axisPath([8,20],[64,20]);
+  const north=([,y])=>y<=20;
+  const path=Routes.ease(road,(_,next)=>next.every(north));
+  assert.deepEqual(path[0],road[0]);
+  assert.deepEqual(path.at(-1),road.at(-1));
+  assert.ok(path.every(north)&&path.some(([,y])=>y<20));
+  assert.equal(Routes.audit(path,()=>true,()=>true),null);
+  assert.equal(Routes.ease(road,(_,next)=>next.every(([,y])=>y===20)),road);
+  assert.equal(Routes.ease(null,()=>true),null);
+});
+
+test('country bends move the actual tread only when both directions and the entire old cut are safe',()=>{
+  const code=fs.readFileSync(require.resolve('../../src/scene_routes'),'utf8');
+  const part=code.slice(code.indexOf('function countryRoadBends('),code.indexOf('function fitWorldRouteLedger('));
+  const bends=vm.runInNewContext(part+'\ncountryRoadBends',{WorldRoutes:Routes,
+    savedPlotGuard:()=>()=>false,Geography:{inTown:()=>false}});
+  const corner=[20,8],path=[...Routes.axisPath([8,8],corner),...Routes.axisPath(corner,[20,20]).slice(1)];
+  const index=(x,y)=>y*32+x;
+  function fixture(){
+    const m={w:32,h:32,pal:[{}],surveyRoadCrossings:[],roadScratch:{tracks:[path],verge:new Map()}};
+    for(const key of ['b','t','keep','o','solid','townPublic','surface','fo'])m[key]=new Uint8Array(32*32);
+    for(const key of ['occ','bridgeWater','freshwater','regionalLanes','regionalGradeCells','regionalDecks',
+      'doorApproaches','stairApproaches','landmarkCells','fixedCampCells','campSpawnCells','forageParcels',
+      'campDeck','measuredStairs'])m[key]=new Set();
+    for(const [x,y] of path)for(const i of [index(x,y),index(x+1,y)]){
+      m.t[i]=2;m.keep[i]=1;m.roadScratch.verge.set(i,1);
+    }
+    return m;
+  }
+  const m=fixture(),next=bends(m,()=>true,()=>true).fit(path,1);
+  assert.ok(next.length<path.length);
+  assert.equal(m.t[index(...corner)],1);
+  assert.equal(Routes.audit(next,(x,y)=>m.t[index(x,y)]===2,()=>true),null);
+  const track=fixture();
+  bends(track,()=>true,()=>true).finish();
+  assert.equal(track.t[index(...corner)],1);
+  for(const reason of ['bridge','wet','branch','reverse','claim']){
+    const held=fixture();
+    if(reason==='bridge')held.surveyRoadCrossings.push({walk:[corner]});
+    if(reason==='wet')held.freshwater.add(index(...corner));
+    if(reason==='branch')held.t[index(20,7)]=2;
+    const before=held.t.slice();
+    const fit=bends(held,()=>true,(x,y,u,v)=>reason!=='reverse'||x<=u||y<=v);
+    if(reason==='claim')fit.claim(index(...corner));
+    assert.equal(fit.fit(path,1),path,reason);
+    fit.finish();
+    assert.deepEqual(held.t,before,reason);
+  }
+});
+
 test('surveyed paths have continuous steps and all regions connect by road and ferry', t => {
   const [w,h] = Atlas.size;
   const inside = (x,y) => x>0 && y>0 && x<w && y<h;

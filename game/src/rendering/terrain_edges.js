@@ -128,7 +128,7 @@ const TerrainEdges=(()=>{
     };
     for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++){
       const i=y*m.w+x,tile=at(x,y);if(tile!==3&&tile!==6)continue;
-      if(m.venueRoofs?.has(i))continue;
+      if(m.venueRoofs?.has(i)||m.campHull?.has(i))continue;
       const neighbors=directions.map(([dx,dy])=>at(x+dx,y+dy));
       if(tile===3)paving(g,x,y,size,neighbors,at,m.reg[i],wall,projected);
       else timber(g,x,y,size,neighbors);

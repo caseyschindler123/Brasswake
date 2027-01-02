@@ -251,6 +251,22 @@
   }
 
   function fitRegionalInterior(m, b, room=b, venue=null) {
+    // Camp structures come in four uses. Keep the entry aisle open even
+    // in the smallest four-tile shed. No attendant or trade service lives here.
+    if (b.camp && b.enter && !venue) {
+      const west=['gearChest',.38,.36,1.58,.77];
+      const plan={
+        shed:[west],
+        work:[['forge',.35,.32,2.12,1.12],['tools',3.32,.35,2.21,.60],['anvil',.51,2.62,1.14,.73]],
+        warehouse:[['caskRack',.38,.32,1.80,.82],['sacks',b.w-1.35,.50,.84,1.76],
+          ['cargo',.44,b.h-1.46,1.76,.82]],
+        hall:[west,['seaChart',b.w-2.58,.38,2.04,.98],['banquet',.65,2.84,2.08,1.10],
+          ['seat',.72,4.28,1.94,.81]]
+      };
+      room.furniture=[];
+      regionalFittedFloor(room,plan[b.slot]);
+      return;
+    }
     if (b.r===1 || !b.enter || b.home || b.measured || room.interiorDressing) return;
     const [uses,frame,rug] = regionalInteriorDesign(b,venue);
     const purpose=venue?(upperPurpose[venue.type]||venue.name):
@@ -620,9 +636,9 @@
     }
     if(venue?.type==='casino'){
       // Preserve the ten active poker tables, their seat layouts and the
-      // wide open well. Service is along the two short end walls.
+      // central light well. Service is along the two short end walls.
       regionalFittedFloor(room,[
-        ['caskRack',.35,5.69,.81,1.92],['banquet',2.38,6.58,2.14,1.06],['seat',2.76,8.46,1.88,.74],
+        ['caskRack',.35,5.69,.81,1.92],['banquet',2.38,6.28,2.14,1.06],['seat',5.05,6.39,1.88,.74],
         ['strongbox',26.55,5.64,1,.94],['studyDesk',23.58,6.53,2.03,.88],['uniform',26.77,7.28,.78,1.87]
       ]);
     }
