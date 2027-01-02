@@ -344,7 +344,7 @@ Tallyport has a 20 × 15 square at (973, 2107). The two-tile border surrounds a 
 
 ### Harbour walks and market
 
-A ship fountain centred on (984,2113) occupies a 4.35-tile diameter on concentric rings of quay stone and cobble. Use its measured solid contacts, additional benches and existing street lamps. The north aisle carries through traffic. The revised market, residential walks and cart approaches share their centreline with the tile reservation. Cache bends with ground chunks using existing painted textures. Bridge grades, thresholds, straight service fronts and engineered piers remain fixed. The Bilge Vaults now have a separate shore approach from the freight apron. See [dungeon approaches](DUNGEON_DESIGN.md#longer-dungeon-approaches).
+A ship fountain centred on (984,2114) occupies a 4.35-tile diameter on concentric rings of quay stone and cobble. Use its measured solid contacts, additional benches and existing street lamps. The north aisle carries through traffic. The revised market, residential walks and cart approaches share their centreline with the tile reservation. Cache bends with ground chunks using existing painted textures. Bridge grades, thresholds, straight service fronts and engineered piers remain fixed. The Bilge Vaults now have a separate shore approach from the freight apron. See [dungeon approaches](DUNGEON_DESIGN.md#longer-dungeon-approaches).
 
 Marigold Stores and the Exchange use whole roofed exteriors in the same cache. Check the door, occupied upstairs view and return to street on both devices. Compare cold and warm play separately from capture.
 

@@ -689,7 +689,7 @@ const TallyportPlan = ((geography, townPlan) => {
   };
   // World-tile centres. The path and its walkable verge share one survey.
   // Ground textures follow these bends when the terrain chunk is cached.
-  const fountain={x:984,y:2113,diameter:4.35};
+  const fountain={x:984,y:2114,diameter:4.35};
   const walks=[
     ["Chart walk",1.55,"cobble",[[965,2097],[968,2097],[972,2096],[974,2097],[978,2098],[982,2098]]],
     ["Stock lane",1.05,"cobble",[[974,2097],[974,2103],[974,2107]]],

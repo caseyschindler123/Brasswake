@@ -579,6 +579,7 @@ test('Tallyport walks use diagonal approaches, clear the market basin and keep s
   const {x,y,diameter}=plan.fountain;
   const clear=points=>points.every(([u,v])=>Math.hypot(u-x,v-y)>diameter/2);
   assert.ok(!clear([[x,y]]));
+  assert.ok(clear(Array.from({length:6},(_,i)=>[984-i,2111])),'keep the full phone lab start and westbound lane dry');
   assert.ok(clear(plan.buildings.flatMap(b=>b.doors.map(d=>d.out))));
   assert.ok(clear(plan.fixtures.map(([,u,v])=>[u,v])));
   const route=[];
@@ -605,7 +606,7 @@ test('The fourth town survey moves door returns, overlapping plots and the squar
   assert.deepEqual(house.pos,[979,2107]);
   assert.deepEqual(house.interior,{id:'bank-1',x:3,y:2,back:[979,2107]});
   assert.deepEqual(house.dungeon.back,[1010,2139]);
-  assert.deepEqual(house.deathPending.at,[981,2113]);
+  assert.deepEqual(house.deathPending.at,[981,2114]);
   assert.deepEqual(house.remains,{x:969,y:2107});
   assert.deepEqual(house.surfaceBodies.a,{x:978,y:2131});
   assert.equal(house.regionalLayout,4);

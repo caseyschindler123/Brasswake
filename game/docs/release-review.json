@@ -1,6 +1,6 @@
 {
   "live": "7941e92ccce78d6ccc0ecf505812a23547fd1d1c",
-  "inputs": "bbeed7e56f085a41fffc51eb1510eac1a70eecafae56d6e8cbf441f15b519699",
+  "inputs": "12c93cfa8792928dc066e70418f5a36c8624b0da34f11fb57aaa4e1c14dfa400",
   "templates": [
     {
       "guide": "buildings",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "e2cc1cfb251964a62a54ca95b9976be7b442c12b07280b5337997b45d738184a",
+    "revision": "908da5d845b6cdcb56b609e6c77fe9c6d96ac9a26b82fcb85eaf12b40bacf032",
     "unaffected": "Existing speakers, quest conversations, choices and story steps are unchanged. Surface positions, approaches to contacts and the appearance of the arrival ship change."
   },
   "changes": [
@@ -226,6 +226,15 @@
       "before": "",
       "after": "Keep measured Tallyport rooms and stairs in the town movement recovery step during a slow frame, even outside the old town boundary.",
       "why": "Check the Exchange and tavern on slow frames. Compare the measured stair cells to the former town bounds and leave wilderness landmarks alone."
+    },
+    {
+      "paths": [
+        "game/src/tallyport_plan.js"
+      ],
+      "guide": "TOWN_DESIGN.md",
+      "before": "",
+      "after": "A ship fountain centred on (984,2114) occupies a 4.35-tile diameter",
+      "why": "Keep all six westbound phone-test cells outside the square fountain and migrate the blocked save to the matching clear side."
     }
   ]
 }
