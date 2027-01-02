@@ -112,6 +112,40 @@ function survey() {
       'Blocked plank accepted',blocked);
   }
 
+  // Inspect actual ground. A valid ledger alone did not catch a second
+  // road round the lake or a surviving parallel ferry approach.
+  const tread=([x,y])=>[2,3,6].includes(m.t[cell(x,y)]);
+  for(const p of [[920,1326],[934,1428],[948,1432],[1406,1976],[1407,1976],[1652,2442],[1653,2442]])
+    requireAt(!tread(p)&&dry(...p),'Duplicate road or blocked former cut',p);
+  for(const p of [[912,1398],[1396,1976],[1406,2046],[1653,2576]])
+    requireAt(tread(p)&&dry(...p),'Lost through road, launch or dungeon tie',p);
+  for(const p of [[948,1456],[1132,1776],[1132,1788],[1652,2428],[1565,2381]]){
+    const sample=WaterLocomotion.sample(m,...p,{});
+    requireAt(m.t[cell(...p)]===4&&sample.underlyingWater&&!sample.deck,'Orphaned planks',p);
+  }
+  for(const [x,y] of [[948,1456],[367,1584],[491,1254]]){
+    const i=cell(x,y),at=Scene.dryRecoveryBank([x,y],m.reg[i]);
+    requireAt(m.retiredRoadbeds.has(i)&&m.t[i]===4&&at&&dry(...at)&&
+      Math.max(Math.abs(x-at[0]),Math.abs(y-at[1]))<=12,'Lost local recovery bank',[x,y]);
+  }
+  for(const e of m.ents)if(e.kind==='folk'&&e.sub==='On the road')
+    requireAt(tread([e.x,e.y]),'Road traveler off the final route',[e.x,e.y]);
+  for(let x=1521;x<=1524;x++)requireAt(tread([x,1235]),'Missing harbour stair turn',[x,1235]);
+  for(const [a,b] of [[[1524,1235],[1521,1235]],[[1521,1235],[1521,1236]],[[1521,1236],[1556,1236]]]){
+    walk(a,b);
+    walk(b,a);
+  }
+  const weir=m.camps.find(c=>c.id==='H1').bypasses[1];
+  requireAt(weir.some(p=>same(p,[961,1951])),'Missed Lower Split Weir stair',weir[0]);
+  for(let j=1;j<weir.length;j++){
+    walk(weir[j-1],weir[j]);
+    walk(weir[j],weir[j-1]);
+  }
+  for(const id of [5,14]){
+    const {path}=m.worldRouteLedger.get(id);
+    requireAt(new Set(path.map(p=>cell(...p))).size===path.length,'Backtracking at Market',path[0]);
+  }
+
   // Walk every lane from bank to bank. Swimming would also let an actor
   // cross open water, so verify the surface under each step separately.
   const trestles=new Set(m.trestles.values());

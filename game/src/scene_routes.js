@@ -182,7 +182,7 @@
   // intact, including dry tiles that still look like ordinary road.
   function countryRoadBends(m,open,clear){
     const index=(x,y)=>y*m.w+x,overlaps=savedPlotGuard();
-    const {tracks=[],verge}=m.roadScratch;
+    const {tracks=[],verge,cuts}=m.roadScratch;
     const fixed=new Set(),claimed=new Set();
     for(const span of m.surveyRoadCrossings)for(const [x,y] of span.walk)fixed.add(index(x,y));
     const suitable=new Map();
@@ -249,11 +249,45 @@
         return (m.t[i]===2?verge.has(i)&&!claimed.has(i):!!width)&&dry(point);
       });
     }
-    return {
-      fit,
-      claim:i=>claimed.add(i),
-      finish:()=>{for(const track of tracks)fit(track);}
-    };
+    function finish(){
+      for(const track of tracks)fit(track);
+      if(!cuts)return;
+      const branches=new Set(),bank=new Set();
+      for(const [i,ground] of cuts){
+        if(claimed.has(i)||fixed.has(i)||(m.t[i]!==2&&m.t[i]!==6))continue;
+        const x=i%m.w,y=Math.floor(i/m.w);
+        if(ground===null||ground===4||m.townPublic[i]||m.surface[i]&&ground!==5||m.bridgeWater.has(i)||m.freshwater.has(i)||
+          m.regionalLanes.has(i)||m.regionalGradeCells.has(i)||m.regionalDecks.has(i)||
+          m.doorApproaches.has(i)||m.stairApproaches.has(i)||m.landmarkCells.has(i)||
+          m.campDeck.has(i)||m.measuredStairs.has(i)||m.pavedWallSteps?.has(i)||
+          m.marketDrawbridge?.cells.has(i)||overlaps(x,y)||Geography.inTown(x,y,0))bank.add(i);
+        else branches.add(i);
+      }
+      // Work out from the fitted roads along the original, already clear
+      // footprint. When we first meet a whole landing, keep just that
+      // approach, including any shared trunk. Never fill a second loop.
+      const steps=[1,-1,m.w,-m.w],queue=[],from=new Map();
+      function visit(i,prior){
+        if(from.has(i)||!branches.has(i)&&!bank.has(i))return;
+        from.set(i,prior);
+        queue.push(i);
+        if(!bank.delete(i))return;
+        let k=prior;
+        while(branches.delete(k))k=from.get(k);
+        const cluster=[i];
+        for(const p of cluster)for(const d of steps)if(bank.delete(p+d)){
+          cluster.push(p+d);
+          from.set(p+d,null);
+          queue.push(p+d);
+        }
+      }
+      // Town streets can sit between the cut and the fitted walk.
+      const junction=i=>claimed.has(i)||m.townPublic[i];
+      for(const i of cuts.keys())if(steps.some(d=>junction(i+d)))visit(i,null);
+      for(const i of queue)for(const d of steps)visit(i+d,i);
+      for(const i of branches)m.t[i]=cuts.get(i);
+    }
+    return {fit,claim:i=>claimed.add(i),finish};
   }
 
   function fitWorldRouteLedger(m) {
@@ -261,6 +295,23 @@
     const clear=(...args)=>routeStepClear(m,...args);
     const bends=countryRoadBends(m,open,clear);
     const cell=(x,y)=>y*m.w+x;
+    // The camp predates the raised rail. Approach Lower Split Weir
+    // from the foot of its west stair.
+    const hunt=m.camps.find(c=>c.id==='H1');
+    if(hunt&&m.roadScratch.weir){
+      const path=hunt.bypasses[1];
+      const first=path.findIndex(([x,y])=>x===961&&y===1960);
+      const last=path.findIndex(([x,y])=>x===968&&y===1951);
+      const stair=WorldRoutes.axisPath([961,1960],[961,1951]).concat(WorldRoutes.axisPath([961,1951],[968,1951]).slice(1));
+      if(first>=0&&last>first&&!WorldRoutes.audit(stair,open,clear)){
+        const old=path.splice(first,last-first+1,...stair);
+        const keep=new Set(hunt.bypasses.flat().map(p=>cell(...p)));
+        for(const p of old){
+          const i=cell(...p);
+          if(!keep.has(i)&&m.roadScratch.weir.has(i))m.roadScratch.cuts.set(i,m.roadScratch.weir.get(i));
+        }
+      }
+    }
     const ledger=new Map();
     const sites=new Map(m.sites.map(site=>[site.id,site]));
     const cardinal=[[0,1],[1,0],[-1,0],[0,-1]];
@@ -298,13 +349,30 @@
       const fit=(from,to,anchors)=>WorldRoutes.fit(m.w,m.h,from,to,anchors,open,clear,preferred,terrainCost,detourLimit);
       const bridgeFit=WorldRoutes.fitCrossings(start,end,survey,crossings,fit,open,clear);
       const width=kind==='towns'?3:kind==='ferry'?2:1;
-      const path=bends.fit(bridgeFit ?? (!crossings.length&&fallback&&!WorldRoutes.audit(fallback,open,clear)?fallback:null),width);
+      let path=bridgeFit ?? (!crossings.length&&fallback&&!WorldRoutes.audit(fallback,open,clear)?fallback:null);
+      if(path){
+        // An intermediate survey point can lie on the far side of a
+        // fitted gate. Drop out-and-back walks without skipping a span.
+        const seen=new Map(),direct=[];
+        for(const p of path){
+          const i=cell(...p);
+          if(seen.has(i)){
+            while(direct.length>seen.get(i))seen.delete(cell(...direct.pop()));
+          }else{
+            direct.push(p);
+            seen.set(i,direct.length);
+          }
+        }
+        if(direct.length<path.length&&crossings.every(c=>WorldRoutes.traverses(direct,c.walk)))path=direct;
+        path=bends.fit(path,width);
+      }
       const streetCell=(x,y)=>open(x,y)&&!m.doorApproaches?.has(cell(x,y));
       const area=path ? WorldRoutes.sweep(path,width,streetCell,clear) : [];
       for(const [x,y] of area){
         const i=cell(x,y);
         bends.claim(i);
-        if(m.t[i]>1 || m.keep[i] || m.townPublic[i] || Geography.inTown(x,y,0)) continue;
+        if(m.t[i]>1&&m.t[i]!==5 || m.keep[i]&&!m.roadScratch.verge.has(i) ||
+          m.townPublic[i] || Geography.inTown(x,y,0) || m.freshwater.has(i) || m.regionalWaterUnder.has(i)) continue;
         m.t[i]=2;
         m.keep[i]=1;
         m.o[i]=0;
@@ -314,6 +382,26 @@
       ledger.set(id,{id,parent,kind,path,width,area,distance,start,end,crossings,gates});
     }
     bends.finish();
+    // Retain a footpath to the two surveyed bank walks whose old town
+    // links now run on the opposite side of the ponds.
+    const reserved=savedPlotGuard();
+    for(const [start,parent] of [[[1115,894],8],[[1600,538],90]]){
+      const land=(x,y)=>{
+        const i=cell(x,y);
+        return open(x,y)&&!reserved(x,y)&&!m.doorApproaches.has(i)&&!m.freshwater.has(i)&&
+          !m.regionalWaterUnder.has(i)&&!m.campSpawnCells.has(i)&&!m.landmarkCells.has(i)&&
+          (preferred(x,y)||(m.t[i]<=1||m.t[i]===5)&&(!m.keep[i]||m.roadScratch.cuts.has(i)));
+      };
+      const end=WorldRoutes.nearest(start,(ledger.get(parent).path||[]).filter(p=>preferred(...p)&&land(...p)));
+      const path=WorldRoutes.fit(m.w,m.h,start,end,[],land,clear,preferred,terrainCost,9000);
+      if(!path||path.length>140)continue;
+      for(const [x,y] of path){
+        const i=cell(x,y);
+        if((m.t[i]<=1||m.t[i]===5)&&!m.townPublic[i]){
+          m.t[i]=2;m.keep[i]=1;m.fo[i]=0;
+        }
+      }
+    }
     m.worldRouteLedger=ledger;
     WorldRoutes.clearWoodlandPaths(m,WorldRouteAtlas.woodlandPaths);
     if(m.livingWaters)WorldRoutes.clearWoodlandPaths(m,LivingChannels.woodlandPaths);

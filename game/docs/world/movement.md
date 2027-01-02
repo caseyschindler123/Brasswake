@@ -22,6 +22,8 @@ On foot, armor scales running travel once. Cloth and robes retain full pace, lea
 
 ### Country roads and trails
 
+Use the [final network](../WORLD_ROUTES.md#placement-roads-and-final-trails) for directions. Reclaim redundant placement cuts only during generation. Dry cuts stay walkable. For a return on a retired causeway, check nearby dry ground within 12 tiles and require a route from the healer. Cinderwick lava banks qualify here even without a water shoreline. Keep the ordinary recovery fallback if no such site exists. Kell’s boat road runs up the west stair and over the river and pond. A riverboat can follow the channel beneath it.
+
 Keep the same town gates, ferries, camps and site approaches. On open ground [the route fitter](../../src/world/world_routes.js) rounds sharp bends and looks for a clear verge on long straight stretches. Straight cuts still make sense along a steep bank, on a bridge or between buildings. Follow the visible dirt for the road gallop.
 
 The [scene survey](../../src/scene_routes.js) runs once after scenery and water placement, before the chart is drawn. It checks both travel directions and both sides of each diagonal. A bend can replace only dry ground clear of saved plots, reserved sites, stairs and other branches. It retires the old dirt beneath the turn without restoring a cliff or changing collision. If the ground is too tight, keep the existing walk. The new line cannot shift a ford or move a bridge. Keep major stream crossings on planks and minor trails at wadeable fords. River crossings retain their raised deck or opening span and the waterway below.
@@ -151,6 +153,8 @@ The game-domain and coverage audit maps the runtime owners, build-time globals, 
 Enter the opening beneath the high fixed stairs from a dry bank. Continue straight to the other side or turn back. The stairs still lead onto the deck. The moving Market Bridge and river channels keep their existing rules. The movement check uses a separate ground route only between two open mouths. Restore a saved `waterFooting` of `underpass` only on the surveyed passage cells and clear it on departure. An older save on the same tile stays on the stairs.
 
 ## Decision log
+
+- 2027-01-02. Consolidate redundant country roads, connect the lower weir path to the west stair and check saved positions against restored water.
 
 - 2027-01-02. Register whole vessel paintings against existing boat poses and walkable decks. Keep the pilot contact visual and retain the navigation, collision and save rules.
 - 2027-01-02. Let released boats turn downstream and glance off the bank. Use physical clearance for canoes on calm water regardless of a change in water type. Keep plotted travel, manual steering, fishing holds and rapid risk independent of the correction.

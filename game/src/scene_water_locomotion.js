@@ -282,11 +282,11 @@
     // The player's carried gold can be on the body. Recovery must be
     // possible from the healer without a ticket or an owned vessel.
     const reachable = ([x,y]) => !!access.navigator.route(healer,[x,y],[],35000)?.path;
-    const pick = (origin, radius) => {
+    const pick = (origin, radius, requireShore=true) => {
       const [cx,cy] = origin.map(Math.round), banks = [];
       for (let y = cy-radius; y <= cy+radius; y++)for (let x = cx-radius; x <= cx+radius; x++) {
         if (!dry(x,y)) continue;
-        if (!D4.some(([dx,dy]) => {
+        if (requireShore&&!D4.some(([dx,dy]) => {
           const s = WaterLocomotion.sample(world,x+dx,y+dy,surface);
           return s && s.kind !== 'lava' && s.underlyingWater;
         })) continue;
@@ -296,6 +296,12 @@
       const found = banks.slice(0,48).find(reachable);
       return found?.slice(0,2) || null;
     };
+    // A former road can cross lava, where searching only for a water
+    // shore would send a returning walker to a different port.
+    if(world.retiredRoadbeds?.has(Math.round(position[1])*world.w+Math.round(position[0]))){
+      const nearby=pick(position,12,false);
+      if(nearby)return nearby;
+    }
     const local = pick(position,32);
     if (local) return local;
     const docks = [...PersonalBoats.docks, Geography.lakeLaunch].filter(Boolean);

@@ -30,8 +30,10 @@
           if (Hydrology.iceAt(current,x,y) === 'stable' && Hydrology.iceAt(preview,x,y) !== 'stable') return true;
           // A formerly dry square can now be a shallow stream. Keep genuine
           // waders on their footing and protect surface returns and remains.
-          if (!upgrade || (record.prologue && Prologue.active(record.prologue))) return false;
+          if (record.prologue && Prologue.active(record.prologue)) return false;
           const i = Math.round(y)*preview.w+Math.round(x);
+          if(restoring&&!record.waterFooting&&preview.retiredRoadbeds?.has(i)&&preview.t[i]===4)return true;
+          if(!upgrade)return false;
           return !!preview.gorgeCliffs?.has(i) ||
             !record.waterFooting && preview.t[i]===4 && !WaterLocomotion.sample(preview,x,y,waterTest)?.deck;
         };
