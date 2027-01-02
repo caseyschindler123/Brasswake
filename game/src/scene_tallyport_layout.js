@@ -227,7 +227,7 @@
     for(const {b} of assignments)measuredCells(b.x,b.y,b.w,b.h,ground);
     const publicCell=(x,y,t,s)=>{claim(x,y);measuredStamp(m,x,y,t,s);m.townPublic[y*m.w+x]=1;};
     for(const [,x,y,w,h,kind] of TallyportPlan.roads){
-      const tile=kind==='deck'?6:kind==='lane'?2:3,surface=kind==='deck'?2:kind==='quay'?1:0;
+      const tile=kind==='deck'?6:kind==='lane'?2:3,surface=kind==='deck'?2:kind==='quay'||kind==='paved'?1:0;
       measuredCells(x,y,w,h,(x,y)=>publicCell(x,y,tile,surface));
     }
     for(const {path} of TallyportPlan.spurs)for(const [x,y] of path){
@@ -293,10 +293,26 @@
         m.teachingNursery=e;
       }
     }
-    const [,sx,sy]=fixtures.find(([name])=>name==='Market stall'),[bx,by]=tile(321,934);
+    const [,sx,sy]=fixtures.find(([name])=>name==='Market stall'),[,bx,by]=fixtures.find(([name])=>name==='Square bench · west end');
     m.props.push({kind:"stall",x:sx,y:sy,r:1,solid:0,measuredBox:[sx,sy,1,1]},
       {kind:"f1_bench",x:bx,y:by,r:1,solid:1,measuredBox:[bx,by,2,1]});
     for(let x=bx;x<=bx+1;x++)m.solid[by*m.w+x]=1;
+    const basin=TallyportPlan.fountain;
+    m.props.push({kind:'shipFountain',x:basin.x,y:basin.y,r:1,solid:1,
+      measuredBox:[basin.x-2,basin.y-2,5,5]});
+    for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){
+      if(u*u+v*v>5)continue;
+      const i=(basin.y+v)*m.w+basin.x+u;
+      m.solid[i]=1;m.townPublic[i]=0;
+    }
+    for(const [x,y] of [[975,2118],[987,2116]]){
+      m.props.push({kind:'f1_bench',x,y,r:1,solid:1,measuredBox:[x,y,2,1]});
+      m.solid[y*m.w+x]=m.solid[y*m.w+x+1]=1;
+    }
+    for(const [x,y] of [[975,2114],[987,2111],[982,2118],[1006,2142],[1014,2142]]){
+      m.props.push({kind:'lamp',x,y,r:1,solid:0});
+      m.lights.push({x:x+.5,y:y-.6,r:44,c:1});
+    }
     for(const [x,y] of garden.fence){
       measuredStamp(m,x,y,0);
       m.solid[y*m.w+x]=1;

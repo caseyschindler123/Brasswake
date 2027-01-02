@@ -12,6 +12,32 @@ const TownWatch=require('../../src/world/town_watch');
 const Companion=require('../../src/player/companion');
 const LiveCombat=require('../../src/combat/live_combat');
 const read=name=>readFileSync(resolve(__dirname,'../../src/'+name+'.js'),'utf8');
+test('regional streets begin at arrivals and do not double back across a lot or a dead branch',()=>{
+  const plan=require('../../src/pilgrimage_town_plan'), geography=require('../../src/geography');
+  const arrivals=[[1629,2700],[1394,1923],[1102,1665],[329,1308],[1524,1105],[1541,428],[922,741]];
+  for(const [j,start] of arrivals.entries()){
+    const r=j+2;
+    assert.deepEqual(plan.streets[r][0][0],start,'arrival in region '+r);
+    for(const line of plan.streets[r]){
+      const seen=new Set();
+      plan.walk(line,(x,y)=>{
+        const k=x+','+y;
+        assert.ok(!seen.has(k),'repeated step at '+k);
+        seen.add(k);
+      });
+    }
+  }
+  for(const [r,x,y,u,v,w,h] of plan.revisionFour){
+    if(r===9)continue;
+    assert.deepEqual(plan.destination(r,x,y),[u,v]);
+    assert.ok(geography.inTown(u,v,4)===r,'reserve urban frontage');
+    for(const line of plan.streets[r])plan.walk(line,(a,b)=>{
+      assert.ok(a<u||a>=u+w||b<v||b>=v+h,'lane inside the new room at '+a+','+b);
+    });
+  }
+  assert.deepEqual(plan.destination(6,1525,1074),[1528,1116],'Kell care moved in both surveys');
+});
+
 test('A measured street view reuses its empty room, restores depth for a passerby and charges the same budget',()=>{
   const b={x:0,y:0,enter:true,plan:{id:3}},world={w:8,venueRoofs:new Map([[0,b]])};
   const noop=()=>{},painted=[],merged=[];
@@ -64,7 +90,7 @@ const scene=[read('scene_living'),read('scene_adventurers'),read('scene_traveler
   combat.slice(combat.indexOf('function combatMove('),combat.indexOf('function offerEvasiveOpening(')),
   combat.slice(combat.indexOf('function stepWatchCombat('),combat.indexOf('function combatStep(dt)')),
   'function streetTick(dt){stepStreetHours(dt);'+field.slice(streetStart,streetEnd)+'}',
-  '({streetResident,streetShift,stepStreetHours,streetTick,livingNpcStep,civilianAlarm,travelerHomePoint,restAfterTimeSkip,travelerOut,travelerArrival,travelerWalk,stepTraveler,placeTownWatch,stepTownWatch,stepWatchCombat,combatMove})'].join('\n');
+  '({streetResident,streetShift,stepStreetHours,streetTick,livingNpcStep,fitStreetHomes,livingStreetPlan,civilianAlarm,travelerFloor,travelerHomePoint,restAfterTimeSkip,travelerOut,travelerArrival,travelerWalk,stepTraveler,placeTownWatch,watchPatrolTurn,stepTownWatch,stepWatchCombat,combatMove})'].join('\n');
 
 function time(day,minuteOfDay){
   const minutes=phase=>Math.round((Clock.phaseStart(day,phase)/Clock.DAY-day)*1440);
@@ -76,7 +102,7 @@ function fixture(){
   const host={townTime:()=>time(0,720),combatEnabled:()=>true,combatRunning:()=>true};
   const context={world,map:world,P,host,Adventurers,ActorRig,selectedNpc:null,advanceGait:ActorRig.advance,
     heroOverlaps:(x,y)=>x===P.x&&y===P.y,tallyView:null,T:16,vw:390,vh:720,cam:{x:0,y:0},
-    chartRouteOpen:(m,x,y)=>!m.solid[y*m.w+x],TownWatch,townArrival:r=>[r*8,30],
+    chartRouteOpen:(m,x,y)=>!m.solid[y*m.w+x],landmarkStepClear:()=>true,TownWatch,townArrival:r=>[r*8,30],
     addEnt(m,e){m.ents.push(e);return e;},
     clearSight:(x,y)=>y!==12,faceActor(){},npcStepClear:()=>true,D4:[[1,0],[0,1],[-1,0],[0,-1]],
     sit(m,e,x,y){m.occ.delete(e.y*m.w+e.x);e.x=x;e.y=y;m.occ.set(y*m.w+x,e);}};
@@ -145,6 +171,79 @@ function streetWalkers(){
   return {...f,e};
 }
 
+test('furnished streets give residents real stops and leave a road walker off solid ground',()=>{
+  const {world,context,e,functions:{fitStreetHomes,livingStreetPlan}}=streetWalkers();
+  const regional=read('scene_regional_forms');
+  context.regionalMoveOccupant=runInNewContext(regional.slice(regional.indexOf('function regionalMoveOccupant('),
+    regional.indexOf('function applyRegionalForms('))+';regionalMoveOccupant',context);
+  const cell=(x,y)=>y*world.w+x;
+  const reach=new Uint8Array(6400).fill(1);
+  world.reg=new Uint8Array(6400).fill(1);
+  world.t.fill(0);
+  for(let x=12;x<=33;x++)world.t[cell(x,23)]=2;
+  world.t[cell(20,20)]=2;
+  world.shopCustomers=new Set([cell(20,23)]);
+  world.stairApproaches=new Set([cell(19,23)]);
+  world.doorApproaches=new Set([cell(21,23)]);
+  const road={...e,wander:3,name:'Drover',sub:'On the road',x:28,fx:28};
+  const quest={...e,i:2,x:15,fx:15};
+  world.ents.push(road,quest);
+  world.solid[cell(28,20)]=1;
+  world.occ.set(cell(28,20),road);
+  e.home=[20,20];
+  assert.equal(livingStreetPlan(world,e),null);
+  fitStreetHomes(world,reach);
+  assert.ok(livingStreetPlan(world,e).stops.length>=2);
+  assert.deepEqual(Array.from(e.home),[e.x,e.y]);
+  assert.ok(Math.abs(e.x-20)>=2);
+  for(const actor of [e,road]){
+    assert.equal(actor.y,23);
+    assert.equal(world.occ.get(cell(actor.x,actor.y)),actor);
+    assert.deepEqual([actor.fx,actor.fy],[actor.x,actor.y]);
+  }
+  assert.ok(!world.occ.has(cell(28,20))&&!world.occ.has(cell(20,20)));
+  assert.deepEqual([quest.x,quest.y],[15,20]);
+});
+
+test('a capped cross-country trip walks survey points without advancing the job or skipping the ferry',()=>{
+  const {world,context,functions:{travelerWalk}}=fixture();
+  const from=[10,10],to=[660,10],west=[310,10],east=[360,10];
+  const track=(start,end)=>({path:Array.from({length:end[0]-start[0]+1},(_,i)=>[start[0]+i,10]),distance:end[0]-start[0]});
+  const link={id:'crossing',from:west,to:east};
+  world.w=700;world.h=20;world.reg=new Uint8Array(14000).fill(1);
+  world.reg[to[1]*world.w+to[0]]=2;
+  world.ferries=[{id:link.id,from:{r:1},to:{r:2}}];
+  world.worldRouteLedger=new Map([[1,track(from,west)],[2,track(east,to)]]);
+  world.worldRouteLedger.get(2).path.reverse();
+  context.WorldRouteAtlas={routes:[[1,null,['ferry',link.id,'from']],[2,null,['ferry',link.id,'to']]]};
+  world.cartography={ferryLinks:[link],navigator:require('../../src/world/navigation').create(700,20,
+    (x,y)=>y===10&&(x<=310||x>=360))};
+  const a={id:1,life:0,seed:7,trip:0,leg:0,at:from,wait:0,scene:0};
+  const stop={scene:0,at:to,action:'look'};
+  const rt={look:{role:'thief'},route:[stop]};
+  const view={roster:{clock:0},routeStats:{searches:0,peakPages:0,expansions:0,checked:0}};
+  travelerWalk(view,a,rt,stop,null,.1,{job:{reason:'cap',result:null}});
+  assert.ok(stop.via?.length>2);
+  assert.equal(a.leg,0);
+  assert.equal(stop.at,to);
+  let crossed=false;
+  for(let tick=0;tick<300&&!a.leg;tick++){
+    const before=a.at,credit=rt.credit||0;
+    if(a.rb){assert.deepEqual([...a.at],west);assert.deepEqual(a.landing,east);}
+    a.wait=0;
+    travelerWalk(view,a,rt,stop,null,1);
+    if(a.at[0]-before[0]>Math.floor(credit+3.25)){
+      assert.deepEqual([...before],west);
+      assert.deepEqual([...a.at],east);
+      crossed=true;
+    }
+    if(a.leg)assert.deepEqual([...a.at],to);
+  }
+  assert.ok(crossed);
+  assert.equal(a.leg,1);
+  assert.ok(!JSON.stringify(a).includes('via'));
+});
+
 test('a blocked traveler keeps the bypass through the rejoin without stepping onto the hero or losing a ferry',()=>{
   const {e,P,context,functions:{travelerWalk,combatMove}}=streetWalkers();
   P.x=P.fx=21;P.y=P.fy=20;
@@ -207,6 +306,32 @@ test('a resident on a doorstep steps clear without stopping on stairs, a custome
   livingNpcStep(e,.1);
   assert.deepEqual([e.tx,e.ty],[20,19]);
   assert.equal(world.occ.has(cell),false);
+});
+
+test('field residents start clear and cannot walk back onto a stair turn after loading',()=>{
+  for(const blocked of ['venueGroundLandings','venueStairs','stairApproaches','shopCustomers','venueRoofs']){
+    const {context,world,functions:{streetTick}}=fixture();
+    const at=20*world.w+20;
+    Object.assign(world,{reg:new Uint8Array(6400).fill(8),forageReach:new Uint8Array(6400).fill(1),
+      t:new Uint8Array(6400).fill(3),doorApproaches:new Set(),[blocked]:new Set([at])});
+    context.host.fieldTravel=()=>({key:'today',departed:false});
+    Object.assign(context,{TOWN:Array.from({length:9},()=>[20,20]),D4:[[1,0]],hostile:()=>false,
+      locked:false,dirOf:()=>'r',
+      FieldTravelers:{residents:r=>r===8?[{fieldId:'wanderer:8:plants',r}]:[]},
+      forageSearch:(_,radius,free)=>[[20,20],[19,20]].find(([x,y])=>free(x,y))});
+    const sync=runInNewContext(field.slice(field.indexOf('function syncFieldTravelers('),field.indexOf('function fieldRange('))+'\nsyncFieldTravelers',context);
+    sync();sync();
+    assert.equal(world.fieldResidents.length,1);
+    const visitor=world.fieldResidents[0];
+    assert.deepEqual([visitor.x,visitor.y],[19,20],blocked+' at spawn');
+    Object.assign(visitor,{fx:19,fy:20,t:0,mv:[1,0]});
+    streetTick(.1);
+    assert.deepEqual([visitor.x,visitor.y],[19,20],blocked+' during the walk');
+    world[blocked].clear();
+    visitor.t=0;
+    streetTick(.1);
+    assert.deepEqual([visitor.x,visitor.y],[20,20],blocked+' after clearance');
+  }
 });
 
 function browsingResident(slot='market'){
@@ -445,6 +570,27 @@ test('home sites keep travelers clear of the watch and of each other in a new to
   }
 });
 
+test('the night crowd has a separate open place for every Blackwake return',()=>{
+  const {world,functions:{travelerHomePoint}}=fixture();
+  const square=[40,40],cell=(x,y)=>y*world.w+x;
+  const cove=world.blackwake={townCells:new Set(),landingCells:new Set()};
+  for(let y=20;y<=60;y++)for(let x=20;x<=60;x++)cove.townCells.add(cell(x,y));
+  for(let x=20;x<=60;x++)cove.landingCells.add(cell(x,55));
+  world.venueRoofs=new Map();
+  for(let x=35;x<=44;x++)for(let y=26;y<=34;y++)world.venueRoofs.set(cell(x,y),{});
+  const people=Adventurers.normalize(null,1).people.filter(a=>Adventurers.describe(a).homeSite==='blackwake');
+  const used=new Set([cell(...square),cell(48,40)]);
+  world.ents.push({npcLook:{},r:7,x:48,y:40,blackwakeResident:true});
+  for(const person of people){
+    const end=travelerHomePoint(person,Adventurers.describe(person),square);
+    const i=cell(...end);
+    assert.ok(cove.townCells.has(i)&&!used.has(i)&&!world.venueRoofs.has(i)&&!cove.landingCells.has(i));
+    used.add(i);
+  }
+  assert.equal(people.length,48);
+  assert.deepEqual(square,[40,40]);
+});
+
 test('a jump to night puts idle travelers indoors without taking away combatants, quarry or expeditions',()=>{
   const {world,host,functions:{restAfterTimeSkip}}=fixture();
   const roster=Adventurers.normalize(null,1);
@@ -471,6 +617,32 @@ test('a jump to night puts idle travelers indoors without taking away combatants
   for(let id=1;id<10;id++){
     assert.equal(roster.people[id].lodged,undefined);
     assert.ok(view.actors.has(id));
+  }
+});
+
+test('a free cell behind the counter is not a traveler stop, nor is an exit-only alcove',()=>{
+  const {world,functions:{travelerFloor}}=fixture();
+  const room={x:6,y:6,plan:{doors:[{outside:{x:1,y:3}}]}};
+  const cell=(x,y)=>y*world.w+x;
+  world.venueRoofs=new Map([[7,8],[7,7],[7,6],[8,7]].map(p=>[cell(...p),room]));
+  world.cartography={navigator:{walkable:()=>true,canStep:(x,y,u,v)=>x!==8&&!(u===7&&v===6)}};
+  const reachable=travelerFloor(room);
+  assert.equal(reachable,travelerFloor(room));
+  assert.ok(reachable.has(cell(7,8))&&reachable.has(cell(7,7)));
+  assert.ok(!reachable.has(cell(7,6))&&!reachable.has(cell(8,7)));
+});
+
+test('a patrol turns on its own side of a wall and finds both legs under the live budget',()=>{
+  const {world,context,functions:{watchPatrolTurn}}=fixture();
+  world.townPublic=new Uint8Array(world.w*world.h).fill(1);
+  const post=[20,20],open=(x,y)=>x!==20||y!==20;
+  const edgeClear=(x,y,u,v)=>x<22||u>=22;
+  context.landmarkStepClear=(map,...args)=>edgeClear(...args);
+  const end=watchPatrolTurn(world,post,open,open);
+  assert.ok(end&&end[0]<22);
+  for(const [from,to] of [[post,end],[end,post]]){
+    const step=LiveCombat.pathStep(from,to,()=>false,{range:.2,maxNodes:150,edgeClear});
+    assert.ok(step);
   }
 });
 

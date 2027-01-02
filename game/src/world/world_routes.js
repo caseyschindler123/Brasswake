@@ -113,6 +113,73 @@ const WorldRoutes = (() => {
     return path;
   }
 
+  // Bend only between fixed points. A refused proposal leaves that piece of
+  // the original walk in place. Work from runs, not individual pixel steps.
+  function ease(path,accept,eligible) {
+    if(!path||path.length<7)return path;
+    const runs=[];
+    for(let i=1;i<path.length;i++){
+      const dx=path[i][0]-path[i-1][0],dy=path[i][1]-path[i-1][1],r=runs.at(-1);
+      if(r&&r.dx===dx&&r.dy===dy)r.end=i;
+      else runs.push({start:i-1,end:i,dx,dy});
+    }
+    const result=[],free=()=>true;
+    // Failed proposals often overlap. Reject a fixed cell before allocating
+    // either bend, including when the opposite verge is tried next.
+    const movable=[];
+    let cursor=0;
+    function replace(a,b,via) {
+      if(eligible)for(let i=a;i<=b;i++)if(!(movable[i]??=eligible(path[i])))return false;
+      const old=path.slice(a,b+1),next=[old[0]];
+      for(const p of [...via,path[b]]){
+        next.push(...line(next.at(-1),p,free,free).slice(1));
+      }
+      if(!accept(old,next))return false;
+      result.push(...path.slice(cursor,a),...next.slice(0,-1));
+      cursor=b;
+      return true;
+    }
+    for(let j=0;j<runs.length;j++){
+      const {start,end,dx,dy}=runs[j],next=runs[j+1];
+      // A long clear straight can follow the more open verge. Leave space
+      // for the next corner and fall back to a shallower bow in tighter cuts.
+      if(end-start>=32&&(!dx||!dy)){
+        const limit=end-(next?4:2);
+        let side=next && next.dx*dy>next.dy*dx?-1:1;
+        for(let a=Math.max(start+2,cursor);limit-a>=16;){
+          for(const length of [Math.min(54,limit-a),32,23,16]){
+            const b=a+length;
+            if(cursor>a)break;
+            if(b>limit)continue;
+            const at=(t,w)=>{
+              const [x,y]=path[Math.round(a+t*length)];
+              return [x-w*dy,y+w*dx];
+            };
+            const depth=Math.ceil(length/10);
+            for(const w of [side*depth,-side*depth]){
+              const half=Math.round(w*.5);
+              if(replace(a,b,[at(.23,half),at(.55,w),at(.78,half)])){
+                side=-Math.sign(w);
+                break;
+              }
+            }
+          }
+          a=cursor>a?cursor+6:a+4;
+        }
+      }
+      if(!next||dx*next.dx+dy*next.dy!==0)continue;
+      // Retain straight tangents on both sides, with two gentler changes
+      // of heading on a narrow trail and a wider arc where space allows.
+      const radius=Math.min(12,end-Math.max(start,cursor)-1,next.end-end-1);
+      for(let r=radius;r>=2;r=Math.ceil(r/2)){
+        const [x,y]=path[end],d=Math.round(r*.29);
+        const mid=[x+d*(next.dx-dx),y+d*(next.dy-dy)];
+        if(replace(end-r,end+r,[mid]))break;
+      }
+    }
+    return cursor?result.concat(path.slice(cursor)):path;
+  }
+
   function axisPath(a,b) {
     if(a[0]!==b[0]&&a[1]!==b[1])return null;
     const count=distance(a,b),dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]);
@@ -232,6 +299,6 @@ const WorldRoutes = (() => {
       }
     }
   }
-  return {distance,nearest,fit,axisPath,fitCrossings,audit,traverses,findSpan,sweep,clearWoodlandPaths};
+  return {distance,nearest,fit,ease,axisPath,fitCrossings,audit,traverses,findSpan,sweep,clearWoodlandPaths};
 })();
 if(typeof module!=='undefined')module.exports=WorldRoutes;

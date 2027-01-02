@@ -20,6 +20,14 @@ The position the player sees determines contact. Measure distance actually moved
 
 On foot, armor scales running travel once. Cloth and robes retain full pace, leather and studded sets use 93%, chain mail 85% and full plate variants 73%. These are balance targets from the plate study. Walking, stamina, mounted speed and NPC pace stay unchanged. The current outfit supplies the pictured gloves and boots. Existing gear slots, inventory, item statistics and save ownership remain intact. Engagement uses the registered ready pose and releases it on exit.
 
+### Country roads and trails
+
+Keep the same town gates, ferries, camps and site approaches. On open ground [the route fitter](../../src/world/world_routes.js) rounds sharp bends and looks for a clear verge on long straight stretches. Straight cuts still make sense along a steep bank, on a bridge or between buildings. Follow the visible dirt for the road gallop.
+
+The [scene survey](../../src/scene_routes.js) runs once after scenery and water placement, before the chart is drawn. It checks both travel directions and both sides of each diagonal. A bend can replace only dry ground clear of saved plots, reserved sites, stairs and other branches. It retires the old dirt beneath the turn without restoring a cliff or changing collision. If the ground is too tight, keep the existing walk. The new line cannot shift a ford or move a bridge. Keep major stream crossings on planks and minor trails at wadeable fords. River crossings retain their raised deck or opening span and the waterway below.
+
+On a long intercity trip, a traveler whose direct search hits its limit can follow the surveyed roads and public ferry approaches in shorter sections. Only Blackwake travelers can include their private berths. Every section still checks live footing and boarding. Reaching an intermediate road point does not complete a job, pay a sale or advance a saved leg. Rebuild these directions from the current map after load. The local [travel tests](../../qa/rules/town-hours.test.cjs) cover this fallback.
+
 ### Riding horses
 
 **Travel pace.** Walking and running on foot retain the usual armor and carried-load rules and skip riding checks. Farm riders and mounted horses check current terrain and danger each time. The road bonus still depends on the live road and horse.
@@ -71,6 +79,18 @@ A canoe is safest in sheltered water. It loses stability in fast currents or exp
 At a marked fishing bank with a pole equipped, a quiet spot can show a short hint to move along the bank. The hint does not create fish or refresh spent water.
 
 The [field controls](../../src/scene_personal_boats.js) use the fixed seller locations to skip a distant search. Within two tiles on both axes, check the current roster in order and apply the original reach and region rules. Boarding needs a cardinal neighbour of the hull. Keep hold access eligible for a player one step beyond the landing face. The [boat checks](../../qa/rules/traveler-boats.test.cjs) cover these different ranges.
+
+### Vessel artwork
+
+The [fleet renderer](../../src/scene_personal_boats.js) places complete paintings at the existing sailing or mooring pose. The boat register owns length and beam in 1.5 m tiles. A tile step projects to 16 logical pixels across and 8 down. Six views and two reflected headings give each player hull eight bearings. Keep the standing pilot and fishing grip together at the measured deck contact. The near rail and cabin pass in front of the pilot. Only the rendering moves the pilot. Boarding, drift, steering, wake direction, cargo and landing use the original boat and player positions.
+
+The [harbour](../../src/scene_tallyport_harbour.js) and [opening deck](../../src/scene_ship.js) share the Marigold painting, its 26.33 by 8.04 tile envelope and three mast stations. Reserve the gap for the gangplank. Preserve the rescue, crew and interactive cargo as separate actors or props. The smugglers’ deck uses its 15 by 8 tile outline with tapered corners. Only that footprint hides the pier surface and edging. Both plank approaches, the hatch and mast obstacles remain in the movement grid.
+
+Keep measured Tallyport rooms and stairs in the town movement recovery step during a slow frame, even outside the old town boundary. Leave wilderness towers and ruins on their existing timing.
+
+Locate the cargo landing on a real pier cell after fitting the berth. On a wide pier extend it beyond the painted topsides. Check the gangway separately when the ship has scrolled offscreen. A painted rail can pass in front of a standing pilot. Keep boots on deck and the moving character visible through a turn. The ferry crossing screen shows the vessel in profile during a noninteractive transfer.
+
+When changing art, check [fleet coverage](../../qa/rules/fleet.test.cjs) and inspect occupied boats in port, underway in all directions and on return. Check the mast bases, crew, rescue and gangplank crossing in play. Reuse one decoded master per large vessel across berths. Keep at most twelve small boat views split for foreground depth. Keep image processing out of the per-frame movement loop.
 
 ## Maps and waypoints
 
@@ -132,10 +152,13 @@ Enter the opening beneath the high fixed stairs from a dry bank. Continue straig
 
 ## Decision log
 
+- 2027-01-02. Register whole vessel paintings against existing boat poses and walkable decks. Keep the pilot contact visual and retain the navigation, collision and save rules.
 - 2027-01-02. Let released boats turn downstream and glance off the bank. Use physical clearance for canoes on calm water regardless of a change in water type. Keep plotted travel, manual steering, fishing holds and rapid risk independent of the correction.
 
 - 2027-01-01. Match the river current and static ocean risk to the chart. Give yellow and red warnings distinct rates of stability loss, one shared grace period and a recoverable launch. Keep boats available between bodies of water.
 - 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
+- 2027-01-02. Fit rural bends to both the early road surface and the final surveyed walk so the chart, footing and visible track agree. Keep seeded placement and crossings fixed. Check [rejected bends and protected approaches](../../qa/rules/travel.test.cjs) alongside the [assembled route audit](../../qa/journey/grounds.cjs).
+- 2027-01-02. Use road points after a capped cross-country search. Keep the 25,000-expansion search limit, existing per-frame allowance and player navigation unchanged.
 
 - 2027-01-01. Blend the mainland chart across adjoining regions and preserve surveyed navigation and private replacements.
 
