@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Winding rivers, mountain pools and personal boats
+
+On 2027-01-02 UTC [PR #167](https://github.com/caseyschindler123/Brasswake/pull/167) shipped `685d702fb22917dadf3512ddd581155985a8ea3c`. The [water survey](world/living-channels.md#riverfleet-survey) reshapes 42 streams and eight river courses, lengthens the Highwatch mountain passages and rounds Central Lake while retaining the Four Fords waterfront. Returning characters enter the revised geography in their existing worlds. The upgrade checks saved positions before committing the household.
+
+Look for calmer water below 31 rapids. Five [gorge pools](systems/fishing.md#quiet-water-below-rapids) require a riverboat. Choose an owned boat beside Bag, check the water rating and watch stability above the anchor and hold. A capsize returns the crew and cargo to the launch. A fish market can buy a catch straight from a stowed hold. New rentals have ended. Active charters can still return.
+
+All 1,029 local checks, 1,031 release checks, 229 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53214029441) and 27 [hosted journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53220054094) passed. Tested archive SHA-256 was `598358f2c6fc55cc11eec8902b31b70811f8310b8d7212f973003a1ffb028961`. Package SHA-256 was `fdabd8700121ebaf28d89afb7b28a9add1ece87509c532148496c0c7d40c97e8`. Served HTML SHA-256 was `76289d2a76ecebe739f9cc058fa1a9ab6a7f514f6ba1cb98f29e43c875937753`.
+
+Review caught three missing art registrations, blocked approaches and slow WebKit entries. The repair retained the journey deadlines, checked both walking directions and reduced repeated lake and mountain scans. The migration test starts two tiles farther east because the previous location stayed dry. Tests used synthetic households and emulated phones. Windows WebKit lacked Web Audio. Linux WebKit passed the full profile. Paired field tests kept the 95th percentile frame interval at 33.4 ms. Physical phones and personal saves were untested. The canoe uses a shortened skiff painting.
+
 ## Loose profession kits and the Four Fords waterfront
 
 On 2027-01-01 UTC [PR #164](https://github.com/caseyschindler123/Brasswake/pull/164) shipped `b41dbfaba4ff66a683b5b3f763254e1a84f14499`. Open any of the five [profession kits](systems/inventory.md#bag-and-kits) to move loose goods across the lining. Only equipment uses slots. A meter shows how much the collection adds to the Bag. At the bank, open a kit to deposit one stack, select **Whole kit** to store it together or tap the portrait to bank worn equipment. Herring, lures and the crook have distinct artwork.
