@@ -1,4 +1,24 @@
   /* Watch actors share the physical town and mounted human renderer. */
+  // The live patrol searches at most 150 cardinal nodes. An eight-step
+  // bidirectional walk fits even in a completely open square (145 nodes).
+  function watchPatrolTurn(m,at,spaced,open){
+    const target=[at[0]+7,at[1]+3],queue=[[...at,0]],seen=new Set();
+    seen.add(at[1]*m.w+at[0]);
+    let best=null,score=Infinity;
+    for(const [x,y,d] of queue){
+      if(d===8)break;
+      for(const [dx,dy] of D4){
+        const u=x+dx,v=y+dy,i=v*m.w+u;
+        if(u<0||v<0||u>=m.w||v>=m.h||seen.has(i)||!m.townPublic[i]||
+          !chartRouteOpen(m,u,v)||!landmarkStepClear(m,x,y,u,v)||!landmarkStepClear(m,u,v,x,y))continue;
+        seen.add(i);queue.push([u,v,d+1]);
+        if(!open(u,v))continue;
+        const cost=Math.abs(target[0]-u)+Math.abs(target[1]-v)+(spaced(u,v)?0:6);
+        if(cost<score){score=cost;best=[u,v];}
+      }
+    }
+    return best;
+  }
   function placeTownWatch(m){
     const chart=m.cartography;
     const used=new Set(m.ents.map(e=>e.y*m.w+e.x));
@@ -39,9 +59,7 @@
         if(!at)return;
         used.add(at[1]*m.w+at[0]);
         neighbors.push(at);
-        const turn=[at[0]+7,at[1]+3];
-        const patrol=index>=6?(TownWatch.nearest(turn,spaced,6,(index+1)%4)||
-          TownWatch.nearest(turn,open,6,(index+1)%4)):null;
+        const patrol=index>=6?watchPatrolTurn(m,at,spaced,open):null;
         if(patrol)neighbors.push(patrol);
         const e=addEnt(m,{
           kind:'townwatch', role:'guard', r, name:'Guard', watchIdentity:watch.name, watchKit:host.watchKit?.(), x:at[0], y:at[1], solid:0,

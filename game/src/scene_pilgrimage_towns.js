@@ -9,7 +9,7 @@
     const shifts = new Map();
     for(const b of TallyportPlan.buildings)if(b.seedSize)claim(b.x,b.y,b.w,b.h);
     for(const b of Object.values(PilgrimageTownPlan.workshops))claim(b.x,b.y,b.w,b.h);
-    for(const [r,x,y,u,v,w,h] of PilgrimageTownPlan.moves) {
+    for(const [r,x,y,u,v,w,h] of PilgrimageTownPlan.fittedMoves) {
       claim(u,v,w,h);
       if(r===1)continue; // The measured Tallyport rebuild and architects use the register directly.
       const b=m.blds.find(o=>o.r===r&&o.x===x&&o.y===y&&o.plan&&o.w===w&&o.h===h);

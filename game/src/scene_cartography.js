@@ -451,6 +451,10 @@
       const i=y*m.w+x;
       if(taken.has(i)||signs.some(s=>Math.hypot(s.x-x,s.y-y)<2)||m.shopCustomers.has(i)||m.doorApproaches.has(i)||m.stairApproaches.has(i)||
          decks.has(i)||m.bridgeWater.has(i)||m.regionalWaterUnder?.has(i))return false;
+      // The arrow and its label project beyond the upright. Keep a step
+      // around the jamb so the nearest sign still belongs to the shop.
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)
+        if(m.doorApproaches.has(i+dy*m.w+dx))return false;
       return !streetFixtures.some(e=>{
         const dx=x-e.x,dy=y-e.y;
         return Math.abs(dx-dy)<2.1&&Math.abs(dx+dy)<3.1;

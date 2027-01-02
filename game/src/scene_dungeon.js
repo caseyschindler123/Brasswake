@@ -156,7 +156,7 @@
   function fitSurfaceEntrances(m, add, lamp, rocks) {
     m.surfaceEntrances=new Map();
     m.stairApproaches=new Set();
-    const props=new Set(m.props.map(p=>p.y*m.w+p.x));
+    const props=new Set(m.props.map(p=>p.y*m.w+p.x)),overlapsHome=savedPlotGuard();
     for(const [i,site] of DungeonSurfaceEntrances.records.entries()){
       const r=i+1, key=(x,y)=>y*m.w+x, [preferredX,preferredY]=site.at;
       const cliffs=site.id==='tanglewarren'?rocks.filter(rock=>
@@ -166,7 +166,7 @@
         return x>1&&y>1&&x<m.w-2&&y<m.h-2&&m.reg[cell]===r&&
           [0,1,2,3,5,6].includes(m.t[cell])&&(!m.solid[cell]||m.o[cell]&&!m.keep[cell])&&
           !m.occ.has(cell)&&!m.venueRoofs?.has(cell)&&!m.landmarkCells?.has(cell)&&
-          !m.doorApproaches?.has(cell)&&!props.has(cell);
+          !m.doorApproaches?.has(cell)&&!props.has(cell)&&!overlapsHome(x,y);
       };
       function survey(x,y) {
         if(m.camps.some(c=>Math.hypot(x-c.x,y-c.y)<c.radius+8))return null;

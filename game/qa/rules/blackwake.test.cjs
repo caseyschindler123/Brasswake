@@ -75,6 +75,43 @@ function privateWorldFixture(){
   return {m,ctx,reveal:()=>{known=true;}};
 }
 
+test('the builder and homes have unobstructed doorways below the projected roofline',()=>{
+  const Buildings=require(sourcePath('buildings'));
+  const world=fs.readFileSync(path.join(__dirname,'../../src/scene_world.js'),'utf8');
+  const fits=vm.runInNewContext(world.slice(world.indexOf('function townEntrancePoints('),
+    world.indexOf('function townEntrances('))+'\ntownBuildingFits',{T:16});
+  const survey=require('../../src/pilgrimage_town_plan');
+  const placed=[];
+  for(const {id,at:[x,y],slot='cottage',w,h} of [...BlackwakePlan.lots,...BlackwakePlan.cottages]){
+    const plan=Buildings.compile({id,x,y,w,h,doors:['south']});
+    const b={x,y,w,h,slot,r:7,plan,by:(y+h)*16-1};
+    assert.ok(fits(b,placed),id+' sightline');
+    if(id==='builder')assert.ok(!fits({...b,y:y+1,by:b.by+16},placed),'smithy obscures a nearer door');
+    const moved=survey.revisionFour.find(([r,,,u,v])=>r===9&&u===x&&v===y);
+    if(['builder','broker','cottage-3'].includes(id))assert.deepEqual(moved?.slice(5),[w,h]);
+    const d=plan.doors[0].outside;
+    assert.ok(BlackwakePlan.terrain.get([x+d.x,y+d.y].join(','))?.ward,id+' opens onto its lane');
+    placed.push(b);
+  }
+});
+
+test('the cove has a named walk to each staffed entrance, clear of the housing plots',()=>{
+  const {m,ctx}=privateWorldFixture();
+  ctx.fitBlackwake(m);
+  const {ward,services,housingCells}=m.blackwake;
+  for(const [id,{at,e}] of services){
+    if(id==='wharf')continue;
+    const i=at[1]*m.w+at[0];
+    assert.ok(ward.has(i),id+' opens on a walk');
+    assert.ok([2,3].includes(m.t[i])&&!m.solid[i],id+' has a dry clear turn');
+    assert.ok(!m.doorApproaches.has(e.y*m.w+e.x),id+' staff clear of threshold');
+  }
+  for(const i of ward.keys()){
+    assert.ok(!housingCells.has(i),'do not designate a saved home as a public street');
+    assert.equal(m.solid[i],0,'street does not cut a building');
+  }
+});
+
 test('private physical approach, staffed services and wharf fit without publishing map marks',()=>{
   const {m,ctx,reveal}=privateWorldFixture();
   ctx.fitBlackwake(m);
