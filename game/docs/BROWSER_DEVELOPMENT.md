@@ -125,7 +125,11 @@ In the 2026-12-31 local Chromium comparison, the Poker release and the traveler 
 
 An earlier controlled stress scene synchronized one, four and eight visible spell duels. Phone-sized p95 intervals were 16.8, 33.4 and 66.6 ms against idle intervals of 16.8, 33.3 and 33.4 ms. Check crowded spell bursts separately from ordinary walks. In the first four 90-minute synthetic worlds, the peak was four human encounters across the entire world. No physical iPhone was measured.
 
+For the [shore cottage](../qa/journey/shore.cjs), install the draw observer before startup because the depth painter retains the first drawing method. Start counting when Furnish closes. Require both distinct fitted inventory images on the world canvas within the original 120 frames. An overlay or menu thumbnail cannot count as a wall or floor display.
+
 ## Decision log
+
+- 2027-01-02. Observe cottage equipment through the retained drawing method and check only the post-menu world canvas.
 
 - 2026-12-31. Check phone test destinations against generated terrain in the existing grounds survey. On touch engines wait for the requested amount, selected filter or closed journal before inspecting the result. A completed tap alone can precede the registered action.
 

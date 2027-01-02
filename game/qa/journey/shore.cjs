@@ -95,7 +95,24 @@ async function cottage(ctx) {
   page.on('response', r => {
     if (r.ok() && r.url().endsWith('/art/estates/household-materials.png')) images.add(r.url());
   });
-  await page.addInitScript(()=>performance.setResourceTimingBufferSize(4096));
+  await page.addInitScript(()=>{
+    performance.setResourceTimingBufferSize(4096);
+    // The depth painter retains the first drawImage it sees. Install before
+    // scene startup, but record only world draws after the menu closes.
+    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+    let field=null;
+    const seen=new Set();
+    proto.drawImage=function(source,...args){
+      const result=draw.call(this,source,...args);
+      if(field&&this.canvas===field&&source instanceof HTMLImageElement&&source.src.startsWith('data:'))
+        seen.add(source.src);
+      return result;
+    };
+    window.watchFittedPaint=()=>{
+      field=document.querySelector('#stage canvas.game');
+      return {seen,stop(){field=null;proto.drawImage=draw;delete window.watchFittedPaint;}};
+    };
+  });
   await enter(ctx,'Mara',{gold:4000,deeds:[{blueprint:'1-cottage',uid:'shore-deed'}]});
   const {dry,wet} = await page.evaluate(surveyCoast);
   log('Live lot '+JSON.stringify(dry)+' and wet control '+JSON.stringify(wet));
@@ -212,13 +229,7 @@ async function cottage(ctx) {
   const painted=await page.evaluate(async()=>{
     const items=__bw.S.homes[0].furnishings.pieces.filter(p=>p.transform.kind==='fitted')
       .map(p=>p.payload.value);
-    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
-    const seen=new Set();
-    proto.drawImage=function(source,...args){
-      const result=draw.call(this,source,...args);
-      if(source instanceof HTMLImageElement && source.src.startsWith('data:'))seen.add(source.src);
-      return result;
-    };
+    const {seen,stop}=window.watchFittedPaint();
     try {
       for(let frame=0;frame<120;frame++){
         await new Promise(requestAnimationFrame);
@@ -226,7 +237,7 @@ async function cottage(ctx) {
         if(wanted.length===2 && wanted[0]!==wanted[1] && wanted.every(icon=>seen.has(icon)))return true;
       }
       return false;
-    } finally { proto.drawImage=draw; }
+    } finally { stop(); }
   });
   assert.ok(painted,'Both the actual crossbow and robe are painted after leaving Furnish');
   await checkpoint(ctx,'fitted-displays');
