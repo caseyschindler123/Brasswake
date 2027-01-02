@@ -284,7 +284,7 @@
         return opening?[[opening.a,opening.e]]:[];
       });
     }
-    function paintWall(g,pr,b,s,bottom,height,upper,interior,cutHeight,before=height,after=height){
+    function paintWall(g,pr,b,s,bottom,height,upper,interior,cutHeight,before=height,after=height,sealed=false){
       const lo=bottom,hi=bottom+Math.min(height,cutHeight??height),h=hi-lo;
       if(h<=.015)return;
       const index=Math.floor((s.mid[0]+s.mid[1])*1.17+b.id),wide=distance(s.a,s.b);
@@ -320,6 +320,7 @@
       }
       g.restore();
       if(window){
+        if(sealed)recessedWindow(g,pr,b,window.a,window.e,n,window.sill,window.head,lo,hi,shade);
         if(lo>=0)townShutter(g,pr,{r:1},{...window,normal:[-n[0],-n[1]]});
         else recessedWindow(g,pr,b,window.a,window.e,n,window.sill,window.head,lo,hi,shade);
       }
@@ -734,17 +735,53 @@
       const complete=flat||!!worldPiece('floor1')&&img(TALLY_INTERIOR_ATLAS).ok&&level.fit.every(([name])=>!fixtures[name]||!!fittingArt(fixtures[name][0]));
       return {previews,complete};
     }
+    // Two concurrent decodes across all towns. Transfer each into its local shell.
+    // A missed or failed file leaves the modular exterior playable.
+    const paintings=new Map(), requests=[], seenPaintings=new Set();
+    let pending=0,evictions=0,paintBuilds=0;
+    function paintedStats(){
+      let bytes=0;
+      for(const p of paintings.values())if(p.im)bytes+=4*p.im.width*p.im.height;
+      return {bytes,loaded:seenPaintings.size,evictions,builds:paintBuilds,pending:pending+requests.length,
+        failed:[...paintings].filter(([,p])=>p.failed).map(([id])=>id)};
+    }
+    function pumpPaintings(){
+      while(pending<2&&requests.length){
+        const id=requests.shift(),entry=paintings.get(id),im=new Image();
+        ++pending;im.decoding='async';
+        im.src=typeof id==='number'?'art/landmarks/tally-'+id+'.webp':'art/places/'+id+'.webp';
+        im.decode().then(()=>{
+          seenPaintings.add(id);entry.im=im;
+          // Drop unused decodes when the player has left the district.
+          while(paintedStats().bytes>6*1024*1024){
+            const old=[...paintings].find(([k,p])=>p.im&&k!==id);
+            if(!old)break;
+            paintings.delete(old[0]);evictions++;
+          }
+        },()=>{entry.failed=true;}).finally(()=>{pending--;pumpPaintings();});
+      }
+    }
+    function painting(id,take=false){
+      if(!paintings.has(id)){paintings.set(id,{});requests.push(id);pumpPaintings();}
+      const image=paintings.get(id).im;
+      if(image&&take)paintings.delete(id);
+      return image;
+    }
     function shell(b,points,facade){
       const key=b.id,stored=cache.get(key);
       const snow=RoofWeather.snowLevel(1);
-      if(stored&&stored.snow===snow&&(stored.version===artVer||stored.complete)){cache.delete(key);cache.set(key,stored);return stored;}
+      const painted=snow?null:stored?.painted?stored.canvas:painting(key);
+      if(stored&&(!painted||stored.painted)&&stored.snow===snow&&(stored.version===artVer||stored.complete)){cache.delete(key);cache.set(key,stored);return stored;}
       if(stored){bytes-=stored.bytes;cache.delete(key);}
       const scale=shellScale,px=b.h*16+6,py=20+Math.ceil((b.levels.filter(l=>l.name!=='Cellar').reduce((sum,l)=>sum+l.height+.25,0)+4)*14),w=(b.w+b.h)*16+14,h=py+(b.w+b.h)*8+12;
       const canvas=mk(Math.ceil(w*scale),Math.ceil(h*scale)),g=canvas.getContext('2d');
       g.scale(scale,scale);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
       const pr=(x,y,z=0)=>[px+(x-y)*16,py+(x+y)*8-z*(16*Math.sqrt(1.5)/1.5)];
       const {previews,complete:furnished}=doorwayRooms(pr,b,points,facade);
-      exterior(g,pr,b,points);
+      if(painted){
+        g.drawImage(painted,0,0,w,h);
+        paintings.delete(key);paintBuilds++;
+      }else exterior(g,pr,b,points);
       g.save();g.globalCompositeOperation='destination-out';
       g.fillStyle='#000';
       for(const {polygon} of previews){path(g,polygon);g.fill();}
@@ -753,7 +790,8 @@
         (b.id!==3||IMG['landmarks/dojo-1.webp']?.ok)&&(b.id!==5||IMG['landmarks/casino-1.webp']?.ok);
       const size=c=>c.width*c.height*4;
       const opacity=buildingOpacity(g.getImageData(0,0,canvas.width,canvas.height).data);
-      const item={canvas,opacity,previews,px,py,w,h,snow,version:artVer,complete,bytes:size(canvas)+opacity.byteLength+
+      const item={canvas,opacity,previews,px,py,w,h,snow,version:artVer,painted:!!painted,
+        complete:painted?furnished:complete,bytes:size(canvas)+opacity.byteLength+
         previews.reduce((sum,p)=>sum+size(p.canvas),0)};
       cache.set(key,item);bytes+=item.bytes;shellBuilds++;
       trimShells();
@@ -1060,6 +1098,14 @@
       }
     }
     function streetFitting(g,pr,kind,x,y,w,h) {
+      if(kind==='shipFountain'){
+        const art=img('landmarks/ship-fountain.webp',false,false);
+        if(!art.ok)return false;
+        const [cx,cy]=pr(x+w/2,y+h/2),width=TallyportPlan.fountain.diameter*16*Math.SQRT2;
+        const height=width*art.im.height/art.im.width;
+        g.drawImage(art.im,cx-width/2,cy+width/4-height,width,height);
+        return true;
+      }
       if(kind==='bench'||kind==='workbench'){
         furnishing(g,pr,[kind==='bench'?'Square bench':'Work bench',x,y,w,h],0);
         if(kind==='workbench')surface(g,venuePiece('venue_tools')?.c,pr(x+.20*w,y+.17*h,.92),
@@ -1582,7 +1628,8 @@
         for(const s of lower){
           const key=wallOrder(b,pr,s,0,z,focus,base+depth(s.mid)-.055,false);
           const box=wallBox(pr,s,0,z),draw=reuse(s,box,g=>{
-            paintWall(g,pr,b,s,0,below.height,false,false);
+            // The inactive floor has no room raster behind its glass.
+            paintWall(g,pr,b,s,0,below.height,false,false,undefined,below.height,below.height,true);
             face(g,pr,beam,s.a,s.b,below.height,z,null,darkSide(s.a,s.b));
           });
           add(key,blocks&&key>focus.depth?g=>reveal(g,draw,focus,box):draw);
@@ -1745,7 +1792,7 @@
         r:visibility?.radius??32,transparency:visibility?.transparency??.8}:null;
       const order=MeasuredFloor.facadeOrder(b,spans(points),occupied?null:player);
       const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade,order,companion,stripBounds);
-      if(shellView&&facade){
+      if(shellView&&facade&&!shellView.item.painted){
         const ground=b.levels.find(l=>l.name==='Ground');
         for(const l of b.levels.filter(l=>l===ground||l.name==='Upper')){
           const bottom=heightOf(b,l),venue=l===ground?null:world.venues.get(facade.plan.id);
@@ -1817,7 +1864,7 @@
       }
       return hit;
     }
-    return {collect,streetFitting,waterfrontFixture,stats,reveal,isReveal:image=>image===revealLayer,sign,signPanel,furnishing,furnishingBase,floorMat,thresholdFrame,innerDoorTrim,doorWithinReveal,doorLatch,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
+    return {collect,painting,paintedStats,streetFitting,waterfrontFixture,stats,reveal,isReveal:image=>image===revealLayer,sign,signPanel,furnishing,furnishingBase,floorMat,thresholdFrame,innerDoorTrim,doorWithinReveal,doorLatch,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
       stairLayers,windowSegments,measuredWallDressing:(b,lev)=>[...roomMounts(b,lev,levelGeometry(b,lev).walls,heightOf(b,lev)).values()]};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}

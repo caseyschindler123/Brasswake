@@ -760,28 +760,66 @@
     list.push(layer);
   }
 
-  const SKIFF_PAINT_SCALE=1/.66;
-  const skiffBearings=['far','heading-1','heading-2','heading-3','near','heading-5','heading-6','heading-7'];
   const paintedHullRequests=new Set();
   function skiffHeading(dx,dy) {
     return (Math.round((Math.atan2(-dy,-dx)-Math.PI/2)/(Math.PI/4))+8)%8;
   }
-  const workboatPaintSizes=Object.freeze({
-    'fishing-lugger':[116,100,58,62],
-    'offshore-boat':[174,130,87,79],
-    riverboat:[104,66,52,38],
-  });
-  function hullPaintPath(hull,heading){
-    return hull===PersonalBoats.hull||hull===PersonalBoats.canoe.id?'skiff/'+skiffBearings[heading]:'workboats/'+hull+'-'+heading;
-  }
+  // The pose vector points to the transom. Its negative is the pointed end
+  // of BoatRoutes.skiffWaterline. Mirror only across the camera's vertical.
+  const fleetAngles=[6,1,4,3,4,5,6,7];
+  const hullPaintPath=(hull,bearing)=>'fleet/'+hull+(hull==='tender'?'':'-'+bearing)+'.webp';
   function requestHullPaint(hull){
     if(paintedHullRequests.has(hull))return;
     paintedHullRequests.add(hull);
-    for(let heading=0;heading<8;heading++){
-      const name=hullPaintPath(hull,heading);
-      img(name+'.png',false,false);
-      img(name+'-mask.png',false,false);
-    }
+    for(const bearing of [1,3,4,5,6,7])img(hullPaintPath(hull,bearing),false,false);
+  }
+
+  // Hand traces of the foreground rail, as percentages of the complete
+  // painting. Order is aft quarter, forward quarter, broadside, aft, bow.
+  // These are ownership cuts. No stroke or fill is added to any boat.
+  const fleetRails={
+    'coastal-skiff':[
+      [[0,69],[19,80],[46,70],[73,52],[88,34],[100,5]],
+      [[0,10],[7,38],[21,59],[41,73],[66,82],[100,85]],
+      [[0,57],[20,69],[56,74],[81,65],[100,16]],
+      [[0,47],[12,77],[84,77],[100,52]],[[0,56],[14,73],[49,80],[86,73],[100,55]]],
+    canoe:[
+      [[0,83],[17,84],[39,76],[62,64],[86,42],[100,4]],
+      [[0,4],[12,43],[32,61],[58,76],[83,84],[100,84]],
+      [[0,32],[24,71],[52,76],[77,70],[100,32]],
+      [[0,60],[22,78],[52,83],[80,78],[100,60]],[[0,60],[22,78],[52,83],[80,78],[100,60]]],
+    riverboat:[
+      [[0,78],[26,83],[90,33],[100,5]],[[0,8],[67,81],[100,72]],
+      [[0,63],[35,72],[89,69],[100,10]],
+      [[0,75],[13,82],[85,82],[100,76]],[[0,77],[21,84],[80,84],[100,76]]],
+    'fishing-lugger':[
+      [[0,72],[22,83],[49,73],[69,59],[87,40],[100,9]],
+      [[0,10],[11,37],[32,56],[60,72],[82,76],[100,77]],
+      [[0,73],[22,81],[52,83],[79,78],[100,56]],
+      [[0,53],[20,80],[80,80],[100,53]],[[0,48],[18,66],[50,85],[82,66],[100,48]]],
+    'offshore-boat':[
+      [[0,66],[25,78],[48,68],[71,52],[91,31],[100,10]],
+      [[0,10],[11,36],[32,61],[56,71],[56,48],[85,46],[100,69]],
+      [[0,55],[24,68],[54,71],[79,63],[100,29]],
+      [[0,55],[17,75],[84,75],[100,55]],[[0,51],[22,47],[50,36],[79,48],[100,52]]],
+    tender:[[[0,6],[16,36],[37,57],[61,72],[86,80],[100,61]]]
+  };
+  function hullRegistration(hull,heading){
+    const bearing=fleetAngles[heading],mirror=hull!=='tender'&&(heading===0||heading===2);
+    const {length,beam}=hull==='tender'?HARBOUR_VESSELS.pi_sailboat:PersonalBoats.classOf(hull);
+    const side=bearing===1||bearing===5,end=bearing===3||bearing===7;
+    const trace=side?2:end?(bearing===3?3:4):bearing===4||hull==='tender'?0:1;
+    const rail=fleetRails[hull][trace];
+    const lengthPx=length*T,beamPx=beam*T;
+    // Transom corners extend beyond their centre on the diagonal. Raised
+    // posts and rigs get their own headroom above the projected waterline.
+    const width=Math.ceil(side?lengthPx*Math.SQRT2:end?beamPx*Math.SQRT2:lengthPx+.36*beamPx);
+    const run=side?beamPx/Math.SQRT2:end?lengthPx/Math.SQRT2:(lengthPx+.36*beamPx)/2;
+    const headroom=hull==='fishing-lugger'?[21,28,35,10,10][trace]:
+      hull==='offshore-boat'?[15,11,21,14,9][trace]:hull==='tender'?12:hull==='canoe'?4:7;
+    const height=Math.ceil(run+headroom);
+    const offset=side||end?0:beamPx*.18*(heading===4||heading===0?1:-1);
+    return {bearing,mirror,rail,width,height,left:-Math.round(width/2+offset),top:-Math.round(height-run/2)};
   }
 
   function skiffPlacement(boat,x,y,aboard) {
@@ -812,27 +850,24 @@
   const paintedSkiffs=new Map();
 
   function paintedHull(hull,dx,dy) {
-    const heading=skiffHeading(dx,dy);
-    const name=hullPaintPath(hull,heading),key=name+':'+K;
+    const heading=skiffHeading(dx,dy),key=hull+':'+heading+':'+K;
     if(paintedSkiffs.has(key))return paintedSkiffs.get(key);
-    const source=img(name+'.png',false,false);
-    const coverage=img(name+'-mask.png',false,false);
-    if(!source.ok||!coverage.ok)return null;
-    const skiff=hull===PersonalBoats.hull||hull===PersonalBoats.canoe.id;
-    const [width,height,ox,oy]=skiff?[76,56,38,31]:workboatPaintSizes[hull];
-    const left=-ox,top=-oy;
-    const full=mk(width*K,height*K),cut=mk(full.width,full.height);
+    const {width,height,left,top,bearing,mirror,rail}=hullRegistration(hull,heading);
+    const source=img(hullPaintPath(hull,bearing),false,false);
+    if(!source.ok)return null;
+    const w=width*K,h=height*K,full=mk(w,h),cut=mk(w,h);
     const master=full.getContext('2d',{willReadFrequently:true});
     const mask=cut.getContext('2d',{willReadFrequently:true});
-    // The two original skiff proofs have their own rider registration.
-    const bounds=skiff&&(heading===0||heading===4)?[
-      (-25*SKIFF_PAINT_SCALE-left)*K,(-20*SKIFF_PAINT_SCALE-top)*K,
-      50*SKIFF_PAINT_SCALE*K,36*SKIFF_PAINT_SCALE*K
-    ]:[0,0,full.width,full.height];
-    master.drawImage(source.im,...bounds);
-    mask.drawImage(coverage.im,...bounds);
-    const bearing=skiff?skiffBearings[heading]:heading;
-    const view={...splitHullPaint(full,master,mask),left,top,width,height,bearing};
+    if(mirror){master.translate(w,0);master.scale(-1,1);}
+    master.drawImage(source.im,0,0,w,h);
+    // Clip a second copy of the same master to its rail for the existing
+    // one-owner split. A translucent edge retains its original coverage.
+    mask.beginPath();
+    mask.moveTo(mirror?w:0,h);
+    for(const [x,y] of rail)mask.lineTo((mirror?100-x:x)*w/100,y*h/100);
+    mask.lineTo(mirror?0:w,h);
+    mask.closePath();mask.clip();mask.drawImage(full,0,0);
+    const view={...splitHullPaint(full,master,mask),left,top,width,height,bearing,mirror};
     if(paintedSkiffs.size>=12)paintedSkiffs.delete(paintedSkiffs.keys().next().value);
     paintedSkiffs.set(key,view);
     return view;
@@ -944,8 +979,37 @@
     });
   }
 
+  // Standing contacts in open footwells, as percentages of the six
+  // authored views (1, 3, 4, 5, 6, 7). They travel with the boat even
+  // when the mooring solver shifts its centre clear of a bank.
+  const fleetHelm={
+    canoe:[[50,55],[50,51],[49,51],[50,55],[50,51],[50,51]],
+    'coastal-skiff':[[50,54],[50,52],[47,51],[50,54],[48,52],[50,51]],
+    riverboat:[[50,53],[50,51],[49,51],[50,53],[49,50],[50,52]],
+    'fishing-lugger':[[52,68],[50,62],[45,55],[48,68],[45,52],[36,53]],
+    'offshore-boat':[[59,55],[50,62],[39,54],[41,55],[39,41],[50,29]]
+  };
+  function fleetPilotContact(hull,view,atX,atY){
+    const index=[1,3,4,5,6,7].indexOf(view.bearing);
+    const [u,v]=fleetHelm[hull][index];
+    const [px,py]=tallyView.project(P.fx+.5,P.fy+.5,tallyPlayerElevation());
+    return [atX+view.width*(view.mirror?100-u:u)/100-px,atY+view.height*v/100-py];
+  }
+  function placeFleetPilot(list,start,[dx,dy]){
+    // Keep actor and shadows between the two hull passes. The fishing rod
+    // takes its grip from this same corrected actor layer.
+    for(let i=start;i<list.length;i++){
+      list[i][2]+=dx;
+      list[i][3]+=dy;
+    }
+    const bounds=P.rendered;
+    if(!bounds)return;
+    for(const key of ['headX','leftX','rightX','left','right'])if(Number.isFinite(bounds[key]))bounds[key]+=dx;
+    for(const key of ['headY','topY','bottomY','bottom'])if(Number.isFinite(bounds[key]))bounds[key]+=dy;
+  }
   function boatLayers(list,left,top,heroDepth) {
     if(map!==world)return;
+    let helm;
     for(const site of PersonalBoats.waters){
       if(Math.abs(site.x-P.fx)>22||Math.abs(site.y-P.fy)>22)continue;
       const tile=site.y*world.w+site.x;
@@ -974,12 +1038,13 @@
       if(!view)continue;
       const {full,back,front,left:ox,top:oy,width,height}=view;
       const [px,py]=sceneGroundPoint(cx,cy);
-      const scale=boat.hull===PersonalBoats.canoe.id?PersonalBoats.canoe.length/PersonalBoats.skiff.length:1;
-      const atX=layerPixel(px)+ox*scale,atY=layerPixel(py)+oy*scale;
-      const draw=image=>g=>g.drawImage(image,atX,atY,width*scale,height*scale);
+      const atX=layerPixel(px)+ox,atY=layerPixel(py)+oy;
+      if(aboard&&tallyView)helm=fleetPilotContact(boat.hull,view,atX,atY);
+      const draw=image=>g=>g.drawImage(image,atX,atY,width,height);
       const depth=tallyView?x+y+1:aboard?heroDepth:y*T+15;
       if(aboard)sternLayer(list,depth,boat,cx,cy);
       boatPaintLayer(list,aboard?depth-.01:depth,draw(aboard?back:full));
       if(aboard)boatPaintLayer(list,depth+.01,draw(front));
     }
+    return helm;
   }

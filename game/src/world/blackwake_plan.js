@@ -13,21 +13,29 @@ const BlackwakePlan = (() => {
     { id:'healer', kind:'healer', slot:'healer', name:'Outlaw Healer', at:at(5,4), w:7, h:6 },
     { id:'smith', kind:'specialist', slot:'work', name:'Blackwake Smithy', profession:'smith', at:at(17,-7), w:8, h:6 },
     { id:'guild', kind:'folk', slot:'guild', name:'Thieves’ Guild', at:at(17,5), w:9, h:7 },
-    { id:'broker', kind:'folk', slot:'shop', name:'Passage Broker', at:at(-16,13), w:7, h:5 },
+    { id:'broker', kind:'folk', slot:'shop', name:'Passage Broker', at:at(-13,13), w:7, h:5 },
     { id:'stable', kind:'stablekeep', slot:'stable', name:'Blackwake Stables', at:at(-33,-8), w:9, h:6 },
-    { id:'builder', kind:'architect', slot:'architect', name:'Cove Builder', at:at(22,-30), w:9, h:6 }
+    { id:'builder', kind:'architect', slot:'architect', name:'Cove Builder', at:at(14,-17), w:9, h:6 }
   ];
   const cottages = [
     { id:'cottage-1', at:at(-26,-16), w:6, h:5 },
     { id:'cottage-2', at:at(-22,3), w:6, h:5 },
-    { id:'cottage-3', at:at(15,-20), w:6, h:5 },
+    { id:'cottage-3', at:at(15,-26), w:6, h:5 },
     { id:'cottage-4', at:at(25,-17), w:6, h:5 }
   ];
   const streets = [
-    {name:'Salt Lane', path:[at(-38,0),at(-19,0), at(40,0)], width:2},
-    {name:'Ropewalk', path:[at(-18,-5),at(15,-5),at(15,14)], width:1},
-    {name:'Cutpurse Alley', path:[at(27,1),at(27,13),at(15,13),at(-4,13)], width:1},
-    {name:'Quay Road', path:[at(-3,0),at(-3,21),at(-4,25)], width:2}
+    {name:'Salt Lane', path:[at(-38,0),at(-22,0),at(-17,-1),at(-6,0),at(8,0),at(15,1),at(26,1),at(30,0),at(40,0)], width:2},
+    {name:'Ropewalk', path:[at(-19,-1),at(-18,-4),at(-16,-5),at(10,-5),at(14,-4),at(14,1)], width:1},
+    {name:'Cutpurse Alley', path:[at(27,1),at(27,12),at(25,13),at(15,13),at(9,11),at(5,11),at(-3,13)], width:1},
+    {name:'Quay Road', path:[at(-3,0),at(-3,18),at(-4,22),at(-4,25)], width:2},
+    // Narrow earth turns from the working streets to the service doors.
+    {name:'Ropewalk', path:[at(14,-4),at(14,-8),at(16,-10),at(18,-10),at(18,-11)], width:0},
+    {name:'Quay Road', path:[at(-9,9),at(-7,10),at(-3,10)], width:0},
+    {name:'Quay Road', path:[at(-10,18),at(-8,19),at(-4,19)], width:0},
+    {name:'Salt Lane', path:[at(-23,-11),at(-22,-9),at(-22,0)], width:0},
+    {name:'Salt Lane', path:[at(-19,8),at(-20,9),at(-22,9),at(-24,7),at(-24,0)], width:0},
+    {name:'Ropewalk', path:[at(18,-21),at(17,-19),at(14,-19),at(12,-17),at(12,-10),at(14,-8)], width:0},
+    {name:'Cutpurse Alley', path:[at(28,-12),at(28,-6),at(27,-4),at(27,1)], width:0}
   ];
 
   function inside(x,y,polygon) {
@@ -76,13 +84,14 @@ const BlackwakePlan = (() => {
   for(const [x,y] of publicFootprint)terrain.set(key(x,y),{x,y,type:'cliff'});
 
   // The shelf can extend beyond the stylised line of the base contour.
-  function stroke(cells,radius,type){
+  function stroke(cells,radius,type,ward){
     for(const [x,y] of cells)
       for(let dy=-radius;dy<=radius;dy++)
         for(let dx=-radius;dx<=radius;dx++){
           const u=x+dx, v=y+dy;
           if(type==='cliff'&&terrain.has(key(u,v)))continue;
-          terrain.set(key(u,v),{x:u,y:v,type});
+          const id=key(u,v);
+          terrain.set(id,{x:u,y:v,type,ward:ward||terrain.get(id)?.ward});
         }
   }
   stroke(ledge,width+2,'cliff');
@@ -97,7 +106,10 @@ const BlackwakePlan = (() => {
   for(const [left,top,right,bottom] of housing)
     for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++)
       terrain.set(key(x,y),{x,y,type:'housing'});
-  for(const street of streets)stroke(raster(street.path),street.width,'street');
+  // Paint lanes first so they meet the outside edge of the main street.
+  // Keep the ward on the same curved raster as the ground.
+  for(const {path,width,name} of [...streets].reverse())
+    stroke(raster(path),width,width?'street':'lane',name);
   stroke(raster([at(-5,-2),at(5,-2),at(5,2),at(-5,2)]),2,'square');
   stroke(dockWalk,1,'dock');
   const margins=[];

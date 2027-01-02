@@ -41,6 +41,10 @@ All eight towns use the diagonal surface camera and measured street approaches. 
 
 ## Daily routines
 
+Planned. Blackwake visitors still meet in the square. At the start or end of their shift they use separate stances in the cove, clear of shop staff, buildings and berths. Keep Blackwake separate from Highwatch when checking the crowd.
+
+Planned. Fit each street resident after furnishing, with two reachable stops inside the eight-tile home radius. Reserve open ground for a passing road walker. Keep both ends of a patrol within eight public steps of each other in both directions. This fits the existing 150-node search even in an open square. For indoor visits, check the walk from the public door to the visitor’s side of the counter and back. A free tile behind the desk can still be cut off.
+
 For [private boats](../../src/scene_traveler_boats.js), a distant traveler walking to the wharf can prepare a water route. Keep at most four plans with one active sea search. Land searches go first. A sea search takes at most 512 of the remaining 2,048 steps and one of the two jobs per ordinary update. Check the traveler, life, trip, leg, crossing, endpoints, map and ice before reuse. Recheck traffic and both berths at departure. A completed search that ran out of its 50,000 steps has the same fallback as before. Missing or unfinished plans still use the immediate search at boarding.
 
 Street activity peaks around noon. The harbour crew starts before sunrise, Brackwater stirs early and Aldermoot gets going later. Most residents retire in the evening, leaving a few people outside overnight. Shopkeepers, bankers, story contacts and the town watch keep their usual availability. Residents can finish a visible walk before leaving. Off-duty residents free their place on the street and wait for room before rejoining it.
@@ -143,6 +147,10 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2027-01-01. Planned. Recheck street homes against the fitted stops, use bounded public patrols and keep service visits on the connected floor. See [town hours and movement](../../qa/rules/town-hours.test.cjs).
+
+- 2027-01-01 — Planned local Tallyport study. Retain p1-1 as an abandoned camp beyond the warehouse at (1010,2153) clear of the inn entrance. Use the market through aisle and existing bridges. See [street and roof study](../TOWN_DESIGN.md#harbour-walks-and-market-study--planned-only) and the [longer dungeon approaches](../DUNGEON_DESIGN.md#planned-longer-approaches-in-the-local-tallyport-pilot).
 
 - 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 

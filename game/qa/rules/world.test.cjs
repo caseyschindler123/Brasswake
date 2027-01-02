@@ -534,15 +534,19 @@ test('only a public farm supplier receives a service marker', () => {
   assert.equal(places.typeFor({slot:'farm'}),'farm');
 });
 
-test('Two Tallyport trade lots face a continuous loading and customer walk', () => {
+test('Tallyport frontages open onto connected streets without paving the lots', () => {
   const survey = require('../../src/tallyport_plan');
   const streets = require('../../src/pilgrimage_town_plan');
   const shop = id => survey.buildings.find(b=>b.id===id);
   const boxes = [shop(7),shop(8)];
   assert.deepEqual(boxes.map(b=>[b.x,b.y,b.w,b.h,...b.doors.map(d=>d.out)]),[
-    [1003,2116,9,6,[1012,2117]], [1015,2114,8,6,[1018,2120],[1023,2116]]
+    [1002,2115,9,6,[1011,2116]], [966,2101,8,6,[969,2107],[974,2103]]
   ]);
-  const occupied = (x,y) => boxes.some(b=>x>=b.x && y>=b.y && x<b.x+b.w && y<b.y+b.h);
+  const square=survey.roads.find(([name])=>name==='Town square');
+  assert.deepEqual(square.slice(1),[973,2107,20,15,'paved']);
+  const lots=[...survey.buildings,{x:966,y:2115,w:5,h:5}];
+  assert.deepEqual(streets.destination(1,988,2104),[966,2115]);
+  const occupied = (x,y) => lots.some(b=>x>=b.x && y>=b.y && x<b.x+b.w && y<b.y+b.h);
   const road = new Set();
   function pave(x,y) {
     assert.ok(!occupied(x,y),'Public walk inside the new walls at '+[x,y]);
@@ -552,27 +556,123 @@ test('Two Tallyport trade lots face a continuous loading and customer walk', () 
     for(let y=v;y<v+h;y++)for(let x=u;x<u+w;x++)pave(x,y);
   for(const {path} of survey.spurs)for(const point of path)pave(...point);
   for(const corners of streets.streets[1])streets.walk(corners,pave);
-  for(const [x,y] of [[1012,2117],[1012,2118],[1018,2120],[1023,2116],[1004,2115]])
-    assert.ok(!occupied(x,y));
-  for(let y=2117;y<=2120;y++)for(let x=1012;x<=1013;x++)assert.ok(road.has(x+','+y));
-  for(let x=1013;x<=1023;x++)assert.ok(road.has(x+',2120'));
-  for(let y=2116;y<=2120;y++)assert.ok(road.has('1023,'+y));
+  assert.throws(()=>pave(966,2101),/inside/);
+  const connected=new Set(['977,2111']);
+  for(const cell of connected){
+    const [x,y]=cell.split(',').map(Number);
+    for(const point of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+      if(road.has(String(point)))connected.add(String(point));
+    }
+  }
+  for(const b of survey.buildings)for(const {out:[x,y],side,span} of b.doors){
+    for(let i=0;i<span;i++)assert.ok(connected.has(String([x+(side==='S'?i:0),y+(side==='E'?i:0)])),b.name);
+  }
+  for(let y=2116;y<=2120;y++)for(let x=1011;x<=1013;x++)assert.ok(road.has(x+','+y));
+  for(let x=1013;x<=1019;x++)assert.ok(road.has(x+',2118'));
+  for(let y=2103;y<=2107;y++)assert.ok(road.has('974,'+y));
+  for(let x=969;x<=979;x++)assert.ok(road.has(x+',2107'));
+  assert.ok(connected.has('967,2120'));
+});
+
+test('Tallyport walks use diagonal approaches, clear the market basin and keep stair landings',()=>{
+  const plan=require('../../src/tallyport_plan'),town=require('../../src/pilgrimage_town_plan');
+  const {x,y,diameter}=plan.fountain;
+  const clear=points=>points.every(([u,v])=>Math.hypot(u-x,v-y)>diameter/2);
+  assert.ok(!clear([[x,y]]));
+  assert.ok(clear(plan.buildings.flatMap(b=>b.doors.map(d=>d.out))));
+  assert.ok(clear(plan.fixtures.map(([,u,v])=>[u,v])));
+  const route=[];
+  town.walk(town.streets[1][0],(u,v)=>route.push([u,v]));
+  assert.ok(clear(route));
+  assert.ok(plan.walks.filter(w=>w.material==='cobble').length>5);
+  for(const w of plan.walks){
+    assert.ok(w.width>=1&&w.width<=3,w.name);
+    assert.ok(w.points.every(([u,v])=>plan.roads.some(([,a,b,c,d])=>u>=a&&u<a+c&&v>=b&&v<b+d)),w.name);
+  }
+  const steps=[];
+  town.walk([[2,3],[5,8],[9,6]],(u,v)=>steps.push([u,v]));
+  assert.deepEqual(steps[5],[5,8]);
+  assert.deepEqual(steps.at(-1),[9,6]);
+  assert.ok(steps.every(([a,b],i)=>!i||Math.max(Math.abs(a-steps[i-1][0]),Math.abs(b-steps[i-1][1]))===1));
+});
+
+test('The fourth town survey moves door returns, overlapping plots and the square exactly once',()=>{
+  const {TownPosition}=require('../../src/regional_save');
+  const house={regionalLayout:3,pos:[971,2108],interior:{id:'bank-1',x:3,y:2,back:[971,2108]},
+    dungeon:{back:[1017,2137]},deathPending:{at:[984,2113]},
+    remains:{x:1018,y:2116},surfaceBodies:{a:{x:978,y:2119}}};
+  TownPosition.migrate(house);
+  assert.deepEqual(house.pos,[979,2107]);
+  assert.deepEqual(house.interior,{id:'bank-1',x:3,y:2,back:[979,2107]});
+  assert.deepEqual(house.dungeon.back,[1010,2139]);
+  assert.deepEqual(house.deathPending.at,[981,2113]);
+  assert.deepEqual(house.remains,{x:969,y:2107});
+  assert.deepEqual(house.surfaceBodies.a,{x:978,y:2131});
+  assert.equal(house.regionalLayout,4);
+  const after=structuredClone(house);
+  TownPosition.migrate(house);
+  assert.deepEqual(house,after);
+  for(const state of [{boats:{active:'canoe'}},{interior:{id:'estate:house',back:[984,2113]}}]){
+    const slot={...state,pos:[984,2113],regionalLayout:3};
+    TownPosition.migrate(slot);
+    assert.deepEqual(slot.pos,[984,2113]);
+  }
+  const kept={regionalLayout:3,pos:[981,2108],remains:{x:984,y:2113}};
+  TownPosition.migrate(kept,[{x:984,y:2113,w:4,h:4}]);
+  assert.deepEqual(kept.remains,{x:984,y:2113});
+  assert.deepEqual(kept.pos,[981,2108]);
+});
+
+test('Regional layout 4 follows the original room and apron once, even when sites overlap',()=>{
+  const {TownPosition}=require('../../src/regional_save');
+  const plan=require('../../src/pilgrimage_town_plan');
+  assert.equal(plan.revisionFour.length,9);
+  for(const [r,x,y,u,v,w,h] of plan.revisionFour){
+    const dx=Math.floor(w/2),closed=r===9&&w===6;
+    const slot={regionalLayout:3,pos:[x+dx,y+h],interior:{id:'room',back:[x+dx,y+h],x:2,y:1},
+      remains:{x:x+1,y:y+1},deathPending:{at:[x+2,y+1]},surfaceBodies:{a:{x:x+1,y:y+2}}};
+    TownPosition.migrate(slot);
+    // The old cottage had no door. Its former frontage is now inside the builder.
+    const apron=closed?[1986,185]:[u+dx,v+h];
+    assert.deepEqual(slot.pos,apron);
+    assert.deepEqual(slot.interior,{id:'room',back:apron,x:2,y:1});
+    for(const body of [slot.remains,slot.surfaceBodies.a])assert.deepEqual([body.x,body.y],[u+dx,v+h]);
+    assert.deepEqual(slot.deathPending.at,[u+dx,v+h]);
+    const copy=structuredClone(slot);
+    TownPosition.migrate(slot);
+    assert.deepEqual(slot,copy);
+  }
+  const legacy={regionalLayout:1,pos:[1527,1075]};
+  TownPosition.migrate(legacy);
+  assert.deepEqual(legacy.pos,[1531,1121]);
+  const overlap={regionalLayout:3,pos:[945,729],deathPending:{at:[944,727]},remains:{x:1984,y:180}};
+  TownPosition.migrate(overlap);
+  assert.deepEqual(overlap.pos,[883,770]);
+  assert.deepEqual(overlap.deathPending.at,[946,732]);
+  assert.deepEqual(overlap.remains,{x:1986,y:175});
+  const home={regionalLayout:3,pos:[880,767]};
+  TownPosition.migrate(home,[{x:880,y:766,w:5,h:5}]);
+  assert.deepEqual(home.pos,[880,767]);
 });
 
 test('Regional layout 3 recovers only affected feet and body records after older translations', () => {
   const {TownPosition} = require('../../src/regional_save');
-  const workshop=[1012,2117], shop=[1018,2120];
+  const workshop=[1011,2116], shop=[969,2107];
+  const moved={regionalLayout:2,pos:[1002,2115],remains:{x:968,y:2102}};
+  TownPosition.migrate(moved);
+  assert.deepEqual(moved.pos,workshop);
+  assert.deepEqual(moved.remains,{x:969,y:2107});
   const old={regionalLayout:2,pos:[1009,2117],interior:{id:'bank-1',x:3,y:2,back:[1015,2114]},
     deathPending:{at:[1011,2121]},dungeon:{back:[1022,2119],pos:[1,2]},
     remains:{x:1007,y:2118,owner:'legacy'},surfaceBodies:{a:{x:1019,y:2117},b:{x:1014,y:2117}}};
   TownPosition.migrate(old);
-  assert.equal(old.regionalLayout,3);
+  assert.equal(old.regionalLayout,4);
   assert.deepEqual(old.pos,workshop);
   assert.deepEqual(old.interior,{id:'bank-1',x:3,y:2,back:shop});
   assert.deepEqual(old.deathPending.at,workshop);
   assert.deepEqual(old.dungeon,{back:shop,pos:[1,2]});
-  assert.deepEqual(old.remains,{x:1012,y:2117,owner:'legacy'});
-  assert.deepEqual(old.surfaceBodies,{a:{x:1018,y:2120},b:{x:1014,y:2117}});
+  assert.deepEqual(old.remains,{x:1011,y:2116,owner:'legacy'});
+  assert.deepEqual(old.surfaceBodies,{a:{x:969,y:2107},b:{x:1014,y:2117}});
   old.pos=[1009,2117];
   TownPosition.migrate(old);
   assert.deepEqual(old.pos,[1009,2117],'Player has walked inside on the new plan');
@@ -580,12 +680,12 @@ test('Regional layout 3 recovers only affected feet and body records after older
     {pos:[1017,2118],interior:{id:'estate:h1',back:[1017,2118]}}, {pos:[1015.25,2118]}]){
     const slot={...structuredClone(sample),regionalLayout:2};
     TownPosition.migrate(slot);
-    assert.deepEqual(slot,{...sample,regionalLayout:3});
+    assert.deepEqual(slot,{...sample,regionalLayout:4});
   }
   const legacy={regionalLayout:1,pos:[1000,2118],remains:{x:1007,y:2116}};
   TownPosition.migrate(legacy);
   assert.deepEqual(legacy.pos,workshop);
-  assert.deepEqual(legacy.remains,{x:1018,y:2120});
+  assert.deepEqual(legacy.remains,{x:969,y:2107});
   const privatePlot={regionalLayout:2,pos:[1009,2118]};
   TownPosition.migrate(privatePlot,[{x:1009,y:2118,w:4,h:3}]);
   assert.deepEqual(privatePlot.pos,[1009,2118]);

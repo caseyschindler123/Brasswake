@@ -232,6 +232,18 @@ The December survey covers 194 town lots, 236 floors and 198 exterior door recor
 
 ## Regional streets, grades and windows
 
+### Regional walks and occupied lots · planned
+
+Start a tournament walk at the actual arrival. Four Fords uses the lakefront arrival at (1102,1665). Keep the northern mapping lane independent. At Brackwater follow the raised bank turn and landing circuit without filling the water. At Haverly lead north travellers past the infirmary and around the common. At Cinderwick join recovery to the weigh court without taking the road through the ward. In Kell keep the clinic near the lower south entrance, with two clear archive stair mouths. Preserve Highwatch’s eastbound supply stop and bend the return through the southern pass.
+
+In Aldermoot retain the civic axis. Keep provisions at the tournament market and smithing beside the freight yard. The [town plan](../src/pilgrimage_town_plan.js) records each survey separately. Combine each original lot with its final destination before placing lights, workers and both floors. Apply a given survey once. The new shop occupies most of the old workshop, and the Kell infirmary has moved twice. Check the whole footprint and its door apron against previously claimable ground, including stalls and field cells. Keep new streets clear of saved claims.
+
+In [Blackwake](../src/world/blackwake_plan.js) follow the same curved tile raster for the actual walk and its named ward. Keep housing plots outside the freight street, give the broker a short turn off the quay and leave four rows between the builder’s south wall and the smithy. Each of the four cottages uses an open central south door, a bed and a small table. Register those doors and roofs with the private shops while retaining the existing service count and discovery rules.
+
+After furnishing, check visited and restored room positions against both stair landings and reserved customer squares. Check visiting workers at spawn, on departure and after their daily schedules resume. The Blotted Page’s stair turn is a useful regression case.
+
+### Street details
+
 The Reedworkers’ Hall has an open framed passage from its south aisle to the drying courtyard. Keep the floor clear on both sides of the passage and retain solid jambs and courtyard walls.
 
 Lay out each settlement from its public routes and use the region's building vocabulary. Draw the actual floor, upper setbacks, passages, stair runs and protected approaches before editing terrain. The [eight-town atlas](atlas/2026-12-05-eight-walks.html) gives the cell register, each doorway and the elevation profile. Keep the original building and service IDs as save keys. When a parcel moves, map its old coordinates once and preserve both room-local coordinates and adjoining buildings.
@@ -305,7 +317,33 @@ Keep the original survey IDs and coordinates for the ruined tower, watchtower an
 
 The eight weathered journal posts are retired. Both journal routes list the current character’s saved pages under Unusual Findings in page order. The Minstrel no longer points to loose pages or retired Book of Arms drops. The vault tip names the three seals and deep boss. The victory summary makes no promise of missing roadside pages. Keep directional signs, the Marigold and the separate harbor lookout.
 
+## Local Tallyport comparison · planned only
+
+Keep this pilot separate from release. Both test variants leave the same buildings and services on the same lots. They use a south double door to the Harbour Card Room at (1010, 2139) and (1011, 2139), one open gaming hall, public aprons at civic and trade entrances, a court linked to the inn and a return up the shop side. The baseline uses the modular renderer. The alternative uses 18 pre-fitted measured exteriors and a regional studio, one attached roof each and static exterior panes. Room cutaways, moving doors and service signs remain live. The modular view remains available while loading, on failure and for snow. The extra decode queue is limited to two items at once, with up to 6 MiB awaiting transfer. The existing shell budget stays unchanged.
+
+A reviewer independent of generation and fitting must examine each new or revised building against a dimensioned plot and elevation grid at the actual game scale. Record revision, reviewer, target, observed error and evidence for every opening, wall, floor and roof. Show the player and adult NPCs at the threshold and beside each floor's glass. Measure clear glazing separately from shutters. Check walking in both directions, headwear, hand reach, occlusion and signage from the last turn on both desktop and phone. A working door does not guarantee a plausible window. At 2× use the local basis (32, 16), (−32, 16) and 26.128 vertical pixels per metre. A 1.75 m figure is 45.7 px. Ordinary glazing targets about 22–53 px above its own floor. Give every recess and wing a separate guide. Leave unresolved pieces out of production and repeat independent review when a fit changes.
+
+Known pilot limits include high sills, irregular roof and corner mismatches and late river fitting interrupting the proposed market and freight links. Check the final water mask and approach grades, use existing crossings, then confirm story, resident, adventurer, boat and saved-position continuity before any release proposal. The study does not change the approved survey or authorize publication.
+
+### Second local layout study · planned only
+
+The follow-up uses the bespoke pilot with a 20 × 15 square at (973, 2107). The two-tile border surrounds a cobbled market. Provisioners, Counting House and Guildhall line the northern approach. The architect stands west of the stalls and the nursery occupies the river corner. The Exchange and Marigold Stores load at the piers. Keep heavy traffic on its own bank up to the harbour bridge. The workshop faces the jeweller’s walk. The inn and gaming hall share an evening court. Keep the three raised spans, pier heads and tournament path. Compare the assembled ground after river fitting. Original renderer timings describe the earlier layout only.
+
+### Harbour walks and market study · planned only
+
+The local follow-up keeps the second survey's 19 lots. A ship fountain centred on (984,2113) occupies a 4.35-tile diameter on concentric rings of quay stone and cobble. Use its measured solid contacts, additional benches and existing street lamps. The north aisle carries through traffic. The revised market, residential walks and cart approaches share their centreline with the tile reservation. Cache bends with ground chunks using existing painted textures. Bridge grades, thresholds, straight service fronts and engineered piers remain fixed. The Bilge Vaults now have a separate shore approach from the freight apron. See [dungeon study](DUNGEON_DESIGN.md#planned-longer-approaches-in-the-local-tallyport-pilot).
+
+The Exchange and Marigold Stores have full replacement roofed exteriors registered against the fitted modular shell. Hold for review. Upper window sills still need a human-scale pass. Compare against 74677a6ab using the same dry route, camera and input and exclude recording from timing.
+
 ## Decision log
+
+- 2027-01-01 — Planned regional revision four. Fit the lower approaches, open Blackwake’s four cottage interiors and reserve the landings against visiting workers. Test the private lanes against the projected roofline before approving an address.
+
+- 2027-01-01 — Local pilot only. Use the ship fountain as a meeting place and reserve the through walk. Measure tilted roof edges and the ground separately. Keep the previous study available.
+
+- 2027-01-01 — Planned local street study. Test all public thresholds from the larger square and retain the earlier renderer comparison separately.
+
+- 2027-01-01 — Planned study only. Compare identical public spaces and interiors with two exterior renderers. Require independent grid and human-scale checks per asset and measure cold and warm play separately from capture.
 
 - 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 

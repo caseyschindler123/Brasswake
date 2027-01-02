@@ -10,6 +10,12 @@ const { characterAsset } = require('../../character-package.cjs');
 
 const art = process.env.BW_GAME_ASSETS || path.join(__dirname, '../../art');
 
+test('only the complete painted hulls are eligible for the served package',()=>{
+  const {isRetiredArt}=require('../../retired-art');
+  for(const bank of ['skiff','workboats'])assert.ok(isRetiredArt('art/'+bank+'/0.png'));
+  for(const name of fs.readdirSync(path.join(art,'fleet')))assert.ok(!isRetiredArt('art/fleet/'+name));
+});
+
 test('coastal first-use sheet keeps the full atlas coordinates and falls back before, after or without a load',()=>{
   const src=fs.readFileSync(path.join(__dirname,'../../src/scene_a.js'),'utf8');
   const AD=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/artdata.js'),'utf8')+';ArtData');
@@ -600,10 +606,36 @@ test('Tallyport culls distant shell strips before sorting and preserves edge pro
   }
 });
 
+test('Tallyport pilot limits simultaneous decodes and keeps failed art on the modular path',async()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../../src/scene_tallyport_architecture.js'),'utf8');
+  const start=source.indexOf('    const paintings='),end=source.indexOf('    function shell(');
+  assert.ok(start>0&&end>start);
+  const calls=[];
+  class Image {
+    decode(){return new Promise((ok,fail)=>calls.push({ok,fail,src:this.src}));}
+  }
+  const p=vm.runInNewContext(source.slice(start,end)+';({painting,paintedStats})',{Image});
+  for(const id of [1,2,3,3])assert.equal(p.painting(id),undefined);
+  assert.equal(calls.length,2);
+  calls[0].fail(new Error('bad file'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,3);
+  assert.equal(calls[2].src,'art/landmarks/tally-3.webp');
+  assert.equal(p.painting(1),undefined);
+  assert.equal(p.paintedStats().failed[0],1);
+  calls[1].ok();calls[2].ok();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(p.painting(2));
+  assert.equal(p.paintedStats().pending,0);
+  assert.equal(calls.length,3);
+});
+
 test('Tallyport paints only the doorway crop until entry and preserves the room sampling grid',()=>{
   const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
   const source=read('scene_tallyport_architecture');
-  const code=read('world/measured_floor')+source.slice(0,source.indexOf('    return {collect,streetFitting'))+
+  const exportsAt=source.indexOf('    return {collect,');
+  assert.ok(exportsAt>0&&source.slice(exportsAt).includes('streetFitting,'),'locate the architecture exports');
+  const code=read('world/measured_floor')+source.slice(0,exportsAt)+
     'return {doorwayRooms,occupiedRoom,apertureParts,stats};})(); TallyportArchitecture';
   const noop=()=>{},project=(x,y,z=0)=>[101.375+16*(x-y),52.875+8*(x+y)-13*z];
   function trial(fieldLab){

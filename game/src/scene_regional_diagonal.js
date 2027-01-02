@@ -13,6 +13,56 @@
   const regionalShapes = new WeakMap();
   const regionalTextures = new WeakMap();
   const continuousMaterials = new WeakMap();
+  const regionalPaintings = {
+    'dojo-2':'2-0',
+    'bank-2':'2-1',
+    'casino-2':'2-2',
+    'civic-2':'2-3',
+    'building-2-629-1028':'2-4',
+    'building-2-605-1015':'2-5',
+    'building-2-614-1029':'2-6',
+    'building-2-642-1025':'2-7',
+    'building-2-619-1029':'2-8',
+    'building-2-607-1026':'2-9',
+    'building-2-637-1028':'2-10',
+    'building-2-650-1028':'2-11',
+    'building-2-662-1028':'2-12',
+    'building-2-614-1000':'2-24',
+    'stable-2':'2-25',
+    'architect-2':'2-29',
+    'dojo-3':'3-0',
+    'bank-3':'3-1',
+    'casino-3':'3-2',
+    'civic-3':'3-3',
+    'building-3-561-749':'3-4',
+    'building-3-539-767':'3-5',
+    'building-3-584-765':'3-6',
+    'building-3-542-778':'3-7',
+    'building-3-584-785':'3-8',
+    'building-3-547-778':'3-9',
+    'building-3-552-782':'3-10',
+    'building-3-560-787':'3-11',
+    'building-3-571-788':'3-12',
+    'building-3-566-740':'3-24',
+    'stable-3':'3-25',
+    'architect-3':'3-31',
+    'dojo-4':'4-0',
+    'bank-4':'4-1',
+    'casino-4':'4-2',
+    'civic-4':'4-3',
+    'building-4-343-692':'4-4',
+    'building-4-337-711':'4-5',
+    'building-4-363-717':'4-6',
+    'building-4-373-694':'4-7',
+    'building-4-336-684':'4-8',
+    'building-4-334-718':'4-9',
+    'building-4-331-712':'4-10',
+    'building-4-344-683':'4-11',
+    'building-4-366-682':'4-12',
+    'building-4-351-678':'4-24',
+    'stable-4':'4-25',
+    'architect-4':'4-28',
+  };
   const regionalShells = new Map();
   const regionalRoofBounds = new WeakMap();
   const regionalBudget = (typeof fieldLab !== 'undefined' && fieldLab?.smallCache ? 4 : 16) * 1024 * 1024;
@@ -755,6 +805,43 @@
     }
     return edges;
   }
+  // The painted shell shares roof storage, column sorting and the existing
+  // reveal mask. A miss uses the same usable room until decode completes.
+  function regionalPainting(b,shape,pr,z,id){
+    const cached=regionalShells.get(b);
+    if(cached?.painted){
+      regionalShells.delete(b);regionalShells.set(b,cached);
+      return cached;
+    }
+    const [x,y]=pr(0,0,z),left=-b.h*T-8;
+    if(x+left>vw+8||x+b.w*T<-16||y+(b.w+b.h)*T/2<-8||y-240>vh+8)return null;
+    const source=TallyportArchitecture.painting(id,true);
+    if(!source)return null;
+    const width=source.width/2,height=source.height/2;
+    const scale=width>550?1:regionalRoofScale;
+    const top=(b.w+b.h)*T/2+8-height;
+    const image=mk(Math.round(width*scale),Math.round(height*scale));
+    const g=image.getContext('2d',{willReadFrequently:true});
+    g.drawImage(source,0,0,image.width,image.height);
+    const pixels=g.getImageData(0,0,image.width,image.height).data;
+    const columns=regionalRoofColumns(image,left,top,shape.bays,scale,pixels);
+    const opacity=buildingOpacity(pixels);
+    const bytes=pixels.byteLength+columns.length*64+opacity.byteLength;
+    const item={image,left,top,scale,columns,opacity,bytes,hit:null,painted:true};
+    if(cached){regionalShells.delete(b);regionalBytes-=cached.bytes;}
+    regionalRoofBounds.delete(b);
+    regionalRoofBuilds++;
+    retainRegionalRoof(b,item);
+    return item;
+  }
+  function retainRegionalRoof(b,item){
+    if(item.bytes>regionalBudget)return;
+    while(regionalBytes+item.bytes>regionalBudget&&regionalShells.size){
+      const [old,value]=regionalShells.entries().next().value;
+      regionalBytes-=value.bytes;regionalShells.delete(old);
+    }
+    regionalShells.set(b,item);regionalBytes+=item.bytes;
+  }
   function regionalCachedRoof(b,shape,pr,height,shoulder){
     // These rasters use the region's roof and architecture atlases plus deposits.
     const architecture = ArchitectureArt.at['architecture_'+b.r+'_eave_front']?.f;
@@ -803,13 +890,9 @@
         Math.min(...boxes.map(p=>p[0])),Math.min(...boxes.map(p=>p[1])),
         Math.max(...boxes.map(p=>p[2])),Math.max(...boxes.map(p=>p[3])),
       ]);
-      while(regionalBytes+bytes>regionalBudget&&regionalShells.size){
-        const [old,value]=regionalShells.entries().next().value;
-        regionalBytes-=value.bytes;regionalShells.delete(old);
-      }
       const result={...roof,lower,bytes,version,hit:null};
       if(bytes>regionalBudget)return {origin,item:result};
-      regionalShells.set(b,result);regionalBytes+=bytes;
+      retainRegionalRoof(b,result);
     }
     const item=regionalShells.get(b);regionalShells.delete(b);regionalShells.set(b,item);
     return {origin,item};
@@ -851,7 +934,7 @@
     }
     return {image:mask,range:new Set(range),left,top};
   }
-  function regionalRoofLayers(list,b,origin,raster){
+  function regionalRoofLayers(list,b,origin,raster,order=null){
     const {image,columns,left,top,scale}=raster;
     const [ox,oy]=origin,base=b.x+b.y;
     const screen=[ox+left,oy+top,ox+left+image.width/scale,oy+top+image.height/scale];
@@ -881,7 +964,7 @@
     for(const strip of columns){
       const [l,t,r,d]=strip.box,box=[ox+l,oy+t,ox+r,oy+d];
       if(box[2]<0||box[0]>vw||box[3]<0||box[1]>vh)continue;
-      const key=base+strip.depth+.025;
+      const key=order?order(base+strip.depth-.042,l/T,r/T):base+strip.depth+.025;
       const cutaway=occupied&&regionalOccupiedSightline(b,box,key);
       const faded=mask?.range.has(strip);
       const source=faded?mask.image:image;
@@ -957,11 +1040,9 @@
       if(!bay.front)continue;
       const {a,b:e}=bay,mid=regionalMix(a,e,.5);
       const key=b.x+b.y+mid[0]+mid[1];
-      const window=regionalWindow(b,bay,base,z,index);
-      if(window&&window.mode!=='closed'){
-        const view=townWindowDraw(b,index,pr,window,()=>regionalRoomLayers(b,shape,pr,base));
-        regionalAdd(list,b,key-.007,view.paint,view.polygon);
-      }
+      // From the gallery the inactive storey must never expose terrain.
+      const opening=regionalWindow(b,bay,base,z,index);
+      const window=opening&&{...opening,mode:'closed'};
       const bounds=[pr(...a,base),pr(...e,base),pr(...a,z),pr(...e,z),...townShutterBounds(window,pr)];
       regionalAdd(list,b,key-.001,g=>regionalBay(g,pr,b,bay,base,z,index,{window}),bounds,
         false,'gallery-base:'+index);
@@ -1013,6 +1094,21 @@
     const mounts=inside?regionalInteriorMounts(b,room,shape,z,z+height,level):null;
     const chart=!level&&b.regionChartMount;
     if(inside&&chart)placeMapWallChartTarget(pr,z,chart);
+    const file=!inside&&regionalPaintings[b.plan?.id];
+    const painted=file&&!RoofWeather.snowLevel(b.r)&&regionalPainting(b,shape,pr,z,file);
+    if(painted)regionalRoofLayers(list,b,pr(0,0,z),painted,order);
+    const studio=!inside&&b.plan?.id==='architect-1'&&!RoofWeather.snowLevel(1)&&TallyportArchitecture.painting(19);
+    if(studio){
+      const [u,v]=pr(0,0,z),width=studio.width/2,height=studio.height/2;
+      const x=u-86,y=v-118;
+      for(let left=0;left<width;left+=16){
+        const span=Math.min(16,width-left),offset=(left+span/2-86)/16;
+        const depth=b.x+b.y+10-Math.abs(offset)-.04;
+        regionalAdd(list,b,order(depth,(left-86)/16,(left+span-86)/16),
+          g=>g.drawImage(studio,left*2,0,span*2,studio.height,x+left,y,span,height),
+          [[x+left,y],[x+left+span,y+height]],true);
+      }
+    }
     for(const [index,bay] of shape.bays.entries()){
       if(!inside&&!bay.front&&!bay.door&&!bay.passage)continue;
       const {a,b:e}=bay, mid=regionalMix(a,e,.5);
@@ -1023,6 +1119,10 @@
       const wallZ=deck&&level ? z+(cut?.28:.76) :
         broken&&!cut&&!bay.door ? z+(.77+hash(b.x,b.y,index)*1.26) :
         z+(inside&&bay.court?CUTAWAY_DIVIDER:roomWallHeight(height,front,inside));
+      if(studio||painted){
+        if(bay.door)regionalDoor(b,bay,tallyView.project,z,wallZ,list,doors,false,shape,order);
+        continue;
+      }
       const wallBounds=[a,e].flatMap(p=>[0,.55].flatMap(d=>{
         const x=p[0]+bay.normal[0]*d,y=p[1]+bay.normal[1]*d;
         return [pr(x,y,z-.12),pr(x,y,(cut?wallZ:top)+.14)];
@@ -1091,7 +1191,7 @@
       return;
     }
     // Broken towers expose the stairwell. Watchtowers have a raised, open deck.
-    if(broken)return;
+    if(broken||studio||painted)return;
     if(deck){
       const deckZ=base+tallyElevation(venue);
       regionalAdd(list,b,min+.01,g=>regionalFloor(g,pr,b,upperRoom,shape,deckZ,null,regionalStairOpening(b,venue)),

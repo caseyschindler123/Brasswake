@@ -533,16 +533,51 @@
       && buildingContainsPlayer(o,false) && !buildingContainsPlayer(o));
     return court ? Math.max(by, court.by + 2) : by;
   }
+  // Composite the existing painted road materials once per cached ground
+  // chunk. Coordinates stay in the same world space as the ground patterns.
+  function harbourWalkSurface(g,x0,y0){
+    if(x0>1025||y0>2182||x0+CS<953||y0+CS<2080)return;
+    g.save();
+    g.lineJoin=g.lineCap='round';
+    for(const {width,material,points,bounds:[l,t,r,b]} of TallyportPlan.walks){
+      if(r<x0||b<y0||l>x0+CS||t>y0+CS)continue;
+      const paving=gpat(material);
+      if(!paving)continue;
+      const px=v=>(v+.5)*TS;
+      g.beginPath();
+      g.moveTo(px(points[0][0]),px(points[0][1]));
+      for(let i=1;i<points.length-1;i++){
+        const [x,y]=points[i],[u,v]=points[i+1];
+        g.quadraticCurveTo(px(x),px(y),px((x+u)/2),px((y+v)/2));
+      }
+      const last=points[points.length-1];
+      g.lineTo(px(last[0]),px(last[1]));
+      g.strokeStyle=paving;
+      g.lineWidth=TS*(width+.28);g.globalAlpha=.38;g.stroke();
+      g.lineWidth=TS*width;g.globalAlpha=1;g.stroke();
+    }
+    const {x,y}=TallyportPlan.fountain;
+    if(x0<x+5&&x0+CS>x-5&&y0<y+5&&y0+CS>y-5){
+      for(const [radius,width,material] of [[3.1,1.45,'quay'],[3.12,.32,'cobble']]){
+        const paving=gpat(material);if(!paving)continue;
+        g.strokeStyle=paving;g.lineWidth=TS*width;
+        g.beginPath();g.arc((x+.5)*TS,(y+.5)*TS,radius*TS,0,Math.PI*2);g.stroke();
+      }
+    }
+    g.restore();
+  }
   function worldPaintSurface(m, g, x0, y0) {
     if (!m.surface) return;
     for (let y = y0; y < Math.min(m.h, y0 + CS); y++) for (let x = x0; x < Math.min(m.w, x0 + CS); x++) {
       const surface=m.surface[y*m.w+x];
       if(surface>=4)continue; // Loose shore materials already fade into the ground.
+      if(surface===2&&m.campHull?.has(y*m.w+x))continue;
       const key=WORLD_SURFACE[surface],pattern=key&&gpat(key);
       if(!pattern)continue;
       g.fillStyle=pattern;
       g.fillRect(x*TS,y*TS,TS,TS);
     }
+    if(m===world&&m.measuredStairs)harbourWalkSurface(g,x0,y0);
     if(m.regionalGround)return; // The diagonal grade pass owns the complete elevation face.
     const edge = worldPiece('pier_edge');
     if (edge) for (let y = y0; y < Math.min(m.h - 1, y0 + CS); y++) for (let x = x0; x < Math.min(m.w, x0 + CS); x++) {
@@ -912,8 +947,20 @@
     }
     // Tile 6 also marks dry marsh paths and docks. Remember just flooded roadbeds.
     const flooded=m.roadScratch.flooded??=new Set();
+    // Keep the placement survey intact through seeded population. Remember
+    // its dry cuts separately so the final fitting can retire a bare elbow
+    // without disturbing pre-existing paving, protected lots or wet ground.
+    const track=tile===2?[]:null;
+    const verge=m.roadScratch.verge??=new Map();
     for (let at = goal; at !== start;) {
       const x = at % m.w, y = Math.floor(at / m.w);
+      if(track){
+        track.push([x,y]);
+        for(let v=at-m.w;v<=at+m.w;v+=m.w)for(let i=v-1;i<=v+1;i++){
+          // rect grades loose rock to earth. Never put a cliff back.
+          if(!m.keep[i]&&(m.t[i]<=1||m.t[i]===9))verge.set(i,m.t[i]===9?0:m.t[i]);
+        }
+      }
       if(m.t[at]===4)flooded.add(at);
       rect(x, y, x, y, tile, 1);
       const prior=prev[at]-1, dy=tile===6&&Math.abs(prior-at)===1?1:0, dx=1-dy;
@@ -926,6 +973,10 @@
     }
     if(m.t[start]===4)flooded.add(start);
     rect(sx,sy,sx,sy,tile,1);
+    if(track?.length>=6){
+      track.push([sx,sy]);
+      (m.roadScratch.tracks??=[]).push(track);
+    }
     for(let i=0;i<tail;i++)prev[queue[i]]=0;
     return true;
   }

@@ -90,9 +90,7 @@
     }
   }
   function clearHarbourSlips(m){
-    const hull=hullPaintPath(PersonalBoats.hull,skiffHeading(1,0));
-    img(hull+'.png',false,false);
-    img(hull+'-mask.png',false,false);
+    img(hullPaintPath(PersonalBoats.hull,fleetAngles[skiffHeading(1,0)]),false,false);
     const decks=TallyportPlan.roads.filter(road=>road[5]==='deck');
     const left=Math.min(...decks.map(road=>road[1])),top=Math.min(...decks.map(road=>road[2]));
     const right=Math.max(...decks.map(road=>road[1]+road[3])),bottom=Math.max(...decks.map(road=>road[2]+road[4]));
@@ -218,7 +216,7 @@
     const {bounds:[x0,y0,x1,y1],project,unproject}=tallyView;
     for(let y=Math.max(0,y0-2);y<=y1;y++)for(let x=Math.max(0,x0-2);x<=x1;x++){
       const tile=world.t[y*world.w+x];
-      if(tile!==3&&tile!==6||world.regionalDecks?.has(y*world.w+x))continue;
+      if(tile!==3&&tile!==6||world.regionalDecks?.has(y*world.w+x)||world.campHull?.has(y*world.w+x))continue;
       for(const east of [false,true]){
         const nx=x+(east?1:0),ny=y+(east?0:1);
         if(nx>=world.w||ny>=world.h||world.t[ny*world.w+nx]!==4)continue;
@@ -277,7 +275,7 @@
     pi_rowboat:{length:3.3,beam:1.05,reference:1.65,stations:[
       [1,10,14,.04],[12,19,34,.68],[36,23,44,1],[75,24,45,1],[111,16,35,.58]]}
   };
-  const harbourShips=new WeakMap(), harbourArtMasks=new WeakMap(),harbourDeckTimber=new WeakMap();
+  const harbourDeckTimber=new WeakMap();
   const HARBOUR_GANGWAY_WIDTH=.76;
   function harbourDeckMaterial(planks){
     if(harbourDeckTimber.has(planks))return harbourDeckTimber.get(planks);
@@ -296,14 +294,6 @@
     const a=stations[i-1],b=stations[i];
     return spec.beam*(a[3]+(b[3]-a[3])*(at-a[0])/(b[0]-a[0]))/2;
   }
-  function harbourFerryCanopy(site){
-    const length=site.spec.length, width=length*.20, stern=length*.71;
-    const gate=site.gangway?site.gangway.x-site.x:-Infinity;
-    const aisle=HARBOUR_GANGWAY_WIDTH/2+.28;
-    const start=gate+aisle>stern&&gate-aisle<stern+width?gate-aisle-width:stern;
-    return [start,start+width];
-  }
-
   function wetHarbourBerth(map,site,berthed){
     const {length,beam}=site.spec;
     const sections=[];
@@ -395,232 +385,76 @@
     shipTriangle(g,art,[uv[0],uv[2],uv[3]],[quad[0],quad[2],quad[3]]);
   }
   function shipRect(x,y,w,h){return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];}
-  function harbourMasked(art,key,points){
-    let masks=harbourArtMasks.get(art);if(!masks){masks=new Map();harbourArtMasks.set(art,masks);}
-    if(masks.has(key))return masks.get(key);
-    const x=Math.floor(Math.min(...points.map(p=>p[0]))),y=Math.floor(Math.min(...points.map(p=>p[1])));
-    const w=Math.ceil(Math.max(...points.map(p=>p[0])))-x,h=Math.ceil(Math.max(...points.map(p=>p[1])))-y;
-    const im=mk(w,h),g=im.getContext('2d');g.translate(-x,-y);
-    g.beginPath();points.forEach(([u,v],i)=>i?g.lineTo(u,v):g.moveTo(u,v));g.closePath();g.clip();g.drawImage(art,0,0);
-    const patch={im,x,y,w,h};masks.set(key,patch);return patch;
+  // Bow and stern contacts on the deck plane in uncropped source pixels.
+  // The same masters serve short regional ferries and capital berths.
+  const vesselPaint={
+    ship_three:{file:'marigold',crop:[145,87,1312,754],bow:[172,173],stern:[1306,730]},
+    ship_cog:{file:'cog',crop:[76,65,1157,938],bow:[189,402],stern:[1153,850],aspect:18.3/4.6},
+    ship_ferry:{file:'ferry',crop:[66,156,1097,861],bow:[174,436],stern:[1078,883],aspect:13.4/3.35},
+    camp:{file:'camp',crop:[117,80,1022,877],bow:[263,470],stern:[983,829],aspect:15.1/6.6}
+  };
+  function vesselBounds(paint,spec,outer=spec) {
+    const [x,y,w,h]=paint.crop,[bx,by]=paint.bow,[sx,sy]=paint.stern;
+    const scaleX=T*outer.length/(sx-bx),scaleY=T*.5*outer.length/(sy-by);
+    const inset=(spec.length-outer.length)*T/2;
+    const beam=paint.aspect?paint.aspect*outer.beam/outer.length:1;
+    // Preserve the keel and upright masts when a berth needs a broader
+    // vessel. Expand projected distances away from the 2:1 centreline.
+    const shear=Math.abs(beam-1)<.001?0:(1-beam)/2;
+    return {left:(x-bx)*scaleX+inset,top:(y-by)*scaleY*beam+inset/2-spec.deck*TALLY_METRE+
+      (x-bx)*scaleX*shear,width:w*scaleX,height:h*scaleY*beam,shear};
   }
-  function paintHarbourVessel(g,site,p,art,wood,planks,kind){
-    const s=site.spec,L=s.length,beam=s.beam,flag=kind==='ship_three',cog=kind==='ship_cog';
-    const bottom=site.water?-.78:-.22,deck=s.deck;
-    const u0=s.stations[0][0],u1=s.stations.at(-1)[0];
-    const stations=s.stations.map(([u,rim,water,breadth])=>{
-      const f=(u-u0)/(u1-u0),sheer=.50*((1-f)**5+f**6);
-      return {u,rim,water,x:f*L,b:beam*breadth/2,z:deck+sheer};
-    });
-    const endpoint=(v,side)=>p(v.x,side*v.b,v.z);
-    const deckUV=shipRect(0,0,planks.width,planks.height);
-    function stroke(pts,colour,w){harbourLine(g,pts,colour,w);}
-    function spar(a,b,width){stroke([a,b],'#3f2d21',width);stroke([a,b],'#9b754d',width*.61);stroke([a,b],'#d1ae75',width*.19);}
-    function rope(a,b,width=.30,sag=0){
-      const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2+sag];
-      stroke([a,mid,b],'#493b2b',width+.21);stroke([a,mid,b],'#c2a47c',width*.68);
+  // These are crops of a complete painting. Replay only the foreground
+  // rail and rigging in front of actors standing behind those parts.
+  const deckClips=new WeakMap();
+  function deckForeground(list,depth,art,rect,crop,points) {
+    let path=deckClips.get(points);
+    if(!path){
+      path=new Path2D();
+      for(const [x,y] of points)path.lineTo(x,y);
+      path.closePath();
+      deckClips.set(points,path);
     }
-    function timber(x,y,w,h,z,rise,texture=wood){
-      const top=shipRect(x,y,w,h).map(([a,b])=>p(a,b,z+rise));
-      const uv=shipRect(1,1,texture.width-2,texture.height-2);
-      shipQuad(g,texture,uv,[top[3],top[2],p(x+w,y+h,z),p(x,y+h,z)]);
-      shipQuad(g,texture,uv,[top[1],top[2],p(x+w,y+h,z),p(x+w,y,z)]);
-      shipQuad(g,planks,deckUV,top);stroke([...top,top[0]],'#765137',.44);
-    }
-    function deckPatch(uv,x,y,w,h,z){shipQuad(g,art,uv,shipRect(x,y,w,h).map(([a,b])=>p(a,b,z)));}
-    // The deck narrows independently at the bow and stern. The painted long side
-    // slopes in towards the keel; the visible transom gains its own vertical face.
-    if(site.water){
-      const wake=stations.map(v=>p(v.x,v.b+.09,bottom)).concat(stations.slice().reverse().map(v=>p(v.x,-v.b-.15,bottom)));
-      harbourFill(g,wake,'rgba(24,55,55,.27)');
-    }
-    const perimeter=stations.map(v=>endpoint(v,-1)).concat(stations.slice().reverse().map(v=>endpoint(v,1)));
-    harbourFill(g,perimeter,'#976e48');
-    g.save();g.clip();
-    // The deck boards run fore and aft, including where the hull narrows at either end.
-    const tile=harbourDeckMaterial(planks);
-    const a=p(0,0,deck),u=p(3.3,0,deck),v=p(0,2.4,deck);
-    g.transform((u[0]-a[0])/tile.width,(u[1]-a[1])/tile.width,(v[0]-a[0])/tile.height,(v[1]-a[1])/tile.height,...a);
-    g.fillStyle=g.createPattern(tile,'repeat');g.fillRect(-tile.width*2,-tile.height*(beam+3),tile.width*(L+5),tile.height*(beam+5)*2);
-    g.restore();
-    for(let i=1;i<stations.length;i++){
-      const a=stations[i-1],b=stations[i],top=[endpoint(a,-1),endpoint(b,-1),endpoint(b,1),endpoint(a,1)];
-      const lowA=p(a.x+.025,a.b*.86,bottom),lowB=p(b.x,b.b*.86,bottom);
-      const side=[top[3],top[2],lowB,lowA];
-      harbourFill(g,side,'#69503b');
-      const uv=[[a.u,a.rim],[b.u,b.rim],[b.u,b.water],[a.u,a.water]];
-      if(kind==='ship_ferry'&&a.u===154){uv[0][0]=266;uv[1][0]=340;uv[2][0]=340;uv[3][0]=266;}
-      // The original flagship sweeps in sharply below its stern gallery.
-      // Behind its painted carving, continue the hull planks to the modelled keel.
-      if(flag&&b.u>=986)shipQuad(g,art,shipRect(732,568,129,130),side);
-      shipQuad(g,art,uv,side);
-      stroke([lowA,lowB],site.water?'#445a50':'#513d2e',.75);
-      if(site.water)stroke([p(a.x,a.b*.87,bottom-.045),p(b.x,b.b*.87,bottom-.045)],'rgba(196,213,185,.57)',.52);
-    }
-    const stern=stations.at(-1),transom=[p(L,-stern.b,stern.z),p(L,stern.b,stern.z),p(L,stern.b*.86,bottom),p(L,-stern.b*.86,bottom)];
-    const sternUV=flag?shipRect(878,582,91,84):cog?shipRect(715,418,75,76):shipRect(353,272,65,52);
-    shipQuad(g,art,sternUV,transom);
-    if(flag){
-      shipQuad(g,art,shipRect(1002,455,103,103),transom);
-      const crest=harbourMasked(art,'figurehead',[[112,481],[120,467],[132,465],[146,477],[157,501],[174,532],[177,547],[160,543],[134,516]]);
-      const head=p(.3,0,deck+.57);g.drawImage(crest.im,head[0]-7,head[1]-4,14,19);
-    }
-    // Continuous sheer rails, actual upright posts and a gap at the gangway.
-    const opening=site.gangway&&[
-      site.gangway.x-site.x-HARBOUR_GANGWAY_WIDTH/2,
-      site.gangway.x-site.x+HARBOUR_GANGWAY_WIDTH/2,
-    ];
-    const openingSide=site.gangway&&Math.sign(site.gangway.y-site.y);
-    function rail(side){
-      const h=.58;
-      for(let i=1;i<stations.length;i++){
-        const a=stations[i-1],b=stations[i], span=b.x-a.x;
-        const n=Math.max(1,Math.ceil(span/1.18));
-        const at=(x,z)=>{
-          const f=(x-a.x)/span;
-          return p(x,side*(a.b+(b.b-a.b)*f),a.z+(b.z-a.z)*f+z);
-        };
-        function segment(start,end){
-          if(end<=start)return;
-          spar(at(start,0),at(start,h),1.12);
-          spar(at(start,h),at(end,h),1.18);
-          stroke([at(start,h*.48),at(end,h*.48)],'#ac8657',.48);
-        }
-        for(let j=0;j<n;j++){
-          const start=a.x+span*j/n,end=a.x+span*(j+1)/n;
-          if(side!==openingSide){segment(start,end);continue;}
-          segment(start,Math.min(end,opening[0]));
-          segment(Math.max(start,opening[1]),end);
-        }
-        if(side===openingSide&&opening[0]>a.x&&opening[0]<=b.x)
-          spar(at(opening[0],0),at(opening[0],h),1.12);
-      }
-    }
-    rail(-1);
-    const hatch=flag?shipRect(453,475,77,46):cog?shipRect(354,350,40,36):shipRect(300,239,37,20);
-    const canopy=kind==='ship_ferry'?harbourFerryCanopy(site):null;
-    const hatchPositions=flag?[.35,.59]:cog?[.43]:[canopy[0]<L*.65?.35:.54];
-    for(const f of hatchPositions){
-      timber(f*L,-beam*.16,L*.082,beam*.32,deck,.16);
-      deckPatch(hatch,f*L+.05,-beam*.16+.05,L*.082-.1,beam*.32-.1,deck+.17);
-    }
-    if(flag||cog){
-      const sternAt=flag?.82:.86,w=(1-sternAt)*L;
-      timber(sternAt*L,-beam*.28,w,beam*.56,deck,flag?1.05:.72);
-      for(let j=0;j<4;j++)timber(sternAt*L-.83+j*.19,-beam*.19,.21,beam*.24,deck,(j+1)*(flag?.22:.15));
-      const rise=flag?1.05:.72,x=sternAt*L,yy=beam*.28;
-      const cabin=flag?shipRect(1001,452,129,96):shipRect(736,358,70,48);
-      shipQuad(g,art,cabin,[p(x,yy,deck+rise),p(L,yy,deck+rise),p(L,yy,deck),p(x,yy,deck)]);
-      shipQuad(g,art,cabin,[p(L,-yy,deck+rise),p(L,yy,deck+rise),p(L,yy,deck),p(L,-yy,deck)]);
-      if(cog){
-        const boat=harbourMasked(art,'deck dinghy',[[400,353],[418,335],[444,326],[493,326],[523,341],[539,357],[531,366],[409,376],[399,370]]);
-        const at=p(L*.56,-beam*.05,deck+.13);g.save();g.translate(...at);g.transform(1,.5,0,1,0,0);
-        g.drawImage(boat.im,-L*T*.085,-beam*T*.14,L*T*.17,beam*T*.23);g.restore();
-      }else{
-        const wheel=harbourMasked(art,'steering wheel',[[1008,389],[1008,378],[1016,374],[1018,365],[1025,361],[1031,368],[1038,366],[1043,384],[1048,388],[1040,400],[1040,427],[1017,428],[1016,407],[1007,407]]);
-        const at=p(L*.875,-.1,deck+rise);g.drawImage(wheel.im,at[0]-7,at[1]-22,14,22);
-      }
-      const stow=flag?[[.103,.04],[.13,-.18],[.80,.18],[.935,-.11]]:[[.115,.04],[.14,-.17],[.75,.13],[.79,-.22]];
-      const barrel=flag?harbourMasked(art,'cask',[[327,490],[332,486],[343,485],[351,490],[353,512],[348,521],[331,520],[326,513]]):
-        harbourMasked(art,'cask',[[184,315],[187,310],[196,306],[205,309],[212,316],[210,338],[204,344],[191,344],[184,337]]);
-      for(const [f,offset] of stow){
-        const at=p(L*f,beam*offset,deck+(f>=sternAt?rise:0));g.drawImage(barrel.im,at[0]-4.3,at[1]-12,8.6,12);
-      }
-    }else{
-      // An arched linen canopy has timber uprights at both ends and a curved roof.
-      const [a,b]=canopy,half=beam*.35;
-      const seats=[.23,.38];
-      if(a>=L*.71)seats.push(.57);
-      for(const f of seats)for(const side of [-1,1]){
-        const yy=side*beam*.30;timber(L*f,yy-.12,L*.12,.24,deck+.08,.27);
-      }
-      for(const x of [a,b])for(const y of [-half,half])spar(p(x,y,deck),p(x,y,deck+1.56),1);
-      for(let i=0;i<7;i++){
-        const arch=j=>{const v=j/7,angle=Math.PI*v;return [-half*Math.cos(angle),deck+1.38+.58*Math.sin(angle)];};
-        const [y,z]=arch(i),[ny,nz]=arch(i+1),uv=shipRect(448+i*12,146,13,31);
-        shipQuad(g,art,uv,[p(a,y,z),p(b,y,z),p(b,ny,nz),p(a,ny,nz)]);
-      }
-    }
-    const mastPoints=s.masts.map(m=>p(m[0]*L,0,deck+m[4]));
-    const boom=p(-L*.105,-.06,deck+(flag?2.75:cog?1.95:1.15));
-    spar(p(L*.09,0,deck+.14),boom,flag?2.7:cog?2:1.35);
-    for(let i=0;i<s.masts.length;i++){
-      const [f,col,top,foot,height]=s.masts[i],x=f*L,cap=mastPoints[i];
-      rope(i?mastPoints[i-1]:boom,cap,flag?.43:.35,flag?2.7:1.4);
-      if(i===s.masts.length-1)rope(cap,p(L*.975,-beam*.22,deck+1),.39,2);
-      // Rope ladders descend to the chain plate on each side, not to a flat screen baseline.
-      for(const side of [-1,1]){
-        const high=deck+height*.72,low=deck+.37,span=flag?.84:cog?.63:.46;
-        const from=p(x,0,high),left=p(x-span,side*beam*.42,low),right=p(x+span,side*beam*.42,low);
-        for(let k=0;k<4;k++){const u=k/3;rope(from,[left[0]+(right[0]-left[0])*u,left[1]+(right[1]-left[1])*u],.35);}
-        for(let k=0;k<Math.floor((high-low)/.38);k++){
-          const u=.12+k*.38/(high-low);
-          stroke([[from[0]+(left[0]-from[0])*u,from[1]+(left[1]-from[1])*u],[from[0]+(right[0]-from[0])*u,from[1]+(right[1]-from[1])*u]],'#987c52',.29);
-        }
-      }
-      const sourceScale=(foot-top)/height,thin=flag?5:cog?6:3.5,wide=flag?12:cog?13:9;
-      const mast=harbourMasked(art,'mast'+i,[[col-thin,top],[col+thin,top],[col+wide,foot],[col-wide,foot]]);
-      const at=p(x,0,deck),sx=L*T/(u1-u0),sy=(at[1]-cap[1])/(foot-top);
-      g.drawImage(mast.im,at[0]+(mast.x-col)*sx,cap[1]+(mast.y-top)*sy,mast.w*sx,mast.h*sy);
-      if(flag||cog){
-        const crown=flag?[i===1?600:i===0?333:891,i===1?146:i===0?247:217,i===1?80:62]:[col,i===0?66:104,i===0?73:66];
-        const [cx,cy,w]=crown,im=harbourMasked(art,'crown'+i,[[cx-w*.50,cy],[cx-w*.31,cy-6],[cx+w*.31,cy-6],[cx+w*.50,cy],[cx+w*.42,cy+26],[cx+w*.17,cy+38],[cx-w*.17,cy+38],[cx-w*.43,cy+25]]);
-        const z=height-(cy-top)/sourceScale,origin=p(x,0,deck+z);
-        g.drawImage(im.im,origin[0]+(im.x-cx)*sx,origin[1]+(im.y-cy)*sy,im.w*sx,im.h*sy);
-      }
-      for(const [j,yard] of s.yards[i].entries()){
-        const [ax,ay,bx,by,h,spread,up]=yard;const z=deck+height*up;
-        const patch=harbourMasked(art,'yard'+i+'-'+j,[[ax-3,ay-7],[bx+4,by-7],[bx+4,by+5],[bx-12,by+7],[bx-17,by+h*.49],[bx-35,by+h*.57],[ax+16,ay+h],[ax+4,ay+9]]);
-        // Horizontal source travel follows the transverse spar; cloth and its folds fall vertically.
-        const a=p(x,.5*spread,z),b=p(x,-.5*spread,z),c=p(x,.5*spread,z-h/sourceScale);
-        const uv=[[ax-patch.x,ay-patch.y],[bx-patch.x,by-patch.y],[ax-patch.x,ay+h-patch.y]];
-        const ux=uv[1][0]-uv[0][0],uy=uv[1][1]-uv[0][1],vy=uv[2][1]-uv[0][1];
-        const xx=(b[0]-a[0])/ux,yy=(c[1]-a[1])/vy,yx=(b[1]-a[1]-yy*uy)/ux;
-        g.save();g.transform(xx,yx,0,yy,a[0]-xx*uv[0][0],a[1]-yx*uv[0][0]-yy*uv[0][1]);g.drawImage(patch.im,0,0);g.restore();
-        rope(cap,a,.25);rope(cap,b,.25);
-      }
-    }
-    rail(1);
+    list.push([depth,null,g=>{
+      const [x,y,w,h]=crop;
+      g.save();
+      g.translate(rect.left,rect.top);
+      if(rect.shear)g.transform(1,rect.shear,0,1,0,0);
+      g.scale(rect.width/w,rect.height/h);
+      g.translate(-x,-y);
+      g.clip(path);
+      g.drawImage(art,x,y,w,h);
+      g.restore();
+    }]);
   }
+  const campMasts=[
+    [[455,605],[456,308],[322,390],[289,350],[453,260],[418,245],[418,199],[452,186],
+      [453,75],[650,75],[643,153],[491,140],[490,183],[523,195],[529,233],[644,182],[642,240],[484,307],[488,605]],
+    [[768,769],[768,520],[646,597],[630,546],[770,481],[742,463],[742,420],[770,405],
+      [772,299],[940,300],[931,370],[797,361],[797,400],[839,421],[839,456],[938,394],[941,450],[803,512],[805,769]]
+  ];
   function tallyPlacedBoat(list,site,kind){
     const {x,y,spec,water}=site;
     const project=tallyView.project;
     const [cx,cy]=project(x+spec.length/2,y,water?0:regionalElevation(world,x+spec.length/2-.5,y-.5)+.39);
-    const tender=kind==='pi_sailboat', scale=tender?spec.length/HARBOUR_VESSELS.pi_rowboat.length:1;
-    const hull=site.hull||PersonalBoats.hull;
+    const hull=kind==='pi_sailboat'?'tender':site.hull||PersonalBoats.hull;
     const radius=spec.length*T;
     if(cx+radius<0||cx-radius>vw||cy+radius<0||cy-radius>vh)return;
     const view=paintedHull(hull,1,0);
-    const rig=tender?worldPiece(spec.art):null;
-    if(!view||tender&&!rig)return;
+    if(!view)return;
     const {left,top,width,height,full,back,front}=view;
-    const atX=layerPixel(cx)+left*scale,atY=layerPixel(cy)+top*scale;
+    const atX=layerPixel(cx)+left,atY=layerPixel(cy)+top;
     const depth=x+y+spec.length/2;
-    if(water)list.push([depth,null,g=>g.drawImage(full,atX,atY,width*scale,height*scale)]);
+    if(water)list.push([depth,null,g=>g.drawImage(full,atX,atY,width,height)]);
     else{
-      // Depth follows the length of the beached hull. Each column of the
-      // approved master is assigned once, retaining its exact near-wall pixels.
+      // Beached boats share their afloat master, split along the near rail.
       for(const [side,paint] of [[-1,back],[1,front]])for(let start=0;start<width;start+=4){
-        const pixels=Math.min(4,width-start),offset=(left+start+pixels/2)*scale/T;
+        const pixels=Math.min(4,width-start),offset=(left+start+pixels/2)/T;
         const along=clamp(spec.length/2+offset,0,spec.length);
         const u=clamp(along+side*harbourHalfBeam(spec,along),0,spec.length);
         const key=x+y+u+side*harbourHalfBeam(spec,u);
-        list.push([key,null,g=>g.drawImage(paint,start*K,0,pixels*K,height*K,
-          atX+start*scale,atY,pixels*scale,height*scale)]);
+        list.push([key,null,g=>g.drawImage(paint,start*K,0,pixels*K,height*K,atX+start,atY,pixels,height)]);
       }
-    }
-    if(tender){
-      // The furled sail is the original tender's painted cloth. This rig sits
-      // on the hull centreline and uses the tender's full mast height.
-      const mast=x+spec.length*.43, deck=spec.deck, hi=3.2;
-      const p=(u,z)=>project(mast+u,y,z);
-      list.push([depth+.01,null,g=>{
-        harbourLine(g,[p(0,deck),p(0,hi)],'#513a29',1.35);
-        harbourLine(g,[p(0,deck),p(0,hi)],'#a98759',.56);
-        harbourLine(g,[p(0,hi),project(x+.18,y,deck+.19)],'#ad9473',.39);
-        shipQuad(g,rig,[[51,10],[55,29],[108,64],[60,48]],
-          [p(0,hi-.1),p(.1,hi-.7),p(1.52,deck+.82),p(.14,deck+1.12)]);
-      }]);
     }
   }
   // Ground contacts traced in source coordinates from ArtData.places.hull.
@@ -653,42 +487,43 @@
   function tallyHarbourVessel(list,o){
     const site=o.berth,s=site.spec,p=tallyView.project;
     if(!s.masts){tallyPlacedBoat(list,site,o.kind);return;}
-    const art=worldPiece(s.art),wood=worldPiece('pier_edge'),planks=worldPiece('pier');
-    if(!art||!wood||!planks)return;
-    if(site.gangway?.stern)tallySternRamp(list,site,planks,wood,p);
-    const origin=p(site.x,site.y),px=p(site.x+1,site.y),py=p(site.x,site.y+1),pz=p(site.x,site.y,1);
-    const ex=[px[0]-origin[0],px[1]-origin[1]],ey=[py[0]-origin[0],py[1]-origin[1]],ez=pz[1]-origin[1];
-    const local=(x,y,z=0)=>[x*ex[0]+y*ey[0],x*ex[1]+y*ey[1]+z*ez];
-    const high=Math.max(...s.masts.map(m=>m[4]))+s.deck+1;
-    const corners=[-s.length*.13,s.length+.3].flatMap(x=>[-s.beam*.68,s.beam*.68].flatMap(y=>[-1.1,high].map(z=>local(x,y,z))));
-    const left=Math.floor(Math.min(...corners.map(v=>v[0])))-2,top=Math.floor(Math.min(...corners.map(v=>v[1])))-2;
-    const right=Math.ceil(Math.max(...corners.map(v=>v[0])))+2,bottom=Math.ceil(Math.max(...corners.map(v=>v[1])))+2;
-    if(origin[0]+right<0||origin[0]+left>vw||origin[1]+bottom<0||origin[1]+top>vh)return;
-    const width=right-left,height=bottom-top;
-    let hull=harbourShips.get(o);
-    if(!hull){
-      hull=mk(width*K,height*K);
-      const paint=hull.getContext('2d');
-      paint.scale(K,K);
-      paint.translate(-left,-top);
-      paintHarbourVessel(paint,site,local,art,wood,planks,o.kind);
-      harbourShips.set(o,hull);
+    const origin=p(site.x,site.y);
+    const paint=vesselPaint[o.playableDeck?'camp':o.kind];
+    const {left,top,width,height,shear}=vesselBounds(paint,s,o.outerHull);
+    const x0=layerPixel(origin[0]+left),y0=layerPixel(origin[1]+top);
+    const dy=shear*width;
+    if(x0+width<0||x0>vw||y0+height+Math.max(0,dy)<0||y0+Math.min(0,dy)>vh)return;
+    const source=img('fleet/'+paint.file+'.webp',false,false);
+    if(!source.ok)return;
+    const hull=source.im;
+    if(o.playableDeck){
+      // Clear both approaches. Preserve the existing mast solids and hatch.
+      const rect={left:x0,top:y0,width,height,shear};
+      list.push([site.x+site.y-s.beam/2-1,null,g=>{
+        g.save();g.transform(1,shear,0,1,x0,y0);
+        g.drawImage(hull,0,0,width,height);g.restore();
+      }]);
+      for(const [i,[fraction]] of s.masts.entries())
+        deckForeground(list,site.x+site.y+s.length*fraction,hull,rect,paint.crop,campMasts[i]);
+      return;
     }
-    // Layer each projected column at the hull edge it rests above. A long
-    // vessel's stern must cover the feet of an actor on the opposite quay even
-    // when the same actor stands in front of its bow.
-    const first=Math.max(0,Math.floor((-origin[0]-left)/8)*8);
-    const end=Math.min(width,vw-origin[0]-left);
+    // Paint directly from one decoded master shared by all ports. Depth
+    // follows the near waterline across the ship, even beside a long quay.
+    const first=Math.max(0,Math.floor(-x0/8)*8),end=Math.min(width,vw-x0);
     for(let start=first;start<end;start+=8){
       const pixels=Math.min(8,width-start),offset=(left+start+pixels/2)/T;
       const along=clamp(offset,0,s.length),u=clamp(offset+harbourHalfBeam(s,along),0,s.length);
-      // The Cove's deck is a played surface. Its hull composite supplies
-      // the floor under hero, crew and objects standing on the deck.
-      const depth=site.x+site.y+(o.playableDeck?-s.beam/2-1:u+harbourHalfBeam(s,u));
-      list.push([depth,null,g=>g.drawImage(hull,start*K,0,pixels*K,height*K,
-        origin[0]+left+start,origin[1]+top,pixels,height)]);
+      const depth=site.x+site.y+u+harbourHalfBeam(s,u);
+      list.push([depth,null,g=>{
+        if(shear){g.save();g.transform(1,shear,0,1,0,-x0*shear);}
+        g.drawImage(hull,start*hull.width/width,0,pixels*hull.width/width,hull.height,x0+start,y0,pixels,height);
+        if(shear)g.restore();
+      }]);
     }
-    if(!site.gangway||site.gangway.stern)return;
+    if(!site.gangway)return;
+    const wood=worldPiece('pier_edge'),planks=worldPiece('pier');
+    if(!wood||!planks)return;
+    if(site.gangway.stern){tallySternRamp(list,site,planks,wood,p);return;}
     const {x,y}=site.gangway,part=(x-site.x)/s.length;
     if(part<=0||part>=1)return;
     const side=Math.sign(y-site.y),w=HARBOUR_GANGWAY_WIDTH;

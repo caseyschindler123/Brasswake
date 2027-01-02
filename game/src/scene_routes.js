@@ -177,9 +177,89 @@
     m.fixedCampCells=protectedCells;
   }
 
+  // Use the final surface and claims for both the early placement tracks
+  // and the surveyed walks. Leave every crossing and both of its approaches
+  // intact, including dry tiles that still look like ordinary road.
+  function countryRoadBends(m,open,clear){
+    const index=(x,y)=>y*m.w+x,overlaps=savedPlotGuard();
+    const {tracks=[],verge}=m.roadScratch;
+    const fixed=new Set(),claimed=new Set();
+    for(const span of m.surveyRoadCrossings)for(const [x,y] of span.walk)fixed.add(index(x,y));
+    const suitable=new Map();
+    const dry=([x,y])=>{
+      const i=index(x,y);
+      if(x<=0||y<=0||x>=m.w-1||y>=m.h-1)return false;
+      if(suitable.has(i))return suitable.get(i);
+      const ok=(m.t[i]===2||m.t[i]<=1&&(!m.keep[i]||verge.has(i)))&&
+        !m.o[i]&&!m.solid[i]&&!m.townPublic[i]&&!m.surface[i]&&!m.occ.has(i)&&!m.bridgeWater.has(i)&&
+        !fixed.has(i)&&!m.freshwater.has(i)&&!m.regionalLanes.has(i)&&
+        !m.regionalGradeCells.has(i)&&!m.regionalDecks.has(i)&&!m.doorApproaches.has(i)&&
+        !m.stairApproaches.has(i)&&!m.landmarkCells.has(i)&&!m.fixedCampCells.has(i)&&
+        !m.campSpawnCells.has(i)&&!m.forageParcels.has(i)&&!m.campDeck.has(i)&&
+        !m.measuredStairs.has(i)&&!m.pavedWallSteps?.has(i)&&!m.marketDrawbridge?.cells.has(i)&&
+        m.pal[m.b[i]].liquid!=='lava'&&!overlaps(x,y)&&
+        !Geography.inTown(x,y,4)&&open(x,y);
+      suitable.set(i,ok);
+      return ok;
+    };
+    function move(prior,next,width) {
+      if(!next.every(dry))return false;
+      // The placement survey also stamps an east shoulder. Only reclaim
+      // bare cuts we own, without clipping a branch or an older road.
+      const old=new Set(),replacement=new Set();
+      for(const [x,y] of prior){
+        const i=index(x,y);
+        if(width&&m.t[i]!==2)continue;
+        if(m.t[i]!==2||!verge.has(i)||claimed.has(i))return false;
+        old.add(i);
+        if(m.t[i+1]===2){
+          if(!verge.has(i+1)||claimed.has(i+1)||!dry([x+1,y]))return false;
+          old.add(i+1);
+        }
+      }
+      for(let k=0;k<next.length;k++){
+        const [x,y]=next[k],i=index(x,y);
+        replacement.add(i);
+        if(!width&&k&&next[k-1][1]!==y){
+          if(!dry([x+1,y]))return false;
+          replacement.add(i+1);
+        }
+        // A diagonal must have dry footing on both sides, and meet the
+        // next piece of visible ground even when there is no shoulder.
+        if(k&&x!==next[k-1][0]&&y!==next[k-1][1]){
+          const [a,b]=next[k-1];
+          if(!dry([x,b])||!dry([a,y]))return false;
+          replacement.add(index(a,y));
+        }
+      }
+      const a=index(...prior[0]),b=index(...prior.at(-1));
+      for(const i of old){
+        if(replacement.has(i)||i===a+1||i===b+1)continue;
+        for(const j of [i-1,i+1,i-m.w,i+m.w])if(m.t[j]===2&&!old.has(j))return false;
+      }
+      if(WorldRoutes.audit(next,open,clear))return false;
+      if(width>1)for(const [x,y] of WorldRoutes.sweep(next,width,(u,v)=>dry([u,v]),clear))replacement.add(index(x,y));
+      for(const i of old)if(i!==a+1&&i!==b+1)m.t[i]=verge.get(i);
+      for(const i of replacement){m.t[i]=2;m.keep[i]=1;m.fo[i]=0;claimed.add(i);}
+      return true;
+    }
+    function fit(path,width){
+      return WorldRoutes.ease(path,(prior,next)=>move(prior,next,width),point=>{
+        const i=index(...point);
+        return (m.t[i]===2?verge.has(i)&&!claimed.has(i):!!width)&&dry(point);
+      });
+    }
+    return {
+      fit,
+      claim:i=>claimed.add(i),
+      finish:()=>{for(const track of tracks)fit(track);}
+    };
+  }
+
   function fitWorldRouteLedger(m) {
     const open=(x,y)=>routeTileOpen(m,x,y);
     const clear=(...args)=>routeStepClear(m,...args);
+    const bends=countryRoadBends(m,open,clear);
     const cell=(x,y)=>y*m.w+x;
     const ledger=new Map();
     const sites=new Map(m.sites.map(site=>[site.id,site]));
@@ -217,12 +297,13 @@
       const detourLimit=id===106?130000:22000;
       const fit=(from,to,anchors)=>WorldRoutes.fit(m.w,m.h,from,to,anchors,open,clear,preferred,terrainCost,detourLimit);
       const bridgeFit=WorldRoutes.fitCrossings(start,end,survey,crossings,fit,open,clear);
-      const path=bridgeFit ?? (!crossings.length&&fallback&&!WorldRoutes.audit(fallback,open,clear)?fallback:null);
       const width=kind==='towns'?3:kind==='ferry'?2:1;
+      const path=bends.fit(bridgeFit ?? (!crossings.length&&fallback&&!WorldRoutes.audit(fallback,open,clear)?fallback:null),width);
       const streetCell=(x,y)=>open(x,y)&&!m.doorApproaches?.has(cell(x,y));
       const area=path ? WorldRoutes.sweep(path,width,streetCell,clear) : [];
       for(const [x,y] of area){
         const i=cell(x,y);
+        bends.claim(i);
         if(m.t[i]>1 || m.keep[i] || m.townPublic[i] || Geography.inTown(x,y,0)) continue;
         m.t[i]=2;
         m.keep[i]=1;
@@ -232,6 +313,7 @@
       const distance=path?.reduce((length,point,index)=>length+(index?WorldRoutes.distance(path[index-1],point):0),0);
       ledger.set(id,{id,parent,kind,path,width,area,distance,start,end,crossings,gates});
     }
+    bends.finish();
     m.worldRouteLedger=ledger;
     WorldRoutes.clearWoodlandPaths(m,WorldRouteAtlas.woodlandPaths);
     if(m.livingWaters)WorldRoutes.clearWoodlandPaths(m,LivingChannels.woodlandPaths);

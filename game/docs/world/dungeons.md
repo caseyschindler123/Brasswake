@@ -81,6 +81,8 @@ A local synthetic study of 384 dungeon expeditions with simplified rarity rolls 
 
 ## Decision log
 
+- 2027-01-01. The [planned local pilot](../DUNGEON_DESIGN.md#planned-longer-approaches-in-the-local-tallyport-pilot) extends the surface journey. Use the fitted landing when leaving the floor. Keep the existing pair ID, expedition state and earned claims.
+
 - 2026-12-31. Exclude the transparent margin on the second region’s stone sheet without changing dungeon geometry or its save revision.
 
 - 2026-12-31. Remove the repeated floor difficulty strip and its collision reservation. Keep the [dungeon movement check](../../qa/journey/dungeon-movement.cjs) on the live overlay and leave stair captions, question pools and combat unchanged.

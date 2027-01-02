@@ -19,6 +19,104 @@ test('sailing receives the arrival cell for each turn without keeping a second p
   assert.deepEqual(seen,[[0,0,-1],[1,0,0],[2,0,1],[3,0,2],[3,1,3]]);
 });
 
+test('whole hull paintings track all eight poses at scale and keep boots inside the deck in port and at sea',()=>{
+  const source=readFileSync(require.resolve('../../src/scene_personal_boats'),'utf8');
+  const harbour=readFileSync(require.resolve('../../src/scene_tallyport_harbour'),'utf8');
+  const P={fx:14,fy:13},project=(x,y)=>[(x-y)*16,(x+y)*8];
+  const calls=[];
+  const context={P,T:16,PersonalBoats:Boats,tallyPlayerElevation:()=>0,tallyView:{project},
+    HARBOUR_VESSELS:{pi_sailboat:{length:3.9,beam:1.25}},img:path=>calls.push(path)};
+  const until=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+  const api=runInNewContext(until(source,'  const paintedHullRequests','  function skiffPlacement')+
+    until(source,'  const fleetHelm','  function boatLayers')+
+    '({hullRegistration,skiffHeading,hullPaintPath,requestHullPaint,fleetPilotContact,placeFleetPilot})',context);
+  const checkFile=file=>{
+    const bytes=readFileSync(require.resolve('../../art/'+file));
+    assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
+    assert.equal(bytes.toString('ascii',12,16),'VP8X',file);
+    assert.ok(bytes[20]&16,'alpha '+file);
+  };
+  const clear=(v,x,y)=>{
+    const u=(v.mirror?1-x/v.width:x/v.width)*100;
+    const i=v.rail.findIndex(([px])=>px>=u);
+    if(i<=0)return false;
+    const [a,b]=v.rail[i-1],[c,d]=v.rail[i];
+    return y>0&&y/v.height*100<b+(d-b)*(u-a)/(c-a);
+  };
+  for(const {id,length,beam} of Boats.classes){
+    calls.length=0;
+    api.requestHullPaint(id);api.requestHullPaint(id);
+    assert.equal(calls.length,6);
+    const views=new Set();
+    for(let heading=0;heading<8;heading++){
+      const boat={x:P.fx,y:P.fy,hull:id,heading};
+      const {dx,dy}=Routes.skiffPose(boat);
+      assert.equal(api.skiffHeading(dx,dy),heading);
+      const v=api.hullRegistration(id,heading);
+      const file=api.hullPaintPath(id,v.bearing);
+      assert.ok(calls.includes(file),file);
+      checkFile(file);
+      views.add(file+'/'+v.mirror);
+      const width=16*([1,5].includes(heading)?length*Math.SQRT2:
+        [3,7].includes(heading)?beam*Math.SQRT2:length+.36*beam);
+      assert.equal(v.width,Math.ceil(width));
+      for(const shift of [0,length/2-.48]){
+        const [cx,cy]=project(P.fx+.5-dx*shift,P.fy+.5-dy*shift);
+        const [x,y]=[cx+v.left,cy+v.top];
+        const move=api.fleetPilotContact(id,v,x,y);
+        const layer=[5,{},...project(P.fx+.5,P.fy+.5)];
+        api.placeFleetPilot([layer],0,move);
+        assert.equal(layer[0],5);
+        for(const boot of [-1,1])assert.ok(clear(v,layer[2]-x+boot,layer[3]-y),file+' boot '+boot);
+        if(id==='offshore-boat'&&heading===7)
+          assert.ok(!clear(v,v.width/2,v.height*.53),'an uncorrected pilot disappears behind the cabin');
+      }
+    }
+    assert.equal(views.size,8);
+  }
+  runInNewContext(until(harbour,'  function clearHarbourSlips','    const decks=')+'}\nclearHarbourSlips()',context);
+  assert.equal(calls.at(-1),'fleet/coastal-skiff-4.webp');
+  assert.equal(api.hullRegistration('tender',api.skiffHeading(1,0)).mirror,false);
+  for(const id of ['marigold','camp','cog','ferry','tender','crossing'])checkFile('fleet/'+id+'.webp');
+});
+
+test('Marigold deck stations and harbour waterlines share one projected keel',()=>{
+  const ship=readFileSync(require.resolve('../../src/scene_ship'),'utf8');
+  const harbour=readFileSync(require.resolve('../../src/scene_tallyport_harbour'),'utf8');
+  const {vesselPaint,vesselBounds,dimensions}=runInNewContext(
+    ship.slice(ship.indexOf('  const SHIP_STATIONS'),ship.indexOf('  const shipGunwaleHeight'))+
+    harbour.slice(harbour.indexOf('  const vesselPaint'),harbour.indexOf('  const deckClips'))+
+    '({vesselPaint,vesselBounds,dimensions:marigoldHullDimensions()})',{T:16,TALLY_METRE:10});
+  function contact(paint,spec,[x,y]){
+    const r=vesselBounds(paint,spec),[cx,cy,w,h]=paint.crop;
+    const dx=(x-cx)*r.width/w;
+    return [r.left+dx,r.top+(y-cy)*r.height/h+r.shear*dx];
+  }
+  const spec={...dimensions,deck:0};
+  for(const [row,x,y] of [[10,450,310],[18,796,478],[25,1096,625]]){
+    const [u,v]=contact(vesselPaint.ship_three,spec,[x,y]),along=row+.5-4.05;
+    assert.ok(Math.abs(u-16*along)<2&&Math.abs(v-8*along)<2,'mast on row '+row);
+  }
+  for(const [kind,length,beam] of [['ship_cog',19,5],['ship_cog',17,5],['ship_ferry',13,4]]){
+    const hull=vesselPaint[kind],dimensions={length,beam,deck:0};
+    const [u,v]=contact(hull,dimensions,hull.stern);
+    assert.ok(Math.abs(u-16*length)<.01&&Math.abs(v-8*length)<.01,'stern '+kind);
+  }
+});
+
+test('smugglers’ painted deck hides its pier edging while exposed planks retain theirs',()=>{
+  const edges=require('../../src/rendering/terrain_edges');
+  const m={w:3,h:3,t:new Uint8Array(9).fill(4),campHull:new Set([4])};
+  m.t[4]=6;
+  let fills=0;
+  const g={beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){fills++}};
+  edges.paint(m,g,0,0,3,16,null,true);
+  assert.equal(fills,0);
+  m.campHull.clear();
+  edges.paint(m,g,0,0,3,16,null,true);
+  assert.ok(fills>0);
+});
+
 test('painted foam trails travel, clips a bank, fades while anchored and respects reduced motion',()=>{
   const source=readFileSync(require.resolve('../../src/scene_personal_boats'),'utf8');
   const world=basin(),P={moving:true},reduced={matches:false},boat={hull:'riverboat'};

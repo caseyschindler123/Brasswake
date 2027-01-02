@@ -121,6 +121,8 @@ The [bank counter](systems/inventory.md#bank) uses [a painted strongbox](../art/
 
 ## Decision log
 
+- 2027-01-01 — Local preview only. The painted Exchange and Marigold Stores use art/landmarks/tally-4.webp and tally-16.webp in the existing building cache. The 384 × 303 ship-fountain.webp uses the measured street fitting. The pool and spouts are part of one static painting. No new animation loop. Source receipts and independent grids accompany the private Harbour-walk study. Keep the approved baseline and weather fallback.
+
 - 2027-01-01. Reuse the same empty kit paintings in ordinary and counter views. Preserve distinct tackle, fish and carried-tool silhouettes and keep all quantities and controls live.
 
 - 2027-01-01. The bank has a dedicated painted box. Preserve the leather backpack on the other side.

@@ -751,7 +751,9 @@
     // An open well in the centre of the study gallery overlooks the mats
     // and equipment below. Reserve it before fitting the scribe and desks.
     if(type==='dojo'||type==='casino'){
-      const opening=type==='casino'?{x:8,y:6,w:12,h:4}:{x:4,y:3,w:4,h:2};
+      // Leave a continuous spectator aisle between the open well and
+      // the south dealers, even with every tournament chair in use.
+      const opening=type==='casino'?{x:8,y:6,w:12,h:2}:{x:4,y:3,w:4,h:2};
       m.galleryWell={...opening,props:world.props.filter(p=>p.venueId===mother.id)};
       const well=m.galleryWell;
       for(let y=well.y;y<well.y+well.h;y++)for(let x=well.x;x<well.x+well.w;x++)m.solid[y*w+x]=1;
@@ -761,11 +763,11 @@
       m.reserved=protectedCells;
       const fittings = [];
       const order = [[23,10],[3,2],[8,2],[13,2],[18,2],[23,2],[3,10],[8,10],[13,10],[18,10]];
-      const add = (want,name,table) => {
+      const add = (want,name,table,dir='b') => {
         const at=venueRoomSpot(m,want);
         if(!at)throw Error('No reachable position for '+name);
         const dealer = addEnt(m,{kind:'capitalpoker',r,x:at[0],y:at[1],name,table,venueId:mother.id,
-          dir:'b',venueActivity:'b',spr:folkSprite(null,'capital-poker-'+(table||0))});
+          dir,venueActivity:dir,spr:folkSprite(null,'capital-poker-'+(table||0))});
         venueResidentLook(dealer);
         m.reserved.add(at[1]*w+at[0]);
       };
@@ -776,7 +778,11 @@
       }
       const chairs = [[-2,0,'s'],[-2,1,'s'],[2,0,'l'],[2,1,'l'],[-1,2,'b'],[1,2,'b']];
       for(const [table,[x,y]] of order.entries()){
-        for(const [seat,[dx,dy,dir]] of chairs.entries()){
+        // Turn each outer pair onto the north side of its table. This
+        // keeps both end aisles clear without removing seats or changing IDs.
+        const places=y!==10?chairs:x===3?[[-1,-1,'f'],[1,-1,'f'],...chairs.slice(2)]:
+          x===23?[...chairs.slice(0,2),[-1,-1,'f'],[1,-1,'f'],...chairs.slice(4)]:chairs;
+        for(const [seat,[dx,dy,dir]] of places.entries()){
           const sx=x+dx,sy=y+dy,index=sy*w+sx;
           if(m.solid[index]||protectedCells.has(index))throw Error('Poker chair overlaps a protected cell');
           fittings.push(['!venue_seat',sx+.5,sy+.91]);
@@ -792,7 +798,7 @@
             weekendName:usuallySeated?name:null,hidden:!usuallySeated});
         }
       }
-      order.forEach(([x,y],i)=>add([x,y+2],labels[i] || 'Poker table '+(i+1),i+1));
+      order.forEach(([x,y],i)=>add([x,y===10?9:y+2],labels[i] || 'Poker table '+(i+1),i+1,y===10?'f':'b'));
       add([25,13],'Capital Open registration');
       venueFit(b,fittings);
       for(const e of m.ents){e.x+=building.x;e.fx=e.x;e.y+=building.y;e.fy=e.y;e.venueFloor=mother;}
