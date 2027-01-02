@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Country roads and Kell harbour
+
+On 2027-01-02 UTC [PR #173](https://github.com/caseyschindler123/Brasswake/pull/173) shipped `f06c1a6a96b44ac930403b71b799ec8367157966`. The [road survey](WORLD_ROUTES.md#placement-roads-and-final-trails) removed duplicate tracks west of Central Lake and across the mainland. Kell’s high bridge lets riverboats pass beneath the harbour road. [Returning travelers](world/movement.md) can recover on nearby banks where retired causeways once crossed water or lava. The private ferry painting starts loading at route selection.
+
+Two independent reviews covered the full mapped network. The surveyed world lost 7,376 of 63,524 road, paving and board cells. All 135 registered routes remained connected in both directions. Counts can vary by world. [Examine](https://github.com/caseyschindler123/Brasswake/actions/runs/53280172915) verified the repaired ferry journey and the package. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/53285596454) passed hosted desktop Chromium and emulated phone Chromium and WebKit. Physical devices were untested. Large Aldermoot exteriors retain their current resolution.
+
+Public HTML SHA-256 `cb11885644f43b2a44c0feab91b0fd62281aa4145532c3dd8edced56c7eb073c`.
+
 ## Rebuilt towns, roads and painted boats
 
 On 2027-01-02 UTC [PR #171](https://github.com/caseyschindler123/Brasswake/pull/171) shipped `0a9d41aab63d5524125d6d400752b9cdbdcf9976`. Explore [309 fitted exteriors](TOWN_DESIGN.md), the Tallyport market, Aldermoot’s tournament gallery and the new camp and cove interiors. The [road network](world/movement.md) has softer bends and longer dungeon approaches. Some earlier roads still parallel newer routes, including west of Central Lake. The painted fleet keeps its existing boarding controls and standing pilot.
