@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. For original engineering evidence cited by earlier entries, consult Git history at 00855c2d. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Floating downstream and paddling quiet water
+
+On 2027-01-02 UTC [PR #169](https://github.com/caseyschindler123/Brasswake/pull/169) shipped `7941e92ccce78d6ccc0ecf505812a23547fd1d1c`. Raise the anchor and release the controls with no plotted route to [drift through bends](world/movement.md#water-and-boats). Steer across Central Lake. A canoe can enter calm water wherever the hull fits and settle in Stream 20’s end pool. Watch for the Kell rapids below Stream 16. The five [gorge fishing spots](systems/fishing.md#quiet-water-below-rapids) still require a riverboat.
+
+All 1,030 local tests, 1,032 release tests, 229 [review journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53240920410) and 27 [hosted journeys](https://github.com/caseyschindler123/Brasswake/actions/runs/53246353326) passed. The first hosted desktop run missed the combat feedback button when the repeating attack reopened the SQL editor. The desktop job alone passed on its second attempt against the same live archive. The canoe checks now cover actual clearance, open pools and their seller rating. No deadlines, budgets or exclusions changed. Route timing used accelerated simulation. Browser checks used synthetic saves and emulated phones. Physical devices and personal saves were untested.
+
+Tested archive SHA-256 was `f99dea5279c8f43f24ba1d13e0f25d13f9173238569df7cc395ff24a0ec601fa`. Package SHA-256 was `54952867c9c93c0af5a7faf9ef3b69decb286386aef2eeeea851f99172ea20a7`. Served HTML SHA-256 was `643cf51d194e29bf414833653e65cc16d2015cc46ab440425374a58931da680d`.
+
 ## Winding rivers, mountain pools and personal boats
 
 On 2027-01-02 UTC [PR #167](https://github.com/caseyschindler123/Brasswake/pull/167) shipped `685d702fb22917dadf3512ddd581155985a8ea3c`. The [water survey](world/living-channels.md#riverfleet-survey) reshapes 42 streams and eight river courses, lengthens the Highwatch mountain passages and rounds Central Lake while retaining the Four Fords waterfront. Returning characters enter the revised geography in their existing worlds. The upgrade checks saved positions before committing the household.
