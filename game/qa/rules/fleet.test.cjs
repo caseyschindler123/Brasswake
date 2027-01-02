@@ -112,8 +112,10 @@ test('a cargo gangway lands on the actual pier even across a tile of open water'
   const m=basin(),cargo={x:16,y:22,r:1,kind:'ship_cog'};
   const dock=24;
   m.t.fill(6,dock*m.w+6,dock*m.w+31);
+  m.t.fill(6,(dock+1)*m.w+6,(dock+1)*m.w+31);
   const {gangway}=berth(cargo,m);
   assert.ok(gangway);
+  assert.ok(gangway.y>dock+1,'clear the painted cargo hull at the waterline');
   assert.equal(m.t[Math.floor(gangway.y)*m.w+Math.floor(gangway.x)],6);
 });
 

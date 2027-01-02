@@ -323,7 +323,10 @@
           for(let d=0;d<4;d++){
             const row=Math.floor(edge)+side*d;
             if(map.t[row*map.w+col]!==6)continue;
-            const dockY=row+(side>0?.21:.79),gap=Math.abs(dockY-edge);
+            // The painted cargo rail and topsides project over the first
+            // board. Rest the toe on the next board when the pier is wide.
+            const inset=site.spec.art==='ship_cog'&&map.t[(row+side)*map.w+col]===6?1.55:.21;
+            const dockY=row+(side>0?inset:1-inset),gap=Math.abs(dockY-edge);
             if(!ramp||gap<ramp.gap)ramp={x:col+.5,y:dockY,gap};
             break;
           }

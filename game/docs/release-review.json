@@ -1,6 +1,6 @@
 {
   "live": "7941e92ccce78d6ccc0ecf505812a23547fd1d1c",
-  "inputs": "6818a74a70fe00db9bc6bd88a1630806dd9ae12c56c977089943355e0cbb9e37",
+  "inputs": "bbeed7e56f085a41fffc51eb1510eac1a70eecafae56d6e8cbf441f15b519699",
   "templates": [
     {
       "guide": "buildings",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "e1a5c59457741db6067db5a67a762917131f237503ccc74eb2e60b9fd3cb43c4",
+    "revision": "e2cc1cfb251964a62a54ca95b9976be7b442c12b07280b5337997b45d738184a",
     "unaffected": "Existing speakers, quest conversations, choices and story steps are unchanged. Surface positions, approaches to contacts and the appearance of the arrival ship change."
   },
   "changes": [
@@ -172,7 +172,7 @@
       ],
       "guide": "world/movement.md",
       "before": "",
-      "after": "Locate the cargo landing on a real pier cell after fitting the berth. Check the gangway separately when the ship has scrolled offscreen.",
+      "after": "Locate the cargo landing on a real pier cell after fitting the berth. On a wide pier extend it beyond the painted topsides. Check the gangway separately when the ship has scrolled offscreen.",
       "why": "Verify all headings, dock alignment, drift, active rider contacts, deck movement and occlusion by the fighting ship. Check phone ramp edges at Aldermoot and preserve the playable arrival route and crew."
     },
     {
@@ -217,6 +217,15 @@
       "before": "",
       "after": "The Harbour Card Room opens south toward the evening court.",
       "why": "Check current player directions through the square, south entrance, capital tournament, camp thresholds and the extended dungeon journeys. Verify the directions against the town and dungeon guides."
+    },
+    {
+      "paths": [
+        "game/src/scene_b.js"
+      ],
+      "guide": "world/movement.md",
+      "before": "",
+      "after": "Keep measured Tallyport rooms and stairs in the town movement recovery step during a slow frame, even outside the old town boundary.",
+      "why": "Check the Exchange and tavern on slow frames. Compare the measured stair cells to the former town bounds and leave wilderness landmarks alone."
     }
   ]
 }

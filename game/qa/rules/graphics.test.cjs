@@ -1458,3 +1458,20 @@ test('camera snap and an off-centre lesson keep the reveal on the elevated hero'
   host.visibilitySettings=()=>({transparency:0});
   assert.equal(camera().focus,null);
 });
+
+
+test('town movement catches up on a measured harbour stair outside the old town limits',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'../../src/scene_b.js'),'utf8');
+  const expr=src.slice(src.indexOf('    const movingInTown='),src.indexOf('    const frameMap=map,framePlayer=P'));
+  const world={w:3000,townPublic:{},landmarkCells:new Map()};
+  const check=(entry,elapsed=.09)=>{
+    const P={x:970,y:2131,path:[{}]};
+    world.landmarkCells.set(P.y*world.w+P.x,entry);
+    return !!vm.runInNewContext(expr+'\n movingInTown',{map:world,world,elapsed,P,document:{hidden:false},
+      inputAvailable:()=>true,Geography:{inTown:()=>false}});
+  };
+  assert.ok(check({measured:{id:4}}));
+  assert.ok(!check({slot:'tower'}));
+  assert.ok(!check(undefined));
+  assert.ok(!check({measured:{id:4}},.04));
+});

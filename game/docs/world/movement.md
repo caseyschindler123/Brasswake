@@ -86,7 +86,9 @@ The [fleet renderer](../../src/scene_personal_boats.js) places complete painting
 
 The [harbour](../../src/scene_tallyport_harbour.js) and [opening deck](../../src/scene_ship.js) share the Marigold painting, its 26.33 by 8.04 tile envelope and three mast stations. Reserve the gap for the gangplank. Preserve the rescue, crew and interactive cargo as separate actors or props. The smugglers’ deck uses its 15 by 8 tile outline with tapered corners. Only that footprint hides the pier surface and edging. Both plank approaches, the hatch and mast obstacles remain in the movement grid.
 
-Locate the cargo landing on a real pier cell after fitting the berth. Check the gangway separately when the ship has scrolled offscreen. A painted rail can pass in front of a standing pilot. Keep boots on deck and the moving character visible through a turn. The ferry crossing screen shows the vessel in profile during a noninteractive transfer.
+Keep measured Tallyport rooms and stairs in the town movement recovery step during a slow frame, even outside the old town boundary. Leave wilderness towers and ruins on their existing timing.
+
+Locate the cargo landing on a real pier cell after fitting the berth. On a wide pier extend it beyond the painted topsides. Check the gangway separately when the ship has scrolled offscreen. A painted rail can pass in front of a standing pilot. Keep boots on deck and the moving character visible through a turn. The ferry crossing screen shows the vessel in profile during a noninteractive transfer.
 
 When changing art, check [fleet coverage](../../qa/rules/fleet.test.cjs) and inspect occupied boats in port, underway in all directions and on return. Check the mast bases, crew, rescue and gangplank crossing in play. Reuse one decoded master per large vessel across berths. Keep at most twelve small boat views split for foreground depth. Keep image processing out of the per-frame movement loop.
 

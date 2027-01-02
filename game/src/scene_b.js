@@ -8318,7 +8318,7 @@
     const movingInTown=elapsed>.05&&map===world&&!map.pending&&!document.hidden&&
       (P.path.length||heldKeys.size||joy?.pointer!=null)&&inputAvailable()&&
       (Geography.inTown(P.x,P.y)||map.townPublic[P.y*map.w+P.x]||
-        map.publicVenueDistrict?.has(P.y*map.w+P.x));
+        map.publicVenueDistrict?.has(P.y*map.w+P.x)||map.landmarkCells?.get(P.y*map.w+P.x)?.measured);
     const frameMap=map,framePlayer=P, x=P?.fx, y=P?.fy;
     const travelIntent=!!(P&&inputAvailable()&&(P.tx!=null||P.path.length||heldKeys.size||joy?.pointer!=null));
     const firstStep=Math.min(.05,elapsed);
