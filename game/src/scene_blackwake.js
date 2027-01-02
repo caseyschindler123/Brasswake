@@ -156,9 +156,14 @@
     return world.blackwake.markers||=[blackwakeMark('blackwake'),
       ...Array.from(world.blackwake.services.keys(),id=>blackwakeMark('blackwake:'+id))];
   }
+  function blackwakeCrossingArt(){
+    return img('fleet/crossing.webp',false,false);
+  }
   function blackwakePassages(entity){
     if(map!==world||!entity||!world.ents.includes(entity)||!host.blackwakeKnown?.()||
       !['broker','passage'].includes(entity.blackwakeAction))return [];
+    // Start the transfer painting while the player chooses a destination.
+    blackwakeCrossingArt();
     const out=entity.blackwakeResident===true;
     return world.blackwake.passages.filter(passage=>out||passage.id===entity.passageId).map(passage=>({
       id:passage.id, region:out?passage.region:world.blackwake.region,
@@ -288,7 +293,7 @@
       context.moveTo(x,y);context.quadraticCurveTo(x+span/2,y-span*.12,x+span,y);
     }
     context.stroke();
-    const crossing=img('fleet/crossing.webp',false,false);
+    const crossing=blackwakeCrossingArt();
     if(crossing.ok){
       const boat=crossing.im;
       const w=view*.52,h=w*boat.height/boat.width;

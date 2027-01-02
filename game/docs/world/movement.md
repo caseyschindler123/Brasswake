@@ -84,6 +84,8 @@ The [field controls](../../src/scene_personal_boats.js) use the fixed seller loc
 
 ### Vessel artwork
 
+Open the [private passage](../../src/scene_blackwake.js) choices to start loading the ferry painting. The sailing screen uses the same cached image, including when resuming a saved crossing. Payment, saving and arrival never wait for the image. The [private journey](../../qa/journey/blackwake.cjs) checks the request at the wharf, the immediate save, a painted sailing frame and the resumed landing.
+
 The [fleet renderer](../../src/scene_personal_boats.js) places complete paintings at the existing sailing or mooring pose. The boat register owns length and beam in 1.5 m tiles. A tile step projects to 16 logical pixels across and 8 down. Six views and two reflected headings give each player hull eight bearings. Keep the standing pilot and fishing grip together at the measured deck contact. The near rail and cabin pass in front of the pilot. Only the rendering moves the pilot. Boarding, drift, steering, wake direction, cargo and landing use the original boat and player positions.
 
 The [harbour](../../src/scene_tallyport_harbour.js) and [opening deck](../../src/scene_ship.js) share the Marigold painting, its 26.33 by 8.04 tile envelope and three mast stations. Reserve the gap for the gangplank. Preserve the rescue, crew and interactive cargo as separate actors or props. The smugglers’ deck uses its 15 by 8 tile outline with tapered corners. Only that footprint hides the pier surface and edging. Both plank approaches, the hatch and mast obstacles remain in the movement grid.
@@ -154,6 +156,7 @@ Enter the opening beneath the high fixed stairs from a dry bank. Continue straig
 
 ## Decision log
 
+- 2027-01-02. Load the ferry while choosing a destination and check its first sailing frame before the reload test.
 - 2027-01-02. Consolidate redundant country roads, connect the lower weir path to the west stair and check saved positions against restored water.
 
 - 2027-01-02. Register whole vessel paintings against existing boat poses and walkable decks. Keep the pilot contact visual and retain the navigation, collision and save rules.

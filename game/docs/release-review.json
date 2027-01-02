@@ -1,6 +1,6 @@
 {
   "live": "0a9d41aab63d5524125d6d400752b9cdbdcf9976",
-  "inputs": "4ebc9241514c0f24479eefb58c563aeeb10aeaf60f058400a69426f733827066",
+  "inputs": "2654491dd7778ddbe1ec515a3303b5dac03f88bf6a78b724b4c4a7088a537f94",
   "templates": [
     {
       "guide": "buildings",
@@ -11,10 +11,15 @@
       "guide": "npcs",
       "example": "game/src/scene_living.js",
       "reason": "Use the existing street home placement checks to reseat wandering travel contacts on actual roads, with valid adjacent interaction ground and unchanged character identity."
+    },
+    {
+      "guide": "assets",
+      "example": "game/src/scene_personal_boats.js",
+      "reason": "Reuse the existing decoded vessel image cache for the private crossing. Keep the voyage independent of network readiness."
     }
   ],
   "dialogue": {
-    "revision": "b20c1c9bc7e51d7e6fc84e3cb1bf83b0df26fe0572d80d23063a078d1f3d87e9",
+    "revision": "f0ca8665505c3f1414bba4a2b30e8fd9d392a198d8f5180328e7c975b7a1c37a",
     "unaffected": "The walking surface and locations of wandering roadside contacts change around the same buildings and ferry staff. No speech, scripted encounters or speaker choices change."
   },
   "changes": [
@@ -51,12 +56,13 @@
     },
     {
       "paths": [
-        "game/src/scene_water_locomotion.js"
+        "game/src/scene_water_locomotion.js",
+        "game/src/scene_blackwake.js"
       ],
       "guide": "world/movement.md",
       "before": "",
       "after": "Cinderwick lava banks qualify here even without a water shoreline.",
-      "why": "A former crossing can leave a character far from a water shoreline. Use the nearest reachable bank first."
+      "why": "A former crossing can leave a character far from a water shoreline. Use the nearest reachable bank first. Start the existing crossing painting from route selection and verify it before the saved voyage reload."
     }
   ]
 }
