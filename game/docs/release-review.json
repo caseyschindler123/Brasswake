@@ -1,270 +1,68 @@
 {
-  "live": "7941e92ccce78d6ccc0ecf505812a23547fd1d1c",
-  "inputs": "616719b0c89ae51de3cdbee26b3832faccfcd6f952418dd140a7c33f087459f1",
+  "live": "0a9d41aab63d5524125d6d400752b9cdbdcf9976",
+  "inputs": "2654491dd7778ddbe1ec515a3303b5dac03f88bf6a78b724b4c4a7088a537f94",
   "templates": [
     {
       "guide": "buildings",
-      "example": "game/src/tallyport_plan.js",
-      "reason": "Keep the Harbour Monastery projection, doorway clearance and persistence model for measured lots. Regional rooms continue to use their own ground plan and landing."
-    },
-    {
-      "guide": "assets",
-      "example": "game/src/scene_personal_boats.js",
-      "reason": "Fit each authored view to the existing skiff waterline, steering and mooring poses. Reuse the established runtime contacts for ship and pilot."
+      "example": "game/src/scene_world.js",
+      "reason": "Use worldRoad and fitRegionalTravelRoads to protect the approaches to buildings. Follow the existing bank and trestle replacement surveys at Tallyport and Four Fords for physical clearances and protected parcels. Reuse the shipped road and ferry fitter on routes 5 and 13 for access to sites and landings."
     },
     {
       "guide": "npcs",
       "example": "game/src/scene_living.js",
-      "reason": "Keep the public street resident schedule and fit walking and interaction points to the furnished town, including the Crystal Archive approaches."
+      "reason": "Use the existing street home placement checks to reseat wandering travel contacts on actual roads, with valid adjacent interaction ground and unchanged character identity."
+    },
+    {
+      "guide": "assets",
+      "example": "game/src/scene_personal_boats.js",
+      "reason": "Reuse the existing decoded vessel image cache for the private crossing. Keep the voyage independent of network readiness."
     }
   ],
   "dialogue": {
-    "revision": "2287740f967104a168a3f034fdcc8f3828f0d213d7f40f8fd2f7aa9ea2379d3d",
-    "unaffected": "Existing speakers, quest conversations, choices and story steps are unchanged. Surface positions, approaches to contacts and the appearance of the arrival ship change."
+    "revision": "f0ca8665505c3f1414bba4a2b30e8fd9d392a198d8f5180328e7c975b7a1c37a",
+    "unaffected": "The walking surface and locations of wandering roadside contacts change around the same buildings and ferry staff. No speech, scripted encounters or speaker choices change."
   },
   "changes": [
     {
       "paths": [
-        "game/src/pilgrimage_town_plan.js",
-        "game/src/scene_pilgrimage_towns.js",
-        "game/src/scene_tallyport_layout.js",
-        "game/src/tallyport_plan.js",
+        "game/src/scene_b.js",
+        "game/src/scene_regional_grade.js",
+        "game/src/scene_routes.js",
         "game/src/scene_world.js",
         "game/src/world_atlas.js"
       ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "The square is 17 × 6.",
-      "after": "The square is 20 × 15.",
-      "why": "Check the harbour parcel schedule, paved apron, diagonal reservations, static fountain, camp setback and access to the three fixed bridges. The current plan and street survey supersede the historical atlas."
-    },
-    {
-      "paths": [
-        "game/src/pilgrimage_town_plan.js",
-        "game/src/scene_blackwake.js",
-        "game/src/scene_cartography.js",
-        "game/src/scene_pilgrimage_towns.js",
-        "game/src/scene_regional_interiors.js",
-        "game/src/scene_regional_shops.js",
-        "game/src/world/blackwake_plan.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
+      "guide": "WORLD_ROUTES.md",
       "before": "",
-      "after": "Each of the four cottages uses an open central south door",
-      "why": "Reconcile the final regional lots, reserved stairs and sign clearance with the street approaches and resident jobs. Check the private harbour separately from Highwatch through the regional shop walk and cove roster."
+      "after": "A repeated walk can be shortened only if every compulsory crossing remains intact.",
+      "why": "Provisional terrain and final surveys previously left parallel paths. Preserve individual crossings and local approaches, check former saved footing, and review the full actual network separately from the 135 registered routes."
     },
     {
       "paths": [
-        "game/src/scene_roof_weather.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_tallyport_architecture.js",
-        "game/art/"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "Exterior openings show the same furnished interior used by the player.",
-      "after": "Painted exteriors use closed glazing on both storeys.",
-      "why": "The build retains working doors and the occupied room. Check the two-storey reveal, winter deposits and repeated walks in the regional and measured shell caches. Cross-check the settlements and artwork guides."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_regional_interiors.js",
-        "game/src/scene_regional_shops.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "The 239 ground floors outside the measured survey",
-      "after": "The 267 ground floors outside the measured survey",
-      "why": "The regional hall survey includes 24 newly open camp sites and four cove homes. Check each bed and counter against collision, entry and return, preserving the separate rural register."
-    },
-    {
-      "paths": [
-        "game/src/scene_regional_interiors.js",
-        "game/src/scene_venues.js"
-      ],
-      "guide": "world/settlements.md",
-      "before": "leave the short ends of the tables clear so visitors can pass the stair",
-      "after": "keep registration and all ten dealers reachable with all sixty seats occupied",
-      "why": "The capital poker gallery keeps its footprint and tournament seats. Check all contacts from the actual stair with the smaller well and all chairs blocked. Review the floor and seating guides together."
-    },
-    {
-      "paths": [
-        "game/src/regional_save.js",
-        "game/src/tallyport_plan.js",
-        "game/src/pilgrimage_town_plan.js",
-        "game/src/world/blackwake_plan.js"
-      ],
-      "guide": "systems/saves.md",
-      "before": "New characters start at layout 3.",
-      "after": "New slots start at layout 4.",
-      "why": "Check original addresses before new obstructions. Test old feet, door approaches, remains, death and return positions as well as unaffected boat, floor and private home positions. Cross-check architecture and settlement rules."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_blackwake.js",
-        "game/src/scene_living.js",
-        "game/src/scene_town_watch.js",
-        "game/src/scene_adventurers.js"
+        "game/src/scene_living.js"
       ],
       "guide": "world/settlements.md",
       "before": "",
-      "after": "Fit each street resident after furnishing",
-      "why": "Compare the assembled population with the original stable roles. Check worker stances, 48 cove starts, guard loops, monastery and story contacts, closing hours, restoration and service return paths against the town guide."
+      "after": "When retiring a road removes all nearby options, use the nearest suitable fitted walk in that region.",
+      "why": "Preserve traveler identity and access after retiring the old crossing."
     },
     {
       "paths": [
-        "game/src/scene_adventurers.js",
-        "game/src/scene_b.js",
-        "game/src/scene_routes.js",
-        "game/src/world/world_routes.js"
+        "game/src/scene_seasonal_surface.js"
+      ],
+      "guide": "world/calendar.md",
+      "before": "",
+      "after": "Preserve genuine water footing, boats and indoor coordinates.",
+      "why": "Current household surfaces need the same checks when an old roadbed returns to water."
+    },
+    {
+      "paths": [
+        "game/src/scene_water_locomotion.js",
+        "game/src/scene_blackwake.js"
       ],
       "guide": "world/movement.md",
       "before": "",
-      "after": "a traveler whose direct search hits its limit can follow the surveyed roads",
-      "why": "Replay travelers through the cap and verify subsequent sections and returns. Keep the existing pathfinding and frame allowances, office hours and private berths. Check routes against the settlement schedules."
-    },
-    {
-      "paths": [
-        "game/src/scene_routes.js",
-        "game/src/scene_world.js",
-        "game/src/world/world_routes.js",
-        "game/src/pilgrimage_town_plan.js",
-        "game/src/scene_pilgrimage_towns.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "The new line cannot shift a ford or move a bridge.",
-      "why": "Check the dry verge, retired elbows, diagonal shoulders, road footing, chart, ferry approaches and the raised river crossings. Preserve seeded settlement and campaign contacts. Inspect terrain and town walk guidance."
-    },
-    {
-      "paths": [
-        "game/src/scene_dungeon.js",
-        "game/src/world/dungeon_surface_entrances.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "DUNGEON_DESIGN.md",
-      "before": "",
-      "after": "The landing is one tile south of the sill and the approach is two tiles south.",
-      "why": "Move the surface descents and check both directions from town with the field survey. Keep the story descent in the capital and protect preexisting private plots. Check the dungeon and save references."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "game/build.js",
-        "game/retired-art.js",
-        "game/src/game.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_ship.js",
-        "game/src/scene_tallyport_harbour.js"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "before": "",
-      "after": "The former skiff and workboat PNG banks stay in source and are excluded from packaging.",
-      "why": "Use complete authored views for boats and ship scenes, with the existing vessel slot drawing the matching view. Confirm the replacement bank on disk, in the build and in the inventory. Check the movement and art references."
-    },
-    {
-      "paths": [
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_ship.js",
-        "game/src/scene_tallyport_harbour.js",
-        "game/src/scene_b.js",
-        "game/src/rendering/terrain_edges.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "Locate the cargo landing on a real pier cell after fitting the berth. On a wide pier extend it beyond the painted topsides. Check the gangway separately when the ship has scrolled offscreen.",
-      "why": "Verify all headings, dock alignment, drift, active rider contacts, deck movement and occlusion by the fighting ship. Check phone ramp edges at Aldermoot and preserve the playable arrival route and crew."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "game/src/scene_tallyport_architecture.js",
-        "game/src/scene_regional_diagonal.js",
-        "game/src/scene_roof_weather.js",
-        "game/src/scene_tallyport_layout.js",
-        "game/src/scene_world.js",
-        "game/src/tallyport_plan.js"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "before": "",
-      "after": "maps each remaining plan ID to one of 290 files",
-      "why": "Check one registered exterior per address, all transparent thresholds, the static ship fountain and independent dimensional evidence. Match the street schedule, seasonal roof guide and the actual packaged inventory."
-    },
-    {
-      "paths": [
-        "game/src/regional_save.js",
-        "game/src/scene_adventurers.js",
-        "game/src/scene_b.js",
-        "game/src/scene_personal_boats.js",
-        "game/src/scene_routes.js",
-        "game/src/scene_world.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "Layout 3 recovery",
-      "after": "Layout 4 recovery",
-      "why": "The layout translator and the final street fitting follow the same stable plan identities. Reconcile the save guide, current layout, actor census and boat contacts without persisting render state."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_dungeon.js",
-        "game/src/scene_venues.js",
-        "game/src/tallyport_plan.js",
-        "game/src/world/dungeon_surface_entrances.js",
-        "game/src/world/world_routes.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "The Harbour Card Room opens south toward the evening court.",
-      "why": "Check current player directions through the square, south entrance, capital tournament, camp thresholds and the extended dungeon journeys. Verify the directions against the town and dungeon guides."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js"
-      ],
-      "guide": "world/movement.md",
-      "before": "",
-      "after": "Keep measured Tallyport rooms and stairs in the town movement recovery step during a slow frame, even outside the old town boundary.",
-      "why": "Check the Exchange and tavern on slow frames. Compare the measured stair cells to the former town bounds and leave wilderness landmarks alone."
-    },
-    {
-      "paths": [
-        "game/src/tallyport_plan.js"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "A ship fountain centred on (984,2114) occupies a 4.35-tile diameter",
-      "why": "Keep all six westbound phone-test cells outside the square fountain and migrate the blocked save to the matching clear side."
-    },
-    {
-      "paths": [
-        "arttools/packed_manifest.json",
-        "game/art/"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "before": "",
-      "after": "Verify hashes and dimensions before staging.",
-      "why": "Include all 346 new paintings, verify the complete active inventory and check the archived banks against their original 64 records. The package manifest must remain unchanged on an identical build."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "arttools/packed_manifest.json"
-      ],
-      "guide": "TOWN_DESIGN.md",
-      "before": "",
-      "after": "Compare packed exterior hashes with the independently reviewed fit.",
-      "why": "Verify the latest player-height and corner corrections against the harbour grids and actual gameplay file hashes, including the sixth Card Room fit."
-    },
-    {
-      "paths": [
-        "game/src/scene_town_windows.js",
-        "game/src/scene_regional_diagonal.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "When building a doorway or window cache, skip a shop fitting only if its padded screen bounds miss the entire opening. Keep touching edges, unmeasured layers and the existing actor depth rules.",
-      "why": "At Four Fords, the bank door caused a hidden desk to decode on approach. Padded fitted shop bounds allow a conservative test on cache misses."
+      "after": "Cinderwick lava banks qualify here even without a water shoreline.",
+      "why": "A former crossing can leave a character far from a water shoreline. Use the nearest reachable bank first. Start the existing crossing painting from route selection and verify it before the saved voyage reload."
     }
   ]
 }

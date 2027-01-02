@@ -354,13 +354,26 @@
         return m.reg[i]===e.r&&reachable[i]&&publicNpcGround(m,e,i)&&
           fieldVisitorSpace(m,x,y)&&chartRouteOpen(m,x,y);
       };
-      const at=TownWatch.nearest([e.x,e.y],(x,y)=>{
+      const suitable=(x,y)=>{
         const i=cell(x,y);
         if((i!==from&&(used.has(i)||m.occ.has(i)))||!ground(x,y))return false;
         if(!local)return D4.some(([dx,dy])=>ground(x+dx,y+dy)&&landmarkStepClear(m,x,y,x+dx,y+dy));
         plan=livingStreetPlan(m,i===from?e:{...e,x,y,home:[x,y]});
         return !!plan;
-      },22);
+      };
+      let at=TownWatch.nearest([e.x,e.y],suitable,22);
+      // A retired country detour can put the nearest verge outside the
+      // town search radius. Reuse the fitted walks in the same region.
+      if(!local&&!at){
+        let best=Infinity;
+        for(const {path} of m.worldRouteLedger.values())for(const p of path||[]){
+          const d=(p[0]-e.x)**2+(p[1]-e.y)**2;
+          if(d<best&&m.reg[cell(...p)]===e.r&&suitable(...p)){
+            at=p;
+            best=d;
+          }
+        }
+      }
       if(!at)continue;
       if(cell(...at)!==from){
         regionalMoveOccupant(m,e,...at);

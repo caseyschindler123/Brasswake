@@ -11,6 +11,18 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 
 In the [revised network](world/living-channels.md#riverfleet-survey), route 19 reaches the restored h6-1 household from the south. Cross Stream 03 at (1498, 1204) and walk east to the door apron. Keep the owner and the house immediately north of the apron clear. Verify the return walk over the same deck.
 
+### Placement roads and final trails
+
+The early [town and ferry survey](../src/scene_world.js) reserves ground before population. Its centre and shoulder keep their former terrain in generation scratch space. A later launch or service road takes ownership of any shared tread. Never delete all dirt, all planks or a whole rectangle of map tiles.
+
+Before fitting decks, [bank surveys](../src/scene_regional_grade.js) can return a disused causeway to water or lava. An empty replacement walk means the through road already uses another crossing. Check the original flooded count, provisional ownership, occupants, property and liquid first. A mismatch leaves that survey in place. Protect fixed spans, the drawbridge, ford walks and working launches. Retain the exact retired cells for safe recovery on load.
+
+After placement the [route ledger](../src/scene_routes.js) has three-tile town roads, two-tile ferry approaches and single-file trails, narrowing at obstacles. A repeated walk can be shortened only if every compulsory crossing remains intact. The last pass traces a single approach back from each retained bank or stair to the fitted network, then restores unused dry cuts without replacing graded cliffs. Keep the Highwatch and Aldermoot bank walks connected. Use the west stair at Lower Split Weir. In Cinderwick follow route 15 diagonally between the lava beds and keep the two camp branches. Discard the placement survey before play.
+
+Kell harbour bridge joins the boat road across the river and its east pond. Its two lanes share the existing fixed high bridge profile. On the town side, turn west at (1524, 1235) and use the stair at (1521, 1236). Test the riverboat envelope both ways beneath the deck and walk from stair to stair. The fixed bridge inventory is 19, plus the moving Market bridge. The standard terrain has 29 separate trestles. Eighteen old trestles returned to water and the former harbour trestle now lies in the high span.
+
+Review the actual chart and the ground on both sides of every junction. Include the early survey calls, worn paths, woodland clearings, camp exits, landings, dungeon approaches and every road or deck cell outside the ledger. Compare independent inventories and resolve cut ends and long parallel alternatives. [The movement journey](../qa/journey/grounds.cjs) checks Central Lake, Haverly, Brackwater, Split Weir and both directions across the surviving structures. A successful route search alone cannot detect a redundant painted road.
+
 ### Long boardwalks
 
 A pedestrian standing on a retained dry road does not displace a surveyed bank walk. The Four Fords lane at x=1089 remains on shore even if someone is standing at the existing north entrance. Occupied new roadwork, wet cells, buildings, protected grades and saved plots still take priority.
@@ -51,6 +63,8 @@ Supplementary forage, roaming animals and threats use seeded patches beside the 
 A discovered private wharf offers passage to known lawful coastal ports. The player boards from the wharf and arrives at a checked landing after active sailing time. A saved passage must still match the route before arrival. Some roaming criminals sail eligible routes in their own skiffs. Private vessels and destinations are excluded from public chart guidance.
 
 ## Decision log
+
+- 2027-01-02. Separate placement cuts from final travel, restore redundant flooded crossings before fitting decks and test actual road material alongside the route ledger.
 
 - 2027-01-01. Keep the existing dry approach under a passing pedestrian during [boardwalk fitting](../src/scene_regional_grade.js). Check the former wet line and both directions along the bank.
 

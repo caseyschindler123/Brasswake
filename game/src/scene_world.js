@@ -645,12 +645,18 @@
       }
       if(left===Infinity)throw Error("No surveyed water at "+name);
       const moving=name==='Market bridge';
+      // At the port the placement road already covers the pond on
+      // the east bank. Carry the deck past it to a dry stair landing.
+      const covered=i=>name==='Kell harbour bridge'&&m.roadScratch.flooded.has(i);
       const bridgeTreads=moving?0:16;
       // Bridge-water clearance describes the available sailing route. The
       // Market leaves separately control entry at the helm.
       const headroom=3.5,deckHeight=moving?.68:headroom+.25,run=moving?3:6;
       const wet=along=>{
-        for(let side=0;side<width;side++)if(m.t[cell(along,side)]===4)return true;
+        for(let side=0;side<width;side++){
+          const i=cell(along,side);
+          if(m.t[i]===4||covered(i))return true;
+        }
         return false;
       };
       if(!moving){
@@ -684,7 +690,7 @@
         const [xx,yy]=point(d,side),i=index(xx,yy);
         if(parcel(xx,yy))continue;
         const fraction=Math.min(1,(d-left+run)/slopeRun,(right+run-d)/slopeRun);
-        const water=m.freshwater.has(i)||(!moving&&m.t[i]===4);
+        const water=m.freshwater.has(i)||(!moving&&m.t[i]===4)||covered(i);
         m.t[i]=water?6:moving?3:2;
         m.surface[i]=0;
         m.keep[i]=1;m.solid[i]=0;m.o[i]=0;m.fo[i]=0;
@@ -922,7 +928,7 @@
     capital(830,747,841,749,6,2);
     capital(845,734,851,738,3,1);
   }
-  function worldRoad(m, a, b, rect, tile = 2) {
+  function worldRoad(m, a, b, rect, tile = 2, provisional = false) {
     const n = m.w * m.h;
     if (!m.roadScratch) m.roadScratch = { prev: new Int32Array(n), queue: new Int32Array(n) };
     const {prev,queue}=m.roadScratch;
@@ -950,12 +956,20 @@
     // Keep the placement survey intact through seeded population. Remember
     // its dry cuts separately so the final fitting can retire a bare elbow
     // without disturbing pre-existing paving, protected lots or wet ground.
-    const track=tile===2?[]:null;
+    const track=tile===2&&!provisional?[]:null;
+    // Town links and ferry links will get a final alignment. A launch,
+    // bypass or service lane using the same footprint owns it permanently.
+    const cuts=m.roadScratch.cuts??=new Map();
+    function remember(i){
+      if(!provisional)cuts.delete(i);
+      else if(m.t[i]<=1||m.t[i]===9||m.t[i]===5||m.t[i]===4)cuts.set(i,m.t[i]===9?0:m.t[i]);
+    }
     const verge=m.roadScratch.verge??=new Map();
     for (let at = goal; at !== start;) {
       const x = at % m.w, y = Math.floor(at / m.w);
-      if(track){
-        track.push([x,y]);
+      remember(at);
+      if(tile===2){
+        track?.push([x,y]);
         for(let v=at-m.w;v<=at+m.w;v+=m.w)for(let i=v-1;i<=v+1;i++){
           // rect grades loose rock to earth. Never put a cliff back.
           if(!m.keep[i]&&(m.t[i]<=1||m.t[i]===9))verge.set(i,m.t[i]===9?0:m.t[i]);
@@ -966,11 +980,13 @@
       const prior=prev[at]-1, dy=tile===6&&Math.abs(prior-at)===1?1:0, dx=1-dy;
       const edge=at+dx+dy*m.w;
       if (Geography.landmass(x+dx,y+dy)===mass && !m.solid[edge] && !m.roadParcels?.has(edge)){
+        remember(edge);
         if(m.t[edge]===4)flooded.add(edge);
         rect(x+dx,y+dy,x+dx,y+dy,tile,0);
       }
       at = prior;
     }
+    remember(start);
     if(m.t[start]===4)flooded.add(start);
     rect(sx,sy,sx,sy,tile,1);
     if(track?.length>=6){
@@ -1054,14 +1070,16 @@
     const streets=Navigation.create(m.w,m.h,street,clear);
     const land=Navigation.create(m.w,m.h,outside,clear);
     const nearbyRoad=at=>shorelineRing(m,at,street,18)||shorelineRing(m,at,outside,18);
-    function paint(path,left=0,top=0){
+    function paint(path,left=0,top=0,provisional=false){
       for(const [u,v] of path){
         const x=u+left,y=v+top,i=index(x,y);
+        if(!provisional)m.roadScratch.cuts.delete(i);
         if(street(x,y))continue;
+        if(provisional&&(m.t[i]<=1||m.t[i]===5))m.roadScratch.cuts.set(i,m.t[i]);
         m.t[i]=2;m.keep[i]=1;m.o[i]=0;m.fo[i]=0;
       }
     }
-    function joinNearby(from,to){
+    function joinNearby(from,to,provisional=false){
       if(!from||!to||streets.route(from,to,[],6000))return;
       let path;
       for(const pad of [12,36,96]){
@@ -1071,7 +1089,7 @@
           (x,y,nx,ny)=>clear(x+left,y+top,nx+left,ny+top));
         path=local.route([from[0]-left,from[1]-top],[to[0]-left,to[1]-top])?.path;
         if(!path)continue;
-        paint(path,left,top);
+        paint(path,left,top,provisional);
         return;
       }
     }
@@ -1081,7 +1099,7 @@
       if(streetPath)return streetPath.path;
       const trail=from&&to&&land.route(from,to);
       if(!trail)throw Error('No continuous dry road for '+label);
-      paint(trail.path);
+      paint(trail.path,0,0,true);
       return trail.path;
     }
     function joinFixedBridgeBank(bridge,tip,dx,dy){
@@ -1115,10 +1133,16 @@
     // grades can cut short sections, so fit those joins against final collision.
     for(const [a,b,waypoints] of WorldAtlas.roads){
       const junctions=[townArrival(a),...waypoints,townArrival(b)].map(nearbyRoad);
-      for(let i=1;i<junctions.length;i++)joinNearby(junctions[i-1],junctions[i]);
+      for(let i=1;i<junctions.length;i++)joinNearby(junctions[i-1],junctions[i],true);
     }
     for(const bridge of m.raisedBridges){
       const tips=[bridge.knots[0],bridge.knots.at(-1)];
+      if(bridge.name==='Kell harbour bridge'){
+        // Lead the north road around the rail to the foot of the stair.
+        const [x,y]=tips[0];
+        const turn=WorldRoutes.axisPath([1524,y-1],[x,y-1]);
+        if(!WorldRoutes.audit([...turn,[x,y]],outside,clear))paint(turn);
+      }
       for(const [i,[x,y]] of tips.entries()){
         const [ax,ay]=tips[1-i],dx=Math.sign(x-ax),dy=Math.sign(y-ay);
         if(!bridge.moving){
@@ -1316,7 +1340,7 @@
         end.at = [x + dx * (length - 1), y + dy * (length - 1)];
         const town = townPlans[end.r];
         const approach = townPoint(end.r, town.ferry?.[route.id] || town.harbour);
-        if (!road([x,y],approach,end.r===2?6:2)) throw new Error('No town road for ferry ' + route.id + ' in ' + end.r);
+        if (!road([x,y],approach,end.r===2?6:2,true)) throw new Error('No town road for ferry ' + route.id + ' in ' + end.r);
         const scale = .8, half = 6 * scale; let berth = null, score = Infinity;
         for (let by = end.at[1] - 8; by <= end.at[1] + 8; by++) for (let bx = end.at[0] - 18; bx <= end.at[0] + 18; bx++) {
           const left = Math.floor(bx + .5 - half), right = Math.ceil(bx + .5 + half) - 1;

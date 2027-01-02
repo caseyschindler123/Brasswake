@@ -43,6 +43,8 @@ All eight towns use the diagonal surface camera and measured street approaches. 
 
 ## Daily routines
 
+Once customer positions, the watch and the [country roads](../WORLD_ROUTES.md#placement-roads-and-final-trails) are fixed, place roadside folk on reachable tread with an open adjoining tile. When retiring a road removes all nearby options, use the nearest suitable fitted walk in that region. Preserve the person and appearance, move the contact and home together, and leave venue residents on their existing schedules.
+
 Blackwake visitors still meet in the square. At the start or end of their shift they use separate stances in the cove, clear of shop staff, buildings and berths. Keep Blackwake separate from Highwatch when checking the crowd.
 
 Fit each street resident after furnishing, with two reachable stops inside the eight-tile home radius. Reserve open ground for a passing road walker. Keep both ends of a patrol within eight public steps of each other in both directions. This fits the existing 150-node search even in an open square. For indoor visits, check the walk from the public door to the visitor’s side of the counter and back. A free tile behind the desk can still be cut off.
@@ -149,6 +151,8 @@ Fit the active room in local floor coordinates. Use the same footprint for [proj
 Check the physical approaches with the [town trade journey](../../qa/journey/town-trade.cjs) and its [floor survey](../../qa/journey/regional-shops.cjs). The merchant still controls the same inventory, price and quest action. Tamsin’s tour uses the current public entrances.
 
 ## Decision log
+
+- 2027-01-02. Return wandering roadside contacts to the final routes after retiring interim placement roads. Check the Tinker and Carter in Cinderwick.
 
 - 2027-01-02. Recheck street homes against the fitted stops, use bounded public patrols and keep service visits on the connected floor. See [town hours and movement](../../qa/rules/town-hours.test.cjs).
 

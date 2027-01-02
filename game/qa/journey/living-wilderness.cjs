@@ -211,7 +211,17 @@ function launchSwimmer() {
   // Sample the actual wet footprint in both directions. Harbour has
   // shallow lips. Require a clear connected channel and retain the deck.
   const spans=m.raisedBridges.filter(b=>b.bridgeTreads&&!b.moving);
-  if(spans.length!==18)throw Error('Fixed bridge inventory changed: '+spans.length);
+  if(spans.length!==19||!spans.some(b=>b.name==='Kell harbour bridge'))
+    throw Error('Fixed bridge inventory changed: '+spans.length);
+  for(const sign of [1,-1]){
+    const heading=sign===1?4:0;
+    for(let j=0;j<5;j++){
+      const y=sign===1?1234+j:1239-j;
+      const boat={x:1533,y,hull:'riverboat',id:1,heading};
+      if(!BoatRoutes.navigableStep(m,boat,1533,y,1533,y+sign,heading,[]))
+        throw Error('No riverboat passage under Kell harbour bridge at '+y);
+    }
+  }
   const survey=[];
   for(const b of spans){
     const across=b.knots[0][1]===b.knots[1][1];

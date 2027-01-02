@@ -38,6 +38,8 @@ Snow cover can outlast a storm. Only [SeasonalSurface](../../src/world/seasonal_
 
 ## Shared world calendar and travel
 
+During restore, include dry returns on [retired roadbeds](../WORLD_ROUTES.md#placement-roads-and-final-trails) in the household surface check, including when the household already has the current water revision. Use the existing staged recovery for positions, return points, remains and outdoor adventurers. Preserve genuine water footing, boats and indoor coordinates. Test a return on both former water and lava crossings.
+
 See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods). The game owns one calendar per household, shared by its five character slots. [CharacterWorlds](../../src/character_worlds.js) and the [legacy converter](../../src/progression_reset.js) derive the same initial weather seed from the original slot identity and world index. New households choose their own seeds.
 
 - [WorldCalendar](../../src/world_calendar.js) projects the played millisecond count into year, season, local day and phase. [WorldWeather](../../src/world_weather.js) uses the stored seed and calendar for both forecast and live conditions. Changing real time cannot select a night, reroll weather or mature a field.
@@ -49,6 +51,8 @@ See the [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-liveli
 - [Seasonal environment](../../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
 
 ## Decision log
+
+- 2027-01-02. Check saved dry returns on retired planks against the live surface before committing the household.
 
 - 2026-12-31. Show water clues alongside the existing regional forecast. The date, season, clock and run eligibility stay under the current calendar.
 

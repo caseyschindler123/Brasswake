@@ -99,9 +99,23 @@ async function run(ctx){
     Scene.hop(...stand);
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  await use('#world-contact[aria-label="Boatman"]');
+  await Promise.all([
+    page.waitForRequest('**/fleet/crossing.webp'),
+    use('#world-contact[aria-label="Boatman"]')
+  ]);
   const sailing=page.getByRole('dialog').filter({hasText:'Private passage'});
   await sailing.waitFor();
+  await page.evaluate(()=>{
+    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+    proto.drawImage=function(source,...args){
+      const result=draw.call(this,source,...args);
+      if(source instanceof HTMLImageElement&&source.src.endsWith('/fleet/crossing.webp')&&source.naturalWidth){
+        window.crossingPainted=true;
+        proto.drawImage=draw;
+      }
+      return result;
+    };
+  });
   await use(sailing.getByRole('button',{name:/^Sail to /}).first());
   await page.waitForFunction(()=>__bw.S.blackwakeVoyage?.remaining>0);
   const departure=await page.evaluate(()=>{
@@ -111,6 +125,8 @@ async function run(ctx){
   });
   assert.ok(departure,'Boarding must persist the crossing before changing the player position');
   ctx.log('Private wharf contact began a saved voyage');
+  await page.waitForFunction(()=>window.crossingPainted&&__bw.S.blackwakeVoyage?.remaining>0);
+  ctx.log('The chosen ferry appeared on the sailing screen before reload');
 
   // Set up an already-boarded disposable traveler near the end of the same
   // voyage. Runtime countdown, arrival validation and saving still run.
