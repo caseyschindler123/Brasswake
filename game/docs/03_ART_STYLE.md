@@ -305,7 +305,7 @@ The Suno restoration is released and verified at `b0a4067`: 11 former Suno conte
 
 For [fixed buildings](TOWN_DESIGN.md#fitted-exteriors-and-occupancy), use a single registered painting for walls, closed panes and roof. The [artwork index](ARTWORK.md#painted-buildings-and-vessels) maps each remaining plan ID to one of 290 files outside the harbour set. Compare the two visible faces with a player on the actual threshold. Check the far edge against the parcel, including rear wings hidden by the cutaway. Refit an apparent extra storey, a leaning opening or a bent roof before accepting the piece.
 
-For [vessels](world/movement.md#vessel-artwork), register complete views to the measured waterline. Keep a separate pilot layer and occlude only the part behind the rail. Use the same painted hull for the vessel slot. The former skiff and workboat PNG banks stay in source and are excluded from packaging. Verify the opening ship, tender, cargo, ferry and combat deck independently from the five steerable classes.
+For [vessels](world/movement.md#vessel-artwork), register complete views to the measured waterline. Keep a separate pilot layer and occlude only the part behind the rail. Use the same painted hull for the vessel slot. The former skiff and workboat PNG banks stay in source and are excluded from packaging. Keep the 64 original files in `arttools/previous-fleet/` with their [original hashes](../../arttools/previous-fleet/original-manifest.json). Register only current packed artwork in the [packed manifest](../../arttools/packed_manifest.json). Verify hashes and dimensions before staging. Verify the opening ship, tender, cargo, ferry and combat deck independently from the five steerable classes.
 
 ### Painted modular world architecture
 
@@ -432,6 +432,7 @@ The approved study used three 1024 × 512 plates for the reed bank, willow wood 
 
 ## Decision log
 
+- 2027-01-02. Archive the original boat banks intact outside the packed tree and verify the 346 new paintings including the fountain.
 - 2027-01-02. Fit complete exterior and vessel paintings against human scale. Preserve the room and rider as active layers and check the finished contact in play.
 
 - 2027-01-01. Blend mainland survey edges in world space. Keep the original landscape descriptors outside transition patches.

@@ -107,7 +107,7 @@ Use the original built-in ImageGen paintings. For the atlas use column edges 0, 
 
 Use the [town guide](TOWN_DESIGN.md#fitted-exteriors-and-occupancy) for the grid, functional door openings, attached roofs and review requirements. The 18 measured buildings and architect use `art/landmarks/tally-1.webp` through `tally-19.webp`. The [regional register](../src/scene_regional_diagonal.js) maps each remaining plan ID to one of 290 files under `art/places/`. The ship fountain uses `art/landmarks/ship-fountain.webp` at 384 × 303. Its spouts and pool are static. The same authored snow atlas supplies the winter overlay. Keep the modular kit for interactive rooms, estates and loading or failure recovery.
 
-The [fleet](world/movement.md#vessel-artwork) uses `art/fleet/` for the player hulls, Marigold, merchant cog, ferry, crossing and smugglers’ ship. The former skiff and workboat PNG banks stay in source and are excluded from packaging. Inspect each hull, pilot, mast and ramp against the operational footprint. Register the entire painted view and use the existing depth split for the player. Keep the moving hull independent of the terrain cache.
+The [fleet](world/movement.md#vessel-artwork) uses `art/fleet/` for the player hulls, Marigold, merchant cog, ferry, crossing and smugglers’ ship. The former skiff and workboat PNG banks stay in source and are excluded from packaging. Keep the 64 original files in `arttools/previous-fleet/` with their [original hashes](../../arttools/previous-fleet/original-manifest.json). Register only current packed artwork in the [packed manifest](../../arttools/packed_manifest.json). Verify hashes and dimensions before staging. Inspect each hull, pilot, mast and ramp against the operational footprint. Register the entire painted view and use the existing depth split for the player. Keep the moving hull independent of the terrain cache.
 
 ## Painted shore sheets
 
@@ -127,6 +127,7 @@ The [bank counter](systems/inventory.md#bank) uses [a painted strongbox](../art/
 
 ## Decision log
 
+- 2027-01-02. Archive the original boat banks intact outside the packed tree and verify the 346 new paintings including the fountain.
 - 2027-01-02. Register 309 fitted exteriors and 36 whole vessel paintings. Preserve original artwork and independent review records privately. Keep registration, movement and state separate from the image.
 
 - 2027-01-01. Reuse the same empty kit paintings in ordinary and counter views. Preserve distinct tackle, fish and carried-tool silhouettes and keep all quantities and controls live.

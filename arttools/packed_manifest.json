@@ -6769,6 +6769,330 @@
     ]
   },
   {
+    "path": "art/fleet/camp.webp",
+    "size": 250582,
+    "sha256": "201f86a1af6b97e54d4eea371543e4a647cee8fed181f3f11c13c8b860f80f80",
+    "dimensions": [
+      894,
+      767
+    ]
+  },
+  {
+    "path": "art/fleet/canoe-1.webp",
+    "size": 7070,
+    "sha256": "8cd0b607ab5ac0ccd718e9112d4bd821c499458b5c02e1d6fb7e101067370bbf",
+    "dimensions": [
+      185,
+      48
+    ]
+  },
+  {
+    "path": "art/fleet/canoe-3.webp",
+    "size": 8978,
+    "sha256": "e1c99a8f640720051ca3b56f6ee13916be1090ad539ab770de7cae6d6403b52e",
+    "dimensions": [
+      78,
+      185
+    ]
+  },
+  {
+    "path": "art/fleet/canoe-4.webp",
+    "size": 11546,
+    "sha256": "90e8c9d6db7478a197a30341f48e59fb707a648a80a03ba204a29caaafe8fa94",
+    "dimensions": [
+      185,
+      151
+    ]
+  },
+  {
+    "path": "art/fleet/canoe-5.webp",
+    "size": 6906,
+    "sha256": "2baf50db3cf8d96888284ddb9b801127728b565ddbde6c7d18841233e099f5de",
+    "dimensions": [
+      185,
+      48
+    ]
+  },
+  {
+    "path": "art/fleet/canoe-6.webp",
+    "size": 14076,
+    "sha256": "1da65745c161424af77148764cb07afc30a67bc0663a97f585561b363965bacc",
+    "dimensions": [
+      185,
+      179
+    ]
+  },
+  {
+    "path": "art/fleet/canoe-7.webp",
+    "size": 8762,
+    "sha256": "cb82b9c30b635b83de63d68f01c11859f0a8873feaca70c4487e726b544f242e",
+    "dimensions": [
+      79,
+      185
+    ]
+  },
+  {
+    "path": "art/fleet/coastal-skiff-1.webp",
+    "size": 9732,
+    "sha256": "9ab368bc9b4434600a1516f2a4d257cc5cb1e20bf3df4a1ff0c794f10840b680",
+    "dimensions": [
+      230,
+      63
+    ]
+  },
+  {
+    "path": "art/fleet/coastal-skiff-3.webp",
+    "size": 16780,
+    "sha256": "905572857921f9ae514ea8592dd32aee61f98747084ce962c50855a32e50351f",
+    "dimensions": [
+      132,
+      230
+    ]
+  },
+  {
+    "path": "art/fleet/coastal-skiff-4.webp",
+    "size": 16160,
+    "sha256": "75d297878ad4d8109c50aacffc685ce28f1efaa6880a40af0a38c98523f5387d",
+    "dimensions": [
+      230,
+      167
+    ]
+  },
+  {
+    "path": "art/fleet/coastal-skiff-5.webp",
+    "size": 10026,
+    "sha256": "1f8d9213e652189369ba976a77f249700174dfc776dce8961738d6985eb0628f",
+    "dimensions": [
+      230,
+      64
+    ]
+  },
+  {
+    "path": "art/fleet/coastal-skiff-6.webp",
+    "size": 17886,
+    "sha256": "8d21b2933f8b4a47e7f24f63ff2cbb459c287adcabfd95637c76e1b4ad9cbbcd",
+    "dimensions": [
+      230,
+      182
+    ]
+  },
+  {
+    "path": "art/fleet/coastal-skiff-7.webp",
+    "size": 17600,
+    "sha256": "f83d6f342676f6872bf7d976cfa86e615aff80b511866d544589e0512a54edd4",
+    "dimensions": [
+      133,
+      230
+    ]
+  },
+  {
+    "path": "art/fleet/cog.webp",
+    "size": 306992,
+    "sha256": "19642996d56e7ca34bf2b561605332938b5d987fd0e102299995f636095310ad",
+    "dimensions": [
+      1092,
+      885
+    ]
+  },
+  {
+    "path": "art/fleet/crossing.webp",
+    "size": 97780,
+    "sha256": "91f90e880d6b187302a4eaaf99843d5371a45c972461a3e5572b0a1aa4222f8a",
+    "dimensions": [
+      850,
+      330
+    ]
+  },
+  {
+    "path": "art/fleet/ferry.webp",
+    "size": 168636,
+    "sha256": "ada3d30675573aa17790818b2f57f9ccc84025ef5f310b6aa26d181ed1e19153",
+    "dimensions": [
+      820,
+      644
+    ]
+  },
+  {
+    "path": "art/fleet/fishing-lugger-1.webp",
+    "size": 25158,
+    "sha256": "fa6291c0397112dd1f0fc6c791675a545b567868d54c254d8ef42d4e1e9ae8f0",
+    "dimensions": [
+      337,
+      161
+    ]
+  },
+  {
+    "path": "art/fleet/fishing-lugger-3.webp",
+    "size": 31398,
+    "sha256": "5fb4e970c2e130535988a9bfd5124e6bf46bb5477ba9809e31d46829769aaa40",
+    "dimensions": [
+      190,
+      337
+    ]
+  },
+  {
+    "path": "art/fleet/fishing-lugger-4.webp",
+    "size": 37850,
+    "sha256": "9e984f768b33e8438cdc016a403ee2d16e18130a7adf69507e80916302baf6bf",
+    "dimensions": [
+      337,
+      288
+    ]
+  },
+  {
+    "path": "art/fleet/fishing-lugger-5.webp",
+    "size": 25388,
+    "sha256": "01355fe2723720ca1a750f08960199a568a72be34a2616b4a58799ce035e2ad0",
+    "dimensions": [
+      337,
+      160
+    ]
+  },
+  {
+    "path": "art/fleet/fishing-lugger-6.webp",
+    "size": 42290,
+    "sha256": "73bbc4a889699c8053e0767e5b8b1cffdef0e84643eb942e5b25e26ea358d3e4",
+    "dimensions": [
+      337,
+      287
+    ]
+  },
+  {
+    "path": "art/fleet/fishing-lugger-7.webp",
+    "size": 32548,
+    "sha256": "daf588a450d8fa7f1f96d336a9407a18d7c79ada4cbdcec745e9195dd4c3bbd7",
+    "dimensions": [
+      191,
+      337
+    ]
+  },
+  {
+    "path": "art/fleet/marigold.webp",
+    "size": 276304,
+    "sha256": "26343d390c1ccfa600784af975bf971335e3a89103ffacc0d7a863837b97f8e8",
+    "dimensions": [
+      1312,
+      754
+    ]
+  },
+  {
+    "path": "art/fleet/offshore-boat-1.webp",
+    "size": 40782,
+    "sha256": "b1a3931dbfba9c3adec97b9bb132f3dd1fd3c8915a5ea03f9aee928c988a5f73",
+    "dimensions": [
+      510,
+      192
+    ]
+  },
+  {
+    "path": "art/fleet/offshore-boat-3.webp",
+    "size": 55348,
+    "sha256": "894ae6e24ada3ba4686f4c085bdd08fbd2cd0f1e879a93864e0fda5734202a8f",
+    "dimensions": [
+      262,
+      507
+    ]
+  },
+  {
+    "path": "art/fleet/offshore-boat-4.webp",
+    "size": 70114,
+    "sha256": "0ea68f46190224b5e301fb5a58de538e8164e8e58a373de15e47e17d5e3f3cc8",
+    "dimensions": [
+      495,
+      451
+    ]
+  },
+  {
+    "path": "art/fleet/offshore-boat-5.webp",
+    "size": 41088,
+    "sha256": "b32bcaf3a2c3586fc61ccb9b630a18facd12919c122dbf88341a8033c3b46cff",
+    "dimensions": [
+      510,
+      192
+    ]
+  },
+  {
+    "path": "art/fleet/offshore-boat-6.webp",
+    "size": 64852,
+    "sha256": "79b1840fbade8664cd76048fa5dcc18170b223234e59e12c3fb5efa7504258e0",
+    "dimensions": [
+      449,
+      429
+    ]
+  },
+  {
+    "path": "art/fleet/offshore-boat-7.webp",
+    "size": 52428,
+    "sha256": "d98dc7b87c76209536c84da16104464aababcabd3f074dbeebf20e1c8254eae6",
+    "dimensions": [
+      261,
+      463
+    ]
+  },
+  {
+    "path": "art/fleet/riverboat-1.webp",
+    "size": 12086,
+    "sha256": "50e9a5b06f1d5cce9515aa32f29d8927eec40d38eb210def35569b6199df6cf6",
+    "dimensions": [
+      292,
+      78
+    ]
+  },
+  {
+    "path": "art/fleet/riverboat-3.webp",
+    "size": 25414,
+    "sha256": "008824ec3e30abe48f95e1f3149d0a5a82b1c65131dc9112b96397d7c3678110",
+    "dimensions": [
+      165,
+      292
+    ]
+  },
+  {
+    "path": "art/fleet/riverboat-4.webp",
+    "size": 22688,
+    "sha256": "1f5e118645eaf2c205fb1f9e71af5f7714fb80aa8b1de40dfe9b97f241e79985",
+    "dimensions": [
+      292,
+      241
+    ]
+  },
+  {
+    "path": "art/fleet/riverboat-5.webp",
+    "size": 11780,
+    "sha256": "b8824c1c5e5343babb8fa9934801ec4646869b615f3914d804ed5b07bb7fb8d1",
+    "dimensions": [
+      292,
+      78
+    ]
+  },
+  {
+    "path": "art/fleet/riverboat-6.webp",
+    "size": 25704,
+    "sha256": "ebaf954debe294798cf09f8ddcf7d36659b9bea90be30aa9290975ace5f7b28a",
+    "dimensions": [
+      292,
+      247
+    ]
+  },
+  {
+    "path": "art/fleet/riverboat-7.webp",
+    "size": 25760,
+    "sha256": "a347f3321cdd9c8e1e27c1b89dfdc12059e393d623b3dfbea8f8c2edd5b5828a",
+    "dimensions": [
+      162,
+      292
+    ]
+  },
+  {
+    "path": "art/fleet/tender.webp",
+    "size": 18038,
+    "sha256": "858e7a01b8ff581a1885afb4914409cbe0c97ff6a0e6c064613b9331b7c867d7",
+    "dimensions": [
+      275,
+      146
+    ]
+  },
+  {
     "path": "art/fonts/alegreya-sans-latin-400-italic.woff2",
     "size": 24380,
     "sha256": "5dd7c3e61cb1b6539d2c51ae3bea8898b60dd45cad07dcfbcd82dad4602747f1"
@@ -9783,6 +10107,186 @@
     "dimensions": [
       624,
       718
+    ]
+  },
+  {
+    "path": "art/landmarks/ship-fountain.webp",
+    "size": 56412,
+    "sha256": "0d297491e9e1d9914a425b557e549f346f301eaa6b810352c5e22db4ece873aa",
+    "dimensions": [
+      384,
+      303
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-1.webp",
+    "size": 72326,
+    "sha256": "46b6dbc1161a1bde249f281dcd953f8b8e1dac4e692301a3940307d24a5123c4",
+    "dimensions": [
+      540,
+      590
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-10.webp",
+    "size": 60876,
+    "sha256": "80ed4658371e944ebba4029fc1b0247d43ac167a908ced1f9401cd6523b267f2",
+    "dimensions": [
+      508,
+      492
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-11.webp",
+    "size": 88960,
+    "sha256": "cedbd634ab9f783af7e9d9870e3cd27c520bdea4e99329dd72f4414edb16bd38",
+    "dimensions": [
+      668,
+      588
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-12.webp",
+    "size": 29516,
+    "sha256": "85ac1b0875217e2b46eba799394c100466378cdfd6753c8f9b95972af8036f6d",
+    "dimensions": [
+      316,
+      396
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-13.webp",
+    "size": 32366,
+    "sha256": "c6c172d4d5ea202752182b08dc196d8acbf57471369a49f1faebdb5b94b3303b",
+    "dimensions": [
+      316,
+      396
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-14.webp",
+    "size": 30058,
+    "sha256": "1311e131a0b003b018270f57d4e8e9b779a457c912d5c4ef4a60b37550eade7a",
+    "dimensions": [
+      316,
+      396
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-15.webp",
+    "size": 32526,
+    "sha256": "7d4a15775387fd569a52daaf045494ac2b5ff157ea6afbdeca3e646ac2748874",
+    "dimensions": [
+      316,
+      396
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-16.webp",
+    "size": 115362,
+    "sha256": "640472ab98feb37457bc918eb2afbd6e44285cf3b71eeccefbbf5e230161d228",
+    "dimensions": [
+      732,
+      620
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-17.webp",
+    "size": 82828,
+    "sha256": "43303269672687cf9090e2f796305d602ee6349ddb10173e3ae692e7a336f7e6",
+    "dimensions": [
+      700,
+      604
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-18.webp",
+    "size": 87574,
+    "sha256": "5a212674031a28b66fd59b10a70828c53f12b1d830de7b3c8cf3ec6dd78de7b6",
+    "dimensions": [
+      636,
+      564
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-19.webp",
+    "size": 36348,
+    "sha256": "3ce0cc52c45b15bcab19fb71366bb024394f4c85beabbaa641d95e6c1b778130",
+    "dimensions": [
+      348,
+      420
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-2.webp",
+    "size": 43290,
+    "sha256": "7cee0f7817b9b3dd122a0c1a4ca8af2845f29b92f069c478133682fec84699ff",
+    "dimensions": [
+      412,
+      452
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-3.webp",
+    "size": 64708,
+    "sha256": "70e097e653444197f52bef54cfc24a62afed11529e1b1f096c81814b6fd6c0f2",
+    "dimensions": [
+      668,
+      662
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-4.webp",
+    "size": 155016,
+    "sha256": "7a523f934303f5085418fda1fa8cc7bde7f9f3687beb9170fde1a804998db840",
+    "dimensions": [
+      700,
+      670
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-5.webp",
+    "size": 91988,
+    "sha256": "02ec9a93617e7cbe52bcdfccf3e1606a351d046f005e2a70dc754dfc9beee900",
+    "dimensions": [
+      700,
+      596
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-6.webp",
+    "size": 71098,
+    "sha256": "a1a8f3b9809687edf5a636abeab18227069fe6b51c1b2f05966e44ce44fe2c90",
+    "dimensions": [
+      476,
+      558
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-7.webp",
+    "size": 58514,
+    "sha256": "688b58dc2d35244ab34404987ad0f59ec2305f08144ccfd25b6d67f8a804c7d1",
+    "dimensions": [
+      508,
+      500
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-8.webp",
+    "size": 58588,
+    "sha256": "6ae5419d88e672f8ac9bc4e23783e3a3eea51fb0ea8c538e7361ccd4b2a175e7",
+    "dimensions": [
+      476,
+      476
+    ]
+  },
+  {
+    "path": "art/landmarks/tally-9.webp",
+    "size": 60136,
+    "sha256": "3019f48a7e49d2819d711322095889f8ef1d2f81a477fb0e70b822e177a655b4",
+    "dimensions": [
+      412,
+      518
     ]
   },
   {
@@ -23430,6 +23934,2616 @@
     ]
   },
   {
+    "path": "art/places/1-0.webp",
+    "size": 18800,
+    "sha256": "c806f75b613606a96c3d21195f93c7b4f150cdd420974c32d74550c89aee392e",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-1.webp",
+    "size": 18724,
+    "sha256": "9197c4c5f4c74cdd8aefa2d6356cb136b65390ee050b4db1f3100a5d8b911c18",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-10.webp",
+    "size": 29288,
+    "sha256": "5209aa40f6815a55f01b1f8a157e306503123acf458979f76a70b8fcbeee428a",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/1-11.webp",
+    "size": 36386,
+    "sha256": "8d4e06b944ef185a99799a8fd960b39bad9b8dcae9e564e2838cb148af2c4bcc",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/1-12.webp",
+    "size": 27200,
+    "sha256": "66498bb9898bfbfa35f2847daea4674f10fba21a39877f2454992404ae088df5",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/1-13.webp",
+    "size": 40506,
+    "sha256": "ab8c162deb0c47f08f9e01836327511a40326d94ac1abd233d0f325cd263e72f",
+    "dimensions": [
+      384,
+      452
+    ]
+  },
+  {
+    "path": "art/places/1-14.webp",
+    "size": 26496,
+    "sha256": "698e841a2a18172f399ba2718c54030460f25f92f60ff8e2a93a162ea4bd4315",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/1-15.webp",
+    "size": 52820,
+    "sha256": "a68888ed03be4e180a4bddc7e8ed77b84decb5c01d6a5a18403d0cb1fe310328",
+    "dimensions": [
+      448,
+      484
+    ]
+  },
+  {
+    "path": "art/places/1-16.webp",
+    "size": 31382,
+    "sha256": "a8911b581eb98751d2ece213d64885daf8886b569bebfbbf4e6c0f7ffbb831bb",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/1-17.webp",
+    "size": 48552,
+    "sha256": "bfe9fbb4073982119414b67c6e63c96b92848e3bcb5cc08ca3e4cb97e9c6efd1",
+    "dimensions": [
+      448,
+      484
+    ]
+  },
+  {
+    "path": "art/places/1-18.webp",
+    "size": 50786,
+    "sha256": "59c61a09cdbc28c66d49ef0f3c7a48019f9d176d78ec8c6a9826d31e80db5fd5",
+    "dimensions": [
+      448,
+      484
+    ]
+  },
+  {
+    "path": "art/places/1-2.webp",
+    "size": 19128,
+    "sha256": "e95396ac91c75b8e78100e9fdc8ff8b89860e1c8a25f884d8d05a2461a7a2f91",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-3.webp",
+    "size": 18884,
+    "sha256": "84b5bb6cc96e839311fddacd706d923a7f22f87278c26511593f6a17bd0a07de",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-4.webp",
+    "size": 18982,
+    "sha256": "2a89df2f270ac2aa3f16c1905c0b4ca3ddc5a50231ea9cb371bf1db61db8743e",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-5.webp",
+    "size": 18378,
+    "sha256": "fefd447e6325d80c43d013c24d41e3692f35d626b1c40f57c85ff826a448f80e",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-6.webp",
+    "size": 18060,
+    "sha256": "82eb74bad7d6a14fa4c88be4e9582376584451a986749e9fb435f97fdcca1c7b",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-7.webp",
+    "size": 18874,
+    "sha256": "ef130899157d83b603b958fdecc7e67fb1a1dfdf5e70b30865e7fdb346b4f991",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-8.webp",
+    "size": 18462,
+    "sha256": "b2a2d46dd50fc73978eb5f76c4a095457caa07505a79f83729331eda6ca4dce3",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/1-9.webp",
+    "size": 42604,
+    "sha256": "16d7f66878c56cb1e8009faa74c2969c3106069f9588c094dec6b6934c09e648",
+    "dimensions": [
+      352,
+      490
+    ]
+  },
+  {
+    "path": "art/places/2-0.webp",
+    "size": 81900,
+    "sha256": "f055b3ffbedc23daa0ee007f88aef459d1375fe55a501d674008fe2ce7a86ec4",
+    "dimensions": [
+      672,
+      666
+    ]
+  },
+  {
+    "path": "art/places/2-1.webp",
+    "size": 46296,
+    "sha256": "393c970c6e98d2576e6e55efbf2902b22998082ef8a0793f97c2a5c52a109dbd",
+    "dimensions": [
+      512,
+      516
+    ]
+  },
+  {
+    "path": "art/places/2-10.webp",
+    "size": 26802,
+    "sha256": "4dfd13d2f61eaa26bb7067dcecac11358f73ff42a543ffe83cd143e1e0bc0d9c",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/2-11.webp",
+    "size": 26814,
+    "sha256": "1f005813683c0d759e84428f2a5909074ff479b63fc58ba7b9bcb8a2b57e7bc7",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/2-12.webp",
+    "size": 25766,
+    "sha256": "4ac8ac7f89980c6b1c2c1520b9d43f33e82f92d9e9d051d32ebe3bb6b097411f",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/2-13.webp",
+    "size": 19696,
+    "sha256": "5a57897c50a510f0567c0a04fe2d02e2799a24a14036034f3855fe3dc0b2bee4",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/2-14.webp",
+    "size": 20200,
+    "sha256": "012257fc18253c2a97da696899d48dda2688f53a2804a70c4bafc5d1ab87dbb0",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/2-15.webp",
+    "size": 18408,
+    "sha256": "43cbb9930ffd63379b7e6dd36101eb92085c92b950c8d10558e55e70ad8ff954",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/2-16.webp",
+    "size": 19974,
+    "sha256": "25f14c3ccc86b76570b4c87720ffa908226d914fcaf72a3486b374fbe3b7bc6c",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/2-17.webp",
+    "size": 18910,
+    "sha256": "ba52424ec5b193a0172a508db960db60237a5dc4b78266a202b4e793c51db5f0",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/2-18.webp",
+    "size": 19530,
+    "sha256": "6978fbf142f7f7710df6ed2c3fc7a1902e4fa480e9ebeef3d767bf69c251abaa",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/2-19.webp",
+    "size": 19172,
+    "sha256": "661ee2a39f26a186f362489aa110fd30314d1b58e11cbf3e2679274bea138882",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/2-2.webp",
+    "size": 82804,
+    "sha256": "797c5f7e4cb95cdd31bb46db0259705885ab1a4e1c27261f0b792660242712b0",
+    "dimensions": [
+      704,
+      616
+    ]
+  },
+  {
+    "path": "art/places/2-20.webp",
+    "size": 19702,
+    "sha256": "310045c250a16112244e318b1b78adb8fc0fd2a4b6b0691f9abefdd7e4fd941d",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/2-21.webp",
+    "size": 43978,
+    "sha256": "59f7d1fdaaabf6a8637b5e24e00a0b89ebb7c7462a5aabd91b3853108f54e94c",
+    "dimensions": [
+      352,
+      490
+    ]
+  },
+  {
+    "path": "art/places/2-22.webp",
+    "size": 29690,
+    "sha256": "f6bb8ef838f84a3acf9f3d1a18ff53f6516ac2848dc2a256aa81272dc47561ae",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/2-23.webp",
+    "size": 36154,
+    "sha256": "dbeded5e427719d6869c48918a22d31902de5b9b32213d6034d7faf169fb6185",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/2-24.webp",
+    "size": 58566,
+    "sha256": "4aae165bd96291bff09064a932f2c21c2ee04a31c7f2aadf40d9112d1ca806e0",
+    "dimensions": [
+      512,
+      500
+    ]
+  },
+  {
+    "path": "art/places/2-25.webp",
+    "size": 84924,
+    "sha256": "9631e84261fa0d4d405b5bff0631837761a0fb1ff6f7f2c499dddff9c4929d08",
+    "dimensions": [
+      672,
+      596
+    ]
+  },
+  {
+    "path": "art/places/2-26.webp",
+    "size": 24682,
+    "sha256": "a1b489f54c64ac37b041f2569fdad4295ffeaaefb029de8e50ba8461ff27b32c",
+    "dimensions": [
+      288,
+      388
+    ]
+  },
+  {
+    "path": "art/places/2-27.webp",
+    "size": 24520,
+    "sha256": "264823a858c7fbe449852a10b611be4d28bfd717ac73b0af696012263fe9cf94",
+    "dimensions": [
+      288,
+      388
+    ]
+  },
+  {
+    "path": "art/places/2-28.webp",
+    "size": 26884,
+    "sha256": "d43467a28e087a579ab77c2cf658d36b914d5e246721382e869f48363ecfc601",
+    "dimensions": [
+      288,
+      388
+    ]
+  },
+  {
+    "path": "art/places/2-29.webp",
+    "size": 36332,
+    "sha256": "8f2de5d65b8f249b9920392b3cef61726d4410a069e86832c2a72f5b95b1af50",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/2-3.webp",
+    "size": 124618,
+    "sha256": "bfec8772a12c6a43a668eec0ee0b0f795b93212824e957f4a92406ebc9d878e7",
+    "dimensions": [
+      800,
+      730
+    ]
+  },
+  {
+    "path": "art/places/2-4.webp",
+    "size": 39390,
+    "sha256": "b7060206951c2542cba42fafe28210aadf26d4cc3d20c40582652d3950793430",
+    "dimensions": [
+      416,
+      460
+    ]
+  },
+  {
+    "path": "art/places/2-5.webp",
+    "size": 71500,
+    "sha256": "d24191ac3d356223c030efc03bb814f6ecc7ecde78311ad27b693f9548b2d9a8",
+    "dimensions": [
+      480,
+      570
+    ]
+  },
+  {
+    "path": "art/places/2-6.webp",
+    "size": 47054,
+    "sha256": "846c64371a04619843bb01b6736e50ee3089f9bfe9e69845a65696f8a427de1a",
+    "dimensions": [
+      416,
+      460
+    ]
+  },
+  {
+    "path": "art/places/2-7.webp",
+    "size": 35224,
+    "sha256": "0e4853b67692242046a58556b4bc93a443ea2291ca054e1024d28f77697520a0",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/2-8.webp",
+    "size": 58242,
+    "sha256": "7c4ca4311a48a70449befe15e7c565e320fc046f94fdb1a898a04eab580f5bd4",
+    "dimensions": [
+      416,
+      538
+    ]
+  },
+  {
+    "path": "art/places/2-9.webp",
+    "size": 25446,
+    "sha256": "bfbcf06c158843999cf4487a6e97083c03b21ba72ae3b647a343bba18c22bf6f",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/3-0.webp",
+    "size": 79446,
+    "sha256": "05a9bf9b6f108f2441b58a1babb1e8f9b007023be05425894ae1ebb2dbb825dd",
+    "dimensions": [
+      672,
+      666
+    ]
+  },
+  {
+    "path": "art/places/3-1.webp",
+    "size": 45118,
+    "sha256": "54b9f1954b3ce698d1c23237d9cf4e83368a07593890794f76ae52e25f7fad66",
+    "dimensions": [
+      544,
+      532
+    ]
+  },
+  {
+    "path": "art/places/3-10.webp",
+    "size": 27706,
+    "sha256": "012d8bc4befaa59026f4ac9c0780327f556481a92f2204f5b73bc53c1ae12ff9",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/3-11.webp",
+    "size": 28782,
+    "sha256": "bd015101b8b06c9124edd749cdf4386079e77cfacbce1be989747756327a31a5",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/3-12.webp",
+    "size": 22164,
+    "sha256": "d7fbf54ed5ed6ed6df23fbf77ea8ee4b8fd99f5045fb01bb55b2878f954f47ac",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/3-13.webp",
+    "size": 20128,
+    "sha256": "cf36c33d4a6db917697dc089fcd44545d71cae62bef149827e49811831a74325",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/3-14.webp",
+    "size": 22734,
+    "sha256": "8f4f36d230687fd0e14013612450fef8492cae3563088348bb610694644d0249",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/3-15.webp",
+    "size": 21134,
+    "sha256": "0a82a8f2d49697b8a37d74cd5dab90278dce7d15e77ca88612c9159168c86899",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/3-16.webp",
+    "size": 19846,
+    "sha256": "dc21cca874f52f2679270840de01d0c415f0a5e9e3a62f452533ff7e7fce110d",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/3-17.webp",
+    "size": 18994,
+    "sha256": "3e7ab05547119813db39a08dc5055c9dc94234a46feb973fbab3d04bca393ab3",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/3-18.webp",
+    "size": 19638,
+    "sha256": "cb791c9cd2488ebc3b88b23d8393be00ebf58a7ef6462d0c89de620e491078ac",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/3-19.webp",
+    "size": 19086,
+    "sha256": "392eedcceee36c13d4b6f69877f0e0e95470b1de77d35767df4528f5935806fb",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/3-2.webp",
+    "size": 71946,
+    "sha256": "d5674ba12fb70f488a37ece96aefbf42732bff8bdb10a44db4b3c909051dd194",
+    "dimensions": [
+      704,
+      616
+    ]
+  },
+  {
+    "path": "art/places/3-20.webp",
+    "size": 16540,
+    "sha256": "875322e442a8916a48188d8fe80a1a922cbadfd36e15fb69ea6ec0782f191b33",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/3-21.webp",
+    "size": 42290,
+    "sha256": "cecf272ca7708cff640f3a31bb0ddae1575cc98a135032542833168c9acd0adc",
+    "dimensions": [
+      352,
+      490
+    ]
+  },
+  {
+    "path": "art/places/3-22.webp",
+    "size": 25664,
+    "sha256": "05e09f776ef43f0360c367733f0c9700c4fada6bc1fb95d334ad2548b22a7ca5",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/3-23.webp",
+    "size": 36136,
+    "sha256": "4a3499c24c6e1946cd70d7c5d13259c786afcda6f1c4542866c7c8695105f281",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/3-24.webp",
+    "size": 56396,
+    "sha256": "f34c7c3fb2f343ed8e7f74277c15e2470ad04dcede6aa991913e1b0e96b0ce00",
+    "dimensions": [
+      512,
+      500
+    ]
+  },
+  {
+    "path": "art/places/3-25.webp",
+    "size": 83854,
+    "sha256": "4fdb52243cd93ae462a8a7424a3857fa82102fafc313832aa777d652006df696",
+    "dimensions": [
+      672,
+      596
+    ]
+  },
+  {
+    "path": "art/places/3-26.webp",
+    "size": 29914,
+    "sha256": "6d88bcfc066d0b2a12e3136940c91069f311c6122f68439deeeb7c92cb5d450a",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/3-27.webp",
+    "size": 36268,
+    "sha256": "5abd1d3192edd8a8cd72ca5c73107eaeeb523398f037a72989ca2beafed2a470",
+    "dimensions": [
+      384,
+      452
+    ]
+  },
+  {
+    "path": "art/places/3-28.webp",
+    "size": 45544,
+    "sha256": "0fd4efed3491dbcf4a532a23a8d0cf0985dc19afa5649569c6764cf53dbb9d45",
+    "dimensions": [
+      448,
+      484
+    ]
+  },
+  {
+    "path": "art/places/3-29.webp",
+    "size": 51498,
+    "sha256": "0157726b5316a7bb73146a5faa9682cb14814019c759e3a40b5498e8cb5faf61",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/3-3.webp",
+    "size": 99454,
+    "sha256": "de8a806f4d16a6a737e2725b4631f98c883876bf00c9e4ec1ee34e0901821563",
+    "dimensions": [
+      736,
+      698
+    ]
+  },
+  {
+    "path": "art/places/3-30.webp",
+    "size": 56890,
+    "sha256": "92b7167155a20c37332ce5a7d30904ebf18d84a50b5ec37616abcec0e0bcf6bc",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/3-31.webp",
+    "size": 32344,
+    "sha256": "3b68ea5312a39266dbfa9fef475dbfab84064ac05c59523a36c6d2c1fd355203",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/3-4.webp",
+    "size": 34044,
+    "sha256": "3844fdcb2c4618784eaae5da3742a48c2896023e533cbd0561667095acca291d",
+    "dimensions": [
+      416,
+      460
+    ]
+  },
+  {
+    "path": "art/places/3-5.webp",
+    "size": 65678,
+    "sha256": "384c690165d43e54a06e1411395be72f8bfc4b947372f0a03e1850b36d44db98",
+    "dimensions": [
+      480,
+      570
+    ]
+  },
+  {
+    "path": "art/places/3-6.webp",
+    "size": 44246,
+    "sha256": "13c236b539e3d11889c4e0afe7ccc00a79c8e8bff4d547d3fd2b4460ccd7e012",
+    "dimensions": [
+      448,
+      476
+    ]
+  },
+  {
+    "path": "art/places/3-7.webp",
+    "size": 26206,
+    "sha256": "b0d6d073210aff50771a92bf7dee80b9629f8a7f361afeaf6005c4f860aecd9e",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/3-8.webp",
+    "size": 58802,
+    "sha256": "d68083bb33def34711e12905d5397f0934382528d2cb60de0eeff49d1e9bfd74",
+    "dimensions": [
+      416,
+      538
+    ]
+  },
+  {
+    "path": "art/places/3-9.webp",
+    "size": 22400,
+    "sha256": "a91a882cfeeb5b066b3409c03be413af18a9963f2b9a4b6d5920e609964532df",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/4-0.webp",
+    "size": 95270,
+    "sha256": "e071017ab25471bafe66add9bbf7256d1c67631a7f9d2aa4a78800af3955aa00",
+    "dimensions": [
+      672,
+      666
+    ]
+  },
+  {
+    "path": "art/places/4-1.webp",
+    "size": 59376,
+    "sha256": "e17b98366a2fd490c6fb4ffb081e428d0a9d47c7bbe458d27e4f7d6ea18db98e",
+    "dimensions": [
+      512,
+      516
+    ]
+  },
+  {
+    "path": "art/places/4-10.webp",
+    "size": 26012,
+    "sha256": "94f8456992c50fca77f3dd832a03663a17d3f4c049aab84aaa1f49cd7a417a71",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/4-11.webp",
+    "size": 23030,
+    "sha256": "d4ff5a0b35d5574cc315dd3e2dc17cfd857c78a01311cce80ddf2d99d86ab3d3",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/4-12.webp",
+    "size": 27318,
+    "sha256": "907c8715881aa7d39278026ef12e4337986b012073512f078bb8fa7be36482b8",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/4-13.webp",
+    "size": 18482,
+    "sha256": "6992a40f5d7a5c44937d266817c0f1c664b97bca734f50bcdcd8642981df41a4",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/4-14.webp",
+    "size": 19618,
+    "sha256": "775e8c19148e04ff51fb17e8590b9787a6ffe06697e6923581581f43cc75d491",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/4-15.webp",
+    "size": 18704,
+    "sha256": "5b8794e856715604213202ed3c9add681da6a0ba1668bf9416958fd5897fbff4",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/4-16.webp",
+    "size": 19800,
+    "sha256": "b5b755ec72bc0c2cb3259c71c24ab2ea1ae5b36ffa9c6938a6ae8b77390b828c",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/4-17.webp",
+    "size": 19194,
+    "sha256": "ac8666012dc4909cf1d67b6a091e3760fae2b116efd42f7b205c7a41eb8b5f79",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/4-18.webp",
+    "size": 19520,
+    "sha256": "7574c8d19a4c0595a50f49785a17ed3dd2904eca518ce3c70f3dae95c8b70cc9",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/4-19.webp",
+    "size": 19086,
+    "sha256": "b58b0c99ce902e52d7fc63fa1b5a6063027af58f047155ba2bb8aa44b17043fc",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/4-2.webp",
+    "size": 93076,
+    "sha256": "cddec74b6cfdc9c73b540406a68f1f056f49e4c8a1d0ac41fa108c0d9e201e01",
+    "dimensions": [
+      704,
+      616
+    ]
+  },
+  {
+    "path": "art/places/4-20.webp",
+    "size": 18702,
+    "sha256": "a63e4e7055bf42899f20e30e49ad09d3e9e271e76567e967f13b440e4bfbe612",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/4-21.webp",
+    "size": 45604,
+    "sha256": "77d0f14155c06f625a4bba0cb5172a996fd4adcbab35d8288f58e058376b4ef8",
+    "dimensions": [
+      352,
+      490
+    ]
+  },
+  {
+    "path": "art/places/4-22.webp",
+    "size": 29494,
+    "sha256": "db6befdd2fd963a7bdadd6245c78a93f21971fd0220cb1ebd8b6f7f1cbd12909",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/4-23.webp",
+    "size": 39462,
+    "sha256": "3a72c36226dce95cdceba19ea316071c0f21aede3876c080540d19bf9ed6d710",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/4-24.webp",
+    "size": 66344,
+    "sha256": "e95bc073debc32e73c63008acb82c12454c0bb6ef8b37e8ef7144f052252594a",
+    "dimensions": [
+      512,
+      500
+    ]
+  },
+  {
+    "path": "art/places/4-25.webp",
+    "size": 94600,
+    "sha256": "4b6d7e2791ab5f9cad2e5a1798482cbd46989a79eb85bc147ee5cee9568baf11",
+    "dimensions": [
+      672,
+      598
+    ]
+  },
+  {
+    "path": "art/places/4-26.webp",
+    "size": 54920,
+    "sha256": "3ab282c11aa37c78bfad9df7610741eb841079b9a424758a92ad6782e255707c",
+    "dimensions": [
+      448,
+      484
+    ]
+  },
+  {
+    "path": "art/places/4-27.webp",
+    "size": 56422,
+    "sha256": "ffa6005051cfd3e1d1c6b001df3ffdbf3388b344a4f53ce194fe11605243fba0",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/4-28.webp",
+    "size": 34940,
+    "sha256": "a2596d37a87ca954299527f3f67611732e8459fb3d001027999dfac7eda85e77",
+    "dimensions": [
+      352,
+      428
+    ]
+  },
+  {
+    "path": "art/places/4-3.webp",
+    "size": 117206,
+    "sha256": "14c987036d5139a516fd7ad8d8bbc424312ea35802f3668435e7a03383d0d7bf",
+    "dimensions": [
+      704,
+      682
+    ]
+  },
+  {
+    "path": "art/places/4-4.webp",
+    "size": 44858,
+    "sha256": "b9ba1341efbb90d45ca6fe7364c6c062c0f05970d984ac8c417c241d83ea87f6",
+    "dimensions": [
+      416,
+      460
+    ]
+  },
+  {
+    "path": "art/places/4-5.webp",
+    "size": 69938,
+    "sha256": "f0114458c1f9830e85d84d1679174e7767710a6b029df6cc3a79d29892c62c8c",
+    "dimensions": [
+      480,
+      570
+    ]
+  },
+  {
+    "path": "art/places/4-6.webp",
+    "size": 49678,
+    "sha256": "da93fe87c6bfb24cabeaf61cda05fe7d0e3e9e3462ec6f55303c1158b7f1d49d",
+    "dimensions": [
+      448,
+      476
+    ]
+  },
+  {
+    "path": "art/places/4-7.webp",
+    "size": 35886,
+    "sha256": "5690eebbd10c4f197ae1fe5d08a0020e2fe796f0f6b0b7e5bafc11c9b595fd83",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/4-8.webp",
+    "size": 65070,
+    "sha256": "ed4873f2e0d74e6080cef388a0d032f79f12e933cd71c38670ebb9d54306336b",
+    "dimensions": [
+      416,
+      538
+    ]
+  },
+  {
+    "path": "art/places/4-9.webp",
+    "size": 23068,
+    "sha256": "95599b2e89eadd166c24f3fa311380e69060a99b8bcdbc73ea799c952f1a56ab",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/5-0.webp",
+    "size": 89916,
+    "sha256": "36cfed3c10304b811dd13f3625500638f793ca9b6583990bef14529bb0a25b7f",
+    "dimensions": [
+      672,
+      666
+    ]
+  },
+  {
+    "path": "art/places/5-1.webp",
+    "size": 53302,
+    "sha256": "7338bf50efb4e7c018ee24ccfe75d5881ae61dce83fc5a9e5cefcf0207b20bf7",
+    "dimensions": [
+      512,
+      516
+    ]
+  },
+  {
+    "path": "art/places/5-10.webp",
+    "size": 25660,
+    "sha256": "63fc02459a9716120530be1f6294128dcf3625a98236a86c2285da46b398755a",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/5-11.webp",
+    "size": 22828,
+    "sha256": "6e3834007870330607723d2a2f1e710b01bdf16328fc5efbcfd3b2fdd075cb2b",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/5-12.webp",
+    "size": 23868,
+    "sha256": "ecd20d65a967988d2898f7b7eefb92da9e33ebee46d0735733add1a4ebb9eaa4",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/5-13.webp",
+    "size": 18464,
+    "sha256": "d8f7a32a5234412c93928d9985d5ef20181443299b272cd05306fc569371cb5a",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/5-14.webp",
+    "size": 17344,
+    "sha256": "229c87033499a7090329d1eecdf160bb200a4a53c83e5472362c3cc3e39c4f3e",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/5-15.webp",
+    "size": 17548,
+    "sha256": "fd33d2889384a2fba764e1be914e2898117000efd6983d171c10e83fbc091376",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/5-16.webp",
+    "size": 17518,
+    "sha256": "7629aa434a6ababf482218fd9b0fa7e9342adb3966a932aecc8df28fed0ead38",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/5-17.webp",
+    "size": 18130,
+    "sha256": "d766bfe7e04646d1b17f7da45bf6059529f1160f7ec6d710abccc2f26e10acb9",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/5-18.webp",
+    "size": 18650,
+    "sha256": "7a85a164d83f8e7d97cf3b292165b83ad3f9e0a409b223ad1cc5d2956de9b5d8",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/5-19.webp",
+    "size": 17084,
+    "sha256": "5d41b2e18187ebec76271cc9e83e76cc03d8d06c4d2f10f55ec07b96a1dc8280",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/5-2.webp",
+    "size": 84270,
+    "sha256": "b1aed8a414f25c1876b1fda7be74c33d6d9ccd72dc173805257f17e57b4ebbc9",
+    "dimensions": [
+      704,
+      616
+    ]
+  },
+  {
+    "path": "art/places/5-20.webp",
+    "size": 17534,
+    "sha256": "27c0dfa2336e1117028a63a3679d9e5f2fe6b601953510a3a93a127b73899a2c",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/5-21.webp",
+    "size": 41232,
+    "sha256": "2e997733f0ca593ef652a087874119cd029212fc4defe441041a835f3ed81b78",
+    "dimensions": [
+      352,
+      490
+    ]
+  },
+  {
+    "path": "art/places/5-22.webp",
+    "size": 25094,
+    "sha256": "5025bb09be3111a780ec7e09ec3ad63f697ad6282618cd55c6d164f2d9b11ba5",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/5-23.webp",
+    "size": 33096,
+    "sha256": "de2589f8b4852c5bc2d26fb0e83a4ba6d66edae1718d4fa056e79b13fb7d4efe",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/5-24.webp",
+    "size": 53776,
+    "sha256": "4d75fbe9eea10567980ef55ac8d434802db0dff5b93927830f8015b4fa38dda6",
+    "dimensions": [
+      512,
+      500
+    ]
+  },
+  {
+    "path": "art/places/5-25.webp",
+    "size": 73684,
+    "sha256": "e4d56eae5701de326acfb884f653dad807faa15364fc6497f5d32ffc6f9d03b4",
+    "dimensions": [
+      672,
+      596
+    ]
+  },
+  {
+    "path": "art/places/5-26.webp",
+    "size": 39664,
+    "sha256": "96be1ffd5e2e65dd474fa3cee637a48893008917e15159717f46f1b29579711b",
+    "dimensions": [
+      384,
+      452
+    ]
+  },
+  {
+    "path": "art/places/5-27.webp",
+    "size": 36794,
+    "sha256": "f5a1878b96f8c5104827f9e4f2df2b257cd129fd78a906a0b916e33f901fb88a",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/5-3.webp",
+    "size": 99910,
+    "sha256": "af4cf5d8d6d4412079627691afc4f9dcdf77b56bc415b18361d3e62415b87f4f",
+    "dimensions": [
+      736,
+      698
+    ]
+  },
+  {
+    "path": "art/places/5-4.webp",
+    "size": 36268,
+    "sha256": "63c4e481fed78e24b285618ccbfcfd46cc601f7bf8cb1a3775ce8e2760c2f97c",
+    "dimensions": [
+      416,
+      460
+    ]
+  },
+  {
+    "path": "art/places/5-5.webp",
+    "size": 67438,
+    "sha256": "640c2a93cbaa64d478cbdb728779492352b35f12e9d990f22632d48b88b099ae",
+    "dimensions": [
+      480,
+      570
+    ]
+  },
+  {
+    "path": "art/places/5-6.webp",
+    "size": 50818,
+    "sha256": "35888f1b351c0e9292e7b064402e413e258657b0a4227d74ef62612c558bd198",
+    "dimensions": [
+      480,
+      492
+    ]
+  },
+  {
+    "path": "art/places/5-7.webp",
+    "size": 31658,
+    "sha256": "eb551f92edbb101a4fa83ab64f90f9636299d7251e4a214ea17382a36697f59a",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/5-8.webp",
+    "size": 64742,
+    "sha256": "c125131280757214217f22ae9616ddd4f016b50cf0b3f678f9c6fa95d8675f8e",
+    "dimensions": [
+      416,
+      538
+    ]
+  },
+  {
+    "path": "art/places/5-9.webp",
+    "size": 26934,
+    "sha256": "3fbc5be253d61dca89563a9c7c4f982659a99ca752ea1157fa11c9892b145ee8",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/6-0.webp",
+    "size": 88446,
+    "sha256": "aeacdd166de312e9adcaaf0e6d5b98d5de80f13a5dc4923822e66ec7ae085db5",
+    "dimensions": [
+      672,
+      666
+    ]
+  },
+  {
+    "path": "art/places/6-1.webp",
+    "size": 58498,
+    "sha256": "dc017bc390aeafc084b7bd45549de597feeff8f758f6f2e4ef69fc444d9cfcf6",
+    "dimensions": [
+      544,
+      532
+    ]
+  },
+  {
+    "path": "art/places/6-10.webp",
+    "size": 22824,
+    "sha256": "2b568a0507b0a7a5dfcfac23aadfb68da6f173fbb4116a8041ee3cc54bac14ed",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/6-11.webp",
+    "size": 22808,
+    "sha256": "f1a7258c91ef5195fadb77539268645448943f39e93df79c212134c8e4ad1355",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/6-12.webp",
+    "size": 25384,
+    "sha256": "7f7951f98655a7baf36f38c1997f67ab129b66a5ad0f9c74d613490691de3ca8",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/6-13.webp",
+    "size": 18830,
+    "sha256": "31d6859908760b31d103a28bdcedc9c00362ffeab85b190b26cbd28b664a8fea",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-14.webp",
+    "size": 19776,
+    "sha256": "501b3b71615b75a0e0006c476c0dd62a1e9f85f709e04a9ad62847dda5c2884d",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-15.webp",
+    "size": 17520,
+    "sha256": "a88eedb86ff7cf923d928b6933a3da0bea720a5b6b3bd8cb5ca31442ced646ef",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-16.webp",
+    "size": 17060,
+    "sha256": "a009c2b325dc02e63e7e76d16209a6aff1dbb6731d723149dcbdd66765dea402",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-17.webp",
+    "size": 18040,
+    "sha256": "ae476b5a1ed5e853258550bf19971043cb0733d85520b2729e1d680b5fd6944d",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-18.webp",
+    "size": 17590,
+    "sha256": "d106eda81ed11cf5c86bf346c208b455800f9a872516b3d1c733d114b5519e4e",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-19.webp",
+    "size": 16954,
+    "sha256": "026ccd8a3f0ddd4d7a0635b713ea43e83949efed23c1b5cf6476f1637975ce9b",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-2.webp",
+    "size": 85002,
+    "sha256": "5bd25803118bc941874dc91e005164fb9524d152508ee5af60a089312d85fe7f",
+    "dimensions": [
+      704,
+      616
+    ]
+  },
+  {
+    "path": "art/places/6-20.webp",
+    "size": 17882,
+    "sha256": "509093bdec651e5a53dcc1cd7458080e38115446b66fca689af848aa4915432e",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-21.webp",
+    "size": 18352,
+    "sha256": "acdaa22a26a293d9cf859e93f9a2635ea0d18973eb2ebae87e3aecf8a9b0f5a8",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/6-22.webp",
+    "size": 43782,
+    "sha256": "3de33318921caf862e39c66f7337cf5c2a190c1378b994fc92457c8b4e28ed44",
+    "dimensions": [
+      352,
+      490
+    ]
+  },
+  {
+    "path": "art/places/6-23.webp",
+    "size": 26798,
+    "sha256": "8283803665c6bf8190c52514e06b8318feed802bde28dd3a87c978026f36b5a3",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/6-24.webp",
+    "size": 36950,
+    "sha256": "17727e24ba3b2ba1e02c6430f207f09f8d88dbbaef4ec2ac790f6ae11036cb39",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/6-25.webp",
+    "size": 57596,
+    "sha256": "a4c9a3b53e40fc6358b7e74ab0cbb1eab0ff02eee1a37e79fe83b1d3de18e1de",
+    "dimensions": [
+      512,
+      500
+    ]
+  },
+  {
+    "path": "art/places/6-26.webp",
+    "size": 81998,
+    "sha256": "6435b8b925ac8c3c62dffa2beac9658b25d321bf59cfce7b41599a2c2bec813e",
+    "dimensions": [
+      672,
+      596
+    ]
+  },
+  {
+    "path": "art/places/6-27.webp",
+    "size": 48572,
+    "sha256": "82f4f42681abcd42d08225563b69c87cb8201755f2cb3af9ffd34ac9222ed0d3",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/6-28.webp",
+    "size": 32338,
+    "sha256": "3bf6722a652b41d98cb698644ec2dba78d0d402e8b1ece8e560095ceab516d95",
+    "dimensions": [
+      352,
+      428
+    ]
+  },
+  {
+    "path": "art/places/6-3.webp",
+    "size": 128978,
+    "sha256": "9dfcb82852da22d7ee03dcfd22aad12b0d08f090ab4893fa1c68cabc9eac9abc",
+    "dimensions": [
+      800,
+      730
+    ]
+  },
+  {
+    "path": "art/places/6-4.webp",
+    "size": 37206,
+    "sha256": "ccd6b7c7f3e14a9b0d3bebbd5ecc2e76e489023ce008a68038de8565efbc468d",
+    "dimensions": [
+      416,
+      460
+    ]
+  },
+  {
+    "path": "art/places/6-5.webp",
+    "size": 57854,
+    "sha256": "680a3815d9d5741971e810bccfeb5119f034f02c9c86d33e9b93b4831e7adaf8",
+    "dimensions": [
+      480,
+      570
+    ]
+  },
+  {
+    "path": "art/places/6-6.webp",
+    "size": 41442,
+    "sha256": "5a3a3ca3b55bbf5830fa80ceddc0815cd19a49d16d0b0c8adf7a862dacc05bdf",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/6-7.webp",
+    "size": 33210,
+    "sha256": "e4d40964210980fd8b96ab31af555f50315e21488ca68e92baf6a60094e12a51",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/6-8.webp",
+    "size": 53500,
+    "sha256": "4ab30222afd7a858152f7c6e86173c963980f90ab9961f2c6627777552cbf570",
+    "dimensions": [
+      416,
+      522
+    ]
+  },
+  {
+    "path": "art/places/6-9.webp",
+    "size": 21678,
+    "sha256": "834324a9bcaa444de1297d3ea423863cbce5121c6e53e39e281fe496f52a37ea",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/7-0.webp",
+    "size": 84066,
+    "sha256": "59fd3022836476bcf2b67bc0e0c5b3d43beeac755ad7773ec017a4cfe2bad5a2",
+    "dimensions": [
+      672,
+      666
+    ]
+  },
+  {
+    "path": "art/places/7-1.webp",
+    "size": 53714,
+    "sha256": "138e8fadc7a8926a8f624292fc08a43ee049a3240a5b9ff2b35b721e0253a52c",
+    "dimensions": [
+      512,
+      516
+    ]
+  },
+  {
+    "path": "art/places/7-10.webp",
+    "size": 26780,
+    "sha256": "dbb74d07ee2238bd0c6da9cbb3d28b8c9a89cfcc2d29a35e39f727176e3d53c4",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/7-11.webp",
+    "size": 27304,
+    "sha256": "c8f97e39d8852bf239a557d5a33a5566755e183347d52c5d375c2187ffea2aa0",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/7-12.webp",
+    "size": 27384,
+    "sha256": "afba64eb79e4c3790f06526e2e94d49cf2dfe2251486343b878b7402594cc42c",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/7-13.webp",
+    "size": 19190,
+    "sha256": "d118794be97aa240e11b5ff1f23df54ec1a37938566655145b8b39b54d9fa1a1",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-14.webp",
+    "size": 20208,
+    "sha256": "b4a1fe450c109f5f3f61006b57b6cfb2e1c39f35e52449175c9c71367e9b079d",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-15.webp",
+    "size": 20378,
+    "sha256": "e19e4f3137205665b6100ad401b2ef0d60ea9432b23aa2d76de78ca05cdbfa28",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-16.webp",
+    "size": 20600,
+    "sha256": "dda49c012f500351251b910efd34e5d1c1d2a385230af26295a44e6d87afb145",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-17.webp",
+    "size": 20520,
+    "sha256": "4e825e2cd4a0018374fd9fce80c15f4d16ea55ebffa5de8d2a66e9665c8a94d6",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-18.webp",
+    "size": 20424,
+    "sha256": "f035c328effcbe9c4509261fdebac4a887e457ab92d4153c8d90912f55557aeb",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-19.webp",
+    "size": 20096,
+    "sha256": "f88e96ddf4a15f950620b995bb9f1f024e7aeda6c20e2178061fafc59f99893b",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-2.webp",
+    "size": 88122,
+    "sha256": "0a349a09b09a9207d47b7b84b1d0ae983e47c7370e60ddabf8e76b2ac121bfc6",
+    "dimensions": [
+      704,
+      616
+    ]
+  },
+  {
+    "path": "art/places/7-20.webp",
+    "size": 20998,
+    "sha256": "3a2835934c9514c2f4cc8724d06c4055b60925a43b995a7624643174a04ab218",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-21.webp",
+    "size": 20502,
+    "sha256": "2b9dc9534003a24d4de81be7cb0ffdbb4457ad400ca9f3949b16d80aa720d7f6",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/7-22.webp",
+    "size": 47868,
+    "sha256": "91cb0c2be4e49bd2f1027cef9ab9471103910a4661fe9ec36ab7cf0706eb4bf7",
+    "dimensions": [
+      352,
+      490
+    ]
+  },
+  {
+    "path": "art/places/7-23.webp",
+    "size": 29938,
+    "sha256": "2230cc86ae2b73c2409d861365c800d3120311bed24cfa788f2de71d63fa416b",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/7-24.webp",
+    "size": 39054,
+    "sha256": "83e81c2474adcf27617d1b789734625a7e6b117186a259ab6366b2f428311741",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/7-25.webp",
+    "size": 61928,
+    "sha256": "5f20fde441562833af80763fab4d0584de5d787348a81ebebe183f6276e4ab22",
+    "dimensions": [
+      512,
+      508
+    ]
+  },
+  {
+    "path": "art/places/7-26.webp",
+    "size": 85352,
+    "sha256": "a1981557120c52aadce268fa9d315bb3c06871a87baf4aa459b1e3f9c37e70b9",
+    "dimensions": [
+      672,
+      598
+    ]
+  },
+  {
+    "path": "art/places/7-27.webp",
+    "size": 53622,
+    "sha256": "6d0f741876d1d4f836a3e1ba8c12877ab04fed24556714cb175fc6eb49c4aa7a",
+    "dimensions": [
+      448,
+      484
+    ]
+  },
+  {
+    "path": "art/places/7-28.webp",
+    "size": 56124,
+    "sha256": "958faa7eeb8f6fecf168a084b4a891e1dbaef52677b886313c5236d69d5697d2",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/7-29.webp",
+    "size": 28444,
+    "sha256": "91ff49f4bf44af493bb71348555a2dc174ff60ff23728f39d16f04d50db0a121",
+    "dimensions": [
+      320,
+      412
+    ]
+  },
+  {
+    "path": "art/places/7-3.webp",
+    "size": 107182,
+    "sha256": "678eb159a7cc518f1b4de729f59a18ed43addf7a553603a58730d35a10cd8f98",
+    "dimensions": [
+      736,
+      698
+    ]
+  },
+  {
+    "path": "art/places/7-30.webp",
+    "size": 52958,
+    "sha256": "09a791f4151d6d35f4cf155a7d9dcaba16df9afcf711b4a0d5bddfa2e456056c",
+    "dimensions": [
+      512,
+      500
+    ]
+  },
+  {
+    "path": "art/places/7-31.webp",
+    "size": 48814,
+    "sha256": "c386617891c75b172c661b197128eac08590f449a13f005450f81c68a2cb065e",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/7-32.webp",
+    "size": 47876,
+    "sha256": "bff83689bd27d244454dbc8eae01bdb6d22438da5482cae4c46fc25f99401a43",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/7-33.webp",
+    "size": 45466,
+    "sha256": "d237ce922be2f420a2d95560ebf3945c3956804ece0c072bc557526994e4f6f5",
+    "dimensions": [
+      448,
+      468
+    ]
+  },
+  {
+    "path": "art/places/7-34.webp",
+    "size": 46588,
+    "sha256": "d8b1c863d7f18fa1c4ea99412ea1f2d2c7be8ab2f204f7a5af31bc7b83f18db6",
+    "dimensions": [
+      480,
+      500
+    ]
+  },
+  {
+    "path": "art/places/7-35.webp",
+    "size": 50108,
+    "sha256": "6235e561eefe9a62f7e97181d8a85d7255ea7519023d602045320d9a0af1d2f4",
+    "dimensions": [
+      544,
+      516
+    ]
+  },
+  {
+    "path": "art/places/7-36.webp",
+    "size": 35236,
+    "sha256": "522d134fe5116caff47f520e45f5020cb4f532b25193f73715a1a919709a1ade",
+    "dimensions": [
+      416,
+      452
+    ]
+  },
+  {
+    "path": "art/places/7-37.webp",
+    "size": 45458,
+    "sha256": "ac09fbd3085126985d29ab37ce0990fd8609517f8d1cc84da650440067f349e8",
+    "dimensions": [
+      512,
+      516
+    ]
+  },
+  {
+    "path": "art/places/7-38.webp",
+    "size": 52302,
+    "sha256": "a3783d225efaeffe537d6c97e2088cb920cfbe5505b2c11eb93745eb587f656f",
+    "dimensions": [
+      512,
+      500
+    ]
+  },
+  {
+    "path": "art/places/7-39.webp",
+    "size": 34172,
+    "sha256": "63345d737d77d2a74594937a854bc019ca34ccc664b4d905d00b6229f4ba9380",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/7-4.webp",
+    "size": 38062,
+    "sha256": "a4efb0e36189566736df2adc7220c3a3a7ec780b39379f11f42f65fe97ce4db2",
+    "dimensions": [
+      416,
+      460
+    ]
+  },
+  {
+    "path": "art/places/7-40.webp",
+    "size": 34386,
+    "sha256": "6d0bee6738fc47f20f991f75985cbc5aebff6e752234bef0388f8ddbd2fb25d9",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/7-41.webp",
+    "size": 33912,
+    "sha256": "30377dd768837e92356c8509e3bef40ab069c8268871fa2ac169d8ffb0d55f9d",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/7-42.webp",
+    "size": 38246,
+    "sha256": "e4094759cee0e6903ced92af226c41c0937c218c3687f334784b2481dfbd17d6",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/7-5.webp",
+    "size": 66428,
+    "sha256": "4550ddd0491a3b031fde4cb627a8afddcaadeeebbd28ba8cc12c4e0aff9f5fbb",
+    "dimensions": [
+      480,
+      570
+    ]
+  },
+  {
+    "path": "art/places/7-6.webp",
+    "size": 51004,
+    "sha256": "4c8ecf1635e00be6148b05c54507582ba7232492696692feede30073484dc91f",
+    "dimensions": [
+      448,
+      476
+    ]
+  },
+  {
+    "path": "art/places/7-7.webp",
+    "size": 32256,
+    "sha256": "ad5a45332d0b57207d864dffed548bd25756f4425bb15e0fb052d23db5fcd1b0",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/7-8.webp",
+    "size": 60948,
+    "sha256": "730dea530b56ae4890934f5143e9e4e30ca30b77abf6b81af4d86f46d1a81812",
+    "dimensions": [
+      416,
+      538
+    ]
+  },
+  {
+    "path": "art/places/7-9.webp",
+    "size": 24658,
+    "sha256": "4b7501a486d4a0531ac525fa7466c87906bd9a92c4b0e2ba3ce1fc76ae171f36",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/8-0.webp",
+    "size": 81514,
+    "sha256": "5d8fef6d171facbb0f3ea2bc83a2ebea23b32239e472e5a70d6d537c65a8be36",
+    "dimensions": [
+      672,
+      666
+    ]
+  },
+  {
+    "path": "art/places/8-1.webp",
+    "size": 57296,
+    "sha256": "75e98a30ac5792b4b7d2e6348f4d6295fb43fe63993b55da158db99583e803af",
+    "dimensions": [
+      544,
+      532
+    ]
+  },
+  {
+    "path": "art/places/8-10.webp",
+    "size": 22898,
+    "sha256": "c3c4f6920147d33bbd04f9fdf5bad61f5c9e3c9191b430a6819733e0f363c4a3",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/8-11.webp",
+    "size": 24174,
+    "sha256": "c8d630db30d8109ec745de795f9a2c91e5ef61317638ea0c5d8975dc0c4d4ee3",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/8-12.webp",
+    "size": 235298,
+    "sha256": "8a50a05ae4d5001eb6561d3e3065da537d872c2a571abe61e1c8564a052c33d3",
+    "dimensions": [
+      1600,
+      1130
+    ]
+  },
+  {
+    "path": "art/places/8-13.webp",
+    "size": 139748,
+    "sha256": "9626133b9523cedec446dc76648767e9dc472f902abc5811b5624a7cd0ae214b",
+    "dimensions": [
+      1216,
+      860
+    ]
+  },
+  {
+    "path": "art/places/8-14.webp",
+    "size": 129358,
+    "sha256": "4d52bdcf9fffff6b93bf295f6740914e8d8095c018f72902f89f95a1477d51f6",
+    "dimensions": [
+      1056,
+      780
+    ]
+  },
+  {
+    "path": "art/places/8-15.webp",
+    "size": 100674,
+    "sha256": "15fb52a7d6795b9e9615d1f33234d8f391ea24a4e0e626ee36f53f03f95aa742",
+    "dimensions": [
+      928,
+      716
+    ]
+  },
+  {
+    "path": "art/places/8-16.webp",
+    "size": 55378,
+    "sha256": "36bbbfb4191f74e97e8eba78cff03d4b9ed89b60555e8b1340bffcd57da16595",
+    "dimensions": [
+      544,
+      524
+    ]
+  },
+  {
+    "path": "art/places/8-17.webp",
+    "size": 67368,
+    "sha256": "c7d7a96a593666cbbcfc2a54e65b4b62092e0b496a34a8b2be5c3d02319d6bb3",
+    "dimensions": [
+      608,
+      548
+    ]
+  },
+  {
+    "path": "art/places/8-18.webp",
+    "size": 68336,
+    "sha256": "d74dec7bdebc54e29e6266118d7b5eb03ee6b53bfc39fc7cd833b39d00a87a72",
+    "dimensions": [
+      608,
+      548
+    ]
+  },
+  {
+    "path": "art/places/8-19.webp",
+    "size": 58432,
+    "sha256": "f9dbadacfffa6c13834ff40c0feee9d98ad79012f52fa4e0baa40847cf331bf5",
+    "dimensions": [
+      576,
+      532
+    ]
+  },
+  {
+    "path": "art/places/8-2.webp",
+    "size": 211814,
+    "sha256": "ee2131e9e0b15b7b6ea3ccc9e7561444efc8f2b4d390cb04304932c5187dd17e",
+    "dimensions": [
+      1408,
+      1056
+    ]
+  },
+  {
+    "path": "art/places/8-20.webp",
+    "size": 63082,
+    "sha256": "5391e32369416f91e040969eee2d0d9c97d3b495371def5d806404d32a8d1b7c",
+    "dimensions": [
+      576,
+      540
+    ]
+  },
+  {
+    "path": "art/places/8-21.webp",
+    "size": 66688,
+    "sha256": "7e3a958f0631b4db58485da0cb589bc2512393dbd6dcd284703eafb3eafcbe66",
+    "dimensions": [
+      640,
+      564
+    ]
+  },
+  {
+    "path": "art/places/8-22.webp",
+    "size": 58626,
+    "sha256": "d270318314cb3ce4e3d29eec3d5c29ecd916277f0836ef45b966b2f0ff795735",
+    "dimensions": [
+      544,
+      516
+    ]
+  },
+  {
+    "path": "art/places/8-23.webp",
+    "size": 65642,
+    "sha256": "97a73296addd7cad0ea6740f54e7570ac650d662a902d7307e9cfde4fc413ce2",
+    "dimensions": [
+      608,
+      548
+    ]
+  },
+  {
+    "path": "art/places/8-24.webp",
+    "size": 68590,
+    "sha256": "674f2d33a4b9e52f14fe6823efb8e2bc68ea03fc3110fa489fb27970e87c0fc5",
+    "dimensions": [
+      608,
+      556
+    ]
+  },
+  {
+    "path": "art/places/8-25.webp",
+    "size": 57940,
+    "sha256": "c54b541d3a9abd691f06e1f1fb9aee8a978ea33bc5a912645f0d8638ba34eba4",
+    "dimensions": [
+      576,
+      532
+    ]
+  },
+  {
+    "path": "art/places/8-26.webp",
+    "size": 52518,
+    "sha256": "ef7be3b4ca19f985442dd8cfa24295e4ca45029e2feb7b545be7d24ee1a86c2b",
+    "dimensions": [
+      576,
+      532
+    ]
+  },
+  {
+    "path": "art/places/8-27.webp",
+    "size": 65420,
+    "sha256": "e584cbf6c635ee12609d409b5e6822151cc43092d6158a3b1e131fd29474bfc0",
+    "dimensions": [
+      640,
+      564
+    ]
+  },
+  {
+    "path": "art/places/8-28.webp",
+    "size": 56086,
+    "sha256": "131f1c92338178a55a4cce2b06743a442a61accc22a2c84bbe913d35e4d982d5",
+    "dimensions": [
+      544,
+      524
+    ]
+  },
+  {
+    "path": "art/places/8-29.webp",
+    "size": 61348,
+    "sha256": "6266d31c9bfa7b379417a2ece6bb94d60dff335c90abc0b090d6dbd60190fa2a",
+    "dimensions": [
+      608,
+      548
+    ]
+  },
+  {
+    "path": "art/places/8-3.webp",
+    "size": 36952,
+    "sha256": "fe91c39c9b8e28598718be908fa55318e79afcfe170ac9bb64b8bf7da65fe2f6",
+    "dimensions": [
+      416,
+      460
+    ]
+  },
+  {
+    "path": "art/places/8-30.webp",
+    "size": 77746,
+    "sha256": "554ab69d3fa2122a6b4f7f50343057b1bf534a939768c660920bb8a038d06d1b",
+    "dimensions": [
+      800,
+      644
+    ]
+  },
+  {
+    "path": "art/places/8-31.webp",
+    "size": 54356,
+    "sha256": "245378de8d130211149f1e111c89460c7c4bb07a702705994a612627ecc46c26",
+    "dimensions": [
+      576,
+      532
+    ]
+  },
+  {
+    "path": "art/places/8-32.webp",
+    "size": 61396,
+    "sha256": "750d32a0c514a5224b817a3318b7225ab1525b9864640ba8ca2f00eff9bd246d",
+    "dimensions": [
+      576,
+      540
+    ]
+  },
+  {
+    "path": "art/places/8-33.webp",
+    "size": 73916,
+    "sha256": "a19888757486a819f660c0a521dcedc93feb1eff36ffdc735b93b0b0f7f4d372",
+    "dimensions": [
+      640,
+      564
+    ]
+  },
+  {
+    "path": "art/places/8-34.webp",
+    "size": 53782,
+    "sha256": "46d452b6c13d2d185b609defdb42557f0462751166d80f72744f1bb7b70b29ea",
+    "dimensions": [
+      544,
+      516
+    ]
+  },
+  {
+    "path": "art/places/8-35.webp",
+    "size": 61044,
+    "sha256": "c4085ea6bc2069df42480d0c8d72231622e56e0648b83a45e428dcb69990ac78",
+    "dimensions": [
+      608,
+      548
+    ]
+  },
+  {
+    "path": "art/places/8-36.webp",
+    "size": 59908,
+    "sha256": "248ace5bcc448c5d858566c5e8efc3b838289d2fc47fddfa9d8c04678ee127d1",
+    "dimensions": [
+      608,
+      556
+    ]
+  },
+  {
+    "path": "art/places/8-37.webp",
+    "size": 61162,
+    "sha256": "bbe5a072286c062854b85375831faa49d6187bc6d9ffa62f595246fd42681f97",
+    "dimensions": [
+      576,
+      532
+    ]
+  },
+  {
+    "path": "art/places/8-38.webp",
+    "size": 57532,
+    "sha256": "db28c19891435b2f4e0d3dfe78e3923d6fa267e31a70ba00cb5ee2b616818125",
+    "dimensions": [
+      576,
+      532
+    ]
+  },
+  {
+    "path": "art/places/8-39.webp",
+    "size": 71638,
+    "sha256": "7c478075fef45ac03175b6569ae498af419febad2d63695dd0377ece1284e3a2",
+    "dimensions": [
+      640,
+      564
+    ]
+  },
+  {
+    "path": "art/places/8-4.webp",
+    "size": 63868,
+    "sha256": "e8dd5797abd4c134f88d9c960051c6db5dd18a791b2f5f9d9292becc7c8eb318",
+    "dimensions": [
+      480,
+      570
+    ]
+  },
+  {
+    "path": "art/places/8-40.webp",
+    "size": 59764,
+    "sha256": "3bad5b8766ba662d1454da68a55bf9d5a36bbee0b11e47c93f6ea406a15cb2a2",
+    "dimensions": [
+      544,
+      524
+    ]
+  },
+  {
+    "path": "art/places/8-41.webp",
+    "size": 60254,
+    "sha256": "343480515912037e71f072f3d9051ce71726d8f6ad2e35b33368f002872211b7",
+    "dimensions": [
+      608,
+      548
+    ]
+  },
+  {
+    "path": "art/places/8-42.webp",
+    "size": 47328,
+    "sha256": "bbe923403e8697c2f0cb038913e54348b1298bd95cd6f3c379931544ae3a8850",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-43.webp",
+    "size": 65290,
+    "sha256": "c76d3ce6e819f0be3e52fc2668603ad3713a8079a730a93f265096eaf34208a8",
+    "dimensions": [
+      640,
+      572
+    ]
+  },
+  {
+    "path": "art/places/8-44.webp",
+    "size": 50182,
+    "sha256": "9ee7c6ed3fc38fba8ddc35c841e090b8e439d7c2d71075da7f417d79f735e3e9",
+    "dimensions": [
+      480,
+      502
+    ]
+  },
+  {
+    "path": "art/places/8-45.webp",
+    "size": 66026,
+    "sha256": "68f8b2b11daf2f79478219d13834acb4bbf8c95232c0761eddd3063a4e67017e",
+    "dimensions": [
+      640,
+      580
+    ]
+  },
+  {
+    "path": "art/places/8-46.webp",
+    "size": 45132,
+    "sha256": "9d8c5b95c6bd6c5095d4d122bac640e916e71902de6ef0df56124629a4ecf743",
+    "dimensions": [
+      480,
+      488
+    ]
+  },
+  {
+    "path": "art/places/8-47.webp",
+    "size": 58152,
+    "sha256": "9a57a8b9198615e4d8c34f1fbc47ae4e630800fc08eea7e2d0166197b8772708",
+    "dimensions": [
+      640,
+      574
+    ]
+  },
+  {
+    "path": "art/places/8-48.webp",
+    "size": 47044,
+    "sha256": "61fd91612539aa0d56989b8187accc0180353783f89327b7c68c2b1c6e96ffca",
+    "dimensions": [
+      480,
+      504
+    ]
+  },
+  {
+    "path": "art/places/8-49.webp",
+    "size": 47986,
+    "sha256": "0b2dea825573195208f0cdd3eb1b388d44d536908fdc45fb46bf43bb7ad6544b",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-5.webp",
+    "size": 27508,
+    "sha256": "ccfd347cf82a896d3eed1c2f56fee51cf7f038ef234e860e0a9507daec4d091a",
+    "dimensions": [
+      352,
+      428
+    ]
+  },
+  {
+    "path": "art/places/8-50.webp",
+    "size": 42190,
+    "sha256": "188fa436d8e0acd5868d4797b0143c28136b824e26fe3d77a8658a7bbbf4790d",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-51.webp",
+    "size": 41928,
+    "sha256": "480ab50219e10ba3856ce9edef1cd312bac2bd250b9fe0b57fb0df619a318e61",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-52.webp",
+    "size": 43982,
+    "sha256": "f23ab19a8c07bc494b829b01099d1173c99b6592cf9e25d12689fab4edb35fc6",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-53.webp",
+    "size": 43924,
+    "sha256": "29ad7333cf4d4add07bd13d1fdfcd8849e174693cf6479c625bbc4ac2374a18b",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-54.webp",
+    "size": 45030,
+    "sha256": "0e22c3f62cd8842cfb287defc0328a6d0e68ebfa9cd5745331b580139185e656",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-55.webp",
+    "size": 41866,
+    "sha256": "ae0a29f08bb316e882728da26d994ba74355cc2e6a3c0931c246e66586572e2a",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-56.webp",
+    "size": 63504,
+    "sha256": "d80beefc833f301016be8fd6eee6b1b3d42543792f538418439b1163609cc2a0",
+    "dimensions": [
+      640,
+      564
+    ]
+  },
+  {
+    "path": "art/places/8-57.webp",
+    "size": 46208,
+    "sha256": "ea9e9febfadd2ce027218d49b698689a12e333454b478b32908ea74ef86944f4",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-58.webp",
+    "size": 34234,
+    "sha256": "8375f4efd0ab278b09c6914241b4bf0e7d3018555d05b92e543e1b7f9a584c1e",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/8-59.webp",
+    "size": 35884,
+    "sha256": "733d38cf7246b23ada8e14a547a7beeabc4e4ab2914aef47542e971047e6b6ea",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/8-6.webp",
+    "size": 31086,
+    "sha256": "4eac4ae9274bd996786798d7a331c893a49790ed0cea9e95082aaeab86620c82",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/8-60.webp",
+    "size": 35282,
+    "sha256": "6e280b0896a42f40fa74c2ed0e47ecf0a59f2c989c81046171312b1286d2507a",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/8-61.webp",
+    "size": 36696,
+    "sha256": "e0c8a8cab236338a00bc469b0f8772ecf90ff24e93d19b488780fd1096103213",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/8-62.webp",
+    "size": 35190,
+    "sha256": "347d4f918d65a46fc7dbc0fb01a362ed6f78e939207046e3f1992897435c6ff6",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/8-63.webp",
+    "size": 34512,
+    "sha256": "9945a3580196c2c8ff5ec06559c13f6a28f84f6dd2d305989f120ec27cda11bb",
+    "dimensions": [
+      384,
+      436
+    ]
+  },
+  {
+    "path": "art/places/8-64.webp",
+    "size": 17828,
+    "sha256": "309a1e2a146fcf8498b840e1b0a0b156fbc7e2b31af4ca88c14e4f20a0d9b98e",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/8-65.webp",
+    "size": 17650,
+    "sha256": "3556eaeec29aac80afeb702f0eeb223ef5e42224a3692379fa799848c517149b",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/8-66.webp",
+    "size": 17762,
+    "sha256": "2dfad9a0460cd87089e49f61fbb472449043704dd77ce7f86fa8f1a4fdfe3816",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/8-67.webp",
+    "size": 17762,
+    "sha256": "35c7c654a16d3d925b815dea118f248a03b77bddaaab4927e087758e92d36586",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/8-68.webp",
+    "size": 17614,
+    "sha256": "31f1150347117ae213c2c29c425b00f723ff3f920df808bb069c8e521168eda1",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/8-69.webp",
+    "size": 18676,
+    "sha256": "b05b8b049b5c4b248b0e99a857e01f551694add87916ae0c2c0aac0a2e007143",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/8-7.webp",
+    "size": 56046,
+    "sha256": "0cea552bacbded22f2e1d9bcb1bd0e5f31f1d79516188042c11709e50bda2afb",
+    "dimensions": [
+      416,
+      538
+    ]
+  },
+  {
+    "path": "art/places/8-70.webp",
+    "size": 18472,
+    "sha256": "af035bbce14517ea41f1cf3a59ef04400afba59b06ebe5617c541d7529854569",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/8-71.webp",
+    "size": 17636,
+    "sha256": "e28189918c5b244579193ee701fb4e7d047a7b8556110143b4226c4faa047aef",
+    "dimensions": [
+      256,
+      372
+    ]
+  },
+  {
+    "path": "art/places/8-72.webp",
+    "size": 41648,
+    "sha256": "eca051eb3980f48f0c0c4247b5b1c472a02c57e8aaa1628c8fc0e07726fecf5c",
+    "dimensions": [
+      352,
+      490
+    ]
+  },
+  {
+    "path": "art/places/8-73.webp",
+    "size": 27036,
+    "sha256": "64e611c082fd1479eda412135a4f8c2d78e90cdb242e4750153fd350ab3420cb",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/8-74.webp",
+    "size": 35742,
+    "sha256": "3b4386b38892f3063c75939f85261105f84a624bc24d97a007ff3c8382168174",
+    "dimensions": [
+      352,
+      420
+    ]
+  },
+  {
+    "path": "art/places/8-75.webp",
+    "size": 73338,
+    "sha256": "28ff536d99cfe72be9084c722f3aae8976b56bfa39b999b70f4431223b82225f",
+    "dimensions": [
+      672,
+      598
+    ]
+  },
+  {
+    "path": "art/places/8-76.webp",
+    "size": 41954,
+    "sha256": "7be01fe49b8f47605a8b60815ac5112ba6e2de44980879372e600d4b7d891130",
+    "dimensions": [
+      448,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-77.webp",
+    "size": 48224,
+    "sha256": "3ce2b59ede6aeabeb7b53aab9c9c96118f9ddcfda979a9d7d29042e4f090a269",
+    "dimensions": [
+      480,
+      500
+    ]
+  },
+  {
+    "path": "art/places/8-78.webp",
+    "size": 50036,
+    "sha256": "7fd4bb130b6a66b28ad3763c2d7495e944cfe7ebb8e3f7f4f02c29cb800fc7a5",
+    "dimensions": [
+      480,
+      484
+    ]
+  },
+  {
+    "path": "art/places/8-79.webp",
+    "size": 30326,
+    "sha256": "db10aec9e44309da11b98f5cc85646623b23e59b7ccafff66806b59417ce7287",
+    "dimensions": [
+      384,
+      444
+    ]
+  },
+  {
+    "path": "art/places/8-8.webp",
+    "size": 22960,
+    "sha256": "192a22abff64cb593c42f23a9ced7626489335dc81d6b12e99f51825e17b2f7a",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
+    "path": "art/places/8-9.webp",
+    "size": 23434,
+    "sha256": "48a79c1bcfcf7d131b903508a0416f8ce8a9cb05561aec5465a0edfc576b53c3",
+    "dimensions": [
+      320,
+      404
+    ]
+  },
+  {
     "path": "art/pp.webp",
     "size": 240706,
     "sha256": "42e2d201de60f4872a1de20ec4714d84f7d33fcc1f0a9dd6f6c2159cc0360046",
@@ -23547,150 +26661,6 @@
     ]
   },
   {
-    "path": "art/skiff/far-mask.png",
-    "size": 6289,
-    "sha256": "373055f6abd54846bcdec42fafe7d9da44407e09cc8b2b9dae10a2fbbf2294b3",
-    "dimensions": [
-      300,
-      216
-    ]
-  },
-  {
-    "path": "art/skiff/far.png",
-    "size": 54801,
-    "sha256": "2922b1714124b854e1103763fabe9b260501ab7c614e2442e1ea762d3604d28e",
-    "dimensions": [
-      300,
-      216
-    ]
-  },
-  {
-    "path": "art/skiff/heading-1-mask.png",
-    "size": 8927,
-    "sha256": "f42bef8df9b0f36a169f95552b07fcc1b374c76a4637406b97b10bc7c69d8836",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-1.png",
-    "size": 96618,
-    "sha256": "634fe89ae1b82a13c2767410c2f2a3eb05fa747d8b26493d8726a67a4a35be2c",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-2-mask.png",
-    "size": 10368,
-    "sha256": "6a36282aaf3cc90d1d1d88b47c35d3bd89ad1640fcbe9c249f5d98d45e2753bb",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-2.png",
-    "size": 99268,
-    "sha256": "96540ab9a177b12ede365f75ef6fb8ad1548598ea4d267bfe9c02fddebbfbd74",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-3-mask.png",
-    "size": 7590,
-    "sha256": "a012035cc31e8b22dfe7d89d8112908d3cb65b062bae1ad77c3f9efe6a13cd19",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-3.png",
-    "size": 71611,
-    "sha256": "6e53379c59f793ad1fe6ee10ce88e3bb972b76322d839cf7aef46a649e6483ea",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-5-mask.png",
-    "size": 8940,
-    "sha256": "ae0a7b7f76755b96c50a8d65e50414199b66e4519dc7e8c7f6889e298d0bf1f1",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-5.png",
-    "size": 95284,
-    "sha256": "97235772f36b6f381d260d557f1554a0f4417200196e2f7ff48f59c66387569e",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-6-mask.png",
-    "size": 9855,
-    "sha256": "1f0b058cc39aa89011457f4485ab10be77ce45008d261d3dc26fcd1a899ebe32",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-6.png",
-    "size": 97568,
-    "sha256": "590e6cdff99bfbeb52961c9f9af9e09717be6cce8f7e614058c647dfd88ad76f",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-7-mask.png",
-    "size": 8142,
-    "sha256": "8e1b8f12723a7be0f6c39104b2a61f78186792f265c2b5f25980e773f1930336",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/heading-7.png",
-    "size": 72733,
-    "sha256": "8f5640d3b57cc2aa0ab1a13b5d16686cd1e69c29a9c39bbe037a17dd09675c5f",
-    "dimensions": [
-      456,
-      336
-    ]
-  },
-  {
-    "path": "art/skiff/near-mask.png",
-    "size": 6130,
-    "sha256": "e0f17c60c34c90744e67c411fb177af98291207dcc61572d3cd7594b236755a2",
-    "dimensions": [
-      300,
-      216
-    ]
-  },
-  {
-    "path": "art/skiff/near.png",
-    "size": 58403,
-    "sha256": "114c1ff2c88f9f1ed753c26b5785b3d36e40f977c4faab1aab2dbb02b0e1eff8",
-    "dimensions": [
-      300,
-      216
-    ]
-  },
-  {
     "path": "art/ui/boat-anchor.webp",
     "size": 21862,
     "sha256": "e65356109b621a5cccbdd945c758583c8104c59c7f92e89c96e215c81fbb7e3c",
@@ -23706,294 +26676,6 @@
     "dimensions": [
       270,
       181
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-0-mask.png",
-    "size": 12974,
-    "sha256": "8f509cbb32245e4cc42e3ac48f76081cd1d19e9fde6993b296f09353c17525c3",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-0.png",
-    "size": 111495,
-    "sha256": "f51e42ce2077b96d56fe18d74a1820b707f760ef7b5380c3a32ab5519727531f",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-1-mask.png",
-    "size": 10790,
-    "sha256": "7c57d3ae1941759cdc84f2b80f8d7912b8822efd1ccdc09a278462b59e95e306",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-1.png",
-    "size": 121558,
-    "sha256": "34501186ed9f2a6cc8d8c03ba564b2dd051910e1387fb4b338e7ecbcc57b012b",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-2-mask.png",
-    "size": 12227,
-    "sha256": "a0a79e23cf201f963c41b6e09a7b4edec8589094afad0a49b0e6605441e54607",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-2.png",
-    "size": 113895,
-    "sha256": "ebd9cbb59954874d6d0c653b92205f90ee5f51b5062892cd850347d2d92353b5",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-3-mask.png",
-    "size": 8023,
-    "sha256": "1abbb36548f27a882e63d25344d07a5bec44215831e3bde94fd4ba0feb04844a",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-3.png",
-    "size": 81703,
-    "sha256": "b71e1c3f6f0aedfff60eefe6a6f36e7827d86fd7c3e2727516be5e94744e9bb3",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-4-mask.png",
-    "size": 11852,
-    "sha256": "43f986387d202f1599d5fc47662b99d7e7af3d239f24693f9d8843c5989eb18c",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-4.png",
-    "size": 143262,
-    "sha256": "7b05386040df9e257b285ed8346d699215c6aa29125b1e1f25069c094a26b56b",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-5-mask.png",
-    "size": 10795,
-    "sha256": "8287152f2fc4b0f7038c75291deda46972247efb4259a466562b14e6e70a172a",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-5.png",
-    "size": 124516,
-    "sha256": "d5cf284f992c2e09394e4f6331565c8a3067cb0a309815e22c7ab03242164219",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-6-mask.png",
-    "size": 12760,
-    "sha256": "0237156586c501bd437f2c4f4bca636249602aa4885ff34b8a1b7b274f8a98db",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-6.png",
-    "size": 115785,
-    "sha256": "c41db27d33c29cf56b5dddee3e2066ccd806b9eebc38dfa32aecb7e65b52ac33",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-7-mask.png",
-    "size": 9788,
-    "sha256": "b0d5e59c814f982255e7993e502fb162ec28b4c29be186bdbbdc449d3c82aa38",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/fishing-lugger-7.png",
-    "size": 79385,
-    "sha256": "184717b3ff46143c42385d3b06a360e1e5d5e14a1d6aab436729d819c068ffcd",
-    "dimensions": [
-      464,
-      400
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-0-mask.png",
-    "size": 19344,
-    "sha256": "34cb230c45ed44f2759ae8e6faa1a1eeb29e6e8f5c41a96f2c8614560f9ac854",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-0.png",
-    "size": 219536,
-    "sha256": "865368c81a2173b0f74ef28e4f9d384990de098ffaa3dc086befe97a0f8d94eb",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-1-mask.png",
-    "size": 17420,
-    "sha256": "d755e231d1963bc8a52e306f200b9c9885ebb9befbc3bb6f6d23f077989f6356",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-1.png",
-    "size": 236188,
-    "sha256": "4e4c265807bff1900a17e33ca8c3772309b82aeeb63b70f1a8593a967a9136c5",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-2-mask.png",
-    "size": 20091,
-    "sha256": "3d97d37b604e79a54326e9f698ab0a8eaf7cf3526e2b1eb6e409edb54ef363a6",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-2.png",
-    "size": 222337,
-    "sha256": "02e4c56b1a37749b9eba78e87438fab3bb21da38d11534e4524fb2ef5388ffd5",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-3-mask.png",
-    "size": 13378,
-    "sha256": "091d4a2d293474d17d07ed399b953d2ae49b82a821752cc0915b48a6cbfb5651",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-3.png",
-    "size": 169209,
-    "sha256": "e0591ff3d9eaa9505a9b841395bf026d2aaef1082a8d667a764320c78d781f29",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-4-mask.png",
-    "size": 18594,
-    "sha256": "8dd3f968ff071ce9e04938c0d23cdf5bfd4d4ba538011100ee042f2a4eb90d89",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-4.png",
-    "size": 265609,
-    "sha256": "1ce8b90c1d765a4c7048eb27a45a1f948ac75221e1cb67ac26f96cfa3414f79c",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-5-mask.png",
-    "size": 17447,
-    "sha256": "046a90ebc3d6b597f0ffe544de2ddf6f91cc9df391036e9ce1943a520e9b5344",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-5.png",
-    "size": 236440,
-    "sha256": "e0aa7b55ad05466225d599c32c136296c9ae7160724a48084ac967a528978f91",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-6-mask.png",
-    "size": 19170,
-    "sha256": "195334dc4ecb9bd7b9b12229c05ef8f96f3d3a61d0a7efd8e95db908f5ce43ce",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-6.png",
-    "size": 221152,
-    "sha256": "d1339db1c1ede3090c7aca66d2cee2946d6534df4f7e8803fd89a1c18465eb83",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-7-mask.png",
-    "size": 15563,
-    "sha256": "67a06acd54ba605772bfe67cdda3509dc6a31f5f3afe6af838d1936cf7db0ed7",
-    "dimensions": [
-      696,
-      520
-    ]
-  },
-  {
-    "path": "art/workboats/offshore-boat-7.png",
-    "size": 168752,
-    "sha256": "1764525eeb572ce67f718dff33a405bef21fb321d912b498aaed14d3560d75ea",
-    "dimensions": [
-      696,
-      520
     ]
   },
   {
@@ -24669,150 +27351,6 @@
     "dimensions": [
       384,
       480
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-0-mask.png",
-    "size": 8741,
-    "sha256": "3fa6f01cd0ed261a0702054c557fc9e0e0b9c88100800a959868dda6dad9caf8",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-0.png",
-    "size": 75562,
-    "sha256": "b87a920b627f8c8e493d9a770eb9d60c2018c54f7ad03bf1fde297935173b084",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-1-mask.png",
-    "size": 7060,
-    "sha256": "ec0a98cfd66528a1f22f819b2a2641bb91ff55891dedc07f73fca8d036f49d13",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-1.png",
-    "size": 77395,
-    "sha256": "aab82df71afd5253b256c489a1e1149ca42073bb5292e47460753e4cf03a02e2",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-2-mask.png",
-    "size": 9090,
-    "sha256": "de3256046f8ed95e73c035ee7f1ebe90a41a0095a2db938badd886598ac7a638",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-2.png",
-    "size": 77049,
-    "sha256": "8312aeba51531cb838a84f5bfe63c1b2cef58522f9ef7dd99cd2bc17beb2cf97",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-3-mask.png",
-    "size": 3872,
-    "sha256": "b55dc61fc04f6d4cb87d70edf8d5da7be077cd3f1fc1c823401a044370880673",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-3.png",
-    "size": 58100,
-    "sha256": "8c206dc4c25720854e00b8f8842602a457ef7d113c1bf6f4888ab60131891188",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-4-mask.png",
-    "size": 9150,
-    "sha256": "5e1c8f518c0c9733ed6b55f2ce8f76d4755f6d39fd5eccf9af07e1b74af2eee5",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-4.png",
-    "size": 78842,
-    "sha256": "902b87c1d9c67de0e4d06f80f05bcbf10d3ec70890cb6efb8724e1eed6d7425b",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-5-mask.png",
-    "size": 7079,
-    "sha256": "fbf5ad801eff2c8ea4bdf63b15ac73f9fee5f1c97ddb21aaabd10bbf2da7f13d",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-5.png",
-    "size": 79012,
-    "sha256": "7570d9a98713e612be7cc156f151190d8b9015043cfba3b46080c3f96c722b1e",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-6-mask.png",
-    "size": 8679,
-    "sha256": "b3a4ba8c38d9f6b632f901f8f3f4785e6e66fc4b716a7d4db0ddac6ca1e4920c",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-6.png",
-    "size": 77954,
-    "sha256": "4de9dd570d33f174667da71dbea5973e73de48e4664240f7c46cac9b6ef0fbda",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-7-mask.png",
-    "size": 3854,
-    "sha256": "844a00e54e6eedb65e89769553ce58671799a4c31b4ca14446912443bc1e83f5",
-    "dimensions": [
-      416,
-      264
-    ]
-  },
-  {
-    "path": "art/workboats/riverboat-7.png",
-    "size": 55639,
-    "sha256": "fe555e8d603f83a74dffb3fff40a84abe650110a60a50e20b8680b68d36b330e",
-    "dimensions": [
-      416,
-      264
     ]
   },
   {

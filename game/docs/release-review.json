@@ -1,6 +1,6 @@
 {
   "live": "7941e92ccce78d6ccc0ecf505812a23547fd1d1c",
-  "inputs": "12c93cfa8792928dc066e70418f5a36c8624b0da34f11fb57aaa4e1c14dfa400",
+  "inputs": "0a6f7b2f3831f90c0bf3e7ce0543efef73344cf8f2e24a6520331e062159be93",
   "templates": [
     {
       "guide": "buildings",
@@ -19,7 +19,7 @@
     }
   ],
   "dialogue": {
-    "revision": "908da5d845b6cdcb56b609e6c77fe9c6d96ac9a26b82fcb85eaf12b40bacf032",
+    "revision": "c57df0d6171d1376edf54b80fd5d36cae9666b2a71cd6abb203169fd5c45ead8",
     "unaffected": "Existing speakers, quest conversations, choices and story steps are unchanged. Surface positions, approaches to contacts and the appearance of the arrival ship change."
   },
   "changes": [
@@ -235,6 +235,16 @@
       "before": "",
       "after": "A ship fountain centred on (984,2114) occupies a 4.35-tile diameter",
       "why": "Keep all six westbound phone-test cells outside the square fountain and migrate the blocked save to the matching clear side."
+    },
+    {
+      "paths": [
+        "arttools/packed_manifest.json",
+        "game/art/"
+      ],
+      "guide": "03_ART_STYLE.md",
+      "before": "",
+      "after": "Verify hashes and dimensions before staging.",
+      "why": "Include all 346 new paintings, verify the complete active inventory and check the archived banks against their original 64 records. The package manifest must remain unchanged on an identical build."
     }
   ]
 }
