@@ -2,6 +2,20 @@
 const {sourcePath} = require('../source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+
+test('Harbour Card Room has a clear south entrance into one fitted gaming hall',()=>{
+  const town=require('../../src/tallyport_plan');
+  const hall=town.buildings.find(b=>b.id===5),ground=hall.levels.find(l=>l.name==='Ground');
+  assert.deepEqual([hall.w,hall.h],[14,7]);
+  assert.deepEqual(hall.doors.map(d=>[d.side,d.k,d.span]),[['S',7,2]]);
+  assert.deepEqual(ground.rooms.map(r=>[r.x,r.y,r.w,r.h]),[[0,0,14,7]]);
+  const clear=fit=>fit.every(([,x,y,w,h])=>x>=0&&y>=0&&x+w<=14&&y+h<=7&&
+    (y+h<=4||x+w<=7||x>=9));
+  assert.ok(clear(ground.fit));
+  assert.ok(!clear([...ground.fit,['Blocked threshold',7,6,1,1]]));
+  for(const x of [7,8])assert.ok(town.spurs.some(s=>s.path.some(([u,v])=>u===hall.x+x&&v===hall.y+7)));
+});
+
 const Levels = require('../../src/character_levels');
 const Battle = require('../../src/battle_rules');
 const Combat = require(sourcePath('live_combat'));

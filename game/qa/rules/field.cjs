@@ -226,7 +226,21 @@ function survey() {
     if(!returnable||!BoatRoutes.dry(world,x,y))failures.push('No island return at '+id);
   }
   if(world.surfaceEntrances.size!==8)failures.push('Missing dungeon entrance');
-  for(const {x,y,entrance:{site,landing}} of world.surfaceEntrances.values()){
+  // Earlier town-to-approach distances on the same land-only chart. An
+  // indirect route to a nearby sill cannot substitute for leaving town.
+  const priorTrips=[98,91,130,114,64,85,74,99];
+  for(const [r,{x,y,entrance:{site,landing,approach,path}}] of world.surfaceEntrances){
+    const town=sites.find(d=>d.id==='town'+r).at;
+    const trip=Scene.cartographyRoute('stairs'+r,town,null,{landOnly:true});
+    if(!(trip?.distance>priorTrips[r-1])||trip.path.at(-1).join()!==approach.join()||
+        Math.hypot(x-town[0],y-town[1])<(r===8?80:100)||
+        Geography.inTown(x,y)!==(r===8?8:0))
+      failures.push('Dungeon outing '+site.id+' from '+town+' to '+[x,y]);
+    const trail=[landing,...path];
+    if(!path.length||path[0].join()!==approach.join()||!Scene.dungeonReturn(r,null)||
+        trail.some(([a,b],i)=>!BoatRoutes.dry(world,a,b)||i&&(
+          !movementClear(...trail[i-1],a,b)||!movementClear(a,b,...trail[i-1]))))
+      failures.push('Broken dungeon return path '+site.id);
     for(const [[a,b],[u,v]] of [[landing,[x,y]],[[x,y],landing]]){
       const foot={x:a,y:b,fx:a,fy:b};
       Movement.advanceOnFoot(foot,u-a,v-b,Math.hypot(u-a,v-b),movementTile,undefined,movementClear);

@@ -3314,13 +3314,18 @@
       worldStamp(m,x,y,x,y,1,6,2);
       decks.add(cell(x,y));
     }
+    // Keep the walkable grid and both gangways. Only the vessel replaces
+    // its own stamped pier material with a complete painted deck.
+    m.campHull=new Set(footprint.map(([x,y])=>cell(x,y)));
     // The moored vessel's rails sit against the painted timber hull and leave
     // both stern gangways and the central fighting deck open.
     for(const [x,y] of [[1285,2270],[1291,2270],[1293,2277],[1289,2277],[1283,2271]]){
-      m.props.push({x,y,r:1,kind:'pi_crates',solid:1});
+      const inset=y===bottom?-1:y===top?.87:.36;
+      m.props.push({x,y,r:1,kind:'pi_crates',solid:1,campInset:inset,sc:.77});
       m.solid[cell(x,y)]=1;
     }
-    const visibleShip={x:1288,y:2273,r:1,kind:'ship_cog',solid:0,sc:.8,playableDeck:true};
+    const visibleShip={x:1288,y:2273,r:1,kind:'ship_cog',solid:0,sc:.8,playableDeck:true,
+      outerHull:{length:right-left+1,beam:bottom-top+1}};
     const source=HARBOUR_VESSELS.ship_cog;
     visibleShip.berth={x:left+.2,y:(top+bottom)/2+.5,spec:{...source,
       length:right-left+.6,beam:6.6,deck:.12},water:false,gangway:null};
@@ -3431,7 +3436,7 @@
         if(!at)return;
         const [x,y]=at;
         const building={x,y,w:bw,h:bh,r,slot,by:(y+bh)*T-1,camp:id};
-        worldBuilding(m,building,{id:'camp-'+id+'-'+pockets.length,closed:true,name:label,doors:[]});
+        worldBuilding(m,building,{id:'camp-'+id+'-'+pockets.length,name:label,doors:['south']});
         m.blds.push(building);
         structures.push({id:building.plan.id,label,at,span:[bw,bh]});
       }
@@ -4276,6 +4281,7 @@
     placePilgrimagePortal(m,fittedReachable);
     cartographyPilgrimage(m);
     placeTownWatch(m);
+    fitStreetHomes(m,fittedReachable);
     m.rockTravelLandings=new Set([...m.doorApproaches,...m.stairApproaches]);
     // The fitted ledger can keep an approach on its existing material.
     // Include the unpaved cells without duplicating the painted roads.
@@ -4482,6 +4488,9 @@
     if(m.riverSandbars)for(const cells of m.riverSandbars.values())for(const i of cells)if(m.t[i]===5)gk[i]=13;
     for (const f of m.fields || []) for (let y = f[1]; y < f[1] + f[3]; y++) for (let x = f[0]; x < f[0] + f[2]; x++) { const i = y * W + x; if (m.t[i] < 2) gk[i] = 8; }
     if(m.regionalGround)for(const [i,tier] of m.regionalGround)if(tier==='green'&&m.t[i]===1)gk[i]=12;
+    // The gk water pass already runs beneath timber decks. Hide only the
+    // hard, square planks in cells owned by the fighting ship.
+    if(m.campHull)for(const i of m.campHull)gc[i]=none;
     m.gct = new Int16Array(m.pal.length * 16).fill(-1);
   }
   function gclass(m, b, k) { b = b || 1; let c = m.gct[b * 16 + k]; if (c >= 0) return c; const G = GB[b] || GB[1], TN = GTINT[b] || {}, lava = m.pal[b].liquid === 'lava';
@@ -5644,7 +5653,8 @@
       if (e.tx != null) { const dx = e.tx - e.fx, dy = e.ty - e.fy, dd = Math.hypot(dx, dy), npcRun = !(e.wander >= 2) && !!(e.hunt&&e.chase>0||!e.hunt&&e.run), sp = (e.wander >= 2 ? 1.4 : e.hunt && e.chase > 0 ? (FLY[e.inst && e.inst.tpl] ? 4.0 : SLOW[e.inst && e.inst.tpl] ? 1.9 : 3.6) : e.hunt ? 2.0 : e.run ? 2.4 : e.kind === 'mon' ? (FLY[e.inst.tpl] ? 1.6 : SLOW[e.inst.tpl] ? .5 : .9) : 1.1) * (npcRun?RUN_SCALE:WALK_SCALE) * dt; advanceGait(e,Math.min(sp,dd),npcRun); e.walk = (e.walk || 0) + dt * 7 * (npcRun?RUN_SCALE:WALK_SCALE); if (dd <= sp) { e.fx = e.tx; e.fy = e.ty; e.tx = null; } else { e.fx += dx / dd * sp; e.fy += dy / dd * sp; } }
       else if (e.wander && !e.returning && e.t <= 0 && d > 1.6) { if(livingNpcStep(e,dt))continue;
         if (e.wander >= 2) { const choices=e.npcLook?ACTOR_STEPS:D4; let v = e.mv && Math.random() < .8 ? e.mv : choices[Math.random() * choices.length | 0]; const nx = e.x + v[0], ny = e.y + v[1], tile = nx >= 0 && ny >= 0 && nx < map.w && ny < map.h ? ny * map.w + nx : -1; if ((publicNpcGround(map,e,tile)||e.fieldId&&map===world&&
-          (wildSurfaceGround(map,e.r,nx,ny)||e.island&&Geography.lakeIslandAt(nx,ny)?.name===e.island)) && npcWanderDestination(map,nx,ny) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
+          (wildSurfaceGround(map,e.r,nx,ny)||e.island&&Geography.lakeIslandAt(nx,ny)?.name===e.island)) &&
+          (e.fieldId ? fieldVisitorSpace(map,nx,ny) : npcWanderDestination(map,nx,ny)) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
         else if(e.kind==='mon'&&e.terr?.wilderness&&e.terr.mode){
           if(!locked&&!e.hunt&&!e.engaged)herdIntent(e);
         }
@@ -6777,7 +6787,7 @@
       if(diagonalHouseholds&&(o.townRoomOwned||regionalStreetProp(list,o,x0,y0,x1,y1)))continue;
       if(tallyView&&map===world&&(o.r===1||o.r===8)&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
       if(tallyView&&o.measuredBox){
-        if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
+        if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='f1_bench'?'bench':o.kind,o.measuredBox);
         continue;
       } if (vFloor && o.venueId === vFloor.id) continue;
       if(tallyView&&o.venueId&&measuredVenueProp(o))continue;
@@ -6810,7 +6820,7 @@
         // Each berth anchor is the last water cell before the deck. The ferry
         // painting's lowest edge is its gangplank, which rests on the first plank.
         const contact=ship?(o.kind==='ship_ferry'?1.12:.94):.5;
-        layer.tallyAnchor=[o.x+.5,o.y+contact];layer.tallyFoot=o.y*T+15;
+        layer.tallyAnchor=[o.x+.5,o.y+contact+(o.campInset||0)];layer.tallyFoot=o.y*T+15;
         if(ship||['dock_5','dock_7','pi_fence','fence','gate'].includes(o.kind))layer.tallyShear=true;
         if(o.rockBase!=null){layer.rockContact=[o.x+.5,o.rockBase];layer.footing=rockFooting(o);}
       }
@@ -7143,7 +7153,7 @@
         observeFieldActor(e,sx,sy,vw,vh);
       }
     }
-    boatLayers(list,ox0,oy0,heroDepth);
+    const pilotContact=boatLayers(list,ox0,oy0,heroDepth);
     const heroStart=list.length,heroWade=frame?0:wadeDepth();
     if (!frame) {
       if(P.spr&&P.spr.doll&&!heroWade&&!P.swim&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
@@ -7151,6 +7161,7 @@
     }
     const fishingActorLayer=list.length>heroStart?list.at(-1):null;
     if(tallyView){if(!frame)tallyActorLayers(P,list,heroStart,true,lift);serviceFrame=null;}else{livingLayers(list,now);serviceLayers(list);}
+    if(pilotContact&&!frame)placeFleetPilot(list,heroStart,pilotContact);
     if(fishingVisual&&fishingVisual.phase!=='rodCarry'&&!frame)fishingRodLayer(list,fishingVisual,fishingActorLayer,ox0,oy0);
     if(!simpleBuildings)householdPaintLayers(list);
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
@@ -8307,7 +8318,7 @@
     const movingInTown=elapsed>.05&&map===world&&!map.pending&&!document.hidden&&
       (P.path.length||heldKeys.size||joy?.pointer!=null)&&inputAvailable()&&
       (Geography.inTown(P.x,P.y)||map.townPublic[P.y*map.w+P.x]||
-        map.publicVenueDistrict?.has(P.y*map.w+P.x));
+        map.publicVenueDistrict?.has(P.y*map.w+P.x)||map.landmarkCells?.get(P.y*map.w+P.x)?.measured);
     const frameMap=map,framePlayer=P, x=P?.fx, y=P?.fy;
     const travelIntent=!!(P&&inputAvailable()&&(P.tx!=null||P.path.length||heldKeys.size||joy?.pointer!=null));
     const firstStep=Math.min(.05,elapsed);
@@ -8929,7 +8940,7 @@
       const r=person.r;
       const pos=forageSearch(origin,radius,(x,y)=>{
         const i=y*world.w+x;
-        return world.reg[i]===r&&!world.solid[i]&&!world.occ.has(i)&&!world.doorApproaches.has(i)&&
+        return world.reg[i]===r&&!world.solid[i]&&!world.occ.has(i)&&fieldVisitorSpace(world,x,y)&&
           (person.island?Geography.lakeIslandAt(x,y)?.name===person.island&&world.t[i]!==4:
             world.forageReach[i]&&(publicNpcGround(world,person,i)||remote&&wildSurfaceGround(world,r,x,y)))&&
           !world.ents.some(other=>other.fieldId&&Math.hypot(x-other.x,y-other.y)<6);
@@ -9755,7 +9766,7 @@
       ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{
         if(world?.kellArchive)world.kellArchive.visualConditions=conditions;
       }}),
-      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:viewSettled(), adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, depthPainter, reveal:TallyportArchitecture.reveal, paintedDollFitting:CharacterPortrait.fitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose,
+      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:viewSettled(), adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,paintedStats:TallyportArchitecture.paintedStats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, depthPainter, reveal:TallyportArchitecture.reveal, paintedDollFitting:CharacterPortrait.fitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose,
       // Resolve real scene actors by their descriptor object. Synthetic
       // comparisons may intentionally change tone, clothing or equipment.
       npcFrame:(look,pose)=>npcFrame(look,pose,map?.ents.find(e=>e.npcLook===look)),

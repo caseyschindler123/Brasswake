@@ -254,6 +254,12 @@
     return tile===2||tile===3||tile===6&&(e.wander===3||m.regionalDecks?.has(i));
   }
 
+  // Public surfacing can continue under a shop. A visiting forager must
+  // leave the interior, customer stances and stair turns available.
+  function fieldVisitorSpace(m,x,y) {
+    return !m.venueRoofs?.has(y*m.w+x)&&!streetReserved(m,x,y);
+  }
+
   function npcWanderDestination(m,x,y) {
     // Keep the lesson contact accessible even when a passerby pauses nearby.
     const nursery=m.teachingNursery;
@@ -321,6 +327,49 @@
     }
     return stops.slice(0,6);
   }
+  function livingStreetPlan(m,e) {
+    const home=Array.isArray(e.home)?e.home.slice():[e.x,e.y];
+    const seed=[...(e.name||'')].reduce((n,ch)=>(n*31+ch.charCodeAt(0))>>>0,e.x*17+e.y*23);
+    const state={map:m,home,seed,index:0,path:[],stops:[],failures:0,visits:0};
+    if(!livingNpcPublic(e,state,e.x,e.y))return null;
+    state.stops=livingNpcStops(e,state,livingNpcReach(e,state));
+    if(state.stops.length<2)return null;
+    state.index=seed%state.stops.length;
+    return state;
+  }
+
+  // Furniture, customer stances and watch posts are now fixed. Validate
+  // residents against the very same stops used at the start of a shift.
+  function fitStreetHomes(m,reachable){
+    const cell=(x,y)=>y*m.w+x;
+    const used=new Set(m.ents.filter(e=>e.npcLook).map(e=>cell(e.x,e.y)));
+    for(const guard of m.townWatch?.values()||[])for(const point of guard.watchBeat)used.add(cell(...point));
+    for(const e of m.ents){
+      const local=streetResident(e);
+      if(!local&&!(e.kind==='folk'&&e.sub==='On the road'&&e.wander===3))continue;
+      const from=cell(e.x,e.y);
+      let plan;
+      const ground=(x,y)=>{
+        const i=cell(x,y);
+        return m.reg[i]===e.r&&reachable[i]&&publicNpcGround(m,e,i)&&
+          fieldVisitorSpace(m,x,y)&&chartRouteOpen(m,x,y);
+      };
+      const at=TownWatch.nearest([e.x,e.y],(x,y)=>{
+        const i=cell(x,y);
+        if((i!==from&&(used.has(i)||m.occ.has(i)))||!ground(x,y))return false;
+        if(!local)return D4.some(([dx,dy])=>ground(x+dx,y+dy)&&landmarkStepClear(m,x,y,x+dx,y+dy));
+        plan=livingStreetPlan(m,i===from?e:{...e,x,y,home:[x,y]});
+        return !!plan;
+      },22);
+      if(!at)continue;
+      if(cell(...at)!==from){
+        regionalMoveOccupant(m,e,...at);
+        if(Array.isArray(e.home))e.home=at.slice();
+        used.add(cell(...at));
+      }
+      if(plan)LIVING_NPCS.set(e,plan);
+    }
+  }
   function streetWalkTo(e,x,y){
     const dx=x-e.x,dy=y-e.y;
     faceActor(e,dx,dy);e.mv=[dx,dy];e.livingActivity='walking';e.streetDoor=false;
@@ -345,13 +394,9 @@
       e.t=.75;return true;
     }
     if(!state||state.map!==map){
-      const home=Array.isArray(e.home)?e.home.slice():[e.x,e.y];
-      const seed=[...(e.name||'')].reduce((n,ch)=>(n*31+ch.charCodeAt(0))>>>0,e.x*17+e.y*23);
-      state={map,home,seed,index:0,path:[],stops:[],failures:0,visits:0};
-      if(!livingNpcPublic(e,state,e.x,e.y)){e.t=30+seed%45;return true;}
-      state.stops=livingNpcStops(e,state,livingNpcReach(e,state));
-      if(state.stops.length<2){e.t=30+seed%45;return true;}
-      state.index=seed%state.stops.length;LIVING_NPCS.set(e,state);
+      state=livingStreetPlan(map,e);
+      if(!state){e.t=30+(e.x*17+e.y*23)%45;return true;}
+      LIVING_NPCS.set(e,state);
     }
     const target=state.stops[state.index];
     if(e.x===target.x&&e.y===target.y){

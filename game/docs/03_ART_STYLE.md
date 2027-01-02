@@ -301,11 +301,17 @@ The Suno restoration is released and verified at `b0a4067`: 11 former Suno conte
 
 ## Modular buildings, regional interiors and working harbours
 
+### Whole exterior and hull paintings
+
+For [fixed buildings](TOWN_DESIGN.md#fitted-exteriors-and-occupancy), use a single registered painting for walls, closed panes and roof. The [artwork index](ARTWORK.md#painted-buildings-and-vessels) maps each remaining plan ID to one of 290 files outside the harbour set. Compare the two visible faces with a player on the actual threshold. Check the far edge against the parcel, including rear wings hidden by the cutaway. Refit an apparent extra storey, a leaning opening or a bent roof before accepting the piece.
+
+For [vessels](world/movement.md#vessel-artwork), register complete views to the measured waterline. Keep a separate pilot layer and occlude only the part behind the rail. Use the same painted hull for the vessel slot. The former skiff and workboat PNG banks stay in source and are excluded from packaging. Keep the 64 original files in `arttools/previous-fleet/` with their [original hashes](../../arttools/previous-fleet/original-manifest.json). Register only current packed artwork in the [packed manifest](../../arttools/packed_manifest.json). Verify hashes and dimensions before staging. Verify the opening ship, tender, cargo, ferry and combat deck independently from the five steerable classes.
+
 ### Painted modular world architecture
 
 This historical release at `639f24e` introduced the underlying modular art kit. For present-day geometry and production, use [Town Design](TOWN_DESIGN.md) and [Dungeon Design](DUNGEON_DESIGN.md). [Original rollout and verification](RELEASE_HISTORY.md#painted-modular-world-and-dungeon-architecture)
 
-The approved modular finish now covers all eight regional families: Tallyport plaster/oak/clay, Brackwater weathered timber/reed, Haverly warm carved sandstone, Four Fords brick/oak/thatch, Cinderwick basalt/copper, Kell cave masonry/slate, Highwatch stone/timber/snow-edged slate and Aldermoot pale carved masonry/bronze. Shared geometry constructs walls, convex/recessed corners, directional eaves, roofs, fitted caps/terminals/valleys and matching upper storeys. Entrances use regional carved surrounds; no canopy covers their leaf. Mounted service plaques use regional wood and a recognizable symbol shared with the map. Chimneys sample the roof height and overlap its painted lip.
+The modular fallback and interiors cover all eight regional families: Tallyport plaster/oak/clay, Brackwater weathered timber/reed, Haverly warm carved sandstone, Four Fords brick/oak/thatch, Cinderwick basalt/copper, Kell cave masonry/slate, Highwatch stone/timber/snow-edged slate and Aldermoot pale carved masonry/bronze. Shared geometry constructs walls, convex/recessed corners, directional eaves, roofs, fitted caps/terminals/valleys and matching upper storeys. Entrances use regional carved surrounds; no canopy covers their leaf. Mounted service plaques use regional wood and a recognizable symbol shared with the map. Chimneys sample the roof height and overlap its painted lip.
 
 Indoor storey stairs show the same timber flight from either end. The lower landing shows the raised rails and ascending treads. The upper landing shows a stone-rimmed opening and treads dropping below the floor. Both views register to the physical stair and its existing landing.
 
@@ -425,6 +431,9 @@ The original frontal paintings used these materials. For the packed registration
 The approved study used three 1024 × 512 plates for the reed bank, willow wood and tidal inlet, with a 73 × 78 hart layer. The encounter uses the 410 × 440 profile art/f/F12_2.webp. [Habitat framing](../src/taming_habitats.js) owns all 24 views and pose contacts.
 
 ## Decision log
+
+- 2027-01-02. Archive the original boat banks intact outside the packed tree and verify the 346 new paintings including the fountain.
+- 2027-01-02. Fit complete exterior and vessel paintings against human scale. Preserve the room and rider as active layers and check the finished contact in play.
 
 - 2027-01-01. Blend mainland survey edges in world space. Keep the original landscape descriptors outside transition patches.
 

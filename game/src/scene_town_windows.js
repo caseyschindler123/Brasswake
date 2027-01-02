@@ -72,6 +72,11 @@
     if(flip)g.scale(-1,1);
     g.drawImage(im,0,0,w,h);g.restore();
   }
+  function townWindowLayerVisible(layer,limit,x,y,right,bottom) {
+    if(layer[0]>=limit)return false;
+    const box=layer.shopFitting&&layer.tallyBox;
+    return !box||!(box[2]<x||box[3]<y||box[0]>right||box[1]>bottom);
+  }
   function townWindowDraw(b,id,project,window,createRoom,venue=null) {
     const {a,e,sill,head}=window;
     const polygon=[project(...a,sill),project(...e,sill),project(...e,head),project(...a,head)];
@@ -115,7 +120,7 @@
         townWindowBytes-=room.bytes;townWindowCache.delete(key);room=null;
       }
       if(!flat&&!room){
-        const statics=createRoom().filter(layer=>layer[0]<limit);
+        const statics=createRoom().filter(layer=>townWindowLayerVisible(layer,limit,x,y,x+w,y+h));
         const single=measured&&!lab?.legacyRooms&&!actors?.length;
         const bands=new Map();
         for(const layer of statics){

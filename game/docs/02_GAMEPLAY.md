@@ -61,6 +61,10 @@ See [wages and orders](systems/professions.md#orders-and-wages), [fishing](syste
 
 ## 3. World
 
+Tallyport’s market square has a ship fountain. The Harbour Card Room opens south toward the evening court. The bank, inn and Exchange have moved. Walk into all four cliffside cottages in Blackwake and the cargo and work buildings at wilderness camps. The [settlement guide](world/settlements.md) covers the public services. Reach the larger tournament room upstairs in Aldermoot. You can get to the registration desk and all ten dealers even with every chair taken.
+
+Follow the marked road bends between settlements. Cross larger streams on bridges or wade at a trail ford. Keep to the clear channel under a raised bridge or through an opening span when sailing. Follow the surface path out of town for seven regional dungeons. The [Sealed Stacks](DUNGEON_DESIGN.md#longer-dungeon-approaches) remain inside the capital.
+
 New and returning characters share the revised [river bends and stream pockets](world/living-channels.md) and [24 island landings](world/living-islands.md). An existing world [upgrades automatically](systems/saves.md) when you enter the field. Keep your character, belongings and discoveries. A traveler displaced by a new channel resumes on dry ground. Follow a town fishing bank on the map and inspect the green water for [seasonal signs and rare catches](systems/living-fisheries.md).
 
 [Regions, Circles and public buildings](world/settlements.md)
@@ -240,6 +244,8 @@ Use the painted shortcuts to check recovery or change the loadout. Tap the time 
 A creature variant keeps its base XP at every character level. After a hunt, compare [specialist offers](systems/economy.md) or buy [display kits](systems/housing.md#weapon-racks-and-armor-stands) for the home. A fitted item leaves your Bag until you take it down.
 
 ## Decision log
+
+- 2027-01-02. Open the camp and cove interiors, move the harbour market and add longer approaches to the regional descents.
 
 - 2027-01-01. Use Monastery for the public venue and keep the existing building and lesson identifiers.
 

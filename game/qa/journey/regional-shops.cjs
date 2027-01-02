@@ -45,16 +45,6 @@ function regionalShopSurvey(){
     }
     for(const {inside} of b.plan.doors)
       check(seen.has(at(b.x+inside.x,b.y+inside.y)),'obstructed threshold');
-    if(id==='building-4-337-711'||id==='building-8-303-213'||id==='civic-3'){
-      const v=m.venues.get(id),[x,y]=v.street;
-      const dir=Math.sign(v.stair.y-y);
-      // Check the center and both shoulders of the stair entrance, with
-      // the player's radius, before committing to a floor transition.
-      for(const dx of [-.28,0,.28]){
-        const u=x+dx,t=y+dir*.45;
-        check(movementClear(u,y,u,t)&&movementClear(u,t,u,y),'furniture blocks stair approach');
-      }
-    }
     if(!b.measured&&b.slot==='dojo'){
       const equipment=m.ents.filter(e=>e.venueId===id&&['dummy','bracket'].includes(e.kind));
       check(equipment.length===4,'missing tournament board or targets');
@@ -116,6 +106,17 @@ function regionalShopSurvey(){
       check(directions.some(([u,v])=>seen.has(at(x+u,y+v))),'inaccessible lesson bench');
     }
   }
+  // Check both shoulders and the centre of every regional flight, including
+  // the original inn, bookshop and civic cases even when a counter moves.
+  for(const id of ['building-4-337-711','building-8-303-213','civic-3'])
+    if(!m.venues.has(id))throw Error('Missing flight '+id);
+  for(const v of m.venues.values())if(v.r>1&&!v.parent&&v.type!=='estate'){
+    const [x,y]=v.street,dir=Math.sign(v.stair.y-y);
+    for(const dx of [-.28,0,.28]){
+      const u=x+dx,t=y+dir*.45;
+      if(!movementClear(u,y,u,t)||!movementClear(u,t,u,y))throw Error(v.id+' furniture blocks stair approach');
+    }
+  }
   if(!rooms||!counters||!homes)throw Error('Missing regional floor plans');
   if(homesteads!==lots.size||outbuildings!==[...lots.values()].filter(s=>['farmer','shepherd'].includes(s.role)).length)
     throw Error('Missing rural rooms');
@@ -148,6 +149,17 @@ function regionalShopSurvey(){
   assertStreet(!postClear(at(984,2125)),'accepted Tallyport ramp as a sign site');
   const posts=m.ents.filter(e=>e.kind==='roadsign');
   for(const post of posts)assertStreet(postClear(at(post.x,post.y)),post.name+' on crossing at '+[post.x,post.y]);
+  for(const post of posts)if(post.name!=='Warning sign')for(let y=post.y-1;y<=post.y+1;y++)
+    for(let x=post.x-1;x<=post.x+1;x++)assertStreet(!m.doorApproaches.has(at(x,y)),post.name+' crowds doorway at '+[x,y]);
+  const cottages=m.blds.filter(b=>b.blackwake&&b.slot==='cottage');
+  assertStreet(cottages.length===4,'missing cove homes');
+  for(const b of cottages){
+    const id=b.plan.id;
+    assertStreet(b?.enter&&b.plan.doors.length===1,id+' is closed');
+    const d=b.plan.doors[0],x=b.x+d.outside.x,y=b.y+d.outside.y,i=at(x,y);
+    assertStreet(m.blackwake.ward.has(i)&&m.doorApproaches.has(i)&&walk(x,y,0,-1)&&walk(x,y-1,0,1),id+' misses its lane');
+    assertStreet(b.interiorDressing.pieces.some(p=>p.sleep)&&!b.serviceId,id+' lacks a private interior');
+  }
   for(const {kind,x,y,building:b,door:d,id} of m.cartography.destinations)if(kind==='service'){
     assertStreet(x===b.x+d.outside.x&&y===b.y+d.outside.y&&!m.solid[at(x,y)]&&!m.venueRoofs.has(at(x,y)),id+' misses its door');
   }
@@ -220,6 +232,10 @@ function regionalHallSurvey(){
     const state=Scene.venueState(),a=v.room,room=a.blds[0],parts=room.shopFittings;
     const [x,y]=v.landing;
     check(state.id===v.id&&state.x===x-b.x&&state.y===y-b.y&&movementClear(x,y,x,y),'blocked landing');
+    for(const dx of [-.28,0,.28]){
+      const u=x+dx,t=y+Math.sign(v.stair.y-y)*.45;
+      check(movementClear(u,y,u,t)&&movementClear(u,t,u,y),'furniture blocks return to stairs');
+    }
     check(parts?.length,'no fitted room');
     const solids=townSolids(room,v).filter(f=>f.furnishing);
     const supported=f=>{
@@ -245,16 +261,25 @@ function regionalHallSurvey(){
     if(v.type==='healer')check(parts.filter(p=>p.art==='linenBed').length===2&&parts.some(p=>p.art==='remedy'),'ward beds or supplies');
     if(v.type==='bank')check(parts.some(p=>p.art==='strongbox')&&parts.some(p=>p.art==='scrollShelf'),'missing vault or records');
     const at=(x,y)=>x<b.x||x>=b.x+a.w||y<b.y||y>=b.y+a.h?-1:(y-b.y)*a.w+x-b.x;
+    // A tournament must still work when every seat is taken.
+    const tournament=v.id==='casino-8';
+    const reserved=tournament?new Set(room.furniture.filter(f=>f.p==='venue_seat')
+      .map(f=>Math.floor(f.y)*a.w+Math.floor(f.x))):null;
+    if(tournament){
+      check(b.w>=28&&b.h>=15&&reserved.size===60&&room.furniture.filter(f=>f.p==='venue_poker').length===10,
+        'tournament floor or seating changed');
+      check(a.ents.filter(e=>e.kind==='capitalpoker').length===11,'missing registration or dealer');
+    }
     const queue=[[x,y]],seen=new Set([at(x,y)]);
     for(const [u,t] of queue)for(const [dx,dy] of steps){
       const i=u+dx,j=t+dy,index=at(i,j);
-      if(index<0||seen.has(index)||a.occ.has(index)||
+      if(index<0||seen.has(index)||reserved?.has(index)||a.occ.has(index)||
         i===v.stair.x&&j===v.stair.y)continue;
       if(!walk(u,t,dx,dy)||!walk(i,j,-dx,-dy))continue;
       seen.add(index);
       queue.push([i,j]);
     }
-    for(const e of a.ents)if(!e.venueSeated)
+    for(const e of a.ents)if(!e.venueSeated||tournament&&e.kind==='capitalpoker')
       check(steps.some(([dx,dy])=>seen.has(at(e.x+dx,e.y+dy))),'unreachable '+e.name);
     if(b.ruralSite)rural[v.floor<0?'cellars':'upper'].push(v.id);
     else if(v.floor<0)cellars++;

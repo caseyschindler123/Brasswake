@@ -13,13 +13,14 @@
     const w = Prologue.width, h = Prologue.height, n = w * h, r = 1;
     const m = { r, w, h, ship: { owner, phase, time: 0, rescued: false }, dungeon: true, t: new Uint8Array(n).fill(4), b: new Uint8Array(n).fill(1), reg: new Uint8Array(n).fill(1), solid: new Uint8Array(n).fill(1), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], occ: new Map(), chunks: new Map(), terr: [] };
     m.pal[1] = Object.assign({}, BIO[1], { amb: 0, fx: null, liquid: 'water' });
+    m.paint='fleet/marigold.webp';
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Prologue.deck(x, y, phase === 'arrival')) { m.solid[y * w + x] = 0; m.t[y * w + x] = 6; }
     for (const y of Prologue.masts) m.t[y*w+9]=6;
     const settled = Prologue.toolsAvailable({phase});
     addEnt(m, { kind: 'folk', shipPerson: 'tamsin', solid: 0, name: 'Tamsin', sub: 'Deckhand, the Marigold', x: settled ? (pos&&pos[0]===10&&pos[1]===18?11:10) : 6, y: 18, r, pt: AD && AD.faces.fisher });
     addEnt(m, { kind: 'folk', shipPerson: 'captain', name: 'Bram Tull', sub: 'Captain of the Marigold', x: 10, y: 28, r, pt: AD && AD.story.captain });
     addEnt(m, { kind: 'folk', shipPerson: 'crew', name: 'Deckhand', sub: 'Crew of the Marigold', x: 6, y: 20, r });
-    for (const [x,y,item] of [[6,14,'Bread'],[12,22,'Healing Potion'],[6,25,'Rope']]) addEnt(m, { kind: 'shipcargo', name: item, sub: 'Cargo', cargo: item, x, y, r, ok: 'pi_crates', objectScale: .7 });
+    for (const [x,y,item] of [[6,14,'Bread'],[12,22,'Healing Potion'],[6,25,'Rope']]) addEnt(m, { kind: 'shipcargo', name: item, sub: 'Cargo', cargo: item, x, y, r, ax:x===12?-.48:0, ok: 'pi_crates', objectScale: .7 });
     m.entry = pos && Prologue.deck(...pos, phase === 'arrival') ? pos : Prologue.entry;
     return m;
   }
@@ -27,7 +28,7 @@
     if (map && map.ship && map.ship.owner === owner) { shipStage(phase); return; }
     worldPiece('pier');
     worldPiece('pier_edge');
-    worldPiece('ship_three');
+    img('fleet/marigold.webp',true,false);
     SHIP_MAP = genShip(owner, phase, pos); go(SHIP_MAP, ...SHIP_MAP.entry); banner = null; shipStage(phase, true);
   }
   function shipStage(phase, initial) {
@@ -81,7 +82,6 @@
     length:SHIP_STATIONS.at(-1)[0]-SHIP_STATIONS[0][0],
     beam:Math.max(...SHIP_STATIONS.map(([,left,right])=>right-left))
   });
-  const shipStrakeU=y=>480+(y-SHIP_STATIONS[0][0])*14;
   const shipGunwaleHeight=y=>.88+.16*Math.max(0,1-(y-SHIP_STATIONS[0][0])/5,1-(SHIP_STATIONS.at(-1)[0]-y)/3);
   function shipGroundPlane(g,x,y,z,scale,across) {
     const a=shipProject(x,y,z),u=shipProject(x+1,y,z),v=shipProject(x,y+1,z);
@@ -138,40 +138,20 @@
       g.fillStyle=light;g.fillRect(0,0,vw,vh);
     }
   }
-  const shipRim = (station,side,z=0) => shipProject(station[side],station[0],z);
+  function marigoldDeck() {
+    const art=img(map.paint,false,false);
+    if(!art.ok)return null;
+    const paint=vesselPaint.ship_three;
+    const [x,y]=shipProject(9.5,SHIP_STATIONS[0][0]);
+    const rect=vesselBounds(paint,{...marigoldHullDimensions(),deck:0});
+    rect.left+=x;rect.top+=y;
+    return {art:art.im,rect,crop:paint.crop};
+  }
   function shipHull(g) {
-    const stations=SHIP_STATIONS;
-    const rim=side=>stations.map(s=>shipRim(s,side));
-    const waterline=stations.map(([y,left,right])=>shipProject(right+.15,y,-SHIP_DEPTH));
-    const shadow=stations.map(([y,left,right])=>shipProject(right+.54,y+.12,-SHIP_DEPTH));
-    harbourFill(g,[...waterline,...shadow.reverse()],'#172f394a');
-    const port=rim(1),starboard=rim(2);
-    shipBoards(g,[...port,...starboard.slice().reverse()],'deck');
-    const paint=worldPiece('ship_three');
-    const bottom=([y,left,right])=>shipProject(right-(right-left)*.065,y,-SHIP_DEPTH);
-    const side=[[...starboard],stations.map(bottom)];
-    harbourFill(g,[...side[0],...side[1].slice().reverse()],'#694830');
-    if(paint) {
-      // Sample the flagship's hand-painted strakes. Map them to the full
-      // length of the physical hull, keeping registration at station joins.
-      for (let i=1;i<stations.length;i++) {
-        const l=shipStrakeU(stations[i-1][0]),r=shipStrakeU(stations[i][0]);
-        shipQuad(g,paint,shipRect(l,574,r-l,122),[
-          starboard[i-1],starboard[i],side[1][i],side[1][i-1]]);
-      }
-    }
-    harbourFill(g,[...starboard,...stations.slice().reverse().map(s=>shipRim(s,2,-.22))],'#233e63');
-    harbourLine(g,starboard,'#593e2b',1.35);
-    harbourLine(g,stations.map(s=>shipRim(s,2,-.22)),'#c29457',.72);
-    harbourLine(g,stations.map(s=>shipRim(s,2,-.49)),'#4f372b',.95);
-    harbourLine(g,side[1],'#293735',1.15);
-    const stern=stations.at(-1),a=shipRim(stern,1),b=shipRim(stern,2);
-    const c=shipProject(stern[2]-.4,stern[0],-SHIP_DEPTH),d=shipProject(stern[1]+.4,stern[0],-SHIP_DEPTH);
-    harbourFill(g,[a,b,c,d],'#684830');
-    if(paint)shipQuad(g,paint,shipRect(995,540,95,100),[a,b,c,d]);
-    harbourFill(g,[a,b,shipRim(stern,2,-.24),shipRim(stern,1,-.24)],'#233e63');
-    harbourLine(g,[shipRim(stern,1,-.24),shipRim(stern,2,-.24)],'#d1aa69',1.1);
-    harbourLine(g,[a,b],'#4d3427',1.7);
+    const deck=marigoldDeck();
+    if(!deck)return;
+    const {art,rect:{left,top,width,height}}=deck;
+    g.drawImage(art,left,top,width,height);
   }
   function shipDock(g,top,bottom) {
     const x=SHIP_SHORE,edge=x+SHIP_PIER_WIDTH,y=Prologue.gangplank[1];
@@ -190,7 +170,8 @@
       harbourLine(g,[foot,cap],'#544032',3.2);
       harbourLine(g,[[foot[0]+.55,foot[1]],[cap[0]+.55,cap[1]]],'#937953',.7);
     }
-    const from=13;
+    // The first span overlaps the open gate inside the painted gunwale.
+    const from=12.04;
     shipBoards(g,shipRect(from,y+.035,x-from,.93).map(p=>shipProject(...p)),'ramp');
     for(const side of [.04,.96]){
       const start=shipProject(from,y+side,.31),end=shipProject(x,y+side,.31);
@@ -216,90 +197,30 @@
     shipHull(g);
     if(shipArrived())shipDock(g,bounds[1],bounds[3]);
   }
-  function shipBulwarkLayers(list) {
-    const paint=worldPiece('ship_three'),gateRow=Prologue.gangplank[1];
-    function add(from,to,ix,iy,exterior,u,v,endAtGate=false){
-      const lower=shipProject(...from),next=shipProject(...to);
-      const h=shipGunwaleHeight(from[1]),k=shipGunwaleHeight(to[1]);
-      const upper=shipProject(...from,h),top=shipProject(...to,k);
-      if(Math.max(upper[0],top[0])<-3||Math.min(upper[0],top[0])>vw+3||
-        Math.max(lower[1],next[1])<-3||Math.min(upper[1],top[1])>vh+3)return;
-      const lip=shipProject(from[0]+ix,from[1]+iy,h),tip=shipProject(to[0]+ix,to[1]+iy,k);
-      // Use the same depth coordinates as a standing actor. The outside of
-      // the far rail can then cover a swimmer without covering deck crew.
-      const depth=(from[0]+from[1]+to[0]+to[1])*.5;
-      list.push([depth,null,g=>{
-        const face=[upper,top,next,lower];
-        harbourFill(g,face,exterior?'#705039':'#876346');
-        if(paint)shipQuad(g,paint,shipRect(u,644,v-u,50),face);
-        harbourFill(g,face,exterior?'#2f1d1648':'#36231a25');
-        if(exterior){
-          const seam=[shipProject(...from,.19),shipProject(...to,.19)];
-          harbourFill(g,[...seam,next,lower],'#29466adf');
-          harbourLine(g,seam,'#bb9056',.68);
-        }
-        harbourLine(g,[lower,upper],'#513823a6',1.45);
-        if(endAtGate)harbourLine(g,[next,top],'#67462a',1.5);
-        harbourFill(g,[upper,top,shipProject(...to,k-.08),shipProject(...from,h-.08)],'#51351ed0');
-        harbourFill(g,[upper,top,tip,lip],'#b88450');
-        harbourLine(g,[upper,top],'#51361f',1.5);
-        harbourLine(g,[lip,tip],'#e1b87a',1);
-      }]);
-    }
-    for(const side of [1,2])for(let i=1;i<SHIP_STATIONS.length;i++){
-      const a=SHIP_STATIONS[i-1],b=SHIP_STATIONS[i],out=side===2;
-      if(out&&shipArrived()&&a[0]===gateRow)continue;
-      const count=Math.ceil(b[0]-a[0]);
-      for(let j=0;j<count;j++){
-        const at=t=>[a[side]+(b[side]-a[side])*t,a[0]+(b[0]-a[0])*t];
-        const from=at(j/count),to=at((j+1)/count);
-        add(from,to,out?-.14:.14,0,out,shipStrakeU(from[1]),shipStrakeU(to[1]),
-          out&&to[1]===gateRow&&shipArrived());
-      }
-    }
-    for(const [y,left,right] of [SHIP_STATIONS[0],SHIP_STATIONS.at(-1)]){
-      const stern=y===SHIP_STATIONS.at(-1)[0],count=Math.ceil(right-left);
-      for(let j=0;j<count;j++){
-        const a=left+(right-left)*j/count,b=left+(right-left)*(j+1)/count;
-        add([a,y],[b,y],0,stern?-.14:.14,stern,540+34*(a-left),540+34*(b-left));
-      }
-    }
-  }
+  // Crops trace the same three spars, masts, and rails as the base.
+  // The swimmer starts outside the far rail and comes over it in the rescue.
+  const marigoldMasts=[
+    [[440,315],[438,172],[345,212],[334,191],[440,140],[438,86],[555,85],[553,120],[461,165],[460,314]],
+    [[787,486],[785,311],[692,349],[684,326],[781,277],[784,245],[805,245],[807,278],[892,232],[904,259],[805,305],[809,486]],
+    [[1086,636],[1084,505],[1001,545],[990,523],[1083,475],[1083,442],[1103,438],[1105,470],[1188,428],[1196,458],[1107,502],[1106,634]]
+  ];
+  const marigoldFar=[[706,220],[1160,390],[1160,501],[706,287]];
+  const marigoldNear=[[145,118],[187,191],[241,230],[262,273],[367,376],[1139,767],
+    [1170,767],[1456,628],[1456,842],[145,842]];
+  const marigoldGate=[
+    [...marigoldNear.slice(0,5),[647,516],[562,569],[145,569]],
+    [[708,545],...marigoldNear.slice(5,-1),[630,842],[630,596]]
+  ];
   function shipLayers(list) {
-    shipBulwarkLayers(list);
-    const paint=worldPiece('ship_three');
-    for (const [i,y] of Prologue.masts.entries()) {
-      list.push([9+y+1.35,null,g=>{
-        const height=i===1?5.9:4.6, x=9.5, cy=y+.5;
-        const base=shipProject(x,cy), top=shipProject(x,cy,height);
-        const port=shipProject(x-1.95,cy,height-.62),starboard=shipProject(x+1.95,cy,height-.62);
-        const collar=shipRect(x-.3,cy-.29,.60,.58).map(p=>shipProject(...p,.12));
-        harbourFill(g,collar,'#725237');
-        harbourLine(g,[collar[2],collar[3]],'#b38a51',.75);
-        // Running rigging is tied to the rail and the lower shrouds.
-        for (const side of [-1,1]) for(const lead of [-.50,.63]) {
-          harbourLine(g,[top,shipProject(x+side*2.7,cy+lead,.40)],'#6b523a',.65);
-        }
-        for(const z of [height-1.56,height-2.38]) {
-          const reach=.28+(height-z)*.44;
-          harbourLine(g,[shipProject(x-reach,cy+.20,z),shipProject(x+reach,cy+.20,z)],'#856c4b',.6);
-        }
-        harbourLine(g,[port,starboard],'#49392b',2.55);
-        if(paint){
-          const [,column,start,end]=HARBOUR_VESSELS.ship_three.masts[i];
-          const mast=harbourMasked(paint,'mast'+i,[[column-5,start],[column+5,start],[column+12,end],[column-12,end]]);
-          const sx=5/24,sy=(base[1]-top[1])/(end-start);
-          g.drawImage(mast.im,base[0]+(mast.x-column)*sx,top[1],mast.w*sx,mast.h*sy);
-        }
-        // Lash the furled cloth to the yard at intervals.
-        const cloth=[port,shipProject(x-1.43,cy,height-.78),shipProject(x,cy,height-.91),
-          shipProject(x+1.43,cy,height-.79),starboard];
-        harbourLine(g,cloth,'#aa9272',2.7);
-        harbourLine(g,cloth,'#d4c19a',1.45);
-        for(const t of [-1.33,-.83,-.25,.36,.98,1.44])
-          harbourLine(g,[shipProject(x+t,cy,height-.58),shipProject(x+t,cy,height-.88)],'#7b6248',.58);
-      }]);
-    }
+    const deck=marigoldDeck();
+    if(!deck)return;
+    const {art,rect,crop}=deck;
+    for(const [i,y] of Prologue.masts.entries())
+      deckForeground(list,9+y+1.35,art,rect,crop,marigoldMasts[i]);
+    if(map.ship.phase==='rescue')deckForeground(list,23.4,art,rect,crop,marigoldFar);
+    if(shipArrived()){
+      for(const rail of marigoldGate)deckForeground(list,46,art,rect,crop,rail);
+    }else deckForeground(list,46,art,rect,crop,marigoldNear);
   }
   function shipOverlay(g) {
     if (map.ship.phase !== 'rescue') return;

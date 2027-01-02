@@ -10,6 +10,24 @@ const { characterAsset } = require('../../character-package.cjs');
 
 const art = process.env.BW_GAME_ASSETS || path.join(__dirname, '../../art');
 
+test('window cache omits only disjoint fitted shop layers',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'../../src/scene_town_windows.js'),'utf8');
+  const start=src.indexOf('  function townWindowLayerVisible(');
+  assert.ok(start>=0);
+  const visible=vm.runInNewContext(src.slice(start,src.indexOf('  function townWindowDraw(',start))+';townWindowLayerVisible');
+  const fits=(box,depth=4,shop=true)=>visible(Object.assign([depth],{shopFitting:shop,tallyBox:box}),5,10,20,30,40);
+  for(const box of [[0,20,9,40],[31,20,34,40],[10,0,30,19],[10,41,30,42]])assert.equal(fits(box),false);
+  for(const box of [[0,20,10,40],[30,20,34,40],[10,0,30,20],[10,40,30,42],[8,18,32,42],undefined])assert.equal(fits(box),true);
+  assert.equal(fits([1,2,3,4],4,false),true);
+  assert.equal(fits(undefined,5),false);
+});
+
+test('only the complete painted hulls are eligible for the served package',()=>{
+  const {isRetiredArt}=require('../../retired-art');
+  for(const bank of ['skiff','workboats'])assert.ok(isRetiredArt('art/'+bank+'/0.png'));
+  for(const name of fs.readdirSync(path.join(art,'fleet')))assert.ok(!isRetiredArt('art/fleet/'+name));
+});
+
 test('coastal first-use sheet keeps the full atlas coordinates and falls back before, after or without a load',()=>{
   const src=fs.readFileSync(path.join(__dirname,'../../src/scene_a.js'),'utf8');
   const AD=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/artdata.js'),'utf8')+';ArtData');
@@ -600,10 +618,86 @@ test('Tallyport culls distant shell strips before sorting and preserves edge pro
   }
 });
 
+test('each fixed lot has one whole exterior and only the mapped regional files ship',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../../src/scene_regional_diagonal.js'),'utf8');
+  const start=source.indexOf('const regionalPaintings ='),end=source.indexOf('const regionalShells =');
+  assert.ok(start>0&&end>start);
+  const registry=vm.runInNewContext(source.slice(start,end)+';regionalPaintings');
+  const files=Object.values(registry).map(id=>id+'.webp').sort();
+  assert.equal(files.length,290);
+  assert.deepEqual(files,fs.readdirSync(path.join(art,'places')).sort());
+  for(let id=1;id<=19;id++)assert.ok(fs.existsSync(path.join(art,'landmarks','tally-'+id+'.webp')));
+  assert.ok(fs.existsSync(path.join(art,'landmarks','ship-fountain.webp')));
+});
+
+test('snow reuses the painted shell and the previous image remains visible until transfer',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../../src/scene_regional_diagonal.js'),'utf8');
+  const start=source.indexOf('function regionalPainting('),end=source.indexOf('function regionalCachedRoof(');
+  assert.ok(start>0&&end>start);
+  let snow=0,ready=false,draws=0,deposits=0,requests=0;
+  const g={drawImage(){draws++},getImageData:()=>({data:new Uint8Array(160)}),scale(){}};
+  const shells=new Map(),context={T:16,TALLY_METRE:13,vw:390,vh:720,regionalShells:shells,
+    regionalRoofScale:1.5,regionalBudget:1024,regionalBytes:0,regionalRoofBuilds:0,
+    regionalRoofBounds:new WeakMap(),regionalRoofColumns:()=>[],buildingOpacity:()=>new Uint8Array(40),
+    mk:()=>({getContext:()=>g}),TallyportArchitecture:{painting(id,take){
+      requests++;assert.equal(id,'8-2');assert.equal(take,true);
+      return ready?{width:1408,height:1056}:null;
+    }},RoofWeather:{snowLevel:()=>snow,ready:()=>true,paintedSnow(ctx,project,b,h,r){
+      deposits++;assert.equal(ctx,g);assert.equal(r,8);assert.equal(h,6.55);
+      assert.ok(project(1,2,3).every(Number.isFinite));
+    }}};
+  const paint=vm.runInNewContext(source.slice(start,end)+';regionalPainting',context);
+  const b={r:8,w:28,h:15},view=()=>paint(b,{bays:[]},()=>[180,210],0,'8-2',6.55);
+  assert.equal(view(),null);
+  ready=true;
+  const dry=view();
+  assert.ok(dry.painted);
+  assert.equal(view(),dry);
+  snow=4;ready=false;
+  assert.equal(view(),dry);
+  ready=true;
+  const winter=view();
+  assert.notEqual(winter,dry);
+  assert.equal(view(),winter);
+  assert.equal(deposits,1);
+  snow=0;
+  assert.notEqual(view(),winter);
+  assert.equal(draws,3);
+  assert.equal(requests,5);
+  assert.equal(shells.size,1);
+  assert.equal(context.regionalBytes,dry.bytes);
+});
+
+test('town paintings limit simultaneous decodes and keep failed art on the modular path',async()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../../src/scene_tallyport_architecture.js'),'utf8');
+  const start=source.indexOf('    const paintings='),end=source.indexOf('    function shell(');
+  assert.ok(start>0&&end>start);
+  const calls=[];
+  class Image {
+    decode(){return new Promise((ok,fail)=>calls.push({ok,fail,src:this.src}));}
+  }
+  const p=vm.runInNewContext(source.slice(start,end)+';({painting,paintedStats})',{Image});
+  for(const id of [1,2,3,3])assert.equal(p.painting(id),undefined);
+  assert.equal(calls.length,2);
+  calls[0].fail(new Error('bad file'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,3);
+  assert.equal(calls[2].src,'art/landmarks/tally-3.webp');
+  assert.equal(p.painting(1),undefined);
+  assert.equal(p.paintedStats().failed[0],1);
+  calls[1].ok();calls[2].ok();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(p.painting(2));
+  assert.equal(p.paintedStats().pending,0);
+  assert.equal(calls.length,3);
+});
+
 test('Tallyport paints only the doorway crop until entry and preserves the room sampling grid',()=>{
   const read=name=>fs.readFileSync(path.join(__dirname,'../../src',name+'.js'),'utf8');
   const source=read('scene_tallyport_architecture');
-  const code=read('world/measured_floor')+source.slice(0,source.indexOf('    return {collect,streetFitting'))+
+  const exportsAt=source.indexOf('    return {collect,');
+  assert.ok(exportsAt>0&&source.slice(exportsAt).includes('streetFitting,'),'locate the architecture exports');
+  const code=read('world/measured_floor')+source.slice(0,exportsAt)+
     'return {doorwayRooms,occupiedRoom,apertureParts,stats};})(); TallyportArchitecture';
   const noop=()=>{},project=(x,y,z=0)=>[101.375+16*(x-y),52.875+8*(x+y)-13*z];
   function trial(fieldLab){
@@ -1375,4 +1469,21 @@ test('camera snap and an off-centre lesson keep the reveal on the elevated hero'
   }
   host.visibilitySettings=()=>({transparency:0});
   assert.equal(camera().focus,null);
+});
+
+
+test('town movement catches up on a measured harbour stair outside the old town limits',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'../../src/scene_b.js'),'utf8');
+  const expr=src.slice(src.indexOf('    const movingInTown='),src.indexOf('    const frameMap=map,framePlayer=P'));
+  const world={w:3000,townPublic:{},landmarkCells:new Map()};
+  const check=(entry,elapsed=.09)=>{
+    const P={x:970,y:2131,path:[{}]};
+    world.landmarkCells.set(P.y*world.w+P.x,entry);
+    return !!vm.runInNewContext(expr+'\n movingInTown',{map:world,world,elapsed,P,document:{hidden:false},
+      inputAvailable:()=>true,Geography:{inTown:()=>false}});
+  };
+  assert.ok(check({measured:{id:4}}));
+  assert.ok(!check({slot:'tower'}));
+  assert.ok(!check(undefined));
+  assert.ok(!check({measured:{id:4}},.04));
 });

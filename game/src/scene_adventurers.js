@@ -22,6 +22,27 @@
     return null;
   }
 
+  // A free tile behind a counter can be isolated from the public room.
+  // Flood from the actual entrances once per furnished venue. Both walking
+  // directions must fit because the next errand starts at the last stop.
+  const travelerFloors=new WeakMap();
+  function travelerFloor(b){
+    if(travelerFloors.has(b))return travelerFloors.get(b);
+    const nav=world.cartography.navigator,points=[],seen=new Set();
+    for(const door of b.plan.doors){
+      const x=b.x+door.outside.x,y=b.y+door.outside.y;
+      if(nav.walkable(x,y))points.push([x,y]);
+    }
+    for(const [x,y] of points)for(const [dx,dy] of D4){
+      const u=x+dx,v=y+dy,i=v*world.w+u;
+      if(seen.has(i)||world.venueRoofs.get(i)!==b||
+          !nav.canStep(x,y,u,v)||!nav.canStep(u,v,x,y))continue;
+      seen.add(i);points.push([u,v]);
+    }
+    travelerFloors.set(b,seen);
+    return seen;
+  }
+
   function adventurerRegions() {
     if(world.adventurerRegions)return world.adventurerRegions;
     const chart=world.cartography;
@@ -29,9 +50,13 @@
       if(!r)return null;
       const square=chart.named.get('town'+r)?.at;
       const service=(kind,role)=>{
-        const e=world.ents.find(e=>e.r===r&&(role?e.tradeRole===role:e.kind===kind));
-        const at=adventurerPoint(world,e&&pointOf(e),3,(x,y)=>
-          !chartRouteOpen(world,x,y)||world.doorApproaches?.has(y*world.w+x));
+        const e=world.ents.find(e=>e.r===r&&!e.blackwakeResident&&(role?e.tradeRole===role:e.kind===kind));
+        const room=e&&world.venueRoofs?.get(e.y*world.w+e.x);
+        const at=adventurerPoint(world,e&&pointOf(e),3,(x,y)=>{
+          const i=y*world.w+x;
+          return !chartRouteOpen(world,x,y)||world.doorApproaches?.has(i)||
+            world.stairApproaches?.has(i)||world.venueGroundLandings?.has(i)||room&&!travelerFloor(room).has(i);
+        });
         return at&&{at,e};
       };
       const camps=world.terr.filter(t=>t.r===r&&t.name&&!t.starterGulls&&!t.lair&&!t.stray&&t.hab&&t.n>0);
@@ -269,27 +294,31 @@
     return m>=depart&&m<retire;
   }
 
-  // Give each public traveler a separate starting and resting place. Guards
+  // Give each traveler a separate starting and resting place. Guards
   // and travelers have no solid footprint, so route clearance alone would
   // let several of them start on a single tile.
   function travelerHomePoint(a,look,square){
     if(!world.travelerHomes){
       const streets=new Map();
       for(const e of world.ents)if(e.npcLook&&!e.adventurer&&e.r){
-        if(!streets.has(e.r))streets.set(e.r,[]);
-        streets.get(e.r).push(e.watchPost||pointOf(e));
+        const region=e.blackwakeResident?9:e.r;
+        if(!streets.has(region))streets.set(region,[]);
+        streets.get(region).push(e.watchPost||pointOf(e));
       }
       world.travelerHomes={streets,spots:new Map()};
     }
     const {streets,spots}=world.travelerHomes;
     if(spots.has(a.id))return spots.get(a.id);
-    if(!streets.has(look.region))streets.set(look.region,[]);
-    const occupied=streets.get(look.region);
+    const cove=look.homeSite==='blackwake'&&world.blackwake,region=cove?9:look.region;
+    if(!streets.has(region))streets.set(region,[]);
+    const occupied=streets.get(region);
     const angle=a.id*2.399963, radius=7+(a.id*7)%12;
     const home=[square[0]+Math.cos(angle)*radius,square[1]+Math.sin(angle)*radius];
     const find=(gap,edge=false)=>adventurerPoint(world,home,10,(x,y)=>{
       const i=y*world.w+x;
-      if(world.townPublic?.[i]!==look.region||world.doorApproaches?.has(i)||
+      if(cove?(!cove.townCells.has(i)||cove.landingCells.has(i)||world.venueRoofs.has(i)||
+          walkDistance([x,y],square)<3):world.townPublic?.[i]!==region)return true;
+      if(world.doorApproaches?.has(i)||
           world.stairApproaches?.has(i)||world.venueGroundLandings?.has(i)||world.shopCustomers?.has(i)||world.occ?.has(i)||
           !chartRouteOpen(world,x,y))return true;
       if(edge&&![i-1,i+1,i-world.w,i+world.w].some(k=>world.solid[k]||world.venueRoofs?.has(k)))return true;
@@ -428,7 +457,8 @@
       const roof=world.venueRoofs?.get(v*world.w+u);
       for(let y=v-3;y<=v+3;y++)for(let x=u-3;x<=u+3;x++){
         const d=Math.abs(x-u)+Math.abs(y-v),i=y*world.w+x;
-        if(d<2||d>3||world.venueRoofs?.get(i)!==roof||(!roof&&world.townPublic?.[i]!==rt.look.region))continue;
+        if(d<2||d>3||world.venueRoofs?.get(i)!==roof||
+           (roof?!travelerFloor(roof).has(i):world.townPublic?.[i]!==rt.look.region))continue;
         if(activity==='poker'&&world.pokerChairs.some(p=>p.x===x&&p.y===y))continue;
         if(open(x,y))options.push([x,y]);
       }
@@ -514,9 +544,9 @@
       if(!route)return null;
       rt={life:a.life,trip:a.trip,look,style,route};
       const rest=rt.route.find(stop=>stop.action==='rest');
-      if(rest&&look.homeSite!=='blackwake'){
-        // Spread rest over the public streets rather than piling up at one
-        // marker. Keep the stop index stable for existing saved itineraries.
+      if(rest&&(look.homeSite!=='blackwake'||world.blackwake)){
+        // Keep the named square for visits. Only the departure and rest
+        // stance vary. Leg indices survive a reload on an older itinerary.
         rest.at=rt.homeAt=travelerHomePoint(a,look,rest.at);
       }
       view.runtime.set(a.id,rt);
@@ -790,22 +820,97 @@
     }
     return work;
   }
+  // A long cross-country search can run out of work on the wrong side of
+  // a ridge. On that failure only, follow the surveyed inter-town roads in
+  // shorter walks. No invented crossing, roster leg or saved coordinate.
+  function travelerRoad(m,from,to,links){
+    if(!m.worldRouteLedger||walkDistance(from,to)<500)return;
+    const region=p=>m.blackwake?.townCells.has(p[0]+p[1]*m.w)?9:m.reg[p[0]+p[1]*m.w];
+    const start=region(from),goal=region(to);
+    if(!start||!goal||start===goal)return;
+    const edges=[],berths=new Map();
+    const add=(a,b,cost,path)=>{
+      edges.push({a,b,cost,path},{a:b,b:a,cost,path:path.slice().reverse()});
+    };
+    const markers=path=>{
+      const picks=[];
+      for(let i=0;i<path.length;i+=96)picks.push(path[i]);
+      if(picks.at(-1)!==path.at(-1))picks.push(path.at(-1));
+      return picks;
+    };
+    for(const [id,,[kind,a,b]] of WorldRouteAtlas.routes){
+      if(kind!=='towns'&&kind!=='ferry')continue;
+      const road=m.worldRouteLedger.get(id);
+      if(!road?.path)continue;
+      if(kind==='towns')add(a,b,road.distance,markers(road.path));
+      else{
+        if(!berths.has(a))berths.set(a,{});
+        berths.get(a)[b]=road;
+      }
+    }
+    for(const f of m.ferries){
+      const link=links.find(l=>l.id===f.id),end=berths.get(f.id);
+      if(!link||!end?.from||!end.to)continue;
+      add(f.from.r,f.to.r,end.from.distance+end.to.distance+1,
+        [...markers(end.from.path),link.from,link.to,...markers(end.to.path).reverse()]);
+    }
+    // An unmarked hike from a private landing is a worse approach than
+    // a short quay walk connecting to an established road.
+    for(const l of links)if(l.region){
+      const square=m.cartography.named.get('town'+l.region)?.at;
+      if(square)add(9,l.region,4*walkDistance(l.to,square)+1,[l.from,l.to,square]);
+    }
+    const best=[];
+    best[start]={cost:0,path:[]};
+    for(let pass=0;pass<8;pass++){
+      let changed=false;
+      for(const {a,b,cost,path} of edges){
+        if(!best[a]||best[b]&&best[b].cost<=best[a].cost+cost)continue;
+        best[b]={cost:best[a].cost+cost,path:best[a].path.concat(path)};
+        changed=true;
+      }
+      if(!changed)break;
+    }
+    const path=best[goal]?.path;
+    if(!path?.length)return;
+    // Rejoin near the saved foot or landing instead of walking back to town.
+    let first=0;
+    for(let i=1;i<path.length;i++){
+      const d=walkDistance(from,path[i]);
+      if(d<64&&d<walkDistance(from,path[first]))first=i;
+    }
+    return path.slice(first);
+  }
+
+  function travelerSearch(nav,start,stop,links,options){
+    const target=stop.via?.[0]||stop.at;
+    if(stop.via)links=links.filter(l=>!walkDistance(target,l.from)||!walkDistance(target,l.to));
+    return nav.search(start,target,links,TRAVEL_LIMIT,options);
+  }
+
   function travelerPath(a,stop,rt,view,prepared) {
     const d=a.scene?adventurerDungeon(a.scene):null;
     const nav=d?d.navigate:world.cartography.navigator;
     const ferry=d?[]:travelerLinks(rt);
     const preferStep=d&&!a.returning?
       DungeonMovement.preference(d,rt.style,Adventurers.roll(a,317+a.leg)):undefined;
-    let result;
-    if(prepared)result=prepared.job.result;
+    let result,job=prepared?.job;
+    if(job)result=job.result;
     else if(!d&&nav.search&&view?.routeStats){
-      const job=nav.search(a.at,stop.at,ferry,TRAVEL_LIMIT,{rejectEnclosedGoal:true});
+      job=travelerSearch(nav,a.at,stop,ferry,{rejectEnclosedGoal:true});
       view.routeStats.searches++;
       advanceTravelSearch(view.routeStats,job,Infinity);
       result=job.result;
     }else result=nav.route(a.at,stop.at,ferry,d?5000:TRAVEL_LIMIT,{rejectEnclosedGoal:!d,preferStep});
     rt.plan=null;
-    if(!result)return null;
+    if(!result){
+      delete stop.via;
+      if(job?.reason==='cap'&&!stop.triedRoad){
+        stop.triedRoad=true;
+        stop.via=travelerRoad(world,a.at,stop.at,ferry);
+      }
+      return null;
+    }
     const path=result.path.slice(1);
     if(!d&&nav.canStep&&path.length){
       rt.plan={nav,stop,goal:stop.at.slice(),x:a.at[0],y:a.at[1],conditions:prepared?.conditions||travelerConditions(nav,ferry)};
@@ -843,6 +948,7 @@
 
   function abandonTravelerVisit(stop){
     stop.at=stop.originalAt;
+    delete stop.via;
     delete stop.visit;delete stop.host;
   }
 
@@ -865,12 +971,12 @@
     work.conditions=travelerConditions(nav,links);
     // Remember only the first substantial failure of a normal leg.
     // The last retry is always a fresh search, even on unchanged ground.
-    const index=rt.failures===1?history.findIndex(h=>h.rt===rt&&h.stop===stop&&h.nav===nav&&
+    const index=!stop.via&&rt.failures===1?history.findIndex(h=>h.rt===rt&&h.stop===stop&&h.nav===nav&&
       !walkDistance(start,h.start)&&!walkDistance(work.goal,h.goal)&&work.conditions===h.conditions):-1;
     const retry=index<0?null:history.splice(index,1)[0];
     if(retry)view.routeTrace=retry.trace;
-    const trace=retry||(!rt.failures&&!stop.visit)?(view.routeTrace??=new Uint32Array(TRAVEL_LIMIT)):null;
-    work.job=nav.search(start,work.goal,links,TRAVEL_LIMIT,{rejectEnclosedGoal:true,trace,retry});
+    const trace=retry||(!rt.failures&&!stop.visit&&!stop.via)?(view.routeTrace??=new Uint32Array(TRAVEL_LIMIT)):null;
+    work.job=travelerSearch(nav,start,stop,links,{rejectEnclosedGoal:true,trace,retry});
     view.routeStats.searches++;
   }
 
@@ -928,7 +1034,7 @@
         view.routeWork+=advanceTravelSearch(stats,job,due?Infinity:allowance-view.routeWork);
         stats.maxFrameWork=Math.max(stats.maxFrameWork,view.routeWork);
         if(!job.reason)break;
-        if(!rt.failures&&!stop.visit&&job.expanded>=TRAVEL_SLICE&&['cap','exhausted'].includes(job.reason)){
+        if(!rt.failures&&!stop.visit&&!stop.via&&job.expanded>=TRAVEL_SLICE&&['cap','exhausted'].includes(job.reason)){
           const history=view.routeHistory;
           history.push({nav,rt,stop,start,goal:work.goal,conditions:work.conditions,
             reason:job.reason,expanded:job.expanded,trace:view.routeTrace});
@@ -949,6 +1055,10 @@
   }
 
   function travelerWalk(view,a,rt,stop,e,dt,prepared){
+    if(!rt.path&&stop.via){
+      while(stop.via.length&&!walkDistance(a.at,stop.via[0]))stop.via.shift();
+      if(!stop.via.length)delete stop.via;
+    }
     const speed=e?.mounted ? 4.3 : a.scene?(a.returning?2.9:rt.style.speed):
       e&&Geography.inTown(e.x,e.y,1)?ActorRig.speed(false):3.25;
     const distance=walkDistance(a.at,stop.at);
@@ -986,6 +1096,7 @@
       rt.blocked=0;
       rt.path=travelerPath(a,stop,rt,view,prepared);
       if(!rt.path){
+        if(stop.via)return;
         if(stop.visit){
           abandonTravelerVisit(stop);
           return;
@@ -1017,7 +1128,7 @@
         delete a.landing;
         if(e)travelerRemove(view,map,a,e);
         travelerEvent(view.roster,a,'ferry',!!e);
-      }else travelerArrival(view,a,rt,stop,e);
+      }else if(!stop.via)travelerArrival(view,a,rt,stop,e);
       return;
     }
     if(e){

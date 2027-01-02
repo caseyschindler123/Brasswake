@@ -19,7 +19,7 @@ async function run(ctx) {
   const gift=page.locator('[data-story-scene]').filter({hasText:'My aunt Edda'});
   await gift.waitFor({timeout:20000});
   assert.deepEqual(await page.evaluate(()=>[Scene.pos(),__bw.S.regionalLayout]),
-    [plan.buildings.find(b=>b.id===7).doors[0].out,3]);
+    [plan.buildings.find(b=>b.id===7).doors[0].out,4]);
   assert.deepEqual(await state(),[120,4,10]);
   assert.doesNotMatch(await gift.innerText(),/after that rope/);
   await checkpoint(ctx,'eddas-gift');
